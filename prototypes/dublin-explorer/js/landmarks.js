@@ -2,6 +2,7 @@
 import { C, WHITE } from './builder.js';
 import { L } from './textures.js';
 import * as LAY from './layout.js';
+import { bridgeHeight, SPAN } from './world.js';
 
 const norm = (x, z) => { const l = Math.hypot(x, z) || 1; return [x / l, z / l]; };
 function frame(cx, cz, yaw) { const s = Math.sin(yaw), c = Math.cos(yaw); return (lx, lz) => [cx + lx * c + lz * s, cz - lx * s + lz * c]; }
@@ -303,8 +304,8 @@ function shrink(pts) { const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length
 function buildBridge(b, br) {
   const { c, t, n, len, w, kind } = br; b.at(c[0], c[1]);
   const pt = (s, u) => [c[0] + n[0] * s + t[0] * u, c[1] + n[1] * s + t[1] * u]; // s across river (north +), u along river
-  const prof = (s) => { const a = Math.abs(s) / len; const top = kind === 'hapenny' ? 1.9 : kind === 'stone' ? 0.35 : 0.9; return 0.12 + Math.max(0, 1 - a * a) * top; };
-  const N = 16; const st = (i) => -len + 2 * len * i / N;
+  const prof = (s) => bridgeHeight(br, s);
+  const N = 44; const st = (i) => -len + 2 * len * i / N;
   const deckLayer = kind === 'stone' ? L.asphalt : L.paving, deckCol = kind === 'hapenny' ? C('#bdb6a8') : WHITE;
   // deck surface + underside + side faces
   for (let i = 0; i < N; i++) {
@@ -320,6 +321,7 @@ function buildBridge(b, br) {
       const lay = kind === 'stone' ? L.granite : L.white, col = kind === 'stone' ? C('#b0aba1') : kind === 'hapenny' ? IRON : C('#e6e8ea', 0.3);
       if (sgn > 0) b.quad([p0[0], bot, p0[1]], [p1[0], bot1, p1[1]], [p1[0], y1 + 0.12, p1[1]], [p0[0], y0 + 0.12, p0[1]], [[0, 1], [1, 1], [1, 0], [0, 0]], lay, col);
       else b.quad([p1[0], bot1, p1[1]], [p0[0], bot, p0[1]], [p0[0], y0 + 0.12, p0[1]], [p1[0], y1 + 0.12, p1[1]], [[0, 1], [1, 1], [1, 0], [0, 0]], lay, col);
+      if (!br.over(...pt((s0 + s1) / 2, sgn * w))) continue; // on the quay people walk past, so no wall there
       // parapet / railing
       if (kind === 'stone') { const q0 = pt(s0, sgn * (w + 0.5)), q1 = pt(s1, sgn * (w + 0.5));
         b.quad(sgn > 0 ? [p0[0], y0 + 0.12, p0[1]] : [p1[0], y1 + 0.12, p1[1]], sgn > 0 ? [p1[0], y1 + 0.12, p1[1]] : [p0[0], y0 + 0.12, p0[1]], sgn > 0 ? [p1[0], y1 + 1.15, p1[1]] : [p0[0], y0 + 1.15, p0[1]], sgn > 0 ? [p0[0], y0 + 1.15, p0[1]] : [p1[0], y1 + 1.15, p1[1]], [[0, 0.4], [1, 0.4], [1, 0], [0, 0]], L.granite, C('#c4beb3'));
@@ -330,16 +332,16 @@ function buildBridge(b, br) {
   }
   if (kind === 'stone') { // fake arches on both faces
     for (const sgn of [-1, 1]) for (const k of [-1, 0, 1]) {
-      const sc = k * len * 0.62, rr = len * 0.27; const pts = [];
-      for (let q = 0; q <= 10; q++) { const a = Math.PI * q / 10; pts.push([sc + Math.cos(a) * rr, -2.4 + Math.sin(a) * rr * 0.75]); }
+      const sc = k * 9, rr = 3.9; const pts = [];
+      for (let q = 0; q <= 10; q++) { const a = Math.PI * q / 10; pts.push([sc + Math.cos(a) * rr, -2.4 + Math.sin(a) * 2.2]); }
       for (let q = 0; q < 10; q++) { const A = pts[q], B = pts[q + 1]; const pa = pt(A[0], sgn * (w + 0.03)), pb = pt(B[0], sgn * (w + 0.03));
         b.tri([pt(sc, sgn * (w + 0.03))[0], -2.4, pt(sc, sgn * (w + 0.03))[1]], [pa[0], A[1], pa[1]], [pb[0], B[1], pb[1]], [[0, 0], [0, 0], [0, 0]], L.white, C('#2c2f30'), [t[0] * sgn, 0, t[1] * sgn]); }
     }
-    if (br.id === 'oconnellBridge') for (const s of [-len * 0.5, 0, len * 0.5]) { const p = pt(s, 0); b.at(p[0], p[1]); b.cyl(p[0], p[1], 0.12, 0.6, 0.6, 0.5, 8, L.granite, GRAN); b.cyl(p[0], p[1], 0.6, 6.5, 0.12, 0.1, 6, L.white, C('#1f2a24', 0.3)); for (const a of [0, Math.PI]) { const q = [p[0] + t[0] * Math.cos(a) * 0.9, p[1] + t[1] * Math.cos(a) * 0.9]; b.block(q[0], q[1], 0.45, 0.45, 5.6, 6.2, 0, L.white, C('#fff1bd')); } }
+    if (br.id === 'oconnellBridge') for (const s of [-6, -1, 4]) { const p = pt(s, 0); b.at(p[0], p[1]); b.cyl(p[0], p[1], 0.12, 0.6, 0.6, 0.5, 8, L.granite, GRAN); b.cyl(p[0], p[1], 0.6, 6.5, 0.12, 0.1, 6, L.white, C('#1f2a24', 0.3)); for (const a of [0, Math.PI]) { const q = [p[0] + t[0] * Math.cos(a) * 0.9, p[1] + t[1] * Math.cos(a) * 0.9]; b.block(q[0], q[1], 0.45, 0.45, 5.6, 6.2, 0, L.white, C('#fff1bd')); } }
   }
   if (kind === 'hapenny') {
     // the elliptical cast-iron arch with lattice spandrels
-    const archY = (s) => -1.5 + 3.0 * Math.sqrt(Math.max(0, 1 - (s / len) ** 2));
+    const archY = (s) => -1.5 + 3.0 * Math.sqrt(Math.max(0, 1 - (s / SPAN) ** 2));
     for (const sgn of [-1, 1]) for (const u of [w, w * 0.4, -w * 0.4]) {
       const uu = sgn * u; if (u < w && sgn < 0) continue;
       for (let i = 0; i < N; i++) { const s0 = st(i), s1 = st(i + 1); const a = pt(s0, uu), bb = pt(s1, uu); const y0 = archY(s0), y1 = archY(s1);

@@ -141,7 +141,7 @@ export class Crowd {
     const o = ch.path.at(ch.s, ch.o); const nx = o.dz, nz = -o.dx; // left normal of path direction
     const x = o.x + nx * ch.lat, z = o.z + nz * ch.lat;
     const px = ch.pos[0], pz = ch.pos[2]; ch.pos[0] = x; ch.pos[2] = z;
-    const gy = this.grid.ground(x, z); ch.pos[1] = snap ? gy : ch.pos[1] + (gy - ch.pos[1]) * 0.25;
+    const gy = this.grid.smooth(x, z); ch.pos[1] = snap ? gy : ch.pos[1] + (gy - ch.pos[1]) * 0.25;
     if (snap) ch.yaw = Math.atan2(o.dx * ch.dir, o.dz * ch.dir);
     else { const mx = x - px, mz = z - pz; if (mx * mx + mz * mz > 1e-6) ch.yawT = Math.atan2(mx, mz); }
   }
@@ -152,7 +152,7 @@ export class Crowd {
     if (!this.grid.canStand(x, z, 0.22)) { side = -side; x = L.pos[0] + lx * 0.62 * side - fx * 0.12; z = L.pos[2] + lz * 0.62 * side - fz * 0.12; }
     if (!this.grid.canStand(x, z, 0.22)) { x = L.pos[0] - fx * 0.9; z = L.pos[2] - fz * 0.9; }
     const k = Math.min(1, dt * 6); m.pos[0] += (x - m.pos[0]) * k; m.pos[2] += (z - m.pos[2]) * k;
-    const gy = this.grid.ground(m.pos[0], m.pos[2]); m.pos[1] += (gy - m.pos[1]) * Math.min(1, dt * 10);
+    const gy = this.grid.smooth(m.pos[0], m.pos[2]); m.pos[1] += (gy - m.pos[1]) * Math.min(1, dt * 10);
   }
   // put a walker somewhere 78–125 m from the player (people are not drawn beyond 75 m, so nobody pops up in view)
   respawn(ch, px, pz, d0 = 78, d1 = 112) {
@@ -174,7 +174,7 @@ export class Crowd {
     }
     if (opts.length) {
       const c = opts[Math.floor(this.R() * opts.length)]; const pr = c.q.project(ch.pos[0], ch.pos[2]);
-      ch.path = c.q; ch.s = c.s; ch.dir = c.d; ch.o = {}; ch.lat = Math.max(-12, Math.min(12, pr.lat)); ch.dodge = 0; ch.lane = this.laneFor(c.q);
+      ch.path = c.q; ch.s = pr.s; ch.dir = c.d; ch.o = {}; ch.lat = Math.max(-12, Math.min(12, pr.lat)); ch.dodge = 0; ch.lane = this.laneFor(c.q);
     } else { ch.dir = -ch.dir; ch.s = end ? ch.path.len : 0; }
   }
   updateWalker(ch, dt, player) {
@@ -211,7 +211,7 @@ export class Crowd {
         const nd = ch.dodge + step * ch.dir; const nl = ch.dir * ch.lane + nd;
         if (Math.abs(nl) <= p.halfW + 0.2 && this.free(ch, fx, fz, step)) { ch.dodge = nd; ch.dodgeT = 1.4; ch.wait = 0; }
         else if (bf < 1.0) { want = 0; if (bf < 0.8) ch.vNow = 0; ch.wait = (ch.wait || 0) + dt;
-          if (ch.wait > 2 && !isPlayer) { ch.dir = -ch.dir; ch.dodge = 0; ch.wait = 0; } } // give way: turn back
+          if (ch.wait > (isPlayer ? 3.5 : 2)) { ch.dir = -ch.dir; ch.dodge = 0; ch.wait = 0; } } // give way: turn back
         if (isPlayer && bf < 1.4 && ch.greetT <= 0 && this.R() < 0.02) this.say(ch, SORRY);
       }
     }
@@ -237,11 +237,17 @@ export class Crowd {
       if (ch.far > 55 && this.respawn(ch, player.pos[0], player.pos[2])) return;
       this.pathEnd(ch, end);
     }
+    if (ch.far < NEAR) for (const q of this.near) { if (q === ch || q === ch.mate || q.leader === ch) continue; const rx = ch.pos[0] - q.pos[0], rz = ch.pos[2] - q.pos[2], d = Math.hypot(rx, rz); if (d < 0.55) ch.lat += Math.sign(rx * o.dz - rz * o.dx || 1) * (0.55 - d) * dt * 4; } // shoulders do not pass through each other
     this.placeWalker(ch, false);
     if (!g.canStand(ch.pos[0], ch.pos[2], 0.2) && g.canStand(x0, z0, 0.2)) { // blocked: stay, and turn back if stuck for long
       ch.pos[0] = x0; ch.pos[2] = z0; ch.s = s0; ch.lat = lat0; ch.vNow *= 0.5; ch.stuck += dt;
       if (ch.stuck > 2.5) { ch.dir = -ch.dir; ch.dodge = 0; ch.stuck = 0; }
     } else ch.stuck = Math.max(0, ch.stuck - dt);
+  }
+  /** Whoever comes close is looked at for a moment. */
+  glance(c, dt, px, pz) {
+    if (c.far > 6) { c.seenT = 0; c.gaze = null; return; }
+    let a = Math.atan2(px - c.pos[0], pz - c.pos[2]) - c.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); if (c.far < 4 && Math.abs(a) < 1.6) c.seenT = (c.seenT || 0) + dt; c.gaze = c.far < 4.5 && Math.abs(a) < 1.6 && c.seenT < 2.6 ? a : null;
   }
   // is there room beside me (side = metres to my left, negative = right)?
   free(ch, fx, fz, side) {
@@ -364,7 +370,8 @@ export class Crowd {
       if (c.kind === 'mate') { const L = c.leader; this.placeMate(c, dt); c.vNow = L.vNow; c.pause = L.pause;
         if (L.pause > 0) c.yawT = Math.atan2(L.pos[0] - c.pos[0], L.pos[2] - c.pos[2]); else c.yawT = L.yawT; }
       // turn smoothly
-      let d = c.yawT - c.yaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; c.yaw += d * Math.min(1, dt * 7);
+      let d = c.yawT - c.yaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; const turn = d * Math.min(1, dt * 7); c.yaw += turn;
+      if (c.far < 25) { const t = c.tilt ||= [0, 0], k = Math.min(1, dt * 5); t[1] += (Math.max(-0.07, Math.min(0.07, -turn / Math.max(dt, 0.008) * c.vNow * 0.02)) * this.lean - t[1]) * k; }
       // animation
       if (c.vNow < 0.15) {
         const talking = c.pause > 0 && (c.mate || c.leader);
@@ -388,6 +395,7 @@ export class Crowd {
     for (const b of this.bubbles) b.t -= dt; this.bubbles = this.bubbles.filter(b => b.t > 0 && b.ch.far < 30);
     // animate: every frame near, every second frame further away
     for (const c of this.all) {
+      c.footing = c.far < 14 && c.kind !== 'sitter' ? this.grid : null; this.glance(c, dt, px, pz);
       if (c.far > (c.seen || ANIM_FAR)) continue;
       if (c.far > 30) { c.animAcc += dt; if (c.animAcc < 0.05) continue; c.update(c.animAcc); c.animAcc = 0; }
       else c.update(dt);

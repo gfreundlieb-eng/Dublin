@@ -59,6 +59,7 @@ function boot(start) { const h = window.claude?.hot; if (h?.ready) h.ready(d => 
 // ---------------------------------------------------------------- renderer & world
 const cv = $('view');
 let r, W, models = {}, player, crowd, multi, match, swim, traffic, luas, ducks, dip = null, tourists = [], cast = [], statues = [], mapImg = null, grid;
+const move = { x: 0, z: 0, pitch: 0, roll: 0 }; // speed of the player over the ground, and how far the body leans
 const jump = { vy: 0, air: false, landT: 0, t: 0 };
 let quality = { scale: Math.min(window.devicePixelRatio || 1, 1.5), shadows: true, far: 380 };
 const proj = m4.create(), viewM = m4.create();
@@ -243,7 +244,7 @@ function frame(now) {
     for (const c of cast) { c.far = Math.hypot(c.pos[0] - player.pos[0], c.pos[2] - player.pos[2]); if (c.far > 90 || !onStage(c)) continue; c.play(c.far < 7 ? 'talk' : 'idle'); if (c.far < 7) c.yaw += angDiff(Math.atan2(player.pos[0] - c.pos[0], player.pos[2] - c.pos[2]), c.yaw) * Math.min(1, dt * 4); c.update(dt); }
     for (const c of statues) c.far = Math.hypot(c.pos[0] - player.pos[0], c.pos[2] - player.pos[2]);
     multi.publish(dt, mode === 'game', S.name, S.look, player); multi.update(dt, player.pos[0], player.pos[2]);
-    match.update(dt, player); swim.update(dt, player); traffic.update(dt, player); if ($('modal').classList.contains('hide') || !luas.rider) luas.update(dt, player); ducks.update(dt, player); crowd.update(dt, player, multi.remote.size ? [...tourists, ...multi.chars] : tourists, inView);
+    match.update(dt, player); swim.update(dt, player); traffic.update(dt, player); if ($('modal').classList.contains('hide') || !luas.rider) luas.update(dt, player); ducks.update(dt, player); crowd.lean = tune.body_lean; crowd.update(dt, player, multi.remote.size ? [...tourists, ...multi.chars] : tourists, inView);
     updateCamera(dt);
     sound.update(dt, { mode, player, crowd, traffic, luas, match, swim, ducks, W, yaw: cam.yaw, dip: !!dip, air: jump.air, fast: player.cur.clip === 'jog', reading: !$('modal').classList.contains('hide') });
     render();
@@ -294,20 +295,29 @@ function updatePlayer(dt) {
   let m = Math.hypot(ix, iy); if (m > 1) { ix /= m; iy /= m; m = 1; }
   const run = running || keys.ShiftLeft || keys.ShiftRight || (joy.id !== null && m > 0.97);
   const moving = m > 0.12;
+  let wx = 0, wz = 0, yaw0 = player.yaw; const v0 = Math.hypot(move.x, move.z);
   if (moving) {
     const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw); const rx = -fz, rz = fx;
     const mx = fx * -iy + rx * ix, mz = fz * -iy + rz * ix; const ml = Math.hypot(mx, mz) || 1;
-    const speed = (run ? tune.run_speed : tune.walk_speed) * Math.min(1, m * 1.2) * (jump.landT > 0.25 ? 0.5 : 1); const step = speed * dt;
-    const nx = player.pos[0] + mx / ml * step, nz = player.pos[2] + mz / ml * step;
-    const ok = (x, z) => grid.canStand(x, z) && !peopleBlock(x, z);
-    if (ok(nx, nz)) { player.pos[0] = nx; player.pos[2] = nz; }
-    else if (ok(nx, player.pos[2])) player.pos[0] = nx;
-    else if (ok(player.pos[0], nz)) player.pos[2] = nz;
+    const speed = (run ? tune.run_speed : tune.walk_speed) * Math.min(1, m * 1.2) * (jump.landT > 0.25 ? 0.5 : 1); wx = mx / ml * speed; wz = mz / ml * speed;
     const ty = Math.atan2(mx, mz); player.yaw += angDiff(ty, player.yaw) * Math.min(1, dt * (jump.air ? 4 : 10));
-    if (!jump.air && jump.landT <= 0.2) { player.play(run ? 'jog' : 'walk', jump.landT > 0 ? 0.15 : 0.25); player.speedMul = run ? speed / 4.6 : speed / 1.75; }
-  } else if (!jump.air && jump.landT <= 0) { player.play('idle'); player.speedMul = 1; }
+  }
+  // weight: speed builds up and runs out, much less so in the air
+  const grip = Math.min(1, dt * (jump.air ? tune.air_grip : moving ? tune.start_grip : tune.stop_grip)); move.x += (wx - move.x) * grip; move.z += (wz - move.z) * grip;
+  const v = Math.hypot(move.x, move.z);
+  if (v > 0.08) { // against a wall or a person: slide along it, slower the more directly one runs into it
+    const ok = (x, z) => grid.canStand(x, z) && !peopleBlock(x, z); let free = false;
+    for (const a of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.35, -1.35]) { const c = Math.cos(a), e = Math.sin(a), k = Math.abs(a) > 0.1 ? c * 0.95 : 1, dx = (move.x * c + move.z * e) * k, dz = (move.z * c - move.x * e) * k; if (!ok(player.pos[0] + dx * dt, player.pos[2] + dz * dt)) continue; player.pos[0] += dx * dt; player.pos[2] += dz * dt; if (a) { move.x = dx; move.z = dz; } free = true; break; }
+    if (!free) { move.x *= 0.2; move.z *= 0.2; }
+  } else move.x = move.z = 0;
+  const going = Math.hypot(move.x, move.z);
+  if (!jump.air && jump.landT <= 0.2) {
+    if (going > 0.35 && (moving || going > 0.9)) { const fast = going > (tune.walk_speed + tune.run_speed) / 2; player.play(fast ? 'jog' : 'walk', jump.landT > 0 ? 0.15 : 0.25); player.speedMul = fast ? going / 4.6 : Math.max(0.45, going / 1.75); }
+    else if (jump.landT <= 0) { player.play('idle', 0.22); player.speedMul = 1; }
+  }
+  { const lean = Math.max(-0.1, Math.min(0.13, (going - v0) / Math.max(dt, 0.008) * 0.02)) + (going > 3.4 ? 0.05 : 0), turn = Math.max(-0.16, Math.min(0.16, -angDiff(player.yaw, yaw0) / Math.max(dt, 0.008) * going * 0.012)), k = Math.min(1, dt * 7); move.pitch += (lean * tune.body_lean - move.pitch) * k; move.roll += (turn * tune.body_lean - move.roll) * k; player.tilt = [move.pitch, move.roll]; }
   // vertical: jumping and following the ground
-  const gy = grid.ground(player.pos[0], player.pos[2]);
+  const gy = grid.smooth(player.pos[0], player.pos[2]); player.footing = jump.air || jump.landT > 0 ? null : grid;
   if (jump.air) {
     jump.t += dt; jump.vy -= tune.gravity * dt; player.pos[1] += jump.vy * dt;
     if (jump.t > 0.3) { player.play('jumpLoop', 0.22); player.speedMul = 1; }

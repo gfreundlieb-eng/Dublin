@@ -106,9 +106,9 @@ export const GARDENS = [ // grass ellipses inside plazas (not blocking)
 // bridges across the Liffey: centre, half-length (across river), half-width, kind
 export const BRIDGES = [
   { id: 'oconnellBridge', c: [0, 0], len: 22, w: 21, kind: 'stone' },
-  { id: 'hapenny', c: P.hapenny, len: 23, w: 1.9, kind: 'hapenny' },
+  { id: 'hapenny', c: P.hapenny, len: 17.8, w: 1.9, kind: 'hapenny' },
   { id: 'grattan', c: [-332, 92], len: 22, w: 8, kind: 'stone' },
-  { id: 'millennium', c: [-246, 86], len: 22, w: 2.2, kind: 'modern' },
+  { id: 'millennium', c: [-246, 86], len: 17.8, w: 2.2, kind: 'modern' },
   { id: 'fatherMathew', c: [-662, 114], len: 22, w: 6, kind: 'stone' },
   { id: 'mellows', c: [-853, 54], len: 22, w: 5, kind: 'stone' },
 ];

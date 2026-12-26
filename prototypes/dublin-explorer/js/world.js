@@ -9,6 +9,7 @@ import { buildCroke } from './croke.js';
 import { buildSeaside } from './seaside.js';
 import { buildFestive } from './festive.js';
 import { buildFamine } from './famine.js';
+import { solidify } from './solid.js';
 import { buildLuas } from './luas.js';
 import { front } from './green.js';
 import { buildGreen, buildMolly, markGreen, lakeWater, WALKS, LANE } from './green.js';
@@ -42,6 +43,11 @@ export class Grid {
     if (!this.walkable(x, z)) return false;
     for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; if (!this.walkable(x + Math.cos(a) * r, z + Math.sin(a) * r)) return false; }
     return true;
+  }
+  /** Height of the ground without steps between the squares, for feet. */
+  smooth(x, z) {
+    const u = (x - this.x0) / CELL - 0.5, v = (z - this.z0) / CELL - 0.5, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, own = this.ground(x, z), at = (p, q) => { const k = q * this.nx + p; return p < 0 || q < 0 || p >= this.nx || q >= this.nz || !this.walk[k] ? own : this.h[k] / 100; };
+    return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b;
   }
   ground(x, z) { const i = this.idx(x, z); return i < 0 ? 0 : this.h[i] / 100; }
   tallAt(x, z) { const i = this.idx(x, z); return i < 0 ? 0 : this.tall[i]; }
@@ -139,7 +145,7 @@ export function buildWorld(r, kenney) {
     let best = 0, bd = 1e9; riv.forEach((p, i) => { const d = Math.hypot(p[0] - br.c[0], p[1] - br.c[1]); if (d < bd) { bd = d; best = i; } });
     const a = riv[Math.max(0, best - 1)], c = riv[Math.min(riv.length - 1, best + 1)]; const t = norm(c[0] - a[0], c[1] - a[1]); // along river
     const nrm = [t[1], -t[0]]; // towards north
-    const info = { ...br, t, n: nrm };
+    const info = { ...br, t, n: nrm, over: (x, z) => pointInPoly(x, z, riverPoly) }; // over: above the water, where a bridge needs walls
     W.bridges.push(info);
     const L2 = br.len, W2 = br.w;
     const poly = [[br.c[0] + nrm[0] * L2 + t[0] * W2, br.c[1] + nrm[1] * L2 + t[1] * W2], [br.c[0] + nrm[0] * L2 - t[0] * W2, br.c[1] + nrm[1] * L2 - t[1] * W2],
@@ -230,7 +236,9 @@ export function buildWorld(r, kenney) {
     b.wall(Lw[i + 1][0], Lw[i + 1][1], Lw[i][0], Lw[i][1], -3.2, 0.12, L.granite, C('#9a958c'), 1.4, 1.1);
     b.wall(Rw[i][0], Rw[i][1], Rw[i + 1][0], Rw[i + 1][1], -3.2, 0.12, L.granite, C('#9a958c'), 1.4, 1.1);
     // parapets (granite) with gaps for bridges
-    for (const [A, B, OA, OB] of [[Lw[i], Lw[i + 1], L2w[i], L2w[i + 1]], [Rw[i + 1], Rw[i], R2w[i + 1], R2w[i]]]) {
+    const near = W.bridges.some(q => Math.hypot(q.c[0] - riv[i][0], q.c[1] - riv[i][1]) < q.w + 26), cut = near ? 12 : 1, part = (p, q, k) => [p[0] + (q[0] - p[0]) * k / cut, p[1] + (q[1] - p[1]) * k / cut]; // short pieces near a bridge, so the wall ends exactly there
+    for (const [P0, P1, O0, O1] of [[Lw[i], Lw[i + 1], L2w[i], L2w[i + 1]], [Rw[i + 1], Rw[i], R2w[i + 1], R2w[i]]]) for (let k = 0; k < cut; k++) {
+      const A = part(P0, P1, k), B = part(P0, P1, k + 1), OA = part(O0, O1, k), OB = part(O0, O1, k + 1);
       const mx = (A[0] + B[0]) / 2, mz = (A[1] + B[1]) / 2; if (onBridge(mx, mz) || onBridge((OA[0] + OB[0]) / 2, (OA[1] + OB[1]) / 2)) continue;
       b.wall(B[0], B[1], A[0], A[1], 0.12, 1.0, L.granite, C('#a7a197'), 1.5, 0.4);
       b.wall(OA[0], OA[1], OB[0], OB[1], 0.12, 1.0, L.granite, C('#a7a197'), 1.5, 0.4);
@@ -288,8 +296,7 @@ export function buildWorld(r, kenney) {
     let run = null;
     const flush = () => { if (run && early.size && z > 197) { const all = run, on = x => g.free([[x, z], [x + FS, z], [x + FS, z + FS], [x, z + FS]]); for (let x = all.x0; x < all.x1; x += FS) { if (!on(x)) continue; let e = x + FS; while (e < all.x1 && on(e)) e += FS; run = { ...all, x0: x, x1: e }; block(); x = e; } run = null; } else block(); };
     const block = () => { if (run) { const h = run.h; const w = run.x1 - run.x0; b.at((run.x0 + run.x1) / 2, z + FS / 2);
-      b.box((run.x0 + run.x1) / 2, z + FS / 2, w, FS, 0, h, 0, { front: { layer: L.brick, col: run.col, ur: w / 3, vr: h / 3 }, back: { layer: L.brick, col: run.col, ur: w / 3, vr: h / 3 },
-        left: { layer: L.brick, col: run.col, ur: 2, vr: h / 3 }, right: { layer: L.brick, col: run.col, ur: 2, vr: h / 3 }, top: { layer: L.slate, col: C('#8a8f96'), scale: 4 } });
+      b.box((run.x0 + run.x1) / 2, z + FS / 2, w, FS, 0, h, 0, plain(run, w, h)); gable(b, (run.x0 + run.x1) / 2, z + FS / 2, w, FS, h, 1.7, 0, L.brick, run.col);
       g.occupy([[run.x0, z], [run.x1, z], [run.x1, z + FS], [run.x0, z + FS]], h, true); run = null; } };
     for (let x = LAY.BOUNDS.x0; x < LAY.OLD_EAST; x += FS) {
       const cell = [[x, z], [x + FS, z], [x + FS, z + FS], [x, z + FS]];
@@ -346,13 +353,15 @@ export function buildWorld(r, kenney) {
 
   for (const w of [...WALKS, LANE]) streets.push({ id: w.id, name: w.name || "St Stephen's Green", pts: w.pts, cw: w.w, pw: 0, pwL: 0, pwR: 0 }); // for the people who walk there
   buildLuas(b, g, W); buildFamine(b, g);
+  W.closed = solidify(b, g);
   W.meshes = b.finish(r); W.lights = b.lights; W.tris = b.tris; W.houses = houses.length; W.lm = lm;
   W.getGround = (x, z) => g.ground(x, z);
   return W;
 }
 
+export const SPAN = 15.8; // half the length of the raised part of a bridge
 export function bridgeHeight(br, s) {
-  const a = Math.abs(s) / br.len;
+  const a = Math.min(1, Math.abs(s) / SPAN); // level again at the quay
   if (br.kind === 'hapenny') return 0.12 + Math.max(0, 1 - a * a) * 1.9;
   if (br.kind === 'stone') return 0.12 + Math.max(0, 1 - a * a) * 0.35;
   return 0.12 + Math.max(0, 1 - a * a) * 0.9;
@@ -363,6 +372,14 @@ function shrinkPoly(pts, m) { const cx = pts.reduce((a, p) => a + p[0], 0) / pts
 function curbAlong(b, A, B, y0, y1) { b.wall(A[0], A[1], B[0], B[1], y0, y1, L.granite, C('#a9a59c'), Math.hypot(B[0] - A[0], B[1] - A[1]) / 2, 0.05); }
 
 const DOORS = ['#b71c1c', '#1a237e', '#1b5e20', '#f9a825', '#4a148c', '#004d40', '#e65100', '#212121', '#0d47a1', '#c2185b'];
+// houses that no street has a front for: rows of windows instead of bare brick
+const plain = (run, w, h) => { const layer = (Math.round(run.x0 / 6) + h) % 3 ? L.brickBay : L.brickBay2, floors = Math.round(h / 3.3), side = ur => ({ layer, col: run.col, ur, vr: floors }), long = side(Math.max(1, Math.round(w / 3))); return { front: long, back: long, left: side(2), right: side(2) }; };
+/** A pitched roof of slate; the ridge runs along the width. */
+function gable(b, cx, cz, w, d, y, rise, yaw, layer, col) {
+  const c = Math.cos(yaw), s = Math.sin(yaw), P = (u, h, v) => [cx + u * c + v * s, y + h, cz - u * s + v * c], e = 0.25, W = w / 2, D = d / 2 + e, k = w / 3, m = Math.hypot(D, rise) / 3, slate = C('#7f848c'), drop = -rise * e / (d / 2);
+  b.quad(P(-W, drop, D), P(W, drop, D), P(W, rise, 0), P(-W, rise, 0), [[0, m], [k, m], [k, 0], [0, 0]], L.slate, slate); b.quad(P(W, drop, -D), P(-W, drop, -D), P(-W, rise, 0), P(W, rise, 0), [[0, m], [k, m], [k, 0], [0, 0]], L.slate, slate);
+  const t = [[0, rise / 3], [d / 3, rise / 3], [d / 6, 0]]; b.tri(P(W, 0, d / 2), P(W, 0, -d / 2), P(W, rise, 0), t, layer, col); b.tri(P(-W, 0, -d / 2), P(-W, 0, d / 2), P(-W, rise, 0), t, layer, col);
+}
 const RENDERS = ['#e3c16f', '#c75b39', '#6d9dc5', '#8fbf9f', '#d98fa0', '#f2e3c6', '#b5a3d1', '#e07a5f', '#81b29a', '#f4a261'];
 const SHOPS = ['#1b4332', '#7f1d1d', '#1e3a5f', '#3f3f46', '#78350f', '#14532d', '#831843', '#0f172a'];
 // A,B on the facade line (left to right seen from street), inward = into the block
@@ -393,8 +410,9 @@ function makeHouse(b, style, A, B, inward, depth, R, kenney, street) {
   const upCol = style === 'render' ? C(RENDERS[Math.floor(R() * RENDERS.length)]) : style === 'stone' ? C(['#ffffff', '#e8e2d4', '#cfd3d6'][Math.floor(R() * 3)]) : WHITE;
   const sideLayer = style === 'stone' ? L.portland : style === 'render' ? L.white : L.brick;
   const sideCol = style === 'render' ? upCol : style === 'stone' ? C('#ddd5c3') : WHITE;
-  const o = { layer: sideLayer, col: sideCol, ur: depth / 3, vr: H / 3 };
-  b.box(cx, cz, w, depth, gh, H, yaw, { front: { layer: upLayer, col: upCol, ur: bays, vr: floors }, back: { layer: sideLayer, col: sideCol, ur: w / 3, vr: (H - gh) / 3 }, left: o, right: o, top: { layer: L.slate, col: C('#7b7f86'), scale: 3 } });
+  const o = { layer: sideLayer, col: sideCol, ur: depth / 3, vr: H / 3 }, gableEnd = { layer: upLayer, col: upCol, ur: Math.max(1, Math.round(depth / 3.6)), vr: floors }; // windows on every side
+  if (style !== 'stone' && depth > 3) gable(b, cx, cz, w, depth - 0.7, H, Math.min(2.2, depth * 0.24), yaw, sideLayer, sideCol);
+  b.box(cx, cz, w, depth, gh, H, yaw, { front: { layer: upLayer, col: upCol, ur: bays, vr: floors }, back: { layer: upLayer, col: upCol, ur: bays, vr: floors }, left: gableEnd, right: gableEnd, top: { layer: L.slate, col: C('#7b7f86'), scale: 3 } });
   // ground floor
   const gcol = style === 'render' || street.id === 'templebar' ? C(SHOPS[Math.floor(R() * SHOPS.length)]) : C(SHOPS[Math.floor(R() * SHOPS.length)]);
   let gLayer = L.shop, gur = Math.max(1, Math.round(w / 5));
@@ -411,7 +429,7 @@ function makeHouse(b, style, A, B, inward, depth, R, kenney, street) {
   const fx = (A[0] + B[0]) / 2 + inward[0] * -0.15, fz = (A[1] + B[1]) / 2 + inward[1] * -0.15;
   b.block(fx, fz, w, 0.35, H - 0.3, H + 0.15, yaw, L.portland, C('#d8d0bf'));
   // chimney stacks on Georgian houses
-  if (style !== 'stone' && R() < 0.7) { const lx = (R() - 0.5) * w * 0.6; b.block(cx + lx * c, cz - lx * s, 1.2, 0.8, H, H + 1.6, yaw, L.brick, WHITE); }
+  if (style !== 'stone' && R() < 0.7) { const lx = (R() - 0.5) * w * 0.6; b.block(cx + lx * c, cz - lx * s, 1.2, 0.8, H, H + 3.1, yaw, L.brick, WHITE); for (const e of [-0.32, 0.32]) b.cyl(cx + (lx + e) * c, cz - (lx + e) * s, H + 3.1, H + 3.6, 0.15, 0.12, 6, L.white, C('#a85c3e')); }
   // hanging flower baskets in Temple Bar
   if (street.id === 'templebar' || street.id === 'fleet') {
     for (let k = 0; k < 2; k++) { const lx = (k ? 0.3 : -0.3) * w; const px = (A[0] + B[0]) / 2 + dir[0] * lx - inward[0] * 0.8, pz = (A[1] + B[1]) / 2 + dir[1] * lx - inward[1] * 0.8;
@@ -426,13 +444,14 @@ export function lamp(b, x, z, col) {
   b.block(x, z, 0.42, 0.42, 5.2, 5.75, 0.785, L.white, C('#fff3c4'), false);
   b.pyramid(x, z, 0.6, 0.6, 5.75, 6.05, 0.785, L.white, col);
 }
+const limb = (x, z, s, a, d, y) => { const c = Math.cos(a), e = Math.sin(a), p = (q, h, w) => [x + (c * q - e * w) * s, h * s, z + (e * q + c * w) * s]; return [p(0, 2.6, 0.08), p(0, 2.6, -0.08), p(d, y, -0.03), p(d, y, 0.03)]; };
 export function tree(b, x, z, s, R, leaf = L.leaves, tints = ['#9cc06a', '#b2cf7a', '#8bb35c']) {
   b.at(x, z);
-  b.cyl(x, z, 0, 3.2 * s, 0.22 * s, 0.14 * s, 6, L.wood, C('#8a7560'), 1, 2, false);
+  b.cyl(x, z, 0, 4.4 * s, 0.22 * s, 0.11 * s, 6, L.wood, C('#8a7560'), 1, 2, false);
   const rot = R() * 3; const cols = tints.map(t => C(t));
-  b.cross(x, 4.6 * s, z, 4.6 * s, leaf, cols[0], 3, rot);
-  b.cross(x + 0.6 * s, 6.1 * s, z - 0.4 * s, 3.6 * s, leaf, cols[1], 3, rot + 0.5);
-  b.cross(x - 0.5 * s, 5.4 * s, z + 0.6 * s, 3.4 * s, leaf, cols[2], 2, rot + 1);
+  for (const [a, d, y] of [[rot, 1.1, 4.5], [rot + 2.2, 1.2, 4.9], [rot + 4.1, 1.0, 4.3]]) b.quad(...limb(x, z, s, a, d, y), [[0, 1], [0.2, 1], [0.2, 0], [0, 0]], L.wood, C('#8a7560'));
+  b.cross(x, 5.3 * s, z, 4.5 * s, leaf, cols[0], 3, rot); // the crown: one big and seven smaller clouds of leaves, no two trees alike
+  for (let i = 0; i < 7; i++) { const a = rot + i * 2.4, up = (i * 0.37 + rot) % 1, d = (1.75 - up * 0.95) * s, q = (2.0 + ((i * 0.61 + rot) % 1) * 0.9) * s; b.cross(x + Math.cos(a) * d, (3.9 + up * 3.4) * s, z + Math.sin(a) * d, q, leaf, cols[i % 3], 2, a); }
 }
 function bench(b, x, z, yaw) {
   b.at(x, z); const s = Math.sin(yaw), c = Math.cos(yaw);

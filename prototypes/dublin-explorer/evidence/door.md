@@ -239,3 +239,16 @@ The right answer used to be the first one almost everywhere. `answers()` in `js/
 - Facts from a web search; the pages themselves could not be opened from here. Sources disagree on the number of figures (six or seven) and on how many people left Ireland, so the text gives no number of figures and says "at least one million".
 - The figures are free inventions in the spirit of the original, not copies. The place lies about 40 m west of the real one, because the game's city ends there.
 - Not assessed: a real tablet; whether the tone suits a real class.
+
+## Iteration 19: solid walls, weight, houses on all sides
+
+The user saw people walking through the bridge, and asked for better graphics and movement.
+
+- Cause: the bridge walls ran 7 to 8 m past the river, across the quay pavements. They now end at the water. The Ha'penny and Millennium Bridges no longer reach into the road.
+- `js/solid.js` closes the ground under everything solid between knee and head height, once while loading. Squares open although something solid stands there: 14,979 before, 532 after (mostly single squares at edges).
+- One simulated minute at O'Connell Bridge: people inside walls 59.8 person-seconds before, 0 after. People standing still about as before (10 to 12%). Sudden jumps where a path ends 27 before, 6 after (another spot at the same bridge).
+- Walkers push apart, look at the player for a moment, and turn back when the player blocks them. The player speeds up, runs out, slides along walls and leans; feet follow slopes and kerbs. New values in `config.js`: start_grip, stop_grip, air_grip, body_lean.
+- Houses have windows on every side, pitched roofs and chimney pots; trees have uneven crowns with branches. Three lamps on O'Connell Bridge moved out of the lane of the cars.
+- Grass blades were tried and taken out again: hardly visible, and they cost drawing time.
+- Checks: all sights as reachable as before, mission on a phone size in the finished package, windows, DART and trams, 0 errors. Picture time in software drawing 1335/1133/729 ms before, 1358/1032/738 ms after.
+- Not assessed: a real tablet; how the new movement feels in the hand; loading time on a tablet.

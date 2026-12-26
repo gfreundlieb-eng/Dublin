@@ -8,6 +8,10 @@ window.CONFIG = {
   run_speed: { value: 5.2, min: 2, max: 12, step: 0.1 }, // metres per second
   jump_speed: { value: 4.1, min: 2, max: 8, step: 0.1 }, // upward speed at take-off, metres per second
   gravity: { value: 12, min: 4, max: 24, step: 0.5 }, // metres per second squared
+  start_grip: { value: 9, min: 2, max: 30, step: 0.5 }, // how fast the player gets going, higher = at once
+  stop_grip: { value: 11, min: 2, max: 30, step: 0.5 }, // how fast the player stops, higher = at once
+  air_grip: { value: 1.8, min: 0, max: 12, step: 0.2 }, // how much one can steer during a jump
+  body_lean: { value: 1, min: 0, max: 2, step: 0.1 }, // how far bodies lean when they start, stop and turn, 0 = always upright
   relief_strength: { value: 1, min: 0, max: 2, step: 0.1 }, // depth of cobbles, bricks and stone; only with Graphics: beautiful
   gloss_strength: { value: 1, min: 0, max: 2, step: 0.1 }, // how much glass, paint and worn stone mirror; only with Graphics: beautiful
   shadow_softness: { value: 1, min: 0, max: 3, step: 0.1 }, // how fast shadows blur with distance, 0 = one sharp edge; only with Graphics: beautiful

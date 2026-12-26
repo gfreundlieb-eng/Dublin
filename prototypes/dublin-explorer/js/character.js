@@ -127,7 +127,22 @@ export class Character {
     if (this.ride) this.cycle();
     const H = HOLD[this.look.prop]; if (H && this.carries(this.look.prop)) { const s = H.strum ? Math.sin(this.cur.t * 9) * 0.045 : 0, w = H.sway ? Math.sin(this.cur.t * 5) * (this.sway || 0) : 0; for (const a of ['r', 'l']) if (H[a]) this.reach(m.arms[a], a === 'r' ? [H[a][0] + w, H[a][1] + s, H[a][2]] : H[a], H.pole); }
     if (this.swing > 0) { const t = this.swing, a = t < 0.4 ? t / 0.4 : 1, c = t < 0.4 ? 0 : Math.min(1, (t - 0.4) / 0.35), p = [-0.42 * a + 0.8 * c, 1.0 + 0.45 * a - 0.55 * Math.sin(c * 2.4), 0.3 - 0.2 * a + 0.35 * Math.sin(c * 3.1)]; this.reach(m.arms.r, p, [-0.5, -0.5, -0.5]); this.reach(m.arms.l, [p[0] + 0.12, p[1] - 0.06, p[2] + 0.04], [0.5, -0.5, -0.5]); } // striking the ball
+    if (this.footing) this.stand(dt); this.look2(dt);
     m4.yRot(this.model, this.yaw, this.pos[0], this.pos[1], this.pos[2], this.scale);
+    if (this.tilt && (Math.abs(this.tilt[0]) > 0.004 || Math.abs(this.tilt[1]) > 0.004)) { const [p, r] = this.tilt; m4.fromRT(TURN, [Math.sin(p / 2), 0, Math.sin(r / 2), Math.sqrt(Math.max(0, 1 - Math.sin(p / 2) ** 2 - Math.sin(r / 2) ** 2))], [0, 0, 0]); m4.mul(TURNED, this.model, TURN); this.model.set(TURNED); }
+  }
+  /** Feet meet the ground where it is: on a bridge or a kerb one foot stands higher than the other. */
+  stand(dt) {
+    const clip = this.cur.clip; if (clip === 'sit' || clip === 'sitTalk') return; const m = this.m, W = this.world, c = Math.cos(this.yaw) * this.scale, s = Math.sin(this.yaw) * this.scale, F = this.steps ||= { r: 0, l: 0 }, k = Math.min(1, dt * 12);
+    for (const e of ['r', 'l']) { const f = m.legs[e][2] * 16, x = W[f + 12], z = W[f + 14], d = (this.footing.smooth(this.pos[0] + x * c + z * s, this.pos[2] - x * s + z * c) - this.pos[1]) / this.scale; F[e] += (Math.max(-0.16, Math.min(0.16, d)) - F[e]) * k; }
+    if (Math.abs(F.r) < 0.012 && Math.abs(F.l) < 0.012) return; const drop = Math.min(0, F.r, F.l) * 0.85; if (drop) for (let b = 1; b < m.nb; b++) { W[b * 16 + 13] += drop; this.skin(b); }
+    for (const e of ['r', 'l']) { const f = m.legs[e][2] * 16; this.reach(m.legs[e], [W[f + 12], W[f + 13] - drop + F[e], W[f + 14]], [e === 'r' ? -0.12 : 0.12, 0, 1]); }
+  }
+  /** Turn the head towards somebody: gaze = angle to the left of where the body faces, null = straight ahead. */
+  look2(dt) {
+    const to = this.gaze == null ? 0 : Math.max(-0.95, Math.min(0.95, this.gaze)); this.head = (this.head || 0) + (to - (this.head || 0)) * Math.min(1, dt * 5); const a = this.head; if (Math.abs(a) < 0.02) return;
+    const m = this.m, W = this.world, h = m.bone('Head'), at = [W[h * 16 + 12], W[h * 16 + 13], W[h * 16 + 14]]; if (!m.skull) { const set = m.skull = [h]; for (let b = 0; b < m.nb; b++) if (set.includes(m.parents[b]) && !set.includes(b)) set.push(b); }
+    m4.fromRT(TURN, [0, Math.sin(a / 2), 0, Math.cos(a / 2)], [0, 0, 0]); for (const b of m.skull) { const M = W.subarray(b * 16, b * 16 + 16), p = [M[12] - at[0], M[13], M[14] - at[2]]; M[12] = M[13] = M[14] = 0; m4.mul(TURNED, TURN, M); M.set(TURNED); M[12] = at[0] + p[0] * Math.cos(a) + p[2] * Math.sin(a); M[13] = p[1]; M[14] = at[2] - p[0] * Math.sin(a) + p[2] * Math.cos(a); this.skin(b); }
   }
   /** The matrix that moves the skin of one bone, with the size of that part of the body. */
   skin(b) {
