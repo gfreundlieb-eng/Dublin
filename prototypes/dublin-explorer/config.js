@@ -87,6 +87,7 @@ window.CONFIG = {
   points_day: { value: 15, min: 0, max: 100, step: 5 }, // all three tasks of the day
   rank_sprint: { value: 1.12, min: 1, max: 1.5, step: 0.02 }, // from City walker on: this much faster when sprinting
   rank_jump: { value: 1.22, min: 1, max: 1.6, step: 0.02 }, // from Local on: this much more push for a jump
+  points_game: { value: 2, min: 0, max: 10, step: 1 }, // for each point above your best score in a small game
   points_photo: { value: 10, min: 0, max: 50, step: 1 }, // a riddle of the photo safari solved
   points_postcard: { value: 30, min: 0, max: 100, step: 5 }, // postcard finished
 };

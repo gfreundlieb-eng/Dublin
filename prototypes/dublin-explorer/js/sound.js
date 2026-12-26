@@ -41,8 +41,14 @@ export class Sound {
   /** A sound once; at = [x, z] places it in the city, end = metres to where it can no longer be heard. */
   play(name, vol = 1, { at = null, end = 60, rate = 1, ref = 7 } = {}) {
     const c = this.ctx, b = this.bufs[name]; if (!this.on || !c || c.state !== 'running' || !b) return false; const k = at ? near(flat(this.ear, at[0], at[1]), ref, end) : 1; if (vol * k < 0.004) return false;
-    const s = c.createBufferSource(), g = c.createGain(), p = this.pan(at ? this.world : this.out); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol * k; if (p.p && at) p.p.pan.value = this.side(at[0], at[1]); s.connect(g); g.connect(p.node); s.start(); s.onended = () => { g.disconnect(); p.p?.disconnect(); }; this.count = (this.count || 0) + 1; return true;
+    const s = c.createBufferSource(), g = c.createGain(), p = this.pan(at ? this.world : this.out); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol * k; if (p.p && at) p.p.pan.value = this.side(at[0], at[1]); if (MUSIC.has(name)) (this.long = this.long || []).push({ name, s }); s.connect(g); g.connect(p.node); s.start(); s.onended = () => { g.disconnect(); p.p?.disconnect(); }; this.count = (this.count || 0) + 1; return true;
   }
+  /** One stroke on the drum: low = in the middle of the skin. */
+  beat(low) {
+    const c = this.ctx; if (!this.on || !c || c.state !== 'running') return; const t = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(low ? 150 : 270, t); o.frequency.exponentialRampToValueAtTime(low ? 72 : 170, t + 0.07); g.gain.setValueAtTime(low ? 0.9 : 0.45, t); g.gain.exponentialRampToValueAtTime(0.001, t + (low ? 0.28 : 0.12)); o.connect(g); g.connect(this.out); o.start(t); o.stop(t + 0.3); o.onended = () => g.disconnect();
+  }
+  /** Stops a long sound that play() has started. */
+  halt(name) { for (const s of this.long || []) if (s.name === name) { try { s.s.stop(); } catch (e) { } } this.long = []; }
   /** A sound that goes on while its loudness is above zero. */
   hold(id, name, vol, { x = null, z = 0, rate = 1, cut = 0 } = {}) {
     const c = this.ctx, b = this.bufs[name]; if (!b) return; if (MUSIC.has(name)) vol *= this.music ? this.tune.music_volume : 0; let l = this.loops[id];

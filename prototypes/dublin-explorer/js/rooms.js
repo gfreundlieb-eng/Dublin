@@ -93,6 +93,7 @@ class Room {
   spot(id, x, z, y = 1.9) { const [a, c] = this.grid.nearestWalkable(x, z, 4); this.spots.push({ id, pos: [a, c], at: [x, y, z] }); }
   finish(r) {
     if (this.till && ROOMS[this.id].spots.wear) { const [k, len] = this.till; let best = null; for (let u = -len / 2 - 1.4; u <= len / 2 + 1.4; u += 0.35) for (const v of [1.2, 1.9, 2.6]) { const p = k.P(u, 0, v); if (!this.grid.canStand(p[0], p[2], 0.35)) continue; const d = Math.min(3, ...this.spots.map(s => Math.hypot(s.pos[0] - p[0], s.pos[1] - p[2]))) - Math.abs(u) * 0.25 - v * 0.2; if (!best || d > best[0]) best = [d, p]; } if (best) this.spot('wear', best[1][0], best[1][2], 1.95); }
+    for (const [id, s] of Object.entries(ROOMS[this.id].spots)) if (s.kind === 'game') { let best = null; for (let x = -this.w / 2 + 1; x < this.w / 2 - 1; x += 0.5) for (let z = -this.d / 2 + 1; z < this.d / 2 - 1; z += 0.5) { if (!this.grid.canStand(x, z, 0.4)) continue; const d = Math.min(3.2, ...this.spots.map(q => Math.hypot(q.pos[0] - x, q.pos[1] - z))) - Math.hypot(x - this.spots[0].pos[0], z - this.spots[0].pos[1]) * 0.12; if (!best || d > best[0]) best = [d, x, z]; } if (best) this.spot(id, best[1], best[2], 1.95); }
     const m = this.b.finish(r), s = this.s.finish(r); this.tris = this.b.tris + this.s.tris; this.solid = m; this.meshes = [...m, ...s]; this.b = this.s = null; return this; }
 }
 

@@ -8,7 +8,7 @@ import { GLOSSARY } from './content.js';
 const read = (icon, title, text, q, a, no) => ({ kind: 'read', icon, title, text, q, a, no });
 const say = (who, body, phrase, sound, means, text, a) => ({ kind: 'say', icon: '🗣️', title: `“${phrase}”`, who, body, phrase, sound, means, text, q: `What does “${phrase}” mean?`, a, no: 'Listen to the example again.' });
 const order = (who, body, ask, a, then, no = 'That sounds a little rude. Use “please” or “could I …”.') => ({ kind: 'order', icon: '🥪', title: `Order at the counter`, who, body, ask, a, then, no });
-const band = { kind: 'band', icon: '🎻', title: 'Ask for a song' }, dance = { kind: 'dance', icon: '💃', title: 'Join the dance' }, buy = { kind: 'buy', icon: '🛍️', title: 'Buy something to wear' };
+const band = { kind: 'band', icon: '🎻', title: 'Ask for a song' }, dance = { kind: 'dance', icon: '💃', title: 'Join the dance' }, buy = { kind: 'buy', icon: '🛍️', title: 'Buy something to wear' }, game = (id, icon, title) => ({ kind: 'game', id, icon, title });
 
 export const ROOMS = {
   palace: { title: 'The Palace Bar', icon: '🍀', at: 'pub', spots: { band, dance,
@@ -75,7 +75,7 @@ export const ROOMS = {
   gravity: { title: 'The Gravity Bar', icon: '🌆', inside: 'guinness', spots: { band,
     order: order('Barman', 'm', 'Welcome to the top! What would you like?', ['Could I have a cola, please?', 'Cola. Now.', 'I want that you give cola.'], 'Here you are. Take your cola to the window. The view is fantastic!'),
     view: read('🔭', 'Over the roofs', ['You are at the top of the Storehouse. You can look at the city on all sides.', 'Can you find the River Liffey, the tall thin Spire and a church tower? On a clear day you can see the Wicklow Mountains, too.'], 'What can you see on a clear day?', ['The Wicklow Mountains.', 'The Eiffel Tower.', 'New York.'], 'Read the last sentence again.') } },
-  bewleys: { title: "Bewley's Café", icon: '☕', at: 'bewleys', spots: {
+  bewleys: { title: "Bewley's Café", icon: '☕', at: 'bewleys', spots: { help: game('cafe', '🧑‍🍳', 'Help behind the counter'),
     order: order('Waitress', 'f', 'Hello! Are you ready to order?', ['Yes. A tea and a cherry bun, please.', 'Tea. Bun. Bye.', 'I am ready to be a bun.'], 'Lovely! One tea and one cherry bun. Milk and sugar are on the table.'),
     glass: read('🌺', 'Windows full of flowers', ['The artist Harry Clarke made the famous windows of this café. They are full of flowers and birds.', "Bewley's opened here on Grafton Street in 1927. Have a cup of tea and enjoy the colours. The windows in the game are only drawn in a similar style."], 'What can you see in the famous windows?', ['Flowers and birds.', 'Cars and buses.', 'Football stars.'], 'Read the first part again.') } },
   gifts: { title: 'Irish gift shop', icon: '🎁', shop: 1, spots: { wear: buy,

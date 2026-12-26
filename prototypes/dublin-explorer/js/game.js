@@ -34,6 +34,7 @@ import { Passport, RANKS } from './passport.js';
 import { Clovers, FACTS } from './clovers.js';
 import { Wardrobe } from './wardrobe.js';
 import { Safari, HUNT } from './safari.js';
+import { Games } from './games.js';
 import { Chats, CHATS } from './chats.js';
 import { OPEN, LEVELS, levelOf, read, hidden } from './levels.js';
 import * as LAY from './layout.js';
@@ -167,7 +168,7 @@ function makePeople() {
 const keys = {}; const joy = { x: 0, y: 0, id: null }; let running = false; let drag = null; const pointers = new Map(); let pinch0 = 0, dist0 = 0;
 function setupInput() {
   addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return; keys[e.code] = true;
-    if (mode === 'game' && $('modal').classList.contains('hide')) { if (e.code === 'KeyE' || e.code === 'Enter') doAction(); if (e.code === 'KeyF') $('goIn').click(); if (e.code === 'Space') { e.preventDefault(); tryJump(); } if (e.code === 'KeyM') openMap(); if (e.code === 'KeyN') openNotebook(); }
+    if (mode === 'game' && $('modal').classList.contains('hide')) { if (e.code === 'KeyE' || e.code === 'Enter') doAction(); if (e.code === 'KeyF') $('goIn').click(); if (e.code === 'Space') { e.preventDefault(); if (games.shots.on) games.shots.tap(); else tryJump(); } if (e.code === 'KeyM') openMap(); if (e.code === 'KeyN') openNotebook(); }
     if (e.code === 'Escape') closeModal(); });
   addEventListener('keyup', e => { keys[e.code] = false; });
   const J = $('joy'), K = $('knob');
@@ -321,7 +322,7 @@ function adapt(fps) {
 }
 const angDiff = (a, b) => { let d = a - b; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
 function tryJump() {
-  if (dip || luas.rider || mode !== 'game' || !$('modal').classList.contains('hide') || jump.air || jump.landT > 0.12) return;
+  if (dip || luas.rider || games.shots.on || mode !== 'game' || !$('modal').classList.contains('hide') || jump.air || jump.landT > 0.12) return;
   jump.air = true; jump.vy = tune.jump_speed * (pass.rank >= 4 ? tune.rank_jump : 1); pass.did('jump'); jump.t = 0; jump.landT = 0;
   player.play('jumpStart', 0.06, true); player.speedMul = 1.2;
 }
@@ -367,7 +368,7 @@ function endDip() { player.look = dip.look; player.applyLook(); player.speedMul 
 function updatePlayer(dt) {
   if (dip) { if (player.st.phase === 'air' || player.st.phase === 'under') { const k = Math.min(1, dt * 2.6); let a = 2.05 - cam.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); cam.yaw += a * k; cam.pitch += (0.22 - cam.pitch) * k; } // swing round to the sea, so the rocks and the people are in view
     if (swim.dip(player, Math.min(dt, 0.05))) endDip(); return; }
-  if (luas.rider) { if (luas.carry(player)) getOff(); return; }
+  if (luas.rider) { if (luas.carry(player)) getOff(); return; } if (games.shots.on) return games.shots.update(dt);
   let ix = joy.x, iy = joy.y;
   if (keys.KeyW || keys.ArrowUp) iy -= 1; if (keys.KeyS || keys.ArrowDown) iy += 1; if (keys.KeyA || keys.ArrowLeft) ix -= 1; if (keys.KeyD || keys.ArrowRight) ix += 1;
   let m = Math.hypot(ix, iy); if (m > 1) { ix /= m; iy /= m; m = 1; }
@@ -517,6 +518,7 @@ function updateMarkers() {
   for (const c of talkers) if (!chats.done(c.chat.id) && c.far < 60) want.push({ key: 'c' + c.chat.id, x: c.pos[0], y: c.pos[1] + 2.25, z: c.pos[2], cls: 'mk q', icon: '💬', label: c.far < 25 ? c.chat.who : '', d: c.far });
   for (const q of W.pubs) { const d = Math.hypot(q.pos[0] - player.pos[0], q.pos[2] - player.pos[2]); if (d < 32) want.push({ key: 'u' + q.id, x: q.pos[0], y: q.pos[1] + 2.5, z: q.pos[2], cls: lore.found(q.id) ? 'mk done' : 'mk', icon: '🍀', label: d < 16 ? LORE[q.id].title : '', d }); }
   for (const m of multi.tags()) if (m.ch.far < 45) want.push({ key: 'p' + m.peer, x: m.ch.pos[0], y: m.ch.pos[1] + 2.0, z: m.ch.pos[2], cls: 'mp', text: m.name, d: m.ch.far });
+  { const d = Math.hypot(HURL[0] - player.pos[0], HURL[1] - player.pos[2]); if (d < 60 && !games.shots.on) want.push({ key: 'hurl', x: HURL[0], y: 2.3, z: HURL[1], cls: games.best('hurl') ? 'mk done' : 'mk q', icon: '🏑', label: d < 30 ? 'Free shots' : '', d }); }
   if (match.near) want.push({ key: 'score', x: W.score[0], y: W.score[1], z: W.score[2], cls: 'mp', text: match.text, d: 60 });
   for (const b of crowd.bubbles) want.push({ key: 'b' + b.ch.uid, x: b.ch.pos[0], y: b.ch.pos[1] + 2.05 * (b.ch.scale || 1), z: b.ch.pos[2], cls: 'bub', text: b.text, d: b.ch.far });
   }
@@ -527,6 +529,7 @@ function updateMarkers() {
     el.style.left = pt[0] + 'px'; el.style.top = pt[1] + 'px'; el.style.opacity = w.d > 150 ? 0.6 : 1; el.style.zIndex = Math.round(1000 - w.d); }
   for (const [k, el] of markEls) if (!seen.has(k)) { el.remove(); markEls.delete(k); }
 }
+const HURL = [138, -388]; // where one asks for free shots, at the edge of the pitch
 function updateAction() {
   let best = null, bd = 1e9; const door = $('goIn'); nearDoor = inside.room || luas.rider || dip ? null : inside.near(player.pos[0], player.pos[2]); door.classList.toggle('hide', !inside.room && !nearDoor);
   if (inside.room || nearDoor) { const t = !inside.room ? `🚪 Go inside${nearDoor.own ? `: ${nearDoor.name || ROOMS[nearDoor.id].title}` : ''}` : inside.id === 'gravity' ? '🛗 Go down again' : '🚪 Go outside'; if (door.textContent !== t) door.textContent = t; }
@@ -537,16 +540,17 @@ function updateAction() {
   for (const c of talkers) { const d = Math.min(c.far, Math.hypot(c.goal[0] - player.pos[0], c.goal[1] - player.pos[2]) + 1); if (d < 3.4 && d < bd) { bd = d; best = { kind: 'chat', c }; } }
   for (const q of W.pubs) { const d = Math.hypot(q.pos[0] - player.pos[0], q.pos[2] - player.pos[2]) + 0.6; if (d < 3.4 && d < bd) { bd = d; best = { kind: 'pub', id: q.id }; } }
   for (const s of W.luas) { const d = Math.hypot(s.pos[0] - player.pos[0], s.pos[1] - player.pos[2]); if (d < 3 && d < bd) { bd = d; best = { kind: 'luas', s }; } }
+  if (Math.hypot(player.pos[0] - HURL[0], player.pos[2] - HURL[1]) < 3.4) best = { kind: 'hurl' }; if (games.shots.on) best = null;
   if (luas.rider) best = { kind: 'off' };
   for (const s of luas.rider ? [] : W.dart) { const d = Math.hypot(s.pos[0] - player.pos[0], s.pos[1] - player.pos[2]); if (d < 3.2 && d < bd) { bd = d; best = { kind: 'dart', s }; } }
   { const e = LAY.BAY.edge; if (!best && player.pos[0] > e.x - 3.2 && player.pos[2] > e.z0 && player.pos[2] < e.z1) best = { kind: 'swim' }; if (dip) best = null; }
   nearAct = best; const a = $('act');
   if (!best) { a.classList.add('hide'); $('ridePr').classList.add('hide'); return; }
   a.classList.remove('hide');
-  const txt = best.kind === 'pub' ? `🍀 Read: ${LORE[best.id].title}` : best.kind === 'luas' ? '🚊 Take the Luas' : best.kind === 'off' ? `⏭ Go straight to ${STOPS[luas.rider.to].name}` : best.kind === 'chat' ? `${best.c.chat.icon} Talk to ${best.c.chat.who}` : best.kind === 'talk' ? `💬 Talk to ${MISSION.steps[best.c.step].who}` : best.kind === 'dart' ? `🚆 Take the DART to ${W.dart.find(s => s !== best.s).name}` : best.kind === 'swim' ? '🎅 Jump into the sea!' : best.kind === 'sight' ? `📖 Read: ${SIGHTS[best.id].title}` : `💬 Talk to ${best.t.tour.name}`;
+  const txt = best.kind === 'hurl' ? '🏑 Take five free shots' : best.kind === 'pub' ? `🍀 Read: ${LORE[best.id].title}` : best.kind === 'luas' ? '🚊 Take the Luas' : best.kind === 'off' ? `⏭ Go straight to ${STOPS[luas.rider.to].name}` : best.kind === 'chat' ? `${best.c.chat.icon} Talk to ${best.c.chat.who}` : best.kind === 'talk' ? `💬 Talk to ${MISSION.steps[best.c.step].who}` : best.kind === 'dart' ? `🚆 Take the DART to ${W.dart.find(s => s !== best.s).name}` : best.kind === 'swim' ? '🎅 Jump into the sea!' : best.kind === 'sight' ? `📖 Read: ${SIGHTS[best.id].title}` : `💬 Talk to ${best.t.tour.name}`;
   if (a.textContent !== txt) a.textContent = txt; $('ridePr').classList.toggle('hide', best.kind !== 'off' || !words.met().length);
 }
-function doAction() { if (!nearAct) return; if (nearAct.kind === 'spot') { if (inside.room) inside.act(nearAct.id); } else if (nearAct.kind === 'pub') lore.open(nearAct.id); else if (nearAct.kind === 'luas') openLuas(nearAct.s.stop); else if (nearAct.kind === 'off') getOff(); else if (nearAct.kind === 'chat') chats.start(nearAct.c.chat); else if (nearAct.kind === 'talk') openTalk(nearAct.c.step); else if (nearAct.kind === 'dart') ride(nearAct.s.id); else if (nearAct.kind === 'swim') takeDip(); else if (nearAct.kind === 'sight') openSight(nearAct.id); else openTourist(nearAct.t); }
+function doAction() { if (!nearAct) return; if (nearAct.kind === 'spot') { if (inside.room) inside.act(nearAct.id); } else if (nearAct.kind === 'hurl') games.open('hurl'); else if (nearAct.kind === 'pub') lore.open(nearAct.id); else if (nearAct.kind === 'luas') openLuas(nearAct.s.stop); else if (nearAct.kind === 'off') getOff(); else if (nearAct.kind === 'chat') chats.start(nearAct.c.chat); else if (nearAct.kind === 'talk') openTalk(nearAct.c.step); else if (nearAct.kind === 'dart') ride(nearAct.s.id); else if (nearAct.kind === 'swim') takeDip(); else if (nearAct.kind === 'sight') openSight(nearAct.id); else openTourist(nearAct.t); }
 function updateTarget() {
   const el = $('target'); el.classList.toggle('room', !!inside.room); if (inside.room) { el.classList.remove('hide'); const t = inside.label(); if ($('tTxt').textContent !== t) $('tTxt').textContent = t; return; }
   if (routes.ready() && !S.target) { el.classList.remove('hide'); $('tArr').style.transform = ''; const t = '⭐ All five places done – tap here to finish the route'; if ($('tTxt').textContent !== t) $('tTxt').textContent = t; return; } if (!S.target) { el.classList.add('hide'); return; }
@@ -619,18 +623,20 @@ const shop = new Wardrobe({ S: () => S, tune, sound, openModal: (h, f) => openMo
 const safari = new Safari({ S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), head: (...a) => head(...a), esc: t => esc(t), addPoints: n => addPoints(n), save: () => save(), easy: () => level() === 'easy', cheer: (...a) => pass.cheer(...a),
   world: () => ({ traffic, luas, ducks, crowd, cast: cast.filter(onStage), pos: player.pos, project, room: inside.room ? inside.id : null, ship: LAY.FAMINE.ship, sight: id => { const s = W.stations.find(q => q.id === id); return [[s.look[0], id === 'spire' ? 4 : 2, s.look[1]]]; }, spot: id => { const s = inside.room?.spots.find(q => q.id === id); return s ? [s.at] : []; },
     free: (p, d) => { if (inside.room) return true; const e = cam.pos, n = Math.ceil(d / 0.5); for (let i = 3; i < n - 6; i++) { const t = i / n, x = e[0] + (p[0] - e[0]) * t, z = e[2] + (p[2] - e[2]) * t; if (W.grid.tallAt(x, z) > e[1] + (p[1] - e[1]) * t + 1) return false; } return true; } }) });
-const inside = new Inside({ shop: id => shop.open(id), did: k => pass.did(k), S: () => S, tune, sound, voice, openModal: (h, f) => openModal(h, f), closeModal: () => closeModal(), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), sayRow: () => sayRow(), bindSay: (c, e, b) => bindSay(c, e, b), canSpeak: () => canSpeak(), addPoints: n => addPoints(n), save: () => save(), toast: (m, t) => toast(m, t), go: id => goIn(id), hold: p => put(p), dance: m => joinDance(m), drop: m => r.drop(m), gloss: t => gloss(t), ctx: () => ({ r, models, randomLook }) });
+const games = new Games({ S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), closeModal: () => closeModal(), head: (...a) => head(...a), esc: t => esc(t), addPoints: n => addPoints(n), save: () => save(), canSpeak: () => canSpeak(), say: (t, o) => voice.say(t, o), easy: () => level() === 'easy', did: (k, w) => pass.did(k, w), hud: $('hud'), project,
+  shoot: s => { crowd.prime(LAY.CROKE.c[0], LAY.CROKE.c[1]); s.start(player, match, cam); }, band: on => { if (!inside.room) return; if (on) inside.tune = games.was; else { if (inside.tune) games.was = inside.tune; inside.tune = null; } } });
+const inside = new Inside({ play: n => games.open(n), shop: id => shop.open(id), did: k => pass.did(k), S: () => S, tune, sound, voice, openModal: (h, f) => openModal(h, f), closeModal: () => closeModal(), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), sayRow: () => sayRow(), bindSay: (c, e, b) => bindSay(c, e, b), canSpeak: () => canSpeak(), addPoints: n => addPoints(n), save: () => save(), toast: (m, t) => toast(m, t), go: id => goIn(id), hold: p => put(p), dance: m => joinDance(m), drop: m => r.drop(m), gloss: t => gloss(t), ctx: () => ({ r, models, randomLook }) });
 const words = new Words({ did: k => pass.did(k), S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), addPoints: n => addPoints(n), save: () => save(), toast: (m, t) => toast(m, t), canSpeak: () => canSpeak(), say: t => voice.say(t) });
 const routes = new Routes({ practise: l => words.start(l), S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), closeModal: () => closeModal(), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k, s) => answers(l, k, s), addPoints: n => addPoints(n), save: () => save(), toast: (m, t) => toast(m, t), go: id => goTo(id) });
 const chats = new Chats({ did: k => pass.did(k), S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), addPoints: n => addPoints(n), save: () => save(), canSpeak: () => canSpeak(), say: (t, o) => o.el ? readOut([o.el], o) : voice.say(t, o), lead: t => { S.target = t; save(); closeModal(); toast(`Follow the arrow to ${goalName(chatGoal(t))}!`); } });
 /** Badges, ranks and the tasks of the day. */
 const pass = new Passport({ S: () => S, tune, sound, sights: ORDER, openModal: (h, f) => openModal(h, f), head: (...a) => head(...a), esc: t => esc(t), addPoints: n => addPoints(n), save: () => save(), busy: () => !$('modal').classList.contains('hide'), rankIcon: i => { if ($('sRank').textContent !== i) { $('sRank').textContent = i; updateStats(); } },
   lead: t => { S.target = t; save(); closeModal(); toast(`Follow the arrow to ${goalName(SIGHTS[t] ? { id: t } : chatGoal(t))}!`); },
-  numbers: () => ({ S, sights: ORDER.filter(k => S.visited[k]).length, allSights: ORDER.length, mission: stepNow() >= MISSION.steps.length, tourists: Object.keys(S.helped).length, allTourists: TOURISTS.length, chats: Object.keys(S.chats || {}).length, pubs: lore.count(), houses: Object.keys(S.rooms || {}).filter(i => ROOMS[i] && inside.done(i)).length, words: Object.values(S.vocab?.box || {}).filter(b => b[0] >= 3).length, clovers: clovers.count(), quiz: (S.quiz?.score || 0) / QUIZ.length, safari: safari.count(), own: shop.count() }) });
-pass.extra.push(['photo', '📸', 'Photographer', 'Solve all 12 photo riddles', n => n.safari >= 12], ['style', '🛍️', 'Dublin style', 'Buy 3 things in the shops', n => n.own >= 3]);
+  numbers: () => ({ S, sights: ORDER.filter(k => S.visited[k]).length, allSights: ORDER.length, mission: stepNow() >= MISSION.steps.length, tourists: Object.keys(S.helped).length, allTourists: TOURISTS.length, chats: Object.keys(S.chats || {}).length, pubs: lore.count(), houses: Object.keys(S.rooms || {}).filter(i => ROOMS[i] && inside.done(i)).length, words: Object.values(S.vocab?.box || {}).filter(b => b[0] >= 3).length, clovers: clovers.count(), quiz: (S.quiz?.score || 0) / QUIZ.length, safari: safari.count(), own: shop.count(), games: games.count(), cafe: games.best('cafe') }) });
+pass.extra.push(['photo', '📸', 'Photographer', 'Solve all 12 photo riddles', n => n.safari >= 12], ['games', '🎮', 'Player', 'Play all three small games', n => n.games >= 3], ['cafe', '☕', 'Best waiter in town', "Get 18 points at Bewley's", n => n.cafe >= 18], ['style', '🛍️', 'Dublin style', 'Buy 3 things in the shops', n => n.own >= 3]);
 /** The mission: which step is next, who is there, where to go. */
 const stepNow = () => S.mission || 0, onStage = c => c.chat ? true : c.step < 3 && MISSION.steps[c.step].who === 'Sophie' ? stepNow() < 4 : c.step === 4 ? stepNow() >= 4 : true;
-const missionGoal = () => { const c = cast[stepNow()]; return c && { id: 'mission', pos: [c.pos[0], c.pos[2]] }; }, chatGoal = t => { if (t.startsWith('clover:')) { const i = +t.slice(7), a = clovers.at[i]; return a && !clovers.has(i) ? { id: t, pos: [a[0], a[2]], name: '🍀 Golden shamrock' } : null; } const u = W.pubs.find(q => 'pub:' + q.id === t); if (u) return { id: t, pos: [u.pos[0], u.pos[2]], pub: LORE[u.id] }; const c = talkers.find(c => 'chat:' + c.chat.id === t); return c && { id: t, pos: c.goal, chat: c.chat }; }, goalName = g => g.name ? g.name : g.pub ? `🍀 ${g.pub.title}` : g.chat ? `${g.chat.icon} ${g.chat.who}` : g.id === 'mission' ? `${MISSION.icon} ${MISSION.steps[stepNow()].who}` : SIGHTS[g.id].title;
+const missionGoal = () => { const c = cast[stepNow()]; return c && { id: 'mission', pos: [c.pos[0], c.pos[2]] }; }, chatGoal = t => { if (t.startsWith('clover:')) { const i = +t.slice(7), a = clovers.at[i]; return a && !clovers.has(i) ? { id: t, pos: [a[0], a[2]], name: '🍀 Golden shamrock' } : null; } if (t === 'hurl:1') return { id: t, pos: HURL, name: '🏑 Free shots' }; const u = W.pubs.find(q => 'pub:' + q.id === t); if (u) return { id: t, pos: [u.pos[0], u.pos[2]], pub: LORE[u.id] }; const c = talkers.find(c => 'chat:' + c.chat.id === t); return c && { id: t, pos: c.goal, chat: c.chat }; }, goalName = g => g.name ? g.name : g.pub ? `🍀 ${g.pub.title}` : g.chat ? `${g.chat.icon} ${g.chat.who}` : g.id === 'mission' ? `${MISSION.icon} ${MISSION.steps[stepNow()].who}` : SIGHTS[g.id].title;
 const lore = new PubLore({ S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), addPoints: n => addPoints(n), save: () => save(), sayRow: () => sayRow(), bindSay: (...a) => bindSay(...a), lead: t => { S.target = t; save(); closeModal(); toast(`Follow the arrow to ${goalName(chatGoal(t))}!`); } });
 const canSpeak = () => voice.ready && sound.on;
 /** Buttons that read a text aloud. */
@@ -690,6 +696,7 @@ function mapItems() {
   for (const [i, q] of W.shopfronts.entries()) add({ id: 'shop' + i, group: 'shops', x: q.pos[0], z: q.pos[1], name: q.name, info: q.room ? 'Shop, you can go inside' : 'Shop', col: '#b0482c', sign: '€', size: 8 });
   for (const t of talkers) { const v = chats.done(t.chat.id); add({ id: 'chat:' + t.chat.id, group: 'people', x: t.pos[0], z: t.pos[2], name: t.chat.who, info: v ? 'Everyday talk, done ✓' : 'Everyday talk', done: v, col: v ? '#2e9d62' : '#1e6fb8', sign: v ? '✓' : '…', size: 8, go: 'chat:' + t.chat.id }); }
   for (const t of tourists) if (!S.helped[t.tour.id]) add({ id: 't' + t.tour.id, group: 'people', x: t.pos[0], z: t.pos[2], name: t.tour.name, info: 'Tourist with a question', col: '#8a5a2b', sign: '?', size: 8 });
+  add({ id: 'hurl', group: 'people', x: HURL[0], z: HURL[1], name: 'Free shots', info: 'A small game at Croke Park', col: '#1e6fb8', sign: '●', size: 8, go: 'hurl:1' });
   for (const [i, q] of STOPS.entries()) if (i % 3 === 0) add({ id: 'luas' + i, group: 'transport', x: q.at[0], z: q.at[1], name: 'Luas', info: 'Tram stop', col: '#6a3d94', sign: 'L', size: 8 }); else add({ id: 'luas' + i, group: 'transport', x: q.at[0], z: q.at[1], name: 'Luas', info: 'Tram stop', col: '#6a3d94', sign: 'L', size: 7 });
   for (const q of W.dart) add({ id: 'dart' + q.pos[0], group: 'transport', x: q.pos[0], z: q.pos[1], name: 'DART', info: 'Train station', col: '#1e7a3c', sign: 'D', size: 9 });
   return l;
@@ -747,6 +754,7 @@ function openHelp(first) {
     <p><b>🚪 Go inside:</b> Walk to the door of a pub, a shop or a famous house and tap <b>Go inside</b>. Find the signs in the room, order something, choose a song and join the dance!</p>
     <p><b>🛂 Passport:</b> Tap your points at the top. Every day there are three new small tasks. Collect stamps and badges, and find 20 golden shamrocks. Your rank unlocks new things!</p>
     <p><b>🛍️ Shopping:</b> Spend your points in the gift shop, the corner shop and the bookshop. Your rank stays the same.</p>
+    <p><b>🎮 Small games:</b> Take free shots at Croke Park 🏑, help behind the counter at Bewley's ☕, or play the bodhrán with a pub band 🥁.</p>
     <p><b>📸 Photo safari:</b> Twelve riddles are waiting in the ☰ menu. Find the things and take a photo.</p>
     <p><b>Tourists</b> with a white <b>?</b> need your help. Talk to them and answer their questions in English.</p>
     <p>When you have found ${tune.final_tasks_sights} sights, the <b>⭐ Final tasks</b> open: a quiz and a postcard for your friends at home.</p>
@@ -877,5 +885,5 @@ function openCert(photoIdx) {
 }
 
 addEventListener('pagehide', () => { if (player && mode === 'game') { S.pos = [...player.pos]; S.yaw = player.yaw; } try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } });
-window.__dbg = { pass, shop, safari, HUNT, takePhoto, world: () => safari.ui.world(), grid: () => grid, get clovers() { return clovers; }, doEmote, get boogie() { return [boogie, emote]; }, inside, enter, leave, ROOMS, get mode() { return mode; }, get map() { return cityMap; }, lore, LORE, words, chats, CHATS, talkers, get LEARN() { return words.all; }, get level() { return level(); }, get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, get life() { return life; }, get routes() { return routes; }, ride, takeDip, get dip() { return dip; }, sound, get ducks() { return ducks; }, get luas() { return luas; }, openLuas, voice, openTalk, cast, jump, tryJump, get mode() { return mode; } };
+window.__dbg = { games, pass, shop, safari, HUNT, takePhoto, world: () => safari.ui.world(), grid: () => grid, get clovers() { return clovers; }, doEmote, get boogie() { return [boogie, emote]; }, inside, enter, leave, ROOMS, get mode() { return mode; }, get map() { return cityMap; }, lore, LORE, words, chats, CHATS, talkers, get LEARN() { return words.all; }, get level() { return level(); }, get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, get life() { return life; }, get routes() { return routes; }, ride, takeDip, get dip() { return dip; }, sound, get ducks() { return ducks; }, get luas() { return luas; }, openLuas, voice, openTalk, cast, jump, tryJump, get mode() { return mode; } };
 boot(main);

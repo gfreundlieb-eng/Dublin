@@ -64,7 +64,7 @@ export class Hurling {
   }
   update(dt, player) {
     this.near = Math.hypot(player.pos[0] - this.c[0], player.pos[2] - this.c[1]) < 150; if (!this.near) return; dt = Math.min(dt, 0.05);
-    const b = this.ball, R = this.R, Z = this.Z, X = this.X, s = this.tune.match_speed; if (s <= 0) return; const dm = dt * s;
+    const b = this.ball, R = this.R, Z = this.Z, X = this.X, s = this.tune.match_speed; if (s <= 0) return; const dm = dt * s; if (this.shots) { for (const m of this.men) { if (m.keeper && m.home[1] < 0) { m.play('idle', 0.2); continue; } this.run(m, Math.sign(m.home[0] || 1) * (X - 0.6), m.home[1] * 0.7 + (m.team ? 1.2 : -1.2), dt, 5); } this.run(this.ref, 7, -Z + 9, dt, 4); if (this.cheer && (this.cheer[1] -= dt) <= 0) this.cheer = null; const hap = this.cheer ? this.cheer[0] : -1; for (const f of this.fans) f.play(f.team === hap && !f.look.prop ? 'dance' : 'idle', 0.35); return; } // somebody has free shots
     if (this.wait > 0) { this.wait -= dm; b.p[0] += b.v[0] * dm * 0.2; b.p[2] += b.v[2] * dm * 0.05; b.p[1] = Math.max(0.15, b.p[1] - 6 * dm); if (this.wait <= 0) { b.by = this.next; b.t = 1.6; } }
     else if (b.by) { const h = b.by, p = this.local(h), t = TEAMS[h.team]; b.t -= dm;
       b.p = [p[0] + Math.sin(h.yaw) * 0.55 - Math.cos(h.yaw) * 0.25, 1.05 + Math.abs(Math.sin(this.time * 9)) * 0.12, p[2] + Math.cos(h.yaw) * 0.55 + Math.sin(h.yaw) * 0.25];

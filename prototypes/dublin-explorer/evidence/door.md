@@ -489,3 +489,9 @@ Checked: Test of pickup, ranks, tasks, streak and arrow; rooms and talks still w
 Asked: Ideas 2 and 9 of the list
 Changed: js/wardrobe.js: 11 things in three shops, asked for in English; new clothes (Aran jumper, shamrock shirt, Dublin jersey), green top hat, flag of Ireland, scarf, glasses; other players see them; the points of the rank stay. js/safari.js: 12 riddles solved with the camera, album with small pictures
 Checked: Buying, taking off, wrong answer; all 12 riddles can be solved from a place one can stand on; pictures
+
+## Iteration 46: three small games
+
+Asked: Idea 7 of the list
+Changed: js/games.js: free shots at Croke Park with a coach who says what to do, serving six guests in Bewley's, the drum with the pub band; only a better score than before gives points
+Checked: All three games played to the end by the test, rooms and doors tested again
