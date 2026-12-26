@@ -143,8 +143,8 @@ export class Character {
   }
   /** Feet meet the ground where it is: on a bridge or a kerb one foot stands higher than the other. */
   stand(dt) {
-    const clip = this.cur.clip; if (clip === 'sit' || clip === 'sitTalk') return; const m = this.m, W = this.world, c = Math.cos(this.yaw) * this.scale, s = Math.sin(this.yaw) * this.scale, F = this.steps ||= { r: 0, l: 0 }, k = Math.min(1, dt * 12);
-    for (const e of ['r', 'l']) { const f = m.legs[e][2] * 16, x = W[f + 12], z = W[f + 14], d = (this.footing.smooth(this.pos[0] + x * c + z * s, this.pos[2] - x * s + z * c) - this.pos[1]) / this.scale; F[e] += (Math.max(-0.16, Math.min(0.16, d)) - F[e]) * k; }
+    const clip = this.cur.clip; if (clip === 'sit' || clip === 'sitTalk') return; const m = this.m, W = this.world, c = Math.cos(this.yaw) * this.scale, s = Math.sin(this.yaw) * this.scale, F = this.steps ||= { r: 0, l: 0 }, { lift = 0.16, quick = 12 } = this.footing, k = Math.min(1, dt * quick);
+    for (const e of ['r', 'l']) { const f = m.legs[e][2] * 16, x = W[f + 12], z = W[f + 14], d = (this.footing.smooth(this.pos[0] + x * c + z * s, this.pos[2] - x * s + z * c) - this.pos[1]) / this.scale; F[e] += (Math.max(-0.16, Math.min(lift, d)) - F[e]) * k; }
     if (Math.abs(F.r) < 0.012 && Math.abs(F.l) < 0.012) return; const drop = Math.min(0, F.r, F.l) * 0.85; if (drop) for (let b = 1; b < m.nb; b++) { W[b * 16 + 13] += drop; this.skin(b); }
     for (const e of ['r', 'l']) { const f = m.legs[e][2] * 16; this.reach(m.legs[e], [W[f + 12], W[f + 13] - drop + F[e], W[f + 14]], [e === 'r' ? -0.12 : 0.12, 0, 1]); }
   }

@@ -465,3 +465,9 @@ Checked: runtest, in32 in both formats, miss, three routes, map, tram, chat, pub
 Asked: Feet vanish in the bridge; the bed of the rails on O'Connell Bridge is there and not there; graphics must not switch by itself, beautiful as an option (tablet: 8 pictures per second at first, 34 on fast)
 Changed: The height for the feet is read off the ground as drawn (js/feet.js), the rails are laid on it (layRails); bridge ends without a step, kerbs on stone bridges, asphalt in Dawson Street; menu: automatic, beautiful, medium, fast, remembered, a choice never loses effects (only sharpness below 20 pictures per second); automatic reacts in real time; near things are drawn first, the sky last
 Checked: feet.js over the whole city: ground within 4.5 cm on 257,000 of 260,500 m2, before 162,500 within 3 cm; runtest, in32, miss, three routes, chat, tram, graphics menu without errors; 9 to 25 percent less work per picture in the software renderer; not measured on a tablet
+
+## Iteration 42: way out of the station, feet on the steps by the sea
+
+Asked: After the swim in Sandycove the feet vanish in the steps; back in Dublin by DART one is stuck between houses and cannot get out
+Changed: Yards without a way out are closed while loading (closeYards in js/solid.js), so the DART arrives in the street in front of Tara Street; climbing out of the sea the feet follow the real steps (js/swim.js, js/character.js)
+Checked: isle.js: 18 closed-in places before (960 m2), none now, every sight, stop, door and speaker can be reached; dart.js: swim, DART, run to the Spire in 44 s, before: no way out; a game saved in the yard starts at Smithfield; feet at most 9 cm in a step while swinging, before 66 cm; runtest, in32, miss, two routes, chat, tram without errors

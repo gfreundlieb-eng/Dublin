@@ -39,3 +39,17 @@ export function openGaps(g, ways) {
   for (const w of ways) for (let i = 0; i + 3 < w.length; i += 2) { const n = Math.ceil(Math.hypot(w[i + 2] - w[i], w[i + 3] - w[i + 1]) / 0.1);
     for (let j = 0; j <= n; j++) { const x = w[i] + (w[i + 2] - w[i]) * j / n, z = w[i + 1] + (w[i + 3] - w[i + 1]) * j / n; open(x, z); for (let a = 0; a < 16; a++) open(x + Math.cos(a * Math.PI / 8) * 0.45, z + Math.sin(a * Math.PI / 8) * 0.45); } }
 }
+/**
+ * Closes every yard that has no way out, so that nobody can be set down in one (as behind Tara Street station).
+ * starts: a point [x, z] in each part of the world one is meant to be in. Walks in steps of 25 cm, as finely as the player does.
+ * Returns how many squares were closed.
+ */
+export function closeYards(g, starts) {
+  const w = g.nx * 2, h = g.nz * 2, seen = new Uint8Array(w * h), { nx, walk } = g, X = k => g.x0 + (k % w + 0.5) / 4, Z = k => g.z0 + (Math.floor(k / w) + 0.5) / 4;
+  const cell = k => (Math.floor(k / w) >> 1) * nx + ((k % w) >> 1), wide = c => walk[c] && walk[c - 1] && walk[c + 1] && walk[c - nx] && walk[c + nx] && walk[c - nx - 1] && walk[c - nx + 1] && walk[c + nx - 1] && walk[c + nx + 1];
+  const can = k => { const c = cell(k); return walk[c] && (wide(c) || g.canStand(X(k), Z(k))); }, stack = [];
+  for (const [x0, z0] of starts) { const [x, z] = g.nearestWalkable(x0, z0), k = Math.floor((z - g.z0) * 4) * w + Math.floor((x - g.x0) * 4); for (const t of [k, k - 1, k + 1, k - w, k + w]) if (!seen[t] && can(t)) { seen[t] = 1; stack.push(t); } }
+  while (stack.length) { const k = stack.pop(); for (const t of [k - 1, k + 1, k - w, k + w]) if (t > 2 * w && t < seen.length - 2 * w && !seen[t] && can(t)) { seen[t] = 1; stack.push(t); } }
+  let n = 0; const shut = []; for (let c = 2 * nx; c < walk.length - 2 * nx; c++) { if (!walk[c]) continue; const k = Math.floor(c / nx) * 2 * w + (c % nx) * 2, four = [k, k + 1, k + w, k + w + 1]; if (!four.some(t => seen[t]) && four.some(can)) shut.push(c); }
+  for (const c of shut) { walk[c] = 0; n++; } return n;
+}

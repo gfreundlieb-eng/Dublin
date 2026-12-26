@@ -20,7 +20,7 @@ import { CharModel, Character, HAIRS } from './character.js';
 import { Crowd } from './crowd.js';
 import { Multi } from './multi.js';
 import { gradeFor } from './grade.js';
-import { openGaps, openUp } from './solid.js';
+import { closeYards, openGaps, openUp } from './solid.js';
 import { GAPS } from './gaps.js';
 import { Voice } from './voice.js';
 import { LORE, PubLore } from './publore.js';
@@ -98,7 +98,7 @@ async function main(hot) {
     $('loadBar').style.width = '100%';
   } catch (e) { console.error(e); $('loadMsg').textContent = 'Loading failed: ' + e.message + ' – please reload the page.'; return; }
   r.photo.load('assets/skies.bin.json').catch(e => console.warn('Painted sky:', e.message)); // the game does not wait for it
-  makePeople(); buildMapImage(); W.opened = openUp(grid, LAY.OLD_EAST); openGaps(grid, GAPS); inside.setDoors(W, LAY);
+  makePeople(); buildMapImage(); W.opened = openUp(grid, LAY.OLD_EAST); openGaps(grid, GAPS); W.yards = closeYards(grid, [[-767, -30], W.stations.find(s => s.id === 'fortyfoot').pos]); inside.setDoors(W, LAY);
   player = new Character(models[S.look.body], S.look); player.play('idle', 0.01);
   if (S.pos && grid.canStand(S.pos[0], S.pos[2])) { player.pos = [...S.pos]; player.yaw = S.yaw ?? 0; }
   else { player.pos = [LAY.START.pos[0], 0, LAY.START.pos[1]]; player.yaw = LAY.START.yaw; }

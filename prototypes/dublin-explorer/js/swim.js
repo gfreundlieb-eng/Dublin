@@ -11,6 +11,8 @@ import { Builder, C } from './builder.js';
 import { L } from './textures.js';
 
 const { edge: E, steps: ST, sea: Y } = BAY, UP = 0.1, DEEP = Y - 1.32; // DEEP: feet of somebody who floats upright
+/** The steps as they are built in seaside.js, for the feet: 36 cm down every 70 cm. */
+const STAIRS = { lift: 0.4, quick: 22, smooth: x => x < E.x ? UP : UP - (Math.min(7, Math.floor((x - E.x) / 0.7)) + 1) * 0.36 };
 const COLD = ["It's freezing!", 'Brrr! So cold!', 'Happy Christmas!', 'Come in, it is lovely!', 'Woohoo!'], CHEER = ['Well done!', 'Happy Christmas!', 'You are mad!', 'Nollaig shona!', 'Do you want some tea?'];
 const SKIN = ['#f3d1b8', '#e8b896', '#d9a27c', '#a8744e'], HAIR = ['#2a1a12', '#4a2f1d', '#6e3420', '#1d1410'], ROBES = ['#6b2234', '#2b549c', '#7a2a30', '#28345c', '#30483a'], SWIM = ['#b3262e', '#1f3a6b', '#25272d', '#2b7a5a'];
 
@@ -41,11 +43,11 @@ export class Swim {
   dip(ch, dt) {
     const s = ch.st, p = ch.pos; s.t = (s.t || 0) + dt; const next = q => { s.phase = q; s.t = 0; };
     if (s.phase === 'run') { ch.run(4.6, 0.15); if (this.walk(ch, E.x - 0.35, s.z, dt, 4.6)) { next('air'); s.vy = 4; s.vx = 3 + s.z % 1; ch.yaw = Math.PI / 2; ch.play('jumpLoop', 0.12); } }
-    else if (s.phase === 'air') { s.vy -= 9.8 * dt; p[0] += s.vx * dt; p[1] += s.vy * dt; if (p[1] < Y - 0.3) { this.splashes.push({ x: p[0], z: p[2], t: 0 }); s.x = p[0]; next('under'); this.wet.add(ch); } }
+    else if (s.phase === 'air') { ch.footing = null; s.vy -= 9.8 * dt; p[0] += s.vx * dt; p[1] += s.vy * dt; if (p[1] < Y - 0.3) { this.splashes.push({ x: p[0], z: p[2], t: 0 }); s.x = p[0]; next('under'); this.wet.add(ch); } }
     else if (s.phase === 'under') { const t = Math.min(1, s.t / 1.1); p[1] = Y - 0.3 + (DEEP - Y + 0.3) * t - Math.sin(t * Math.PI) * 1.1; p[0] = s.x + t * 0.6; if (t === 1) { next('float'); ch.play('wave', 0.2); ch.speedMul = 1; if (ch.far < 30) this.crowd.say(ch, COLD); } }
     else if (s.phase === 'float') { p[1] = DEEP + Math.sin(s.t * 3) * 0.05; if (s.t > 2.4) next('swim'); }
     else if (s.phase === 'swim') { ch.play('walk', 0.3); p[1] = DEEP + Math.sin(s.t * 3) * 0.05; if (this.walk(ch, ST.x, ST.z, dt, ch.uid === 1 ? 3.4 : 1.5)) next('climb'); }
-    else if (s.phase === 'climb') { const t = Math.min(1, s.t / 3.4); ch.play('walk', 0.2); ch.speedMul = 0.8; this.turn(ch, -Math.PI / 2, dt); p[0] = ST.x + (E.x - 0.9 - ST.x) * t; p[1] = Math.min(UP, DEEP + (UP - DEEP) * t * 1.2); if (p[1] > Y - 0.4) this.wet.delete(ch); if (t === 1) { p[1] = UP; next('out'); return true; } }
+    else if (s.phase === 'climb') { const t = Math.min(1, s.t / 3.4); ch.play('walk', 0.2); ch.speedMul = 0.8; this.turn(ch, -Math.PI / 2, dt); p[0] = ST.x + (E.x - 0.9 - ST.x) * t; p[1] = Math.max(Math.min(DEEP + s.t * 1.2, UP), Math.min(UP, UP - 0.12 - (p[0] - E.x) / 0.7 * 0.36)); ch.footing = STAIRS; if (p[1] > Y - 0.4) this.wet.delete(ch); if (t === 1) { p[1] = UP; ch.footing = null; next('out'); return true; } }
     return false;
   }
   update(dt, player) {

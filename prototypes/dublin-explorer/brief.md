@@ -87,6 +87,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Himmel aus echten Aufnahmen (HDRI), Wolken, Nebelschwaden und Pfützen aus berechnetem Rauschen (iteration 39)
 - [x] Wasser spiegelt, Haut und Blätter lassen Licht durch, Partikel in der Luft, Bewegungsunschärfe, Farbkorrektur je Ort (iteration 40)
 - [x] Füße stehen überall auf dem sichtbaren Boden, Schienen liegen fest auf der Brücke, Grafik selbst wählbar (iteration 41)
+- [x] Kein Festsitzen mehr nach der DART-Fahrt, Füße stehen auf der Treppe am Meer (iteration 42)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep
