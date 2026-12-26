@@ -117,6 +117,7 @@ export const MAKE = {
   * molly() { return firm(yield* guitar('molly', rng(S + 20))); },
   * garryowen() { return firm(yield* guitar('garryowen', rng(S + 21))); },
   * mcleod() { return firm(yield* guitar('mcleod', rng(S + 22))); },
+  * bark() { const R = rng(S + 30), out = buf(0.5), A = new Reson(), B = new Reson(); A.set(720, 260); B.set(1500, 500); let ph = 0; for (const [t, d] of [[0.01, 0.12], [0.24, 0.15]]) for (let i = 0; i < len(d); i++) { const q = i / len(d); ph += (330 + 170 * Math.sin(q * 3.1) - q * 90) / RATE; if (ph >= 1) ph -= 1; const s = ((ph < 0.4 ? 1 : -0.66) + (R() - 0.5) * 0.9) * Math.sin(Math.PI * Math.min(1, q * 1.6 + 0.02) ** 0.6) ** 0.8; out[len(t) + i] += A.run(s) + B.run(s) * 0.6; } return peak(out, 0.8); },
   * quack() { const R = rng(S + 23), out = buf(0.62), A = new Reson(), K = new Reson(); A.set(980, 260); K.set(2100, 420); let ph = 0; for (const [t, d] of [[0.01, 0.17], [0.23, 0.14], [0.42, 0.12]]) for (let i = 0; i < len(d); i++) { const q = i / len(d); ph += (265 - q * 70) / RATE; if (ph >= 1) ph -= 1; const s = ((ph < 0.3 ? 1 : -0.43) + (R() - 0.5) * 0.5) * Math.sin(Math.PI * Math.min(1, q * 1.15 + 0.02)) ** 0.7; out[len(t) + i] += A.run(s) + K.run(s) * 0.5; } return peak(out, 0.8); },
   * deck() { return peak(yield* bells('deck')); },
 };

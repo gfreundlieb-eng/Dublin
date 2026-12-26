@@ -19,6 +19,8 @@ export const HUNT = [
   { id: 'garda', icon: '👮', is: 'a police officer', clue: 'I wear yellow, and I help you when you have lost something. I stand near a fountain.', de: 'ein Polizist', far: 14, at: g => g.cast.filter(c => c.look.hat === 'garda').map(up) },
   { id: 'hurlers', icon: '🏑', is: 'a hurling player', clue: 'I wear a helmet and carry a wooden stick. I play in a very big stadium.', de: 'eine Hurling-Spielerin oder ein Hurling-Spieler', far: 45, at: g => g.crowd.all.filter(c => c.look.hat === 'helmet').map(up) },
   { id: 'sheep', icon: '🐑', is: 'the sheep in the gift shop', clue: 'I am full of wool, but I never say “baa”. I live in a shop.', de: 'das Schaf im Andenkenladen', far: 7, in: 'gifts', at: g => g.spot('sheep') },
+  { id: 'gull', icon: '🐦', is: 'a gull', clue: 'I am white and grey, I live by the water, and I would love to eat your chips.', de: 'eine Möwe', far: 16, at: g => g.animals.gulls.map(b => [b.pos[0], b.pos[1] + 0.2, b.pos[2]]) },
+  { id: 'seal', icon: '🦭', is: 'a seal', clue: 'I have a round grey head and big dark eyes. I live in the sea, and I like to look at people.', de: 'eine Robbe', far: 48, at: g => g.animals.bay ? g.animals.seals.filter(s => s.h > 0.6).map(s => [s.x, -2.3, s.z]) : [] },
 ];
 const up = c => [c.pos[0], c.pos[1] + 1.1, c.pos[2]];
 

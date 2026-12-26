@@ -90,6 +90,7 @@ window.CONFIG = {
   points_game: { value: 2, min: 0, max: 10, step: 1 }, // for each point above your best score in a small game
   points_clue: { value: 5, min: 0, max: 30, step: 1 }, // for each witness of the detective story
   points_case: { value: 40, min: 0, max: 100, step: 5 }, // for the thief; 10 less for each wrong accusation, 2 for each wrong answer
+  points_friend: { value: 15, min: 0, max: 50, step: 5 }, // for each part of a friend's story
   points_letter: { value: 12, min: 0, max: 50, step: 1 }, // for a letter delivered; 3 less for each wrong place
   points_kind: { value: 10, min: 0, max: 50, step: 1 }, // for being friendly in a conversation
   points_photo: { value: 10, min: 0, max: 50, step: 1 }, // a riddle of the photo safari solved

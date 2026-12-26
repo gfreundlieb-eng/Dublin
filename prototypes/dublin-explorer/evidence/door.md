@@ -507,3 +507,9 @@ Checked: All six ways checked on the walking grid with their left and right turn
 Asked: Idea 6 of the list
 Changed: js/case.js: a detective story with four witnesses, six suspects and a thief who changes from case to case; case file with crossing out, accusation and confession
 Checked: Seven cases played by the test: each time exactly one suspect fits the clues, wrong accusations explained, all six thieves met
+
+## Iteration 49: friends with a story, a dog, gulls and seals
+
+Asked: Ideas 13 and 14 of the list
+Changed: js/friends.js: Saoirse, Tadhg and Zuzia, three parts each, something to find, a present; js/animals.js: Biscuit the dog follows the player and understands six orders, 32 gulls fly up and come back, five seals in the bay; two new photo riddles
+Checked: All nine parts played; the dog keeps to the way of the player, walking and running; orders, rooms, gulls and seals; rooms and riddles tested again; pictures it49-friends.png and it49-animals.png

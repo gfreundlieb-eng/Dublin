@@ -94,6 +94,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Drei Minispiele: Freischläge im Croke Park, Kellnern bei Bewley's, Trommeln mit der Pub-Band (iteration 46)
 - [x] Briefe austragen nach englischer Wegbeschreibung, drei Gespräche mit Folgen (iteration 47)
 - [x] Kriminalfall: Das Book of Kells ist weg, sechs Verdächtige, jedes Mal ein anderer Dieb (iteration 48)
+- [x] Drei Freunde mit eigener Geschichte, Hund Biscuit als Begleiter, Möwen und Robben (iteration 49)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

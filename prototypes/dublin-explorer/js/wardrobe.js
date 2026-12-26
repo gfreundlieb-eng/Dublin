@@ -15,6 +15,8 @@ export const ITEMS = [
   { id: 'beanie', shop: 'corner', icon: '🧢', name: 'Green beanie', say: 'a warm hat', price: 15, info: 'Green wool for cold evenings.', set: { hat: 'beanie', hatCol: '#1f7a45' } },
   { id: 'glasses', shop: 'eason', icon: '👓', name: 'Reading glasses', say: 'some reading glasses', price: 20, info: 'You look like a famous writer.', wear: { glasses: true } },
   { id: 'bag', shop: 'eason', icon: '🛍️', name: 'Bag of books', say: 'a bag', price: 10, info: 'For all the stories of Dublin.', set: { prop: 'bag', propCol: '#13202f' } },
+  { id: 'fiddle', shop: 'friend', icon: '🎻', name: "Saoirse's fiddle", say: '', price: 0, info: '', set: { prop: 'fiddle' } }, // presents of friends (js/friends.js)
+  { id: 'guitar', shop: 'friend', icon: '🎸', name: "Zuzia's guitar", say: '', price: 0, info: '', set: { prop: 'guitar' } },
 ];
 /** Ways to ask; the first one is right. X = the thing. */
 const ASK = [
@@ -40,7 +42,7 @@ export class Wardrobe {
     this.ui.save(); this.ui.dress();
   }
   /** Chips for what one has, for the character screen. */
-  chips() { const own = ITEMS.filter(i => this.has(i.id)); return own.length ? `<div class="row"><b>My things from the shops</b><div class="chips">${own.map(i => `<button class="chip" data-own="${i.id}" aria-pressed="${this.on(i)}">${i.icon} ${i.name}</button>`).join('')}</div></div>` : ''; }
+  chips() { const own = ITEMS.filter(i => this.has(i.id)); return own.length ? `<div class="row"><b>My things</b><div class="chips">${own.map(i => `<button class="chip" data-own="${i.id}" aria-pressed="${this.on(i)}">${i.icon} ${i.name}</button>`).join('')}</div></div>` : ''; }
   open(shop) {
     const { openModal, head, esc } = this.ui, l = ITEMS.filter(i => i.shop === shop), w = this.wallet();
     openModal(`${head('🛍️', 'Would you like to buy something?', `You can spend ${w} points. Your rank stays the same.`)}<div class="body"><div class="wares">${l.map(i => { const own = this.has(i.id), on = own && this.on(i); return `<div class="${own ? 'own' : ''}"><b>${i.icon}</b><strong>${esc(i.name)}</strong><span>${esc(i.info)}</span><button class="btn ${own ? 'sec' : ''}" data-i="${i.id}" ${!own && i.price > w ? 'disabled' : ''}>${own ? on ? 'Take off' : 'Put on' : i.price > w ? `🔒 ${i.price} points` : `${i.price} points`}</button></div>`; }).join('')}</div>

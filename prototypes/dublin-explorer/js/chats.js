@@ -223,6 +223,7 @@ export class Chats {
     draw();
   }
   end() {
+    if (this.run.c.friend) return this.run.c.friend(this.run.first, this.run.n);
     const { S, openModal, head, esc, addPoints, tune, save, sound, canSpeak, say } = this.ui, { c, first, log, n, v } = this.run, s = S(), kind = c.gift && v.nice > 1, once = kind && !s.kind?.[c.id], fresh = !s.chats?.[c.id];
     (s.chats = s.chats || {})[c.id] = Math.max(first, s.chats?.[c.id] || 1); if (s.target === 'chat:' + c.id) s.target = null; if (once) { (s.kind = s.kind || {})[c.id] = 1; addPoints(tune.points_kind); } if (fresh) addPoints(tune.points_chat); this.ui.did('chat'); save(); sound.play('found', 0.6);
     const left = CHATS.filter(x => !this.done(x.id));
