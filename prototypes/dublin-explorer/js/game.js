@@ -223,10 +223,10 @@ function toast(msg, ms = 2600) { const t = $('toast'); t.textContent = msg; t.cl
 function addPoints(n) { S.points += n; updateStats(); save(); }
 
 // ---------------------------------------------------------------- loop
-let last = performance.now(), fpsAcc = 0, fpsN = 0, fpsCheck = 0, nearAct = null, capture = false, elapsed = 0;
+let last = performance.now(), fpsAcc = 0, fpsN = 0, fpsCheck = 0, nearAct = null, capture = false, elapsed = 0, speed = 0;
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; elapsed += dt; r.time = elapsed;
+  const real = Math.min(1, (now - last) / 1000), dt = Math.min(0.05, real); last = now; elapsed += dt; r.time = elapsed;
   if (mode === 'game' || mode === 'creator') {
     if (mode === 'game' && $('modal').classList.contains('hide')) updatePlayer(dt);
     else { player.play('idle'); if (jump.air || jump.landT > 0) { jump.air = false; jump.landT = 0; player.pos[1] = grid.ground(player.pos[0], player.pos[2]); } }
@@ -243,8 +243,8 @@ function frame(now) {
     if (capture) { capture = false; finishPhoto(); }
     if (mode === 'game') { updateMarkers(); updateAction(); updateTarget(); }
     // adaptive quality
-    fpsAcc += dt; fpsN++; fpsCheck += dt;
-    if (fpsCheck > 4) { const fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; fpsCheck = 0;
+    fpsAcc += real; fpsN++; fpsCheck += dt;
+    if (fpsCheck > 4) { const fps = speed = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; fpsCheck = 0;
       if (fps < 22 && quality.scale > 0.75) { quality.scale = Math.max(0.75, quality.scale - 0.35); resize(); if (quality.scale <= 1) { quality.shadows = false; } setCrowdQuality(); } }
     if (mode === 'game' && !dip && (Math.round(elapsed * 2) % 10 === 0)) { S.pos = [...player.pos]; S.yaw = player.yaw; }
   }
@@ -419,6 +419,12 @@ function showTip(btn) { hideTip(); const w = btn.dataset.w; const de = GLOSSARY[
   const b = btn.getBoundingClientRect(); tipEl.style.left = Math.min(innerWidth - 270, Math.max(8, b.left)) + 'px'; tipEl.style.top = (b.top - 44) + 'px'; setTimeout(hideTip, 3500); }
 function hideTip() { if (tipEl) { tipEl.remove(); tipEl = null; } }
 
+/** Answers in another order for each player (same order each time they look), as buttons that keep the number they have in content.js. */
+function answers(list, key) {
+  let h = 2166136261; for (const c of key + '|' + (S.name || '')) h = Math.imul(h ^ c.codePointAt(0), 16777619); const R = rng((h ^ h >>> 15) >>> 0), o = list.map((a, i) => i); for (let i = 0; i < 4; i++) R();
+  for (let i = o.length - 1; i > 0; i--) { const k = Math.floor(R() * (i + 1)); [o[i], o[k]] = [o[k], o[i]]; }
+  return o.map(i => `<button data-i="${i}">${esc(list[i])}</button>`).join('');
+}
 function openSight(id) {
   const s = SIGHTS[id]; const first = !S.visited[id];
   if (first) { sound.play('found', 0.6); S.visited[id] = true; addPoints(tune.points_sight); if (S.target === id) S.target = null; save(); }
@@ -428,11 +434,11 @@ function openSight(id) {
     ${s.text.map(p => `<p>${gloss(p)}</p>`).join('')}
     <p class="small">Tip: tap the <span class="gl" style="pointer-events:none">green words</span> to see the German meaning.</p>
     <div class="facts"><b>📒 Saved in your notebook</b><ul>${s.facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul></div>
-    <div class="q"><h3>Quick check: ${esc(ch.q)}</h3><div class="ans">${ch.a.map((a, i) => `<button data-i="${i}">${esc(a)}</button>`).join('')}</div><div class="fb" aria-live="polite"></div></div>
+    <div class="q"><h3>Quick check: ${esc(ch.q)}</h3><div class="ans">${answers(ch.a, ch.q)}</div><div class="fb" aria-live="polite"></div></div>
     <div class="btnrow"><button class="btn" data-close>Continue exploring</button></div></div>`, c => {
     c.querySelectorAll('.gl[data-w]').forEach(b => b.onclick = () => showTip(b));
     const fb = c.querySelector('.fb'); let tries = 0;
-    if (done) { c.querySelectorAll('.ans button')[ch.correct].classList.add('ok'); fb.textContent = '✓ You already answered this correctly.'; }
+    if (done) { c.querySelector(`.ans button[data-i="${ch.correct}"]`).classList.add('ok'); fb.textContent = '✓ You already answered this correctly.'; }
     c.querySelectorAll('.ans button').forEach(b => b.onclick = () => {
       if (S.checks[id]) return; const i = +b.dataset.i; tries++;
       if (i === ch.correct) { sound.play('right', 0.6); b.classList.add('ok'); S.checks[id] = true; const pts = tries === 1 ? tune.points_check_first : tune.points_check_later; addPoints(pts); fb.textContent = `✓ Correct! +${pts} points`; save(); }
@@ -445,7 +451,7 @@ function openTourist(ch) {
   const t = ch.tour; const s = SIGHTS[t.about];
   openModal(`${head('🧳', `${t.name} from ${t.from}`, 'A tourist needs your help')}<div class="body">
     <div class="tour"><div class="av">${t.look === 'f' ? '👩' : '👨'}</div><div class="bubble">“${esc(t.q)}”</div></div>
-    <div class="q"><h3>Choose the best answer:</h3><div class="ans">${t.a.map((a, i) => `<button data-i="${i}">${esc(a)}</button>`).join('')}</div><div class="fb" aria-live="polite"></div></div>
+    <div class="q"><h3>Choose the best answer:</h3><div class="ans">${answers(t.a, t.q)}</div><div class="fb" aria-live="polite"></div></div>
     ${!S.visited[t.about] ? `<p class="small">Not sure? The answer is at <b>${esc(s.title)}</b>. You can visit it first and come back.</p>` : ''}
     <div class="btnrow"><button class="btn sec" data-close>Close</button>${!S.visited[t.about] ? `<button class="btn" id="goThere">Show me the way to ${esc(s.title)}</button>` : ''}</div></div>`, c => {
     const fb = c.querySelector('.fb'); let tries = 0;
@@ -529,7 +535,7 @@ function openMenu() {
     <button class="btn sec" id="mMusic">🎵 Music: ${sound.music ? 'on' : 'off'} (tap to switch)</button>
     <button class="btn sec" id="mCredits">ℹ️ About this game</button>
     <button class="btn sec" id="mReset">↺ Start again (delete progress)</button>
-    <button class="btn sec" data-close>Back to the game</button></div></div>`, c => {
+    <button class="btn sec" data-close>Back to the game</button></div><p class="small" id="mSpeed">Speed: ${speed ? `${Math.round(speed)} pictures per second` : 'play for a few seconds, then look again'}</p></div>`, c => {
     c.querySelector('#mHelp').onclick = () => openHelp(false);
     c.querySelector('#mLook').onclick = () => { closeModal(); $('hud').classList.add('hide'); openCreator(); };
     c.querySelector('#mGfx').onclick = () => { quality.shadows = !quality.shadows; quality.scale = quality.shadows ? Math.min(devicePixelRatio || 1, 1.5) : 1; resize(); setCrowdQuality(); openMenu(); };
@@ -544,7 +550,7 @@ function openCredits() {
   openModal(`${head('ℹ️', 'About Dublin Explorer')}<div class="body">
     <p>A learning game about the centre of Dublin, Ireland. The map is based on real coordinates, but distances are about 60% of the real ones so that you don't have to walk so long. The buildings are simplified.</p>
     <p><b>3D models (CC0, free to use):</b> characters and animations by Quaternius (quaternius.com) – Universal Base Characters and Universal Animation Library; modern shop buildings by Kenney (kenney.nl) – City Kit (Commercial). Everything else, including the landmarks, textures and sounds, was made in code for this game.</p>
-    <p><b>Music:</b> “Molly Malone” and “Garryowen” from O'Neill's Music of Ireland (1903) and the traditional carol “Deck the Halls”.</p>
+    <p><b>Music:</b> “Molly Malone”, “Garryowen” and “Miss McLeod's Reel” from O'Neill's Music of Ireland (1903) and the traditional carol “Deck the Halls”.</p>
     <p>Facts were checked with Trinity College Dublin, Dublin Castle, the Irish government (gov.ie), Visit Dublin, Discover Ireland and Wikipedia (December 2026).</p>
     <div class="btnrow"><button class="btn" data-close>Close</button></div></div>`);
 }
@@ -576,15 +582,15 @@ function openFinal() {
   });
 }
 function startQuiz() {
-  const order = QUIZ.map((q, i) => i); let i = 0, score = 0;
+  const order = QUIZ.map((q, i) => i); let i = 0, score = 0; S.tries = (S.tries || 0) + 1; save();
   const show = () => {
     const q = QUIZ[order[i]];
     openModal(`${head('❓', `Question ${i + 1} of ${QUIZ.length}`, `Score: ${score}`)}<div class="body"><div class="prog"><i style="width:${i / QUIZ.length * 100}%"></i></div>
-      <div class="q"><h3 style="font-size:21px">${esc(q.q)}</h3><div class="ans">${q.a.map((a, k) => `<button data-i="${k}">${esc(a)}</button>`).join('')}</div><div class="fb" aria-live="polite"></div></div>
+      <div class="q"><h3 style="font-size:21px">${esc(q.q)}</h3><div class="ans">${answers(q.a, q.q + S.tries)}</div><div class="fb" aria-live="polite"></div></div>
       <div class="btnrow"><button class="btn hide" id="next">${i + 1 < QUIZ.length ? 'Next question ➜' : 'See my result'}</button></div></div>`, c => {
       let answered = false;
       c.querySelectorAll('.ans button').forEach(b => b.onclick = () => { if (answered) return; answered = true; const k = +b.dataset.i;
-        if (k === q.c) { sound.play('right', 0.6); b.classList.add('ok'); score++; c.querySelector('.fb').textContent = '✓ Correct!'; } else { sound.play('wrong', 0.6); b.classList.add('no'); c.querySelectorAll('.ans button')[q.c].classList.add('ok'); c.querySelector('.fb').textContent = `✗ The right answer is: ${q.a[q.c]}`; }
+        if (k === q.c) { sound.play('right', 0.6); b.classList.add('ok'); score++; c.querySelector('.fb').textContent = '✓ Correct!'; } else { sound.play('wrong', 0.6); b.classList.add('no'); c.querySelector(`.ans button[data-i="${q.c}"]`).classList.add('ok'); c.querySelector('.fb').textContent = `✗ The right answer is: ${q.a[q.c]}`; }
         c.querySelector('#next').classList.remove('hide'); c.querySelector('#next').focus(); });
       c.querySelector('#next').onclick = () => { i++; if (i < QUIZ.length) show(); else done(); };
     });
@@ -593,7 +599,7 @@ function startQuiz() {
     const before = S.quiz?.score || 0; const gain = Math.max(0, score - before) * tune.points_quiz; if (gain) addPoints(gain);
     S.quiz = { score: Math.max(score, before) }; save(); updateStats();
     openModal(`${head('🏆', 'Quiz finished!')}<div class="body" style="text-align:center"><p style="font-size:22px;max-width:none">You got <b>${score} of ${QUIZ.length}</b> questions right.</p>
-      <p style="max-width:none">${score >= 10 ? 'Excellent – you really know Dublin! 🌟' : score >= 7 ? 'Well done! 👍' : 'Good try! Read your notebook and try again.'}</p>
+      <p style="max-width:none">${score >= QUIZ.length * 0.8 ? 'Excellent – you really know Dublin! 🌟' : score >= QUIZ.length * 0.55 ? 'Well done! 👍' : 'Good try! Read your notebook and try again.'}</p>
       ${gain ? `<div class="stamp">+${gain} points</div>` : ''}<div class="btnrow" style="justify-content:center"><button class="btn" id="toPost">Now write your postcard ✉️</button><button class="btn sec" data-close>Back to the city</button></div></div>`, c => c.querySelector('#toPost').onclick = openPostcard);
   };
   show();
