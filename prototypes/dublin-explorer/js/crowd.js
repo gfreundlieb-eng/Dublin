@@ -101,7 +101,7 @@ export class Crowd {
     }
   }
   makeSlots() { // points every 8 m along all paths, for quick respawning
-    this.slots = []; for (const p of this.paths) for (let s = 2; s < p.len - 2; s += 8) { const o = p.at(s, {}); this.slots.push({ p, s, x: o.x, z: o.z, w: p.density }); }
+    this.slots = []; for (const p of this.paths) for (let s = 2; s < p.len - 2; s += 8) { const o = p.at(s, {}); if (!this.grid.canStand(o.x, o.z, 0.35)) continue; this.slots.push({ p, s, x: o.x, z: o.z, w: p.density }); }
   }
   pickSlot(px, pz, d0, d1) {
     let tot = 0; const c = this.ring || (this.ring = []); c.length = 0;
@@ -224,6 +224,7 @@ export class Crowd {
         if (this.free(ch, fx, fz, c * ch.dir)) { ch.dodge = nd; ch.dodgeT = 1.6; ok = true; break; } }
       if (!ok) want = Math.min(want, 0.3);
     }
+    if (this.solid && ch.far < NEAR && this.solid(ch.pos[0] + fx * 0.9, ch.pos[2] + fz * 0.9)) want = 0; // let a car or a bicycle pass
     if (ch.dodgeT > 0) ch.dodgeT -= dt; else ch.dodge *= Math.max(0, 1 - dt * 0.8);
     // speed and lateral motion
     ch.vNow += (want - ch.vNow) * Math.min(1, dt * 3);
@@ -371,7 +372,7 @@ export class Crowd {
     // keep the streets near the player busy
     this.rebalanceT -= dt;
     if (this.rebalanceT <= 0) { this.rebalanceT = 0.25; let moved = 0;
-      for (const c of this.movers) { if (c.kind !== 'walker' || c.far < KEEP || moved >= 4) continue; if (this.respawn(c, px, pz)) moved++; } }
+      for (const c of this.movers) { if (c.kind !== 'walker' || moved >= 4 || (c.far < KEEP && this.grid.walkable(c.pos[0], c.pos[2]))) continue; if (this.respawn(c, px, pz)) moved++; } } // also those who got inside a house
     this.updateGroups(dt, player);
     // greetings when the player walks past
     this.greetCool -= dt;

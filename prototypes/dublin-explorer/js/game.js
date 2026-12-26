@@ -2,6 +2,7 @@
 import { Renderer } from './gl.js';
 import { Hurling } from './hurling.js';
 import { Swim } from './swim.js';
+import { Traffic } from './traffic.js';
 import { m4, frustumPlanes, boxVisible, clamp, rng } from './math.js';
 import { buildTextures } from './textures.js';
 import { buildNormals } from './relief.js';
@@ -51,7 +52,7 @@ function boot(start) { const h = window.claude?.hot; if (h?.ready) h.ready(d => 
 
 // ---------------------------------------------------------------- renderer & world
 const cv = $('view');
-let r, W, models = {}, player, crowd, multi, match, swim, dip = null, tourists = [], statues = [], mapImg = null, grid;
+let r, W, models = {}, player, crowd, multi, match, swim, traffic, dip = null, tourists = [], statues = [], mapImg = null, grid;
 const jump = { vy: 0, air: false, landT: 0, t: 0 };
 let quality = { scale: Math.min(window.devicePixelRatio || 1, 1.5), shadows: true, far: 380 };
 const proj = m4.create(), viewM = m4.create();
@@ -124,7 +125,7 @@ function makePeople() {
   }
   // everybody else: walkers, groups, buskers, tour groups, people on benches
   crowd = new Crowd({ W, grid, models, randomLook, R: rng(4242) }).build(); setCrowdQuality();
-  match = new Hurling({ r, crowd, models, grid, tune }); swim = new Swim({ r, crowd, models, grid });
+  match = new Hurling({ r, crowd, models, grid, tune }); swim = new Swim({ r, crowd, models, grid }); traffic = new Traffic({ r, crowd, models, grid, W, tune });
 }
 
 // ---------------------------------------------------------------- input
@@ -231,7 +232,7 @@ function frame(now) {
       if (d < 90) c.update(dt); }
     for (const c of statues) c.far = Math.hypot(c.pos[0] - player.pos[0], c.pos[2] - player.pos[2]);
     multi.publish(dt, mode === 'game', S.name, S.look, player); multi.update(dt, player.pos[0], player.pos[2]);
-    match.update(dt, player); swim.update(dt, player); crowd.update(dt, player, multi.remote.size ? [...tourists, ...multi.chars] : tourists, inView);
+    match.update(dt, player); swim.update(dt, player); traffic.update(dt, player); crowd.update(dt, player, multi.remote.size ? [...tourists, ...multi.chars] : tourists, inView);
     updateCamera(dt);
     render();
     if (capture) { capture = false; finishPhoto(); }
@@ -334,23 +335,26 @@ function render() {
     r.updateShadow([p[0], p[1], p[2]], 45);
     r.beginShadow(); r.useStatic(true);
     for (const m of W.meshes) { const cx = (m.min[0] + m.max[0]) / 2, cz = (m.min[2] + m.max[2]) / 2; if (Math.abs(cx - p[0]) < 110 && Math.abs(cz - p[2]) < 110) r.drawMesh(m); }
+    traffic.draw(r, p, 60);
     let n = 0; for (const c of chars) if (c === player || (c.far < 32 && n++ < 14)) c.draw(r, true, c.lod);
     r.endShadow();
   }
   if (r.aoStrength > 0 || r.haze > 0) {
     r.beginOcclusion(w, h); r.useStatic(true);
     for (const m of W.meshes) if (Math.hypot(Math.max(m.min[0] - cam.pos[0], 0, cam.pos[0] - m.max[0]), Math.max(m.min[2] - cam.pos[2], 0, cam.pos[2] - m.max[2])) < AO_FAR && boxVisible(pl, m.min, m.max)) r.drawMesh(m);
+    traffic.draw(r, cam.pos, AO_FAR);
     for (const c of chars) if (c === player || c.far < AO_FAR) c.draw(r, true, c.lod);
     if (r.aoStrength > 0) r.ao.end(proj, tune.occlusion_radius);
     if (r.haze > 0) r.shafts.run(proj, quality.far + 120);
   }
   if (eve.mirrorOn) eve.mirror(w, h, seen => { r.useStatic(false);
     for (const m of W.meshes) if (Math.hypot(Math.max(m.min[0] - cam.pos[0], 0, cam.pos[0] - m.max[0]), Math.max(m.min[2] - cam.pos[2], 0, cam.pos[2] - m.max[2])) < 65 && boxVisible(seen, m.min, m.max)) r.drawMesh(m);
+    traffic.draw(r, cam.pos, 65);
     for (const c of chars) if (c === player || c.far < 14) c.draw(r, false, true); });
   r.beginMain(w, h); r.drawSky(); r.useStatic(false);
   const far = quality.far + 70;
   for (const m of W.meshes) { const cx = (m.min[0] + m.max[0]) / 2, cz = (m.min[2] + m.max[2]) / 2; if (Math.hypot(cx - cam.pos[0], cz - cam.pos[2]) > far + 45) continue; if (boxVisible(pl, m.min, m.max)) r.drawMesh(m); }
-  match.draw(r); swim.draw(r); r.drawWater(W.water);
+  traffic.draw(r, cam.pos); match.draw(r); swim.draw(r); r.drawWater(W.water);
   for (const c of chars) c.draw(r, false, c.lod);
   if (dusk && tune.rain > 0) eve.drawRain(tune.rain * (quality.shadows ? 1 : 0.5));
 }
@@ -624,5 +628,5 @@ function openCert(photoIdx) {
 }
 
 addEventListener('pagehide', () => { if (player && mode === 'game') { S.pos = [...player.pos]; S.yaw = player.yaw; } try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } });
-window.__dbg = { get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, ride, takeDip, get dip() { return dip; }, jump, tryJump, get mode() { return mode; } };
+window.__dbg = { get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, ride, takeDip, get dip() { return dip; }, jump, tryJump, get mode() { return mode; } };
 boot(main);

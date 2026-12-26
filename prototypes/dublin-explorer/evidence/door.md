@@ -170,3 +170,14 @@ Roughness sits in the normal map's third channel, painted beside each texture in
 - Facts checked in two web searches: about 250 years of swimming, once only for men, hundreds of swimmers at Christmas, Joyce's six nights in the tower in 1904, Ulysses begins there, tower built against Napoleon. Not checked: the Irish name Cuas an Ghainimh.
 - Known: the headland is freely shaped, the DART is a jump and not a visible train. No sound.
 - Not assessed: a real tablet, motion as seen by a person, several players at once.
+
+## Iteration 12: life in the streets
+
+`js/festive.js` builds lights, stalls, trees and the chip shop, `js/traffic.js` drives taxis, buses and bicycles and places the people, both without outside models. `traffic_speed` in `config.js` sets the pace, 0 stops all vehicles.
+
+- Five minutes of traffic simulated at each of three places: no jam (longest wait 5 s when nobody stands in the lane), routes free everywhere, no invalid positions. Vehicles stop for the player as long as he or she stands in front of them, and nobody can walk through them.
+- People and vehicles overlapped briefly 2 to 8 times in five minutes, most at College Green.
+- Repaired on the way: about 20 walkers were moving about unseen inside a house in College Street. The last run still found 5 companions there; they cannot be seen from outside.
+- Game logic: as in iteration 11, evening and day, 0 errors. A picture takes 16% longer in Grafton Street, 8% in Smithfield, the same in O'Connell Street (software drawing, one run each).
+- Known: D'Olier Street ends at a house, so the traffic goes through Westmoreland Street and College Green. Nobody can get into the vehicles. No sound.
+- Not assessed: a real tablet, motion as seen by a person, several players at once (each player sees his or her own traffic).

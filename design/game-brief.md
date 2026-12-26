@@ -57,6 +57,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Fotos, Postkarte mit Checkliste und Urkunde
 - [x] Croke Park mit Hurling-Spiel
 - [x] Weihnachtsschwimmen mit Nikolausmützen am Forty Foot
+- [x] Mehr Leben: Weihnachtslichter, Stände, Taxis, Bus, Postbote auf dem Rad, Pommesbude
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

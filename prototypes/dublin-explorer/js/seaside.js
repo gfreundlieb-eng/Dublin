@@ -15,7 +15,7 @@ const LIT = C('#fff3c4'), POST = C('#1f3b2e', 0.25), WOOD = C('#8a6238'), GREY =
 export function christmasTree(b, x, z, h, R) {
   b.at(x, z); b.cyl(x, z, 0.1, 0.9, 0.16, 0.14, 6, L.wood, WOOD); const n = 5;
   for (let i = 0; i < n; i++) { const t = i / n, y0 = 0.6 + t * (h - 1), r = h * 0.27 * (1 - t * 0.82); b.cyl(x, z, y0, y0 + h * 0.34, r, r * 0.12, 9, L.white, C(i % 2 ? '#1f4a30' : '#1a4029')); 
-    for (let k = 0; k < 7; k++) { const a = k * 0.898 + i * 0.6, q = r * 0.93, y = y0 + h * 0.024; b.block(x + Math.cos(a) * q, z + Math.sin(a) * q, 0.09, 0.09, y, y + 0.1, a, L.white, k % 3 ? LIT : C(R() < 0.5 ? '#c62828' : '#2b66c8', 0.4)); } }
+    const m = Math.round(3 + h * 1.4); for (let k = 0; k < m; k++) { const a = k * 6.283 / m + i * 0.6, q = r * 0.93, y = y0 + h * 0.024; b.block(x + Math.cos(a) * q, z + Math.sin(a) * q, 0.09, 0.09, y, y + 0.1, a, L.white, k % 3 ? LIT : C(R() < 0.5 ? '#c62828' : '#2b66c8', 0.4)); } }
   b.cyl(x, z, h * 0.98, h * 1.1, 0.02, 0.2, 5, L.white, LIT); b.lights.push([x, h * 0.55, z, 0.8]);
 }
 

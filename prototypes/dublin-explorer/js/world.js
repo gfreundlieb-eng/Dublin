@@ -7,6 +7,7 @@ import { buildLandmarks } from './landmarks.js';
 import { terraceHouse } from './terrace.js';
 import { buildCroke } from './croke.js';
 import { buildSeaside } from './seaside.js';
+import { buildFestive } from './festive.js';
 
 export const CELL = 0.5;
 export class Grid {
@@ -76,7 +77,7 @@ export function offset(pts, d) {
 }
 function norm(x, z) { const l = Math.hypot(x, z) || 1; return [x / l, z / l]; }
 function lengthOf(pts) { let s = 0; for (let i = 1; i < pts.length; i++) s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return s; }
-function along(pts, s) { // point and direction at arc length s
+export function along(pts, s) { // point and direction at arc length s
   for (let i = 1; i < pts.length; i++) {
     const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
     if (s <= l || i === pts.length - 1) { const t = Math.min(1, s / (l || 1)); const d = norm(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
@@ -312,6 +313,8 @@ export function buildWorld(r, kenney) {
   for (const [x, z, yaw] of [[-480, 470, 0], [-462, 470, 0], [-498, 470, 0], [-150, 136, Math.PI / 2], [-60, 210, 0.3], [130, 200, -Math.PI / 2], [-300, 324, Math.PI], [-72, 188, Math.PI / 2], [118, 228, -Math.PI / 2], [-286, 346, -Math.PI / 2], [-462, 486, Math.PI], [-776, -40, Math.PI / 2], [-776, -112, Math.PI / 2], [-776, -8, Math.PI / 2]]) {
     if (!g.walkable(x, z)) continue; bench(b, x, z, yaw); W.benches.push([x, z, yaw]); g.fillCircle(x, z, 0.8, k => g.walk[k] = 0);
   }
+
+  buildFestive(b, g, W, streets);
 
   // ---------- info boards ----------
   for (const st0 of LAY.STATIONS) {
