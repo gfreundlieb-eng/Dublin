@@ -81,8 +81,8 @@ export class Builder {
     }
   }
   // small round ball, tall = how much higher than wide
-  ball(x, y, z, r, layer, col, tall = 1) {
-    const c = this.cur, first = c.pos.length / 3, n = 6, m = 4;
+  ball(x, y, z, r, layer, col, tall = 1, n = 6, m = 4) {
+    const c = this.cur, first = c.pos.length / 3;
     for (let j = 0; j <= m; j++) for (let i = 0; i < (j % m ? n : 1); i++) { const a = i / n * 6.2832, e = (j / m - 0.5) * Math.PI, q = Math.cos(e), p = [Math.cos(a) * q, Math.sin(e), Math.sin(a) * q]; this.v([x + p[0] * r, y + p[1] * r * tall, z + p[2] * r], p, [0, 0], layer, col); }
     const at = (j, i) => first + (j === 0 ? 0 : 1 + (j - 1) * n + (j === m ? 0 : i % n));
     for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const A = at(j, i), B = at(j, i + 1), D = at(j + 1, i + 1), E = at(j + 1, i); if (j) { c.idx.push(A, D, B); this.tris++; } if (j < m - 1) { c.idx.push(A, E, D); this.tris++; } }

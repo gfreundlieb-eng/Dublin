@@ -129,7 +129,7 @@ void main(){
       if (uEve.x > 0.0) lit = m.a * step(dice(vec3(floor(vUV), floor(vTop * 10.0))), vL == 5.0 || vL == 7.0 ? 0.92 : 0.4) * (0.7 + 0.5 * dice(vec3(floor(vUV) + 9.0, vTop))); n = bump(n, px, py, ux, uy, (m.rg * 255.0 - 128.0) / 127.0); } }
   float sh = uShadowOn > 0.5 ? shadowAt(vSh) : 1.0;
   sh *= open; base *= 1.0 - (inner ? 0.35 : 0.22) * smoothstep(0.0, 0.25, deep); // less sky gets in
-  vec3 c = light(base, n, vW, sh, 1.0 - vC.a);
+  vec3 c = vL >= ${CUT_LAYER}.0 && vC.a < 0.01 ? base * 1.15 : light(base, n, vW, sh, 1.0 - vC.a); // coloured glass inside houses shines by itself
   if (rough >= 0.0 && uGloss > 0.0 && wet <= 0.0) { vec4 g = mirror(n, rough, sh); float clear = 1.0 - smoothstep(uFog.x, uFog.y, length(vW - uCam)); c = c * (1.0 - g.a * clear) + g.rgb * clear; }
   if (uEve.x > 0.0) { float clear = 1.0 - smoothstep(uFog.x, uFog.y * 1.6, length(vW - uCam)); // light carries farther through the mist
     c = mix(c, vec3(1.0, 0.66, 0.27) * (0.62 + 0.9 * dot(tx.rgb, vec3(0.3, 0.59, 0.11))) * max(lit, 0.6) * (lit > 1.5 || vL == 1.0 ? 1.0 : roomLight(st)), min(lit, 1.0) * clear * 0.94);
@@ -382,14 +382,16 @@ export class Renderer {
   // static mesh: arrays {pos Float32, nrm Float32, uv Float32, layer Uint8, col Uint8 (4), idx Uint32}
   staticMesh(a) {
     const gl = this.gl; const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
-    const buf = (data, loc, size, type, norm) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    const all = [], buf = (data, loc, size, type, norm) => { const b = gl.createBuffer(); all.push(b); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
       gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, type, norm, 0, 0); };
     buf(a.pos, 0, 3, gl.FLOAT, false); buf(a.nrm, 1, 3, gl.FLOAT, false); buf(a.uv, 2, 2, gl.FLOAT, false);
     buf(a.layer, 3, 1, gl.UNSIGNED_BYTE, false); buf(a.col, 4, 4, gl.UNSIGNED_BYTE, true);
-    const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, a.idx, gl.STATIC_DRAW);
+    const ib = gl.createBuffer(); all.push(ib); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, a.idx, gl.STATIC_DRAW);
     gl.bindVertexArray(null);
-    return { vao, count: a.idx.length, type: gl.UNSIGNED_INT, min: a.min, max: a.max };
+    return { vao, all, count: a.idx.length, type: gl.UNSIGNED_INT, min: a.min, max: a.max };
   }
+  /** Give back the memory of meshes that are no longer needed. */
+  drop(meshes) { const gl = this.gl; for (const m of meshes) { gl.deleteVertexArray(m.vao); for (const b of m.all) gl.deleteBuffer(b); } }
   waterMesh(pos, idx) {
     const gl = this.gl; const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, pos, gl.STATIC_DRAW);

@@ -4,12 +4,12 @@
 // What is heard where: rain, city, people, buskers, vehicles, stadium and sea around the player, louder when
 // near and from the side they are on. It only watches the game (nothing in the game depends on it), uses its
 // own seeded random numbers, and starts with the first tap, as browsers demand.
-import { MAKE, RATE } from './synth.js';
+import { MAKE, LATE, RATE } from './synth.js';
 import { rng } from './math.js';
 import { BAY, CROKE, GREEN, P as PLACE } from './layout.js';
 
 const KEY = 'dublinExplorer.sound', FIRST = ['tap', 'rain', 'hum', 'wet0', 'wet1', 'step0', 'step1', 'murmur', 'molly', 'land', 'found', 'right', 'wrong'];
-const MUSIC = new Set(['molly', 'garryowen', 'mcleod', 'deck']);
+const MUSIC = new Set(['molly', 'garryowen', 'mcleod', 'deck', 'reel', 'jig']);
 const flat = (a, x, z) => Math.hypot(a[0] - x, a[2] - z), near = (d, ref, end) => d >= end ? 0 : (1 - d / end) / (1 + (d / ref) ** 2);
 
 export class Sound {
@@ -33,6 +33,8 @@ export class Sound {
     const end = performance.now() + ms;
     while (this.jobs.length && performance.now() < end) { const [n, g] = this.jobs[0], s = g.next(); if (!s.done) continue; const b = this.ctx.createBuffer(1, s.value.length, RATE); b.getChannelData(0).set(s.value); this.bufs[n] = b; this.jobs.shift(); }
   }
+  /** Tunes that take longer to calculate are only made when somebody is about to hear them. */
+  need(n) { if (this.ctx && LATE[n] && !this.bufs[n] && !this.jobs.some(j => j[0] === n)) this.jobs.unshift([n, LATE[n]()]); }
   /** Left or right of the camera, -1 to 1. */
   side(x, z) { const dx = x - this.ear[0], dz = z - this.ear[2], d = Math.hypot(dx, dz); return d < 0.5 ? 0 : (dx * Math.cos(this.yaw) - dz * Math.sin(this.yaw)) / d * Math.min(0.85, d / 6); }
   pan(to) { const c = this.ctx; if (!c.createStereoPanner) return { node: to, set() { } }; const p = c.createStereoPanner(); p.connect(to); return { node: p, set: v => p.pan.setTargetAtTime(v, c.currentTime, 0.08) , p }; }
@@ -51,12 +53,21 @@ export class Sound {
   }
   end(l) { const t = this.ctx.currentTime; l.g.gain.setTargetAtTime(0, t, 0.08); l.s.stop(t + 0.5); l.s.onended = () => { l.g.disconnect(); l.p.p?.disconnect(); }; }
 
+  /** Inside a house: guests, a fire, the band; the city is only a soft rain against the windows. */
+  indoors(dt, w) {
+    const m = w.room, p = w.player.pos, mine = ['band', 'guests', 'fire', 'rain']; for (const id of Object.keys(this.loops)) if (!mine.includes(id)) this.hold(id, this.loops[id].name, 0);
+    const tune = w.tune === 'choir' ? 'deck' : w.tune; if (tune) { this.need(tune); const b = m.music || { x: 0, z: 0 }, d = Math.hypot(p[0] - b.x, p[2] - b.z); this.hold('band', tune, (b.soft ? 0.28 : 0.75) / (1 + (d / 9) ** 2), { x: b.x, z: b.z }); if (!this.bufs[tune]) this.hold('band', this.loops.band?.name, 0); } else if (this.loops.band) this.hold('band', this.loops.band.name, 0);
+    this.hold('guests', 'murmur', m.murmur * 0.75, { rate: m.quiet ? 0.9 : 1.05, cut: m.quiet ? 500 : 1700 }); this.hold('rain', 'rain', this.tune.evening > 0 ? Math.min(0.08, this.tune.rain * 0.03) : 0);
+    if (m.fires.length) { const l = m.lights[m.fires[0][0]], d = Math.hypot(p[0] - l[0], p[2] - l[2]); this.crack = (this.crack ?? 0.4) - dt; if (this.crack <= 0) { this.crack = 0.15 + this.R() * 0.9; this.play('clack', 0.09 / (1 + d * d * 0.12), { rate: 1.6 + this.R() * 1.4 }); } }
+    if (w.air && !this.air) this.play('step1', 0.35); if (!w.air && this.air) this.play('land', 0.45); this.air = w.air; const s = this.last ? Math.min(1, flat(this.last, p[0], p[2])) : 0; this.last = [p[0], 0, p[2]]; if (!w.air && s > 0) { this.walked += s; if (this.walked > (w.fast ? 1.25 : 0.78)) { this.walked = 0; this.foot ^= 1; this.play('step' + this.foot, 0.24, { rate: 0.86 + this.R() * 0.1 }); } }
+  }
   /** Once per picture. w: everything the game knows (see game.js). */
   update(dt, w) {
     const c = this.ctx; if (!c || c.state !== 'running') return; this.dt = dt; this.work(w.mode === 'game' && !w.reading ? 3 : 9);
     const T = this.tune, now = c.currentTime; this.out.gain.setTargetAtTime(this.on ? T.sound_volume : 0, now, 0.1); if (!this.on) { if (!this.offT) this.offT = now; if (now - this.offT > 0.6) c.suspend(); return; } this.offT = 0;
     const p = w.player.pos, x = p[0], z = p[2], bay = x > 330, R = this.R, creator = w.mode === 'creator'; this.ear = p; this.yaw = w.yaw; this.world.gain.setTargetAtTime(w.reading ? 0.3 : 1, now, 0.3);
     if (creator) { for (const id of Object.keys(this.loops)) if (id !== 'title') this.hold(id, this.loops[id].name, 0); this.hold('title', 'molly', 0.35); return; } this.hold('title', 'molly', 0);
+    if (w.room) return this.indoors(dt, w); for (const id of ['band', 'guests', 'fire']) if (this.loops[id]) this.hold(id, this.loops[id].name, 0);
     // all around
     const rainy = T.evening > 0 ? T.rain : 0; this.hold('rain', 'rain', Math.min(0.4, rainy * 0.17)); const [gx0, gz0, gx1, gz1] = GREEN.park, park = x > gx0 && x < gx1 && z > gz0 && z < gz1; this.hold('hum', 'hum', bay ? 0.05 : park ? 0.1 : 0.22);
     let folk = 0, fx = 0, fz = 0; for (const q of w.crowd.near) { if (q.ride) continue; const k = 1 / (1 + (q.far / 5) ** 2); folk += k; fx += q.pos[0] * k; fz += q.pos[2] * k; } this.hold('folk', 'murmur', Math.min(0.24, folk * 0.032), folk > 0 ? { x: fx / folk, z: fz / folk } : {});

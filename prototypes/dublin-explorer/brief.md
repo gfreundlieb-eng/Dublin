@@ -76,6 +76,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Lesehilfen: „Aa“ auf jeder Karte (größere Schrift, mehr Abstand), beim Vorlesen wird der Satz markiert
 - [x] Nine famous pubs with fronts of their own near or at their real places, with a pub spotter (iteration 29)
 - [x] Clearer city map with zoom, moving, switches and names that never overlap (iteration 30)
+- [x] Nineteen rooms to walk into: ten pubs, Long Room, Dining Hall, GPO, castle hall, cathedral, Storehouse with sky bar, cafe, hostel (iteration 31)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

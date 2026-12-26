@@ -9,7 +9,7 @@ import { terraceHouse } from './terrace.js';
 import { buildCroke } from './croke.js';
 import { buildSeaside } from './seaside.js';
 import { buildFestive } from './festive.js';
-import { pubFor, buildPubs } from './pubs.js';
+import { buildPubs, pubFor, kit } from './pubs.js';
 import { buildFamine } from './famine.js';
 import { solidify } from './solid.js';
 import { buildLuas } from './luas.js';
@@ -357,6 +357,10 @@ export function buildWorld(r, kenney) {
 
   for (const w of [...WALKS, LANE]) streets.push({ id: w.id, name: w.name || "St Stephen's Green", pts: w.pts, cw: w.w, pw: 0, pwL: 0, pwR: 0 }); // for the people who walk there
   buildLuas(b, g, W); buildFamine(b, g);
+  { // Bewley's Cafe in a shop on the west side of Grafton Street: a dark board and a clock over the door
+    const [near] = SHOP_DOORS.filter(q => !q.swap && q.n[0] > 0.7 && q.p[0] > -50 && q.p[0] < -20).sort((a, c) => Math.abs(a.p[1] - 285) - Math.abs(c.p[1] - 285)); if (near) { const yaw = Math.atan2(near.n[0], near.n[1]), [x, z] = near.p; b.at(x, z); const k = kit(b, x, z, yaw), pic = (u0, u1, y0, y1, v, a) => k.quad(u0, u1, y0, y1, v, L.decor, WHITE, [[0.754, 0.75 + a[1]], [0.996, 0.75 + a[1]], [0.996, 0.75 + a[0]], [0.754, 0.75 + a[0]]]);
+      k.box(-2.4, 2.4, 2.95, 3.75, 0.02, 0.28, L.white, C('#1a1210')); pic(-1.5, 1.5, 2.98, 3.72, 0.285, [0.012, 0.115]); for (const e of [-1, 1]) { k.box(e * 1.05 - 0.12, e * 1.05 + 0.12, 0, 2.95, 0.02, 0.2, L.white, C('#1a1210')); k.lantern(e * 1.95, 2.55, 0.42, 0.8); } k.box(-2.5, 2.5, 3.75, 3.85, 0, 0.38, L.white, C('#d9ae45', 0.5)); k.light(0, 2.6, 1, 0.8);
+      const at = k.P(0, 0, 1.3), [px, pz] = g.nearestWalkable(at[0], at[2], 5); W.bewleys = { pos: [px, pz], yaw }; } }
   W.closed = solidify(b, g); W.shops = SHOP_DOORS;
   W.meshes = b.finish(r); W.lights = b.lights; W.tris = b.tris; W.houses = houses.length; W.lm = lm;
   W.getGround = (x, z) => g.ground(x, z);

@@ -120,3 +120,13 @@ export const MAKE = {
   * quack() { const R = rng(S + 23), out = buf(0.62), A = new Reson(), K = new Reson(); A.set(980, 260); K.set(2100, 420); let ph = 0; for (const [t, d] of [[0.01, 0.17], [0.23, 0.14], [0.42, 0.12]]) for (let i = 0; i < len(d); i++) { const q = i / len(d); ph += (265 - q * 70) / RATE; if (ph >= 1) ph -= 1; const s = ((ph < 0.3 ? 1 : -0.43) + (R() - 0.5) * 0.5) * Math.sin(Math.PI * Math.min(1, q * 1.15 + 0.02)) ** 0.7; out[len(t) + i] += A.run(s) + K.run(s) * 0.5; } return peak(out, 0.8); },
   * deck() { return peak(yield* bells('deck')); },
 };
+/** A pub band: the guitar, a fiddle that plays the tune with it, and a bodhran for the beat. */
+function* pub(name, R) {
+  const T = TUNES[name], notes = melody(T.abc), g = yield* guitar(name, R), out = peak(g, 0.5); yield; const f = new Float32Array(out.length), A = new Reson(), B = new Reson(); A.set(480, 160); B.set(1500, 500); let ph = 0, env = 0, hz = 440;
+  for (const [i, [at, l, n]] of notes.entries()) { const o = len(0.05 + at * T.beat), m = Math.min(f.length - o, len(l * T.beat)); if (m <= 0) break; const goal = HZ(n), strong = at % (T.bar / 2) === 0 ? 1 : 0.78; for (let k = 0; k < m; k++) { const t = k / RATE, up = k < m - 260 ? strong : 0.15; hz += (goal - hz) * 0.02; env += (up - env) * 0.012; ph += hz * (1 + Math.sin(TAU * 5.6 * t) * 0.004 * Math.min(1, t * 5)) / RATE; if (ph >= 1) ph -= 1; f[o + k] = (ph * 2 - 1) * env; } if (i % 6 === 0) yield; }
+  const soft = low(f, 3400); yield; for (let i = 0; i < out.length; i++) { out[i] += (soft[i] * 0.4 + A.run(soft[i]) * 0.5 + B.run(soft[i]) * 0.35) * 0.3; } yield;
+  const hit = (t, g, hz) => { const o = len(t), m = Math.min(out.length - o, len(0.22)); let p = 0; for (let k = 0; k < m; k++) { const q = k / RATE; p += hz * (1 + 0.7 * Math.exp(-q * 45)) / RATE; out[o + k] += (Math.sin(TAU * p) * Math.exp(-q * 17) + (R() * 2 - 1) * Math.exp(-q * 120) * 0.25) * g; } };
+  for (let e = 0; e < notes.end; e++) { const s = (e - T.up + T.bar * 4) % T.bar, big = s === 0 || s === T.bar / 2; hit(0.05 + e * T.beat, big ? 0.4 : s % 2 ? 0.1 : 0.17, big ? 78 : 104); if (e % 8 === 0) yield; }
+  const end = Math.min(out.length, len(0.05 + notes.end * T.beat)), y = out.slice(0, end), tail = out.length - end; for (let i = 0; i < Math.min(tail, len(0.4)); i++) y[i] += out[end + i] * (1 - i / len(0.4)); return firm(y); // the end runs into the beginning
+}
+export const LATE = { reel: () => pub('mcleod', rng(S + 24)), jig: () => pub('garryowen', rng(S + 25)) };

@@ -372,3 +372,17 @@ Asked for: yes to "three real everyday conversations: cafe, shop, asking the way
 - One finger scrolls the card while the whole city is shown, and moves the map once it is zoomed in.
 - Checked on 780x360 and 390x844: 28 checks each ok (buttons, dragging, wheel, two fingers, limits, tapping, arrow, switches, keys, list). Found and fixed on the way: a style name of the new switches also changed the character editor.
 - Not checked: a real touch screen.
+
+## Iteration 31: Innenräume
+
+- Asked: as many pubs and other buildings as possible to walk into; people have fun, it looks like a pub; Trinity, the Book of Kells, Guinness, wherever it makes sense.
+- New `js/rooms.js` (room tools and 19 rooms), `js/roomlore.js` (texts), `js/inside.js` (doors, people, cards), `js/roomart.js` (books, bottles, pictures, glass, pages; drawn by code). A room is built when its door is opened; the last three stay in memory.
+- Rooms: the nine pubs, The Temple Bar Pub, Long Room, Dining Hall, GPO, St Patrick's Hall, St Patrick's Cathedral, Guinness Storehouse, Gravity Bar (by lift), Bewley's Cafe, hostel lounge.
+- To do inside: 51 finds (short texts with a question, Dublin expressions, ordering politely), `points_find` 3 each, once; choose a song, dance. The player orders no alcohol; guests have dark stout on the tables.
+- New sounds: a pub band (guitar, fiddle, bodhran) plays Miss McLeod's Reel and Garryowen, calculated when first needed.
+- From sources: Long Room about 65 m, roof raised 1860, harp 15th century (tcd.ie, Wikipedia); Storehouse pint-shaped atrium, 14 million pints, lease 1759 for 9,000 years at 45 pounds (Wikipedia Guinness Storehouse, ireland.com, guinness-storehouse.com); Cuchulainn statue in the GPO 1935, GPO open again 1929 (irishtimes.com, ria.ie, Wikipedia); Door of Reconciliation 1492, Swift dean 1713-1745 (stpatrickscathedral.ie); presidents since 1938 in St Patrick's Hall (dublincastle.ie, gov.ie); Dining Hall 1760s (tcd.ie, archiseek.com); Bewley's 1927, windows by Harry Clarke (visitdublin.com, Wikipedia); under-18s in pubs until 9 pm, 10 pm May to September (citizensinformationboard.ie).
+- Invented or simplified: all floor plans, pictures, colours of most pub rooms, notes on the wall of the Brazen Head (the card says so), the pages of the Book of Kells (free drawings), harp and book standing in the Long Room itself, the choir, the dance in the castle, the hostel lounge. The door of Bewley's is placed about halfway along Grafton Street.
+- Not claimed: whether the Old Library is open at the moment (sources disagree).
+- Also fixed: on tall phones the numbers at the top overlapped and the sign below covered two buttons.
+- Checked on 780x360 and 390x844: 18 doors reached on foot, every room and every card, lift, dance, walls, camera, map and notebook inside, reset; older tests: pubs 10 ok, conversations 16 ok, map 28 ok, mission 13, tram. Drawing time inside not above the street in the test browser (442-737 ms against 732 ms, software drawing).
+- Not checked: a real phone; how the music sounds to people.

@@ -16,7 +16,7 @@ const ART = { tiles: [0, 0], glass: [0.5, 0], mural: [0, 0.5], stag: [0.5, 0.5] 
 export const pubFor = (street, A, B) => PUBS.find(p => p.on === street && p.take.some(q => { const x = B[0] - A[0], z = B[1] - A[1], l = Math.hypot(x, z), t = ((q[0] - A[0]) * x + (q[1] - A[1]) * z) / l, d = Math.abs((q[0] - A[0]) * z - (q[1] - A[1]) * x) / l; return t > 0 && t <= l && d < 3; }));
 
 /** Tools for one front. u = to the right, y = up, v = out of the wall; all in metres from the middle of the front. */
-function kit(b, x, z, yaw) {
+export function kit(b, x, z, yaw) {
   const c = Math.cos(yaw), s = Math.sin(yaw), P = (u, y, v) => [x + u * c + v * s, y, z - u * s + v * c];
   const quad = (u0, u1, y0, y1, v, layer, col, uv = UV) => b.quad(P(u0, y0, v), P(u1, y0, v), P(u1, y1, v), P(u0, y1, v), uv, layer, col);
   const box = (u0, u1, y0, y1, v0, v1, layer, col, sc = 3) => { const w = (u1 - u0) / sc, h = (y1 - y0) / sc, d = (v1 - v0) / sc, q = (a, e) => [[0, e], [a, e], [a, 0], [0, 0]];

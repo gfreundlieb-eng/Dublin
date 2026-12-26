@@ -53,6 +53,9 @@ window.CONFIG = {
   postcard_words: { value: 60, min: 10, max: 200, step: 5 }, // Challenge: least words of the postcard
   map_zoom_max: { value: 12, min: 2, max: 20, step: 1 }, // how close the map can go
   map_zoom_start: { value: 1, min: 1, max: 12, step: 0.5 }, // 1 = the map opens as wide as it fits, more = close to you
+  points_find: { value: 3, min: 0, max: 50, step: 1 }, // something found inside a house, once
+  room_light: { value: 1, min: 0.3, max: 2, step: 0.05 }, // how bright the lamps inside the houses are
+  room_camera: { value: 3.6, min: 1.5, max: 6, step: 0.1 }, // how far behind you the camera stays inside a house
   points_pub: { value: 5, min: 0, max: 50, step: 5 }, // a pub spotted and its question answered, once
   points_chat: { value: 20, min: 0, max: 100, step: 5 }, // an everyday conversation, once
   points_mission: { value: 50, min: 0, max: 200, step: 5 }, // mission finished

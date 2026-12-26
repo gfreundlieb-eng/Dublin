@@ -92,6 +92,8 @@ export const HOLD = {
   phone: { r: [-0.1, 1.42, 0.36], l: [0.06, 1.38, 0.34], pole: [0, -1, 0] },
   guitar: { r: [-0.1, 1.08, 0.24], l: [0.47, 1.3, 0.2], pole: [0, -1, -0.5], strum: 1 },
   cup: { r: [-0.13, 1.25, 0.3], pole: [-0.5, -1, -0.2] },
+  stout: { r: [-0.13, 1.2, 0.3], pole: [-0.5, -1, -0.2] },
+  fiddle: { r: [-0.13, 1.33, 0.36], l: [0.36, 1.4, 0.36], pole: [0, -1, -0.2], strum: 1 }, bodhran: { r: [-0.02, 1.12, 0.36], l: [0.24, 1.3, 0.2], pole: [-0.4, -1, -0.4], strum: 1 }, // music in the pubs
   flag: { r: [-0.36, 1.5, 0.2], pole: [-0.5, -1, -0.1], sway: 1 },
   cart: { r: [-0.25, 0.95, 0.4], l: [0.25, 0.95, 0.4], pole: [0, -0.4, -1] }, // Molly Malone
 };
@@ -99,7 +101,7 @@ export const HOLD = {
 export const PAINT = {
   shoe: ['#f2f2f2', '#cfcabf'], cap: ['#3b3a38'], beanie: ['#2c3a5a'], santa: ['#b5121b', '#e8e6e0'], garda: ['#141a30', '#0b0d14', '#c9ccd2'], umbrella: ['#17181d', '#8a8d92', '#3a2a1c'],
   bag: ['#a51d24', '#e2ded2'], phone: ['#16181c', '#9fc4e8'], guitar: ['#c98a45', '#3a2416', '#15120f', '#22242a'], hood: ['#ffffff'], collar: ['#ffffff'],
-  helmet: ['#1b2a55', '#c9ccd2'], hurley: ['#d9b47c', '#2b2f38'], flag: ['#6fb7e6', '#8a6a44'], cup: ['#b3262e', '#efe9dc'], scarf: ['#8c2f39'], glasses: ['#1c1a1a'],
+  helmet: ['#1b2a55', '#c9ccd2'], hurley: ['#d9b47c', '#2b2f38'], flag: ['#6fb7e6', '#8a6a44'], cup: ['#b3262e', '#efe9dc'], stout: ['#120a07', '#f0e2c0'], fiddle: ['#8a4a20', '#1b120e', '#e8dcc0'], bodhran: ['#6b3a1c', '#ead9b4', '#5a2f16'], scarf: ['#8c2f39'], glasses: ['#1c1a1a'],
 };
 
 /** All extra meshes for one character model (k = 'm' or 'f'). prims = raw arrays, bones = names of the bones. */
@@ -141,6 +143,12 @@ export function buildOutfits(prims, k, bones) {
   { const h = B('hand_r'), hx = k === 'm' ? -0.83 : -0.75, hy = k === 'm' ? 1.43 : 1.395, s = new Shape(h); s.reg = 1; s.rod([hx, hy, -0.22], [hx - 0.04, hy, 0.02], 0.017, 5); s.reg = 0; s.rod([hx - 0.04, hy, 0.02], [hx - 0.16, hy, 0.6], 0.016, 5); s.box(hx - 0.25, hy - 0.012, 0.56, hx - 0.13, hy + 0.012, 0.78); out.hurley = s.mesh();
     const f = new Shape(h); f.reg = 1; f.rod([hx + 0.08, hy, -0.06], [hx - 1.15, hy, -0.06], 0.012, 5); f.reg = 0; f.quad([hx - 0.5, hy, -0.06], [hx - 1.14, hy, -0.06], [hx - 1.1, hy + 0.05, 0.42], [hx - 0.48, hy + 0.05, 0.42]); f.quad([hx - 0.48, hy + 0.05, 0.42], [hx - 1.1, hy + 0.05, 0.42], [hx - 1.13, hy - 0.02, 0.85], [hx - 0.52, hy - 0.02, 0.85]); out.flag = f.mesh(); }
   { const s = new Shape(0); s.rings([[1.24, 0.033, 0.033, 0.36, -0.12], [1.34, 0.042, 0.042, 0.36, -0.12]], 8); s.reg = 1; s.rings([[1.335, 0.04, 0.04, 0.36, -0.12], [1.336, 0.002, 0.002, 0.36, -0.12]], 8); out.cup = s.mesh(); }
+  { const s = new Shape(0); s.rings([[1.15, 0.032, 0.032, 0.36, -0.12], [1.27, 0.041, 0.041, 0.36, -0.12]], 10); s.reg = 1; s.rings([[1.27, 0.042, 0.042, 0.36, -0.12], [1.295, 0.043, 0.043, 0.36, -0.12], [1.297, 0.002, 0.002, 0.36, -0.12]], 10); out.stout = s.mesh(); }
+  // fiddle: from the left shoulder to the left hand; bow in the right hand. bodhran: a flat drum in front of the chest
+  { const s = new Shape(0), a = [0.1, 1.43, 0.13], d = [0.72, -0.08, 0.68], at = t => a.map((v, i) => v + d[i] * t), n = [0.69, 0, -0.73], ring = (t, w) => { const c = at(t); return [[c, w]]; }, P = (t, w, h) => { const c = at(t); return [c[0] + n[0] * w, c[1] + h, c[2] + n[2] * w]; }, L = [[0, 0.02], [0.03, 0.085], [0.09, 0.098], [0.15, 0.062], [0.2, 0.062], [0.26, 0.085], [0.32, 0.07], [0.35, 0.02]];
+    for (let i = 0; i + 1 < L.length; i++) { const [t, w] = L[i], [u, v] = L[i + 1]; s.quad(P(t, -w, 0.02), P(t, w, 0.02), P(u, v, 0.02), P(u, -v, 0.02)); s.quad(P(t, w, -0.02), P(t, -w, -0.02), P(u, -v, -0.02), P(u, v, -0.02)); for (const e of [1, -1]) { s.quad(P(t, e * w, -0.02), P(t, e * w, 0.02), P(u, e * v, 0.02), P(u, e * v, -0.02)); s.quad(P(t, e * w, 0.02), P(t, e * w, -0.02), P(u, e * v, -0.02), P(u, e * v, 0.02)); } }
+    s.reg = 1; s.rod(P(0.2, 0, 0.028), P(0.58, 0, 0.022), 0.012, 6); s.rod(P(0.58, 0, 0.02), P(0.62, 0, -0.01), 0.016, 6); s.reg = 2; { const c = P(0.22, 0, 0.05), q = [-0.7, 0.02, 0.06]; s.rod([c[0] + 0.14, c[1], c[2] - 0.02], [c[0] + q[0] * 0.72, c[1] - 0.05, c[2] + 0.1], 0.005, 4); } out.fiddle = s.mesh(); }
+  { const s = new Shape(0), c = [0.1, 1.2, 0.27], p = (a, r, z) => [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r, c[2] + z], n = 22; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2; s.reg = 0; s.quad(p(a, 0.22, -0.05), p(b, 0.22, -0.05), p(b, 0.22, 0.05), p(a, 0.22, 0.05)); s.reg = 1; s.tri([c[0], c[1], c[2] + 0.05], p(a, 0.22, 0.05), p(b, 0.22, 0.05)); s.tri([c[0], c[1], c[2] + 0.045], p(b, 0.22, 0.045), p(a, 0.22, 0.045)); } s.reg = 2; s.rod([0.02, 1.08, 0.39], [-0.04, 1.2, 0.36], 0.011, 6); out.bodhran = s.mesh(); }
   { const s = new Shape(0); s.box(-0.1, 1.4, 0.4, -0.02, 1.55, 0.412); s.reg = 1; s.box(-0.093, 1.41, 0.398, -0.027, 1.54, 0.4); out.phone = s.mesh(); }
   { const s = new Shape(0), side = [[-0.24, 0], [-0.22, 0.085], [-0.15, 0.145], [-0.06, 0.145], [0.01, 0.1], [0.06, 0.092], [0.12, 0.115], [0.175, 0.085], [0.195, 0.03]], body = [...side, ...side.slice(1).reverse().map(([x, h]) => [x, -h])].map(([x, h]) => [x - 0.08, 1.09 + h + x * 0.28]);
     s.plate(body, 0.15, 0.235); s.reg = 1; s.quad([0.1, 1.115, 0.246], [0.55, 1.245, 0.246], [0.54, 1.29, 0.246], [0.09, 1.165, 0.246]); s.quad([0.09, 1.165, 0.22], [0.54, 1.29, 0.22], [0.55, 1.245, 0.22], [0.1, 1.115, 0.22]); s.box(0.54, 1.235, 0.22, 0.63, 1.32, 0.245);
