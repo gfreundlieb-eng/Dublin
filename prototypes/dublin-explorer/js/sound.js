@@ -6,10 +6,10 @@
 // own seeded random numbers, and starts with the first tap, as browsers demand.
 import { MAKE, RATE } from './synth.js';
 import { rng } from './math.js';
-import { BAY, CROKE, P as PLACE } from './layout.js';
+import { BAY, CROKE, GREEN, P as PLACE } from './layout.js';
 
 const KEY = 'dublinExplorer.sound', FIRST = ['tap', 'rain', 'hum', 'wet0', 'wet1', 'step0', 'step1', 'murmur', 'molly', 'land', 'found', 'right', 'wrong'];
-const MUSIC = new Set(['molly', 'garryowen', 'deck']);
+const MUSIC = new Set(['molly', 'garryowen', 'mcleod', 'deck']);
 const flat = (a, x, z) => Math.hypot(a[0] - x, a[2] - z), near = (d, ref, end) => d >= end ? 0 : (1 - d / end) / (1 + (d / ref) ** 2);
 
 export class Sound {
@@ -58,15 +58,16 @@ export class Sound {
     const p = w.player.pos, x = p[0], z = p[2], bay = x > 330, R = this.R, creator = w.mode === 'creator'; this.ear = p; this.yaw = w.yaw; this.world.gain.setTargetAtTime(w.reading ? 0.3 : 1, now, 0.3);
     if (creator) { for (const id of Object.keys(this.loops)) if (id !== 'title') this.hold(id, this.loops[id].name, 0); this.hold('title', 'molly', 0.35); return; } this.hold('title', 'molly', 0);
     // all around
-    const rainy = T.evening > 0 ? T.rain : 0; this.hold('rain', 'rain', Math.min(0.4, rainy * 0.17)); this.hold('hum', 'hum', bay ? 0.05 : 0.22);
+    const rainy = T.evening > 0 ? T.rain : 0; this.hold('rain', 'rain', Math.min(0.4, rainy * 0.17)); const [gx0, gz0, gx1, gz1] = GREEN.park, park = x > gx0 && x < gx1 && z > gz0 && z < gz1; this.hold('hum', 'hum', bay ? 0.05 : park ? 0.1 : 0.22);
     let folk = 0, fx = 0, fz = 0; for (const q of w.crowd.near) { if (q.ride) continue; const k = 1 / (1 + (q.far / 5) ** 2); folk += k; fx += q.pos[0] * k; fz += q.pos[2] * k; } this.hold('folk', 'murmur', Math.min(0.24, folk * 0.032), folk > 0 ? { x: fx / folk, z: fz / folk } : {});
     { const d = Math.hypot(x - BAY.edge.x, z - Math.max(BAY.edge.z0 - 25, Math.min(BAY.edge.z1 + 25, z))); this.hold('sea', 'sea', near(d, 28, 120) * 0.8, { x: BAY.edge.x + 6, z }); }
     // places
-    w.crowd.groups.filter(g => g.type === 'busker').forEach((g, i) => this.hold('busker' + i, i ? 'garryowen' : 'molly', near(g.lead.far, 13, 52) * 0.9, { x: g.lead.pos[0], z: g.lead.pos[2] }));
+    w.crowd.groups.filter(g => g.type === 'busker').forEach((g, i) => this.hold('busker' + i, g.tune, near(g.lead.far, 13, 52) * 0.9, { x: g.lead.pos[0], z: g.lead.pos[2] }));
     { const t = w.W.trees[1]; if (t) this.hold('deck', 'deck', near(flat(p, t[0], t[1]), 14, 70) * 0.5, { x: t[0], z: t[1] }); }
     { const [a, b] = PLACE.templeBarPub; this.hold('pub', 'murmur', near(flat(p, a, b), 15, 45) * 0.6, { x: a, z: b, rate: 1.06, cut: 900 }); }
     this.bellT -= dt; if (this.bellT <= 0) { this.bellT = 9 + (this.strokes = ((this.strokes ?? 0) + 1) % 4 ? 0 : 40) - 5.5; this.play('church', 0.8, { at: PLACE.patricks, end: 190, ref: 45 }); }
     this.gullT -= dt; if (this.gullT <= 0) { this.gullT = (bay || Math.abs(z - 55) < 60 ? 6 : 14) + R() * 12; const a = R() * 6.283, d = 12 + R() * 22; this.play('gull', 0.4, { at: [x + Math.sin(a) * d, z + Math.cos(a) * d], end: 90, ref: 22, rate: 0.88 + R() * 0.26 }); }
+    if (w.ducks.near && w.ducks.quack) this.play('quack', 0.5, { at: w.ducks.quack, end: 30, rate: 0.9 + R() * 0.25 }); // ducks on the lake
     // the player's feet
     if (w.air && !this.air) this.play('step1', 0.4); if (!w.air && this.air) this.play('land', 0.55); this.air = w.air;
     const s = this.last ? Math.min(1, flat(this.last, x, z)) : 0; this.last = [x, 0, z]; if (!w.air && !w.dip && s > 0) { this.walked += s; if (this.walked > (w.fast ? 1.25 : 0.78)) { this.walked = 0; this.foot ^= 1; const wet = rainy > 0 && T.wet_ground > 0; this.play((wet ? 'wet' : 'step') + this.foot, w.fast ? 0.34 : 0.22, { rate: 0.94 + R() * 0.12 }); } }

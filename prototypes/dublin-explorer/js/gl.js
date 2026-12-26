@@ -261,6 +261,8 @@ void main(){
     1.0,
     cos(p.y * 1.1 - t * 1.1) * 0.06 + cos(p.x * 1.9 + p.y * 2.9 - t * 1.7) * 0.04));
   if (vW.x > 360.0) { float k = exp(-length(vW - uCam) * 0.03); vec2 e = vec2(0.5, 0.0); float s = swell(p); n = normalize(vec3((s - swell(p + e.xy)) * 0.5 + n.x * k, 1.0, (s - swell(p + e.yx)) * 0.5 + n.z * k)); }
+  bool lake = vW.x < 360.0 && vW.z > 360.0; // the park in St Stephen's Green: small calm ripples
+  if (lake) { float k = exp(-length(vW - uCam) * 0.05); n = normalize(vec3((vn(p * 1.6 + t * 0.35) - 0.5) * 0.16 * k + n.x * 0.12, 1.0, (vn(p * 1.6 - t * 0.3 + 40.0) - 0.5) * 0.16 * k + n.z * 0.12)); }
   vec3 v = normalize(uCam - vW);
   float fr = pow(1.0 - max(dot(n, v), 0.0), 3.0);
   vec3 r = reflect(-v, n);
@@ -272,6 +274,7 @@ void main(){
   if (uEve.x > 0.0) c = mix(vec3(0.05, 0.05, 0.09), mix(uFogCol * 1.1, uSkyHor, 0.3 + 0.4 * max(0.0, dot(-v.xz, uSun.xz))), 0.12 + 0.6 * fr) + lampStreaks(vW, normalize(n * vec3(0.55, 1.0, 0.55)), v, 0.01);
   float d = length(vW - uCam);
   if (vW.x > 360.0) c = bay(c, d);
+  if (lake) c = mix(c, uEve.x > 0.0 ? vec3(0.055, 0.12, 0.15) : vec3(0.13, 0.27, 0.27), 0.62 - 0.3 * fr); // blue-green, with trees around it
   o = vec4(film(haze(mix(c, uFogCol, smoothstep(uFog.x, uFog.y, d)), -v, 1.0 / gl_FragCoord.w)), 1.0);
 }`;
 

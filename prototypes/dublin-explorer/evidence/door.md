@@ -181,3 +181,23 @@ Roughness sits in the normal map's third channel, painted beside each texture in
 - Game logic: as in iteration 11, evening and day, 0 errors. A picture takes 16% longer in Grafton Street, 8% in Smithfield, the same in O'Connell Street (software drawing, one run each).
 - Known: D'Olier Street ends at a house, so the traffic goes through Westmoreland Street and College Green. Nobody can get into the vehicles. No sound.
 - Not assessed: a real tablet, motion as seen by a person, several players at once (each player sees his or her own traffic).
+
+## Iteration 13: sound and music
+
+`js/synth.js` calculates every sound, `js/sound.js` decides what is heard where. No audio files, no network. `sound_volume` and `music_volume` in `config.js` set the volume; the button at the top mutes everything, the menu switches the music alone, both are remembered.
+
+- Measured, not heard: no invalid values, no clipping (peaks up to 0.84 per sound, up to 0.5 mixed in the game), about 1.1 s of calculation spread over the first seconds, about 20 MB.
+- Mute button and music switch tried at tablet and phone size, 0 errors. The game gets quieter while a window is open.
+- Melodies after O'Neill's collection of 1903 (Sweet Molly Malone, Garryowen, Miss McLeod's Reel) and the carol Deck the Halls.
+- Not assessed: how it sounds to a person, a real tablet. On an iPhone or iPad the silent switch may mute it.
+
+## Iteration 14: Molly Malone and St Stephen's Green
+
+`js/green.js` builds the statue, the park and Merrion Row, `js/ducks.js` moves the birds and places people at the water. No outside models.
+
+- Walking routes from Grafton Street to the statue, arch, bridge, fountain, bandstand, all gates and Merrion Square are free. Nobody stood in the lake or inside a house in a minute at each of two places; no bird left the water. After 20 s at the edge 8 of 18 birds were within 6 m.
+- Repaired on the way: Merrion Square with its bright doors (iteration 9) could not be reached on foot. Merrion Row now leads there.
+- A picture takes 6% longer in Grafton Street, 17% longer at Trinity where the statue stands, the same in Smithfield (software drawing, one run each).
+- The statue stands at its first place (1988 to 2014), not in Suffolk Street where it is today; the text says so. The park is smaller than in reality and lies closer to Merrion Square.
+- Known: where the bicycles ride in Dame Street 24 points of the route pass closer than 1 m to something; this was so before.
+- Not assessed: a real tablet, motion as seen by a person, several players at once.

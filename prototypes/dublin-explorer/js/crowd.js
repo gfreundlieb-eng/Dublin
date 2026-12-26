@@ -12,7 +12,7 @@ const SORRY = ['Sorry!', 'Excuse me!', 'Oops, sorry!'];
 const CLIP_SPEED = { walk: 1.75, walkFormal: 1.6, jog: 4.6 };
 // walkers per 100 m of pavement
 const DENSITY = { henry: 10, earl: 9, grafton: 10, templebar: 10, oconnell: 6, westmoreland: 6, college: 5, fleet: 6, merchants: 4, templeLane: 3,
-  merrion: 6, jones: 6, sandycove: 6, dame: 4, abbey: 3, liffeySt: 3, capel: 3, dolier: 3, parliament: 3, castleSt: 3, werburgh: 2, bride: 1, patrickSt: 2, quayN: 3, quayS: 3,
+  merrion: 6, green: 4, merrionRow: 8, greenRound: 3, greenArch: 7, greenBridge: 6, jones: 6, sandycove: 6, dame: 4, abbey: 3, liffeySt: 3, capel: 3, dolier: 3, parliament: 3, castleSt: 3, werburgh: 2, bride: 1, patrickSt: 2, quayN: 3, quayS: 3,
   b_hapenny: 12, b_oconnellBridge: 6, b_millennium: 6, b_grattan: 3,
   smithfieldSq: 4, smithLink: 5, churchSt: 2, queenSt: 2, bridgeSt: 2, bridgefoot: 2, highSt: 3, thomasSt: 5, jamesSt: 4, craneSt: 3, marketSt: 6, b_fatherMathew: 4, b_mellows: 4 };
 const NEAR = 70;       // people within this distance avoid each other and greet
@@ -320,6 +320,8 @@ export class Crowd {
     for (const [x, z, yaw] of [[-772, -22, 2.4], [-172, 124, 0.4], [-26, -60, 1.2], [6, 172, -1.5]]) this.standing(x, z, yaw, 'idle', 'm', GARDA);
     this.standing(200, 300, Math.PI / 2, 'idle', 'f', { prop: 'umbrella', top: 'jacket', topCol: '#4d3275' }); this.standing(200.2, 301, Math.PI / 2, 'talk', 'm', { top: 'jacket', topCol: '#1f2b48', prop: null }); this.standing(190, 340, -Math.PI / 2, 'idle', 'm', { prop: 'phone' });
     for (const gr of this.groups) if (gr.type === 'busker') gr.members.slice(0, 2).forEach(m => { m.look.prop = 'phone'; m.applyLook(); });
+    this.busker(-47, 206, 2.2, 5); // sings about Molly Malone next to her statue
+    this.groups.filter(g => g.type === 'busker').forEach((g, i) => { g.tune = ['mcleod', 'garryowen', 'molly'][i]; });
     // benches
     for (const [x, z, yaw] of W.benches) this.bench(x, z, yaw);
   }

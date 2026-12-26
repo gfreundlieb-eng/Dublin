@@ -53,11 +53,13 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Dublin zu Fuß erkunden, mit Karte und Zielpfeil
 - [x] 10 Infotafeln mit Text, deutschen Worthilfen, Kontrollfrage und Notizbuch
 - [x] 11 Touristen mit Fragen
-- [x] Quiz mit 14 Fragen
+- [x] Quiz mit 18 Fragen
 - [x] Fotos, Postkarte mit Checkliste und Urkunde
 - [x] Croke Park mit Hurling-Spiel
 - [x] Weihnachtsschwimmen mit Nikolausmützen am Forty Foot
 - [x] Mehr Leben: Weihnachtslichter, Stände, Taxis, Bus, Postbote auf dem Rad, Pommesbude
+- [x] Ton und Musik: Regen, Stadt, Straßenmusiker, Möwen, Stadion, mit Stummschalter
+- [x] Statue von Molly Malone, St Stephen's Green mit Enten, Merrion Row
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep
@@ -72,4 +74,4 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 ---
 **Who it's for / what they feel:** Englischklassen der Stufe 9, vor allem auf Tablets. *(inferred (strong))*
 
-**INTENT UNKNOWN:** warum diese Sehenswürdigkeiten gewählt wurden; ob die Antworten absichtlich nicht gemischt sind; warum es keinen Ton gibt.
+**INTENT UNKNOWN:** warum diese Sehenswürdigkeiten gewählt wurden; ob die Antworten absichtlich nicht gemischt sind.

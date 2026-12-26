@@ -3,7 +3,7 @@
 // Date: 2026-12-26
 // Every sound of the game, calculated from noise and waves: no recordings, no files, no network. Each entry
 // of MAKE is a generator that yields now and then (so the picture never stops) and returns the samples.
-// Melodies: "Sweet Molly Malone" (no. 483) and "Garryowen" (no. 971) as printed in O'Neill's Music of
+// Melodies: "Sweet Molly Malone" (no. 483), "Garryowen" (no. 971) and "Miss McLeod's Reel" (no. 1418) as printed in O'Neill's Music of
 // Ireland, 1903; "Deck the Halls", traditional.
 import { rng } from './math.js';
 
@@ -55,7 +55,7 @@ const STEP = { C: 0, D: 2, E: 4, F: 6, G: 7, A: 9, B: 11 }; // G major: F is F s
 /** Read a melody in ABC letters: [start, length, tone above C4], in eighths. */
 export function melody(abc) {
   const out = []; let at = 0;
-  for (const m of abc.matchAll(/(\^?)([A-Ga-gz])(,?)(\d*)(\/?)/g)) { const l = (m[4] ? +m[4] : 1) * (m[5] ? 0.5 : 1); if (m[2] !== 'z') out.push([at, l, STEP[m[2].toUpperCase()] + (m[2] > 'Z' ? 12 : 0) - (m[3] ? 12 : 0) + (m[1] ? 1 : 0)]); at += l; }
+  for (const m of abc.matchAll(/(\^?)([A-Ga-gz])([,']?)(\d*)(\/?)/g)) { const l = (m[4] ? +m[4] : 1) * (m[5] ? 0.5 : 1); if (m[2] !== 'z') out.push([at, l, STEP[m[2].toUpperCase()] + (m[2] > 'Z' ? 12 : 0) - (m[3] === ',' ? 12 : m[3] ? -12 : 0) + (m[1] ? 1 : 0)]); at += l; }
   out.end = at; return out;
 }
 const HZ = n => 261.626 * 2 ** (n / 12);
@@ -70,12 +70,13 @@ export const TUNES = {
   // eighths per bar, seconds per eighth, letters, one chord per bar, eighths before the first bar
   molly: { bar: 6, beat: 0.3, up: 2, abc: 'D2|G2G2G2|GB3G2|A2A2A2|Ac3c2|B2d2d2|d2B2G2|F2A2A2|A4D2|G3GG2|GB3G2|A2A2A2|Ac3A2|Bd3G2|Bd3F2|A3GG2|G4z2', chords: 'G Em Am D G G D D G Em Am D G D D G' },
   garryowen: { bar: 6, beat: 0.17, up: 1, abc: 'g/f/|edcBAG|BzcBgf|edcBAG|ABAAgf|edcBAG|BzcBzB/c/|defgdB|AzBAzg/f/|edcBAG|BzcBgf|edcBAG|ABAAgf|edcBAG|BzcBzB/c/|defgdB|AzBAzB/c/|d2Bd2B|deBdgf|e2ce2c|efde2f|g2ab2a|gfeedB|defgdB|AzBAzB/c/|d2Bd2B|deBdgf|e2ce2c|efde2f|g2ab2a|gfeedB|defgdB|A2AG2z', chords: 'C G C D C G G D C G C D C G G D G G C D G Em G D G G C D G Em G G' },
+  mcleod: { bar: 8, beat: 0.15, up: 2, abc: "BA|G2BGDGBG|B2BABcBA|G2BGDGBG|A2AGAcBA|G2BGDGBG|B2BAB2d2|e3fedef|gedBAcBA|G2gfedeg|B2BABcBA|G2gfedeg|a2agac'ba|g2gfedeg|BcBAB2d2|efedcdef|gedBA2BA|G2BGDGBG|B2BABcBA|G2BGDGBG|A2AGAcBA|G2BGDGBG|B2BAB2d2|e3fedef|gedBG4", chords: 'G G G D G G C G G G Em D G G C G G G G D G G C G' },
   deck: { bar: 8, beat: 0.21, up: 0, abc: 'd3cB2A2|G2A2B2G2|ABcAB3A|G2F2G4|d3cB2A2|G2A2B2G2|ABcAB3A|G2F2G4|A3Bc2A2|B3cd2A2|B^cd2efg2|f2e2d4|d3cB2A2|G2A2B2G2|e2e2d3c|B2A2G4', chords: 'G G D G G G D G D G G D G G C G' },
 };
 function* guitar(name, R) {
   const T = TUNES[name], notes = melody(T.abc), out = buf(notes.end * T.beat + 7), chords = T.chords.split(' '), jig = T.beat < 0.25;
   for (const [at, l, n] of notes) { pluck(out, 0.05 + at * T.beat + R() * 0.008, HZ(n), Math.max(0.5, l * T.beat * 1.8), 0.85, R, 0.6); if (at % 3 === 0) yield; }
-  for (let b = 0; b < chords.length; b++) { const c = CHORD[chords[b]], t0 = 0.05 + (T.up + b * T.bar) * T.beat, hits = jig ? [[0, 0, 3], [3, 1, 3]] : [[0, 0, 0], [1, 1, 1], [2, 2, 2], [3, 3, 3], [4, 2, 2], [5, 1, 1]];
+  for (let b = 0; b < chords.length; b++) { const c = CHORD[chords[b]], t0 = 0.05 + (T.up + b * T.bar) * T.beat, hits = jig ? (T.bar === 8 ? [[0, 0, 0], [2, 1, 3], [4, 0, 0], [6, 1, 3]] : [[0, 0, 3], [3, 1, 3]]) : [[0, 0, 0], [1, 1, 1], [2, 2, 2], [3, 3, 3], [4, 2, 2], [5, 1, 1]];
     for (const [q, i0, i1] of hits) for (let i = i0; i <= i1; i++) pluck(out, t0 + q * T.beat + (i - i0) * 0.012, HZ(c[i]), jig ? 0.45 : 1.3, i ? 0.3 : 0.5, R, 0.3); yield; }
   yield; const A = new Reson(); A.set(110, 60); const full = out.map(v => v + A.run(v) * 0.7); yield; const done = high(full, 60); yield; return done; // the body of the guitar
 }
@@ -115,5 +116,7 @@ export const MAKE = {
   * shutter() { const R = rng(S + 19), n = noise(0.24, R); return peak(high(n, 1200).map((v, i) => { const t = i / RATE; return v * (Math.exp(-t * 190) + (t > 0.09 ? Math.exp(-(t - 0.09) * 150) * 0.8 : 0)); }), 0.6); },
   * molly() { return firm(yield* guitar('molly', rng(S + 20))); },
   * garryowen() { return firm(yield* guitar('garryowen', rng(S + 21))); },
+  * mcleod() { return firm(yield* guitar('mcleod', rng(S + 22))); },
+  * quack() { const R = rng(S + 23), out = buf(0.62), A = new Reson(), K = new Reson(); A.set(980, 260); K.set(2100, 420); let ph = 0; for (const [t, d] of [[0.01, 0.17], [0.23, 0.14], [0.42, 0.12]]) for (let i = 0; i < len(d); i++) { const q = i / len(d); ph += (265 - q * 70) / RATE; if (ph >= 1) ph -= 1; const s = ((ph < 0.3 ? 1 : -0.43) + (R() - 0.5) * 0.5) * Math.sin(Math.PI * Math.min(1, q * 1.15 + 0.02)) ** 0.7; out[len(t) + i] += A.run(s) + K.run(s) * 0.5; } return peak(out, 0.8); },
   * deck() { return peak(yield* bells('deck')); },
 };

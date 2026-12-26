@@ -11,7 +11,7 @@ import { christmasTree } from './seaside.js';
 
 const LIT = C('#fff3c4'), WOOD = C('#8a6238'), UV = [[0, 0], [1, 0], [1, 1], [0, 1]];
 /** Rows of the sign picture (textures.js, layer town): [left, top, right, bottom] in 0..1. */
-export const SIGN = { chips: [0, 0, 1, 0.1875], flowers: [0, 0.1875, 1, 0.3125], pies: [0, 0.3125, 1, 0.4375], gifts: [0, 0.4375, 1, 0.5625], taxi: [0, 0.5625, 0.5, 0.6875], bus: [0.5, 0.5625, 1, 0.6875], post: [0, 0.6875, 0.5, 0.8125] };
+export const SIGN = { chips: [0, 0, 1, 0.1875], flowers: [0, 0.1875, 1, 0.3125], pies: [0, 0.3125, 1, 0.4375], gifts: [0, 0.4375, 1, 0.5625], taxi: [0, 0.5625, 0.5, 0.6875], bus: [0.5, 0.5625, 1, 0.6875], post: [0, 0.6875, 0.5, 0.8125], molly: [0.5, 0.6875, 1, 0.8125], arch: [0, 0.8125, 1, 0.9375] };
 export const signUV = k => { const [a, t, c, d] = SIGN[k], e = 0.004; return [[a + e, d - e], [c - e, d - e], [c - e, t + e], [a + e, t + e]]; };
 
 export function buildFestive(b, g, W, streets) {

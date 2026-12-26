@@ -127,9 +127,35 @@ export const SIGHTS = {
     facts: ['The Forty Foot is a bathing place in Sandycove on Dublin Bay.', 'On Christmas Day hundreds of people swim in the cold sea, many with Santa hats.', "James Joyce's novel “Ulysses” begins in the tower next to it."],
     check: { q: 'What do many people do at the Forty Foot on Christmas Day?', a: ['They swim in the cold sea.', 'They sell fish.', 'They play hurling.'], correct: 0 },
   },
+  molly: {
+    title: 'Molly Malone', irish: 'Sráid Grafton (Grafton Street)', icon: '🐚',
+    text: [
+      "This [[bronze]] statue shows Molly Malone. She is the girl from Dublin's most famous song. In the song she is a [[fishmonger]]: she pushes her [[wheelbarrow]] through the streets and sells [[cockles]] and [[mussels]].",
+      "“In Dublin's fair city, where the girls are so pretty …” This is how the song begins. The end is sad: Molly dies of a [[fever]], but her [[ghost]] still pushes the wheelbarrow through the streets.",
+      "Did Molly really live? Nobody has found any [[proof]]. The oldest known copy of the song was printed in London in 1884. Today people in Dublin sing it at parties and at sports matches.",
+      "The artist Jeanne Rynhart made the statue. It was unveiled here at the bottom of Grafton Street in 1988, when Dublin celebrated its 1,000th birthday. In 2014 it moved around the corner to Suffolk Street, because workers were building a new [[tram]] line. In this game she is back in her first place.",
+      "Can you hear the [[busker]] next to her? He is playing her song!",
+    ],
+    facts: ['Molly Malone is the girl from Dublin\'s most famous song. She sells cockles and mussels.', 'Nobody knows if she really lived. The oldest known copy of the song is from 1884.', 'The statue is from 1988. In 2014 it moved from Grafton Street to Suffolk Street.'],
+    check: { q: 'What does Molly Malone sell in the song?', a: ['Flowers and fruit', 'Cockles and mussels', 'Bread and cakes'], correct: 1 },
+  },
+  green: {
+    title: "St Stephen's Green", irish: 'Faiche Stiabhna', icon: '🦆',
+    text: [
+      "St Stephen's Green is a park at the top of Grafton Street. It has a lake with ducks and swans, a stone bridge, flower beds, a [[fountain]] and a [[bandstand]].",
+      "For a long time only rich people who lived around the park could use it. Sir Arthur Guinness, from the [[brewery]] family, changed that. He paid for a new park, and in 1880 it opened for everybody.",
+      "The big stone gate is called [[Fusiliers]]' Arch. It was built in 1907. It remembers Irish soldiers who died in the Boer War in South Africa.",
+      "During the Easter Rising in 1916 there was fighting in the park. But every day both sides stopped shooting for a short time, so that the [[park keeper]] could [[feed]] the ducks!",
+      "Go to the edge of the lake and stand still. The ducks will come to you.",
+    ],
+    facts: ['The park opened for everybody in 1880. Sir Arthur Guinness paid for it.', "Fusiliers' Arch, the stone gate, is from 1907.", 'In 1916 the fighting stopped every day so that the park keeper could feed the ducks.'],
+    check: { q: 'Why did the fighting stop for a short time every day in 1916?', a: ['Because it was raining.', 'Because the soldiers wanted to swim.', 'Because the park keeper had to feed the ducks.'], correct: 2 },
+  },
 };
 
 export const GLOSSARY = {
+  'bronze': 'Bronze', 'fishmonger': 'Fischverkäuferin', 'wheelbarrow': 'Schubkarre', 'cockles': 'Herzmuscheln', 'mussels': 'Miesmuscheln', 'fever': 'Fieber', 'ghost': 'Geist', 'proof': 'Beweis', 'tram': 'Straßenbahn', 'busker': 'Straßenmusiker',
+  'fountain': 'Springbrunnen', 'bandstand': 'Musikpavillon', 'Fusiliers': 'Füsiliere (Soldaten)', 'park keeper': 'Parkwächter', 'feed': 'füttern',
   'footbridge': 'Fußgängerbrücke', 'cast iron': 'Gusseisen', 'toll': 'Gebühr (Brückenzoll)', 'pedestrians': 'Fußgänger',
   'cobbled': 'mit Kopfsteinpflaster', 'cultural quarter': 'Kulturviertel', 'founded': 'gegründet', 'modelled on': 'nach dem Vorbild von',
   'Monks': 'Mönche', 'Gospels': 'Evangelien', 'calfskin': 'Kalbsleder (Pergament)', 'renamed': 'umbenannt', 'nationalist': 'Nationalist (Freiheitskämpfer)',
@@ -156,6 +182,8 @@ export const TOURISTS = [
   { id: 't9', name: 'Sipho', from: 'South Africa', at: 'hapenny', about: 'templebar', look: 'm', q: 'Is “Temple Bar” a pub or an area of the city?', a: ['Only a pub.', 'Only a street with offices.', 'Both! It is an area, and there is also a famous red pub with that name.'], correct: 2, thanks: 'Both! Ha, that explains a lot. Cheers!' },
   { id: 't12', name: 'Emma', from: 'Australia', at: 'croke', about: 'croke', look: 'f', q: "I don't understand the rules! The ball went over the bar. What does the team get?", a: ['Nothing. The ball was too high.', 'One point. A goal under the bar is worth three points.', 'Ten points and a new ball.'], correct: 1, thanks: 'Now I get it. Come on, the Dubs!' },
   { id: 't13', name: 'Lucas', from: 'Brazil', at: 'fortyfoot', about: 'fortyfoot', look: 'm', q: 'Why are all these people in the sea? It is December!', a: ['They have lost their shoes.', 'It is the Christmas swim. People do it every year on Christmas Day.', 'The sea is very hot in winter.'], correct: 1, thanks: 'In Brazil Christmas is in summer! OK, where is my Santa hat?' },
+  { id: 't14', name: 'Anna', from: 'Poland', at: 'molly', about: 'molly', look: 'f', q: 'Who is this woman with the wheelbarrow?', a: ["She was a queen of Ireland.", "She built Grafton Street.", "That's Molly Malone. She is from a famous song about Dublin."], correct: 2, thanks: 'Cockles and mussels, alive, alive, oh! Now I know the song. Thanks!' },
+  { id: 't15', name: 'Ben', from: 'England', at: 'green', about: 'green', look: 'm', q: 'What a lovely park! Who paid for it?', a: ['Sir Arthur Guinness. It opened for everybody in 1880.', 'Jonathan Swift. He wrote a book here.', 'The ducks.'], correct: 0, thanks: "Cheers! I'm going to feed the ducks now." },
 ];
 
 export const QUIZ = [
@@ -175,6 +203,8 @@ export const QUIZ = [
   { q: 'The Guinness Storehouse building was the first one in Ireland…', a: ['with a glass roof.', 'with many floors and a steel frame.', 'with electric light.', 'with a lift.'], c: 1, s: 'guinness' },
   { q: 'What can you watch at Croke Park?', a: ['Ice hockey', 'Horse races', 'Hurling and Gaelic football', 'Theatre plays'], c: 2, s: 'croke' },
   { q: 'What happens at the Forty Foot on Christmas Day?', a: ['A horse race', 'A cold swim in the sea', 'A football match', 'A fish market'], c: 1, s: 'fortyfoot' },
+  { q: 'Who is Molly Malone?', a: ['A famous writer', 'A queen', 'The girl from a famous Dublin song', 'The first student at Trinity College'], c: 2, s: 'molly' },
+  { q: "When did St Stephen's Green open for everybody?", a: ['1880', '1204', '1988', '2014'], c: 0, s: 'green' },
 ];
 
 export const POSTCARD = {

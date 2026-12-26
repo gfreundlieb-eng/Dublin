@@ -94,6 +94,7 @@ export const HOLD = {
   guitar: { r: [-0.1, 1.08, 0.24], l: [0.47, 1.3, 0.2], pole: [0, -1, -0.5], strum: 1 },
   cup: { r: [-0.13, 1.25, 0.3], pole: [-0.5, -1, -0.2] },
   flag: { r: [-0.36, 1.5, 0.2], pole: [-0.5, -1, -0.1], sway: 1 },
+  cart: { r: [-0.25, 0.95, 0.4], l: [0.25, 0.95, 0.4], pole: [0, -0.4, -1] }, // Molly Malone
 };
 /** Colours of each thing, by the place numbers used below. */
 export const PAINT = {

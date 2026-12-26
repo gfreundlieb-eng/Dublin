@@ -69,6 +69,10 @@ export const BAY = { x: 360, sea: -2.4, land: [[360, 258], [400, 258], [424, 268
 export const SANDYCOVE = { id: 'sandycove', name: 'Sandycove', pts: [[380, 259], [380, 387]], cw: 7, pw: 2.5, surf: 'asphalt', style: 'render', riverSide: true };
 export const DART = [{ id: 'tara', name: 'Tara Street', pos: [150, -6], yaw: 0.2 }, { id: 'sandycove', name: 'Sandycove', pos: [389, 306], yaw: Math.PI / 2 }];
 
+// St Stephen's Green, right at the end of Grafton Street and smaller than in reality; built after all older houses. lake = centre and half axes
+export const GREEN = { park: [-50.5, 359.5, 130.5, 520.5], arch: [-41, 369, -Math.PI * 0.75], lake: [48, 394, 52, 12.5], bridge: { x: 45, z0: 376, z1: 412, w: 5 }, centre: [40, 452, 17], bandstand: [98, 484], molly: { pos: [-38.5, 215], yaw: -2.75 } };
+export const GREENST = { id: 'green', name: "St Stephen's Green", pts: [[-36, 352], [138, 352], [138, 528], [-58, 528], [-58, 352], [-36, 352]], cw: 9, pw: 3, surf: 'asphalt', style: 'doors', southNone: true };
+
 // plazas / walkable areas (polygons), surf + optional grass areas
 export const PLAZAS = [
   { id: 'collegeGreen', pts: [[-80, 168], [-4, 160], [-4, 218], [-40, 226], [-80, 205]], surf: 'paving' },
@@ -117,6 +121,8 @@ export const STATIONS = [
   { id: 'guinness', pos: [-1090, 354.5], look: [-1090, 374], title: 'Guinness Storehouse' },
   { id: 'croke', pos: [161, -385.4], look: [150, -432], title: 'Croke Park' },
   { id: 'fortyfoot', pos: [447, 309], look: [474, 318], title: 'The Forty Foot' },
+  { id: 'molly', pos: [-45, 214], look: [-39, 214], title: 'Molly Malone' },
+  { id: 'green', pos: [-29, 375], look: [-41, 369], title: "St Stephen's Green" },
 ];
 
 export const BOUNDS = { x0: -1200, x1: 560, z0: -520, z1: 640 };

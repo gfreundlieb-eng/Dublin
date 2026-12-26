@@ -4,6 +4,7 @@ import { Hurling } from './hurling.js';
 import { Swim } from './swim.js';
 import { Traffic } from './traffic.js';
 import { Sound } from './sound.js';
+import { Ducks } from './ducks.js';
 import { m4, frustumPlanes, boxVisible, clamp, rng } from './math.js';
 import { buildTextures } from './textures.js';
 import { buildNormals } from './relief.js';
@@ -23,7 +24,7 @@ const sound = new Sound(tune);
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SAVE_KEY = 'dublinExplorer.v1';
-const ORDER = ['hapenny', 'templebar', 'trinity', 'kells', 'oconnell', 'gpo', 'spire', 'castle', 'patricks', 'guinness', 'croke', 'fortyfoot'];
+const ORDER = ['hapenny', 'templebar', 'trinity', 'kells', 'oconnell', 'gpo', 'spire', 'castle', 'patricks', 'guinness', 'croke', 'fortyfoot', 'molly', 'green'];
 
 // ---------------------------------------------------------------- look options
 const SKINS = ['#f3d1b8', '#e8b896', '#d49a6a', '#b07447', '#8d5a3b', '#5a3825'];
@@ -54,7 +55,7 @@ function boot(start) { const h = window.claude?.hot; if (h?.ready) h.ready(d => 
 
 // ---------------------------------------------------------------- renderer & world
 const cv = $('view');
-let r, W, models = {}, player, crowd, multi, match, swim, traffic, dip = null, tourists = [], statues = [], mapImg = null, grid;
+let r, W, models = {}, player, crowd, multi, match, swim, traffic, ducks, dip = null, tourists = [], statues = [], mapImg = null, grid;
 const jump = { vy: 0, air: false, landT: 0, t: 0 };
 let quality = { scale: Math.min(window.devicePixelRatio || 1, 1.5), shadows: true, far: 380 };
 const proj = m4.create(), viewM = m4.create();
@@ -111,8 +112,8 @@ function makePeople() {
   const R = rng(2027);
   // statues
   for (const st of W.statues) {
-    const c = st.mat === 'bronze' ? '#636849' : '#d6d0c1';
-    const ch = new Character(models[st.kind], { body: st.kind, skin: c, hair: st.kind === 'm' ? 'parted' : 'long', hairCol: c, top: 'long', topCol: c, pattern: 0, bottom: 'trousers', bottomCol: c, shoeCol: c, fine: true });
+    const c = st.col || (st.mat === 'bronze' ? '#636849' : '#d6d0c1');
+    const ch = new Character(models[st.kind], { body: st.kind, skin: c, hair: st.kind === 'm' ? 'parted' : 'long', prop: st.prop || null, hairCol: c, top: 'long', topCol: c, pattern: 0, bottom: 'trousers', bottomCol: c, shoeCol: c, fine: true });
     ch.pos = [...st.pos]; ch.yaw = st.yaw; ch.scale = st.scale; ch.play(st.clip, 0.01); ch.a = ch.b || ch.a; ch.b = null; ch.a.t = st.t; ch.speedMul = 0; ch.update(0); ch.static = true;
     statues.push(ch);
   }
@@ -127,7 +128,7 @@ function makePeople() {
   }
   // everybody else: walkers, groups, buskers, tour groups, people on benches
   crowd = new Crowd({ W, grid, models, randomLook, R: rng(4242) }).build(); setCrowdQuality();
-  match = new Hurling({ r, crowd, models, grid, tune }); swim = new Swim({ r, crowd, models, grid }); traffic = new Traffic({ r, crowd, models, grid, W, tune });
+  match = new Hurling({ r, crowd, models, grid, tune }); swim = new Swim({ r, crowd, models, grid }); traffic = new Traffic({ r, crowd, models, grid, W, tune }); ducks = new Ducks({ r, crowd, models, grid });
 }
 
 // ---------------------------------------------------------------- input
@@ -235,9 +236,9 @@ function frame(now) {
       if (d < 90) c.update(dt); }
     for (const c of statues) c.far = Math.hypot(c.pos[0] - player.pos[0], c.pos[2] - player.pos[2]);
     multi.publish(dt, mode === 'game', S.name, S.look, player); multi.update(dt, player.pos[0], player.pos[2]);
-    match.update(dt, player); swim.update(dt, player); traffic.update(dt, player); crowd.update(dt, player, multi.remote.size ? [...tourists, ...multi.chars] : tourists, inView);
+    match.update(dt, player); swim.update(dt, player); traffic.update(dt, player); ducks.update(dt, player); crowd.update(dt, player, multi.remote.size ? [...tourists, ...multi.chars] : tourists, inView);
     updateCamera(dt);
-    sound.update(dt, { mode, player, crowd, traffic, match, swim, W, yaw: cam.yaw, dip: !!dip, air: jump.air, fast: player.cur.clip === 'jog', reading: !$('modal').classList.contains('hide') });
+    sound.update(dt, { mode, player, crowd, traffic, match, swim, ducks, W, yaw: cam.yaw, dip: !!dip, air: jump.air, fast: player.cur.clip === 'jog', reading: !$('modal').classList.contains('hide') });
     render();
     if (capture) { capture = false; finishPhoto(); }
     if (mode === 'game') { updateMarkers(); updateAction(); updateTarget(); }
@@ -358,7 +359,7 @@ function render() {
   r.beginMain(w, h); r.drawSky(); r.useStatic(false);
   const far = quality.far + 70;
   for (const m of W.meshes) { const cx = (m.min[0] + m.max[0]) / 2, cz = (m.min[2] + m.max[2]) / 2; if (Math.hypot(cx - cam.pos[0], cz - cam.pos[2]) > far + 45) continue; if (boxVisible(pl, m.min, m.max)) r.drawMesh(m); }
-  traffic.draw(r, cam.pos); match.draw(r); swim.draw(r); r.drawWater(W.water);
+  traffic.draw(r, cam.pos); match.draw(r); swim.draw(r); ducks.draw(r); r.drawWater(W.water);
   for (const c of chars) c.draw(r, false, c.lod);
   if (dusk && tune.rain > 0) eve.drawRain(tune.rain * (quality.shadows ? 1 : 0.5));
 }
@@ -475,7 +476,7 @@ function buildMapImage() {
   const c = document.createElement('canvas'); c.width = nx; c.height = nz; const ctx = c.getContext('2d'); const img = ctx.createImageData(nx, nz); const d = img.data;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const k = (j * step) * g.nx + i * step; let col;
-    if (g.h[k] <= -200) col = [92, 140, 170]; else if (g.h[k] === -101) col = [140, 190, 110]; else if (g.walk[k]) col = g.h[k] === 1 ? [232, 226, 210] : [250, 248, 242]; else if (g.occ[k]) col = [196, 182, 160]; else col = [214, 205, 188];
+    if (g.h[k] <= -200) col = [92, 140, 170]; else if (g.h[k] === -101 || g.h[k] === 7) col = [140, 190, 110]; else if (g.walk[k]) col = g.h[k] === 1 ? [232, 226, 210] : [250, 248, 242]; else if (g.occ[k]) col = [196, 182, 160]; else col = [214, 205, 188];
     const o = (j * nx + i) * 4; d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
   }
   ctx.putImageData(img, 0, 0); mapImg = { c, x0: g.x0, z0: g.z0, sx: 0.5 * step, nx, nz };
@@ -497,9 +498,9 @@ function drawMap(cvs) {
   for (const st of W.stations) { const x = tx(st.pos[0]), y = tz(st.pos[1]); const v = S.visited[st.id];
     g.beginPath(); g.arc(x, y, 12 * dpr, 0, 7); g.fillStyle = v ? '#2e9d62' : '#e3b23c'; g.fill(); g.lineWidth = 3 * dpr; g.strokeStyle = S.target === st.id ? '#c62828' : '#fff'; g.stroke();
     g.fillStyle = v ? '#fff' : '#2a2005'; g.font = `900 ${Math.round(15 * dpr)}px Georgia, serif`; g.fillText(v ? '✓' : 'i', x, y + 5 * dpr);
-    const below = st.id === 'templebar' || st.id === 'kells' || st.id === 'gpo'; const ty = below ? y + 27 * dpr : y - 17 * dpr;
+    const below = st.id === 'templebar' || st.id === 'kells' || st.id === 'gpo'; const ty = st.id === 'molly' ? y + 5 * dpr : below ? y + 27 * dpr : y - 17 * dpr;
     const label = SIGHTS[st.id].title.replace(' (General Post Office)', ''); g.font = `800 ${Math.round(12 * dpr)}px Nunito, sans-serif`;
-    g.lineWidth = 4 * dpr; g.strokeStyle = '#fbf8f0'; const lx = Math.min(x, cvs.width - g.measureText(label).width / 2 - 4 * dpr); g.strokeText(label, lx, ty); g.fillStyle = '#1d2421'; g.fillText(label, lx, ty); }
+    g.lineWidth = 4 * dpr; g.strokeStyle = '#fbf8f0'; const lx = st.id === 'molly' ? x - g.measureText(label).width / 2 - 17 * dpr : Math.min(x, cvs.width - g.measureText(label).width / 2 - 4 * dpr); g.strokeText(label, lx, ty); g.fillStyle = '#1d2421'; g.fillText(label, lx, ty); }
   for (const t of tourists) { if (S.helped[t.tour.id]) continue; g.beginPath(); g.arc(tx(t.pos[0]), tz(t.pos[2]), 6 * dpr, 0, 7); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#0b5d3b'; g.lineWidth = 2 * dpr; g.stroke(); }
   const px = tx(player.pos[0]), pz = tz(player.pos[2]); g.save(); g.translate(px, pz); g.rotate(-player.yaw + Math.PI);
   g.beginPath(); g.moveTo(0, -12 * dpr); g.lineTo(8 * dpr, 9 * dpr); g.lineTo(-8 * dpr, 9 * dpr); g.closePath(); g.fillStyle = '#c62828'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2 * dpr; g.stroke(); g.restore();
@@ -635,5 +636,5 @@ function openCert(photoIdx) {
 }
 
 addEventListener('pagehide', () => { if (player && mode === 'game') { S.pos = [...player.pos]; S.yaw = player.yaw; } try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } });
-window.__dbg = { get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, ride, takeDip, get dip() { return dip; }, sound, jump, tryJump, get mode() { return mode; } };
+window.__dbg = { get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, ride, takeDip, get dip() { return dip; }, sound, get ducks() { return ducks; }, jump, tryJump, get mode() { return mode; } };
 boot(main);

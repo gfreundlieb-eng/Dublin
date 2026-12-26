@@ -8,6 +8,7 @@ import { terraceHouse } from './terrace.js';
 import { buildCroke } from './croke.js';
 import { buildSeaside } from './seaside.js';
 import { buildFestive } from './festive.js';
+import { buildGreen, buildMolly, markGreen, lakeWater, WALKS, LANE } from './green.js';
 
 export const CELL = 0.5;
 export class Grid {
@@ -103,11 +104,11 @@ export function buildWorld(r, kenney) {
     const cl = offset(riv, side * (rh + 2.5 + 4.5));
     quays.push({ id: side > 0 ? 'quayN' : 'quayS', name: side > 0 ? 'North Quays' : 'South Quays', pts: side > 0 ? cl : cl.slice().reverse(), cw: 9, pwL: 3, pwR: 2.5, surf: 'asphalt', style: 'quay', riverSide: true });
   }
-  const streets = [...LAY.STREETS.map(s => ({ ...s, pwL: s.pw, pwR: s.pw })), ...quays, { ...LAY.MERRION, pwL: LAY.MERRION.pw, pwR: LAY.MERRION.pw }, { ...LAY.JONES, pwL: LAY.JONES.pw, pwR: LAY.JONES.pw }, { ...LAY.SANDYCOVE, pwL: LAY.SANDYCOVE.pw, pwR: LAY.SANDYCOVE.pw }]; const R4 = rng(1762), R5 = rng(1913); let doors = 0;
+  const streets = [...LAY.STREETS.map(s => ({ ...s, pwL: s.pw, pwR: s.pw })), ...quays, { ...LAY.MERRION, pwL: LAY.MERRION.pw, pwR: LAY.MERRION.pw }, { ...LAY.JONES, pwL: LAY.JONES.pw, pwR: LAY.JONES.pw }, { ...LAY.SANDYCOVE, pwL: LAY.SANDYCOVE.pw, pwR: LAY.SANDYCOVE.pw }, { ...LAY.GREENST, pwL: LAY.GREENST.pw, pwR: LAY.GREENST.pw }]; const R4 = rng(1762), R5 = rng(1913), R6 = rng(1880), early = new Set(); let doors = 0;
   W.streets = streets;
 
   // ---------- walk grid: pavements first, then carriageways ----------
-  for (const s of streets) {
+  const markWalk = s => {
     const pts = s.pts;
     for (let i = 0; i + 1 < pts.length; i++) {
       const hwL = s.cw / 2 + s.pwL, hwR = s.cw / 2 + s.pwR, a = pts[i], c = pts[i + 1];
@@ -117,12 +118,12 @@ export function buildWorld(r, kenney) {
       g.fillPoly(poly, (k) => { g.walk[k] = 1; g.h[k] = 12; });
     }
     for (let i = 1; i + 1 < pts.length; i++) g.fillCircle(pts[i][0], pts[i][1], s.cw / 2 + Math.min(s.pwL, s.pwR), k => { g.walk[k] = 1; if (g.h[k] !== 0) g.h[k] = 12; });
-  }
-  for (const s of streets) {
+  }, markRoad = s => {
     const pts = s.pts; const hh = s.surf === 'cobble' ? 3 : (s.surf === 'paving' ? 12 : 0);
     for (let i = 0; i + 1 < pts.length; i++) { const poly = rect(pts[i], pts[i + 1], s.cw / 2); carriage.push({ poly, s }); g.fillPoly(poly, k => { g.walk[k] = 1; g.h[k] = hh; }); }
     for (let i = 1; i + 1 < pts.length; i++) g.fillCircle(pts[i][0], pts[i][1], s.cw / 2, k => { g.walk[k] = 1; g.h[k] = hh; });
-  }
+  };
+  const old = streets.filter(s => s.id !== 'green'); old.forEach(markWalk); old.forEach(markRoad);
   for (const p of LAY.PLAZAS) g.fillPoly(p.pts, k => { g.walk[k] = 1; g.h[k] = 1; });
   // river blocked (water + quay wall)
   const riverPoly = [...offset(riv, rh + 0.6), ...offset(riv, -rh - 0.6).reverse()];
@@ -216,7 +217,7 @@ export function buildWorld(r, kenney) {
   const Lw = offset(riv, rh), Rw = offset(riv, -rh);
   const wpos = [], widx = [];
   for (let i = 0; i < riv.length; i++) { wpos.push(Lw[i][0], wy, Lw[i][1], Rw[i][0], wy, Rw[i][1]); if (i) { const a = (i - 1) * 2; widx.push(a, a + 1, a + 3, a, a + 3, a + 2); } }
-  { const n = wpos.length / 3, [xa, xb, za, zb] = [LAY.OLD_EAST, 1500, -1300, 1500]; wpos.push(xa, wy, za, xb, wy, za, xb, wy, zb, xa, wy, zb); widx.push(n, n + 1, n + 2, n, n + 2, n + 3); } // Dublin Bay
+  { const n = wpos.length / 3, [xa, xb, za, zb] = [LAY.OLD_EAST, 1500, -1300, 1500]; wpos.push(xa, wy, za, xb, wy, za, xb, wy, zb, xa, wy, zb); widx.push(n, n + 1, n + 2, n, n + 2, n + 3); } lakeWater(wpos, widx); // Dublin Bay, the lake in the park
   W.water = r.waterMesh(new Float32Array(wpos), new Uint32Array(widx));
   const L2w = offset(riv, rh + 0.6), R2w = offset(riv, -rh - 0.6);
   const onBridge = (x, z) => W.bridges.some(bz => pointInPoly(x, z, bz.poly));
@@ -237,6 +238,10 @@ export function buildWorld(r, kenney) {
   // ---------- houses along streets ----------
   const houses = [];
   for (const s of streets) {
+    if (s.id === 'green') { // remember what was free before, so that the blocks elsewhere in the city keep their random numbers
+      for (let z = LAY.OLD_NORTH; z < LAY.BOUNDS.z1; z += 6) for (let x = LAY.BOUNDS.x0; x < LAY.OLD_EAST; x += 6) if (x > -110 && x < 230 && z > 300 && g.free([[x, z], [x + 6, z], [x + 6, z + 6], [x, z + 6]])) early.add(x + ',' + z);
+      markWalk(s); markRoad(s); markGreen(g);
+    }
     if (s.style === 'none') continue;
     for (const side of [1, -1]) {
       if (s.riverSide && side > 0) continue; // quay: river on the left side
@@ -258,7 +263,7 @@ export function buildWorld(r, kenney) {
           const pts = [A.p, B.p, [B.p[0] + inward[0] * depth, B.p[1] + inward[1] * depth], [A.p[0] + inward[0] * depth, A.p[1] + inward[1] * depth]];
           const shrink = shrinkPoly(pts, 0.35);
           if (!g.free(shrink)) continue;
-          const h = style === 'doors' ? terraceHouse(b, A.p, B.p, inward, depth, doors++, R4) : makeHouse(b, style, A.p, B.p, inward, depth, s.id === 'jones' || s.id === 'sandycove' ? R5 : R, kenney, s);
+          const h = style === 'doors' ? terraceHouse(b, A.p, B.p, inward, depth, doors++, s.id === 'green' ? R6 : R4) : makeHouse(b, style, A.p, B.p, inward, depth, s.id === 'jones' || s.id === 'sandycove' ? R5 : R, kenney, s);
           g.occupy(pts, h);
           houses.push({ pts, h, style }); placed = true; d += w + (style !== 'doors' && R() < 0.08 ? 3 : 0.0);
         }
@@ -270,13 +275,14 @@ export function buildWorld(r, kenney) {
   const FS = 6, R0 = R;
   for (const [from, to, R] of [[LAY.OLD_NORTH, LAY.BOUNDS.z1, R0], [LAY.OLD_NORTH - FS * 40, LAY.OLD_NORTH, R5]]) for (let z = from; z < to; z += FS) {
     let run = null;
-    const flush = () => { if (run) { const h = run.h; const w = run.x1 - run.x0; b.at((run.x0 + run.x1) / 2, z + FS / 2);
+    const flush = () => { if (run && early.size && z > 300) { const all = run, on = x => g.free([[x, z], [x + FS, z], [x + FS, z + FS], [x, z + FS]]); for (let x = all.x0; x < all.x1; x += FS) { if (!on(x)) continue; let e = x + FS; while (e < all.x1 && on(e)) e += FS; run = { ...all, x0: x, x1: e }; block(); x = e; } run = null; } else block(); };
+    const block = () => { if (run) { const h = run.h; const w = run.x1 - run.x0; b.at((run.x0 + run.x1) / 2, z + FS / 2);
       b.box((run.x0 + run.x1) / 2, z + FS / 2, w, FS, 0, h, 0, { front: { layer: L.brick, col: run.col, ur: w / 3, vr: h / 3 }, back: { layer: L.brick, col: run.col, ur: w / 3, vr: h / 3 },
         left: { layer: L.brick, col: run.col, ur: 2, vr: h / 3 }, right: { layer: L.brick, col: run.col, ur: 2, vr: h / 3 }, top: { layer: L.slate, col: C('#8a8f96'), scale: 4 } });
       g.occupy([[run.x0, z], [run.x1, z], [run.x1, z + FS], [run.x0, z + FS]], h, true); run = null; } };
     for (let x = LAY.BOUNDS.x0; x < LAY.OLD_EAST; x += FS) {
       const cell = [[x, z], [x + FS, z], [x + FS, z + FS], [x, z + FS]];
-      if (g.free(cell)) {
+      if (g.free(cell) || early.has(x + ',' + z)) {
         if (!run) { const h = 8 + Math.floor(R() * 4) * 2; run = { x0: x, x1: x + FS, h, col: [[200, 200, 200, 255], [170, 150, 140, 255], [215, 205, 190, 255]][Math.floor(R() * 3)] }; }
         else { run.x1 = x + FS; if (run.x1 - run.x0 > 30 + R() * 20) flush(); }
       } else flush();
@@ -314,7 +320,7 @@ export function buildWorld(r, kenney) {
     if (!g.walkable(x, z)) continue; bench(b, x, z, yaw); W.benches.push([x, z, yaw]); g.fillCircle(x, z, 0.8, k => g.walk[k] = 0);
   }
 
-  buildFestive(b, g, W, streets);
+  buildGreen(b, g, W, { tree, lamp, bench }); buildMolly(b, g, W); buildFestive(b, g, W, streets);
 
   // ---------- info boards ----------
   for (const st0 of LAY.STATIONS) {
@@ -327,6 +333,7 @@ export function buildWorld(r, kenney) {
     W.stations.push({ ...st, pos: [x, z], yaw });
   }
 
+  for (const w of [...WALKS, LANE]) streets.push({ id: w.id, name: w.name || "St Stephen's Green", pts: w.pts, cw: w.w, pw: 0, pwL: 0, pwR: 0 }); // for the people who walk there
   W.meshes = b.finish(r); W.lights = b.lights; W.tris = b.tris; W.houses = houses.length; W.lm = lm;
   W.getGround = (x, z) => g.ground(x, z);
   return W;
