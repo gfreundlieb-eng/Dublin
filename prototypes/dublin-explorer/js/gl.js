@@ -5,6 +5,7 @@ import { m4 } from './math.js';
 import { Occlusion, AO_READ, PACK } from './occlusion.js';
 import { Shafts, HAZE } from './shafts.js';
 import { FILM } from './film.js';
+import { WEAR } from './wear.js';
 import { Evening, EVENING, DUSK_SKY, WET } from './evening.js';
 
 export const CUT_LAYER = 24; // layers >= this are alpha-cutout (foliage); below, alpha is a tint mask: 1 = keep texture colour, 0.5 = fully tinted by vertex colour
@@ -77,6 +78,7 @@ ${COMMON}
 float roomLight(vec2 uv){ vec2 f = fract(uv); float y = 1.0 - f.y, x = uv.x * 9.0, h = 0.12 + 0.24 * dice(vec3(floor(x), 1.0, 4.0)); float who = smoothstep(h + 0.03, h - 0.03, y) * smoothstep(0.5, 0.38, abs(fract(x) - 0.5));
   return (0.62 + 0.55 * smoothstep(0.1, 0.75, y)) * (1.0 - 0.5 * who) * (0.86 + 0.28 * dice(vec3(floor(uv.x * 2.0), floor(uv.y), 2.0))); }
 float dice2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(dice(vec3(i, 0.0)), dice(vec3(i + vec2(1, 0), 0.0)), f.x), mix(dice(vec3(i + vec2(0, 1), 0.0)), dice(vec3(i + 1.0, 0.0)), f.x), f.y); }
+${WEAR}
 ${WET}
 ${RECESS}
 // normal map without stored tangents: the directions of u and v come from the screen derivatives
@@ -127,6 +129,7 @@ void main(){
   if (uRelief + uGloss + uEve.x > 0.0 && vL < ${CUT_LAYER}.0) { float ix = uReliefIx[int(vL + 0.5)];
     if (ix >= 0.0 && !inner) { vec4 m = textureGrad(uNrm, vec3(st, ix), ux, uy); rough = m.b;
       if (uEve.x > 0.0) lit = m.a * step(dice(vec3(floor(vUV), floor(vTop * 10.0))), vL == 5.0 || vL == 7.0 ? 0.92 : 0.4) * (0.7 + 0.5 * dice(vec3(floor(vUV) + 9.0, vTop))); n = bump(n, px, py, ux, uy, (m.rg * 255.0 - 128.0) / 127.0); } }
+  if (!inner && vL < ${CUT_LAYER}.0 && lit < 0.05) base = wear(base, normalize(vN), vL, rough, length(vW - uCam));
   float sh = uShadowOn > 0.5 ? shadowAt(vSh) : 1.0;
   sh *= open; base *= 1.0 - (inner ? 0.35 : 0.22) * smoothstep(0.0, 0.25, deep); // less sky gets in
   vec3 c = vL >= ${CUT_LAYER}.0 && vC.a < 0.01 ? base * 1.15 : light(base, n, vW, sh, 1.0 - vC.a); // coloured glass inside houses shines by itself
@@ -319,7 +322,7 @@ export class Renderer {
     this.identity = m4.create();
     this.vp = m4.create(); this.invVP = m4.create(); this.lightVP = m4.create();
     this.shadowSize = opts.shadowSize || 2048;
-    this.initShadow(); this.ao = new Occlusion(this); this.aoStrength = 0; this.shafts = new Shafts(this); this.haze = 0; this.film = [0, 1]; this.evening = new Evening(this); this.depthVP = this.lightVP; // depthVP: whose view a depth pass draws
+    this.initShadow(); this.ao = new Occlusion(this); this.aoStrength = 0; this.shafts = new Shafts(this); this.haze = 0; this.film = [0, 1, 0]; this.dirt = [0, 0]; /* js/wear.js: how much, runs of water */ this.evening = new Evening(this); this.depthVP = this.lightVP; // depthVP: whose view a depth pass draws
     this.emptyVAO = gl.createVertexArray();
     this.env = { sun: [0.45, 0.78, 0.43], sunCol: [1.02, 0.95, 0.84], sky: [0.56, 0.62, 0.72], ground: [0.36, 0.34, 0.3],
       fogCol: [0.74, 0.78, 0.83], fog: [140, 420], skyTop: [0.33, 0.52, 0.8], skyHor: [0.78, 0.84, 0.9] };
@@ -425,7 +428,7 @@ export class Renderer {
   }
   setAir(u) { // the light shafts and the tone mapping, for every shader that draws to the screen
     const gl = this.gl, c = this.env.sunCol, k = this.haze; gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.shafts.tex[1]); gl.uniform1i(u.uRays, 5);
-    gl.uniform4f(u.uRayCol, c[0] * k * 0.95, c[1] * k * 0.85, c[2] * k * 0.68, Math.min(0.6, k * 0.15)); gl.uniform2fv(u.uRaySize, this.ao.scale || [1, 1]); gl.uniform2fv(u.uFilm, this.film); this.evening.uniforms(u);
+    gl.uniform4f(u.uRayCol, c[0] * k * 0.95, c[1] * k * 0.85, c[2] * k * 0.68, Math.min(0.6, k * 0.15)); gl.uniform2fv(u.uRaySize, this.ao.scale || [1, 1]); gl.uniform3fv(u.uFilm, this.film); this.evening.uniforms(u);
   }
   updateShadow(center, radius) {
     const e = this.env, d = 160; const s = e.sun;
@@ -460,7 +463,7 @@ export class Renderer {
   useStatic(depth) {
     const gl = this.gl, pr = depth ? this.progs.dst : this.progs.st; gl.useProgram(pr.p);
     if (!depth) { this.setEnv(pr); gl.uniform4f(pr.u.uTint, 1, 1, 1, 1);
-      gl.uniform1f(pr.u.uRelief, this.relief); gl.uniform1f(pr.u.uRecess, this.recess); gl.uniform1f(pr.u.uGloss, this.gloss); gl.uniform3fv(pr.u.uSkyTop, this.env.skyTop); gl.uniform3fv(pr.u.uSkyHor, this.env.skyHor); gl.uniform1fv(pr.u.uReliefIx, this.reliefIx);
+      gl.uniform1f(pr.u.uRelief, this.relief); gl.uniform1f(pr.u.uRecess, this.recess); gl.uniform1f(pr.u.uGloss, this.gloss); gl.uniform2fv(pr.u.uWear, this.dirt); gl.uniform3fv(pr.u.uSkyTop, this.env.skyTop); gl.uniform3fv(pr.u.uSkyHor, this.env.skyHor); gl.uniform1fv(pr.u.uReliefIx, this.reliefIx);
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.nrmArr); gl.uniform1i(pr.u.uNrm, 2);
     } else gl.uniformMatrix4fv(pr.u.uLightVP, false, this.depthVP);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.texArr); gl.uniform1i(pr.u.uTex, 0);
@@ -468,9 +471,9 @@ export class Renderer {
     this.cur = pr; return pr;
   }
   drawMesh(m, model) {
-    const gl = this.gl; if (model) gl.uniformMatrix4fv(this.cur.u.uModel, false, model);
+    const gl = this.gl, dirt = model && this.cur.u.uWear; if (model) gl.uniformMatrix4fv(this.cur.u.uModel, false, model); if (dirt) gl.uniform2f(dirt, 0, 0); // it would swim over moving things
     gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.count, m.type, 0);
-    if (model) gl.uniformMatrix4fv(this.cur.u.uModel, false, this.identity);
+    if (model) gl.uniformMatrix4fv(this.cur.u.uModel, false, this.identity); if (dirt) gl.uniform2fv(dirt, this.dirt);
   }
   drawWater(m) {
     const gl = this.gl, pr = this.progs.water; gl.useProgram(pr.p); this.setEnv(pr); if (this.foam) gl.uniform4fv(pr.u.uFoam, this.foam);

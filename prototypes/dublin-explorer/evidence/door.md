@@ -405,3 +405,12 @@ Asked for: yes to "three real everyday conversations: cafe, shop, asking the way
 - Run 6 m/s at once, sprint 9 m/s after about 1.5 s; wider curves, brakes before turning back, about 1 m to stop; inside houses at most 3.8 m/s. Camera widens, falls back a little and swings behind. Step sounds follow the length of the steps. Seven values in config.js.
 - Checked: both bodies; feet slide 0.2 m/s; 507 m of running against walls at 20 pictures a second, never through one; 16 checks of the rooms, map, route, tram and mission as before, no page errors.
 - Not checked: how it feels on a real phone.
+
+## Iteration 34: realistischer Stil
+
+- Asked: test pictures of the street in three styles (realistic, comic, painted); chosen: the realistic one.
+- New `js/wear.js`: uneven colour, fine grain close by, dark runs of rain, dirty foot of the wall, moss; glass, leaves and moving things stay clean, inside houses only a third of it and no runs. `js/film.js`: calmer colours, deeper shadows, a trace of grain. `wear` and `photo_look` in config.js, 0 = the look before. Only with Graphics: beautiful.
+- Calculated, no photographs; photographed textures would look more real still.
+- Tried outside the game (not in this repository): the PlayCanvas engine in place of `js/gl.js`, with the rest of the game unchanged. Streets, park, two pubs, people, rain and wet ground worked; open were spots on some walls, window depth, faces, shadows inside houses, and the speed on phones. The bundle was 2.8 MB instead of 0.9 MB of code.
+- Checked: as in iteration 33, both together; drawing time in software about the same as before (1.3 to 1.9 s a picture at 1280x720, before and after).
+- Not checked: speed on a real phone.

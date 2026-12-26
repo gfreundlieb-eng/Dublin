@@ -26,6 +26,8 @@ window.CONFIG = {
   light_shafts: { value: 1, min: 0, max: 3, step: 0.1 }, // how much the air glows where the sun reaches it, 0 = off; only with Graphics: beautiful
   film_look: { value: 1, min: 0, max: 1, step: 0.1 }, // ACES tone mapping, 0 = off; only with Graphics: beautiful
   film_exposure: { value: 1, min: 0.4, max: 2, step: 0.05 }, // brightness going into the tone mapping
+  wear: { value: 1, min: 0, max: 2, step: 0.1 }, // realistic look: dirt, runs of rain, moss and grain on walls and streets, 0 = clean; only with Graphics: beautiful
+  photo_look: { value: 1, min: 0, max: 1.5, step: 0.1 }, // realistic look: colours and contrast like a photograph, 0 = off; only with Graphics: beautiful
   evening: { value: 1, min: 0, max: 1, step: 1 }, // 1 = rainy evening, 0 = the sunny day as before
   rain: { value: 1, min: 0, max: 3, step: 0.1 }, // how much rain falls in the evening
   wet_ground: { value: 1, min: 0, max: 1.5, step: 0.1 }, // how much streets and pavements mirror in the evening
