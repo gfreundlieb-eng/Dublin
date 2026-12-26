@@ -132,6 +132,20 @@ export const STATIONS = [
   { id: 'famine', pos: [272.5, -67.5], look: [283, -63], title: 'Famine Memorial' },
 ];
 
+// Pubs with a front of their own (js/pubs.js). on + take = they stand where the houses of that street at these points would be;
+// otherwise x, z, yaw = the middle of the front and where it looks, w, d = size. Real places in evidence/door.md, iteration 29.
+export const PUBS = [
+  { id: 'palace', x: -21, z: 115.95, yaw: 0, w: 8.6, d: 5 },
+  { id: 'gogarty', on: 'templebar', take: [[-109, 120], [-116, 120.2]] },
+  { id: 'auld', on: 'templebar', take: [[-131, 121]], side: 1 },
+  { id: 'quays', x: -163.7, z: 115.1, yaw: 0, w: 10, d: 3.4 },
+  { id: 'brazen', on: 'bridgeSt', take: [[-667.8, 158], [-667.8, 164]] },
+  { id: 'cobble', x: -765, z: -171, yaw: 0, w: 11, d: 6 },
+  { id: 'oval', on: 'abbey', take: [[-72, -82.5]] },
+  { id: 'stag', x: -156.1, z: 225.3, yaw: -2.972, w: 9.6, d: 5 },
+  { id: 'odon', on: 'green', take: [[145.6, 356]] },
+];
+
 export const BOUNDS = { x0: -1200, x1: 560, z0: -520, z1: 640 };
 export const OLD_EAST = 360, OLD_NORTH = -280; // where the city ended before Croke Park
 // start: Smithfield Square, in front of the Generator Hostel (the class stays there)

@@ -352,3 +352,13 @@ Asked for: yes to "three real everyday conversations: cafe, shop, asking the way
 - Marked: sight texts, mission, tourists, the three conversations. Links to words inside a sentence still open.
 - Checked on 780x360 and 390x844 with a stand-in voice: 119 sentences in Easy and 165 in Challenge are marked one by one, the marked sentence is in view, no card is wider than the screen, conversations still 16 ok.
 - Not checked: a real voice on a real tablet (the test browser has none).
+
+## Iteration 29: Pubs
+
+- Asked: more iconic pubs with their beautiful fronts, where they really stand.
+- New `js/pubs.js` (fronts), `js/pubsigns.js` (name boards, tiles, coloured glass, wall picture, mosaic; all drawn by code), `js/publore.js` (nine cards with a short text and one question, `points_pub` 5), places in `PUBS` in `js/layout.js`. Houses at these places are left out, their shop doors move to the pub.
+- At their real street: The Palace Bar, Oliver St. John Gogarty, The Auld Dubliner, The Quays, The Brazen Head, The Cobblestone, The Oval. Only near, and the card says so: The Stag's Head (Dame Court does not exist in the game), O'Donoghue's (Merrion Row does not exist).
+- Assumed, not found in a source: colours of O'Donoghue's; the Oval on the north side; the oval window; what the wall pictures show; the exact number of windows. Gogarty's: sources say yellow, the buildings survey says red brick above; built yellow.
+- Sources (read as search summaries, the pages themselves were not reachable): buildingsofireland.ie 50020224, 50020228, 50080525, 50010405, 50910216, 50100283; irishtimes.com; visitdublin.com; cobblestonepub.ie; archiseek.com; Wikipedia (The Brazen Head, The Cobblestone, The Stag's Head, O'Donoghue's, James Joyce Tower); thedublinpublopedia.com; theirishroadtrip.com; travelwithintent.com. The Oval: destroyed 1916 in all sources, rebuilt 1917-18 in most, one says open again 1922.
+- Checked on 780x360 and 390x844: all nine reached on foot, the yard of the Brazen Head too; card, wrong and right answer, points once, arrow to a pub, notebook, reset; conversations 16 ok, mission, one route, tram, street life, menus. Triangles 1,136,251 -> 1,148,317 (+1 %); no clear difference in drawing time in the test browser.
+- Not checked: the speed on a real phone.

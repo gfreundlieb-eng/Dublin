@@ -9,6 +9,7 @@ import { terraceHouse } from './terrace.js';
 import { buildCroke } from './croke.js';
 import { buildSeaside } from './seaside.js';
 import { buildFestive } from './festive.js';
+import { pubFor, buildPubs } from './pubs.js';
 import { buildFamine } from './famine.js';
 import { solidify } from './solid.js';
 import { buildLuas } from './luas.js';
@@ -248,7 +249,7 @@ export function buildWorld(r, kenney) {
   }
 
   // ---------- houses along streets ----------
-  const houses = [], D = LAY.DAWSON, half = D.cw / 2 + D.pw, bare = new Builder(), onDawson = pts => { for (let d = 0, n = lengthOf(D.pts); d < n; d += 1.5) { const A = along(D.pts, d); for (const o of [-half, 0, half]) if (pointInPoly(A.p[0] + A.d[1] * o, A.p[1] - A.d[0] * o, pts)) return true; } return false; }, westSide = z => { for (let i = 1; i < D.pts.length; i++) { const [p, q] = [D.pts[i - 1], D.pts[i]]; if (z <= q[1]) return p[0] + (q[0] - p[0]) * (z - p[1]) / (q[1] - p[1]) - half - 0.25; } return 1e9; };
+  const houses = [], D = LAY.DAWSON, half = D.cw / 2 + D.pw, bare = new Builder(), plots = {}, onDawson = pts => { for (let d = 0, n = lengthOf(D.pts); d < n; d += 1.5) { const A = along(D.pts, d); for (const o of [-half, 0, half]) if (pointInPoly(A.p[0] + A.d[1] * o, A.p[1] - A.d[0] * o, pts)) return true; } return false; }, westSide = z => { for (let i = 1; i < D.pts.length; i++) { const [p, q] = [D.pts[i - 1], D.pts[i]]; if (z <= q[1]) return p[0] + (q[0] - p[0]) * (z - p[1]) / (q[1] - p[1]) - half - 0.25; } return 1e9; };
   for (const s of streets) {
     if (s.id === 'green') { // remember what was free before, so that the blocks elsewhere in the city keep their random numbers
       for (let z = LAY.OLD_NORTH; z < LAY.BOUNDS.z1; z += 6) for (let x = LAY.BOUNDS.x0; x < LAY.OLD_EAST; x += 6) if (x > -110 && x < 230 && z > 300 && g.free([[x, z], [x + 6, z], [x + 6, z + 6], [x, z + 6]])) early.add(x + ',' + z);
@@ -276,7 +277,9 @@ export function buildWorld(r, kenney) {
           const shrink = shrinkPoly(pts, 0.35);
           if (!g.free(shrink)) continue;
           let to = b, deep = depth; if (onDawson(pts)) { if (s.id === 'grafton') { deep = Math.min(depth, westSide(A.p[1]) - A.p[0], westSide(B.p[1]) - B.p[0]); if (deep < 1.5) to = bare; } else to = bare; } // in the way of Dawson Street: less deep, or left out
+          const pub = pubFor(s.id, A.p, B.p), was = SHOP_DOORS.length; if (pub) to = bare; // a pub stands here instead, see pubs.js
           const h = style === 'doors' ? terraceHouse(to, A.p, B.p, inward, depth, doors++, s.id === 'green' ? R6 : R4) : makeHouse(to, style, A.p, B.p, inward, deep, s.id === 'jones' || s.id === 'sandycove' ? R5 : R, kenney, s);
+          if (pub) { (plots[pub.id] = plots[pub.id] || []).push({ A: A.p, B: B.p, inward, depth: deep }); for (const o of SHOP_DOORS.slice(was)) o.swap = pub.id; }
           g.occupy(pts, h);
           houses.push({ pts, h, style }); placed = true; d += w + (style !== 'doors' && R() < 0.08 ? 3 : 0.0);
         }
@@ -339,7 +342,7 @@ export function buildWorld(r, kenney) {
     if (!g.walkable(x, z)) continue; bench(b, x, z, yaw); W.benches.push([x, z, yaw]); g.fillCircle(x, z, 0.8, k => g.walk[k] = 0);
   }
 
-  buildGreen(b, g, W, { tree, lamp, bench }); buildMolly(b, g, W); buildFestive(b, g, W, streets);
+  buildGreen(b, g, W, { tree, lamp, bench }); buildMolly(b, g, W); buildFestive(b, g, W, streets); buildPubs(b, g, W, plots, SHOP_DOORS);
 
   // ---------- info boards ----------
   for (const st0 of LAY.STATIONS) {

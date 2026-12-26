@@ -20,6 +20,7 @@ import { CharModel, Character, HAIRS } from './character.js';
 import { Crowd } from './crowd.js';
 import { Multi } from './multi.js';
 import { Voice } from './voice.js';
+import { LORE, PubLore } from './publore.js';
 import { dress as aid, bindAids, split, mark } from './reading.js';
 import { MISSION, DUBLIN } from './story.js';
 import { Words } from './words.js';
@@ -430,6 +431,7 @@ function updateMarkers() {
   for (const t of tourists) { if (S.helped[t.tour.id] || t.far > 45) continue; want.push({ key: 't' + t.tour.id, x: t.pos[0], y: t.pos[1] + 2.25, z: t.pos[2], cls: 'mk q', icon: '?', label: t.far < 14 ? t.tour.name : '', d: t.far }); }
   for (const c of cast) if (c.step === stepNow() && c.far < 160) want.push({ key: 'm' + c.step, x: c.pos[0], y: c.pos[1] + 2.25, z: c.pos[2], cls: 'mk q go', icon: '!', label: c.far < 60 ? MISSION.steps[c.step].who : '', d: c.far });
   for (const c of talkers) if (!chats.done(c.chat.id) && c.far < 60) want.push({ key: 'c' + c.chat.id, x: c.pos[0], y: c.pos[1] + 2.25, z: c.pos[2], cls: 'mk q', icon: '💬', label: c.far < 25 ? c.chat.who : '', d: c.far });
+  for (const q of W.pubs) { const d = Math.hypot(q.pos[0] - player.pos[0], q.pos[2] - player.pos[2]); if (d < 32) want.push({ key: 'u' + q.id, x: q.pos[0], y: q.pos[1] + 2.5, z: q.pos[2], cls: lore.found(q.id) ? 'mk done' : 'mk', icon: '🍀', label: d < 16 ? LORE[q.id].title : '', d }); }
   for (const m of multi.tags()) if (m.ch.far < 45) want.push({ key: 'p' + m.peer, x: m.ch.pos[0], y: m.ch.pos[1] + 2.0, z: m.ch.pos[2], cls: 'mp', text: m.name, d: m.ch.far });
   if (match.near) want.push({ key: 'score', x: W.score[0], y: W.score[1], z: W.score[2], cls: 'mp', text: match.text, d: 60 });
   for (const b of crowd.bubbles) want.push({ key: 'b' + b.ch.uid, x: b.ch.pos[0], y: b.ch.pos[1] + 2.05 * (b.ch.scale || 1), z: b.ch.pos[2], cls: 'bub', text: b.text, d: b.ch.far });
@@ -446,6 +448,7 @@ function updateAction() {
   for (const t of tourists) { if (t.far < 3.4 && t.far < bd && !S.helped[t.tour.id]) { bd = t.far; best = { kind: 'tourist', t }; } }
   for (const c of cast) if (c.step === stepNow() && c.far < 3.6) { bd = 0; best = { kind: 'talk', c }; }
   for (const c of talkers) { const d = Math.min(c.far, Math.hypot(c.goal[0] - player.pos[0], c.goal[1] - player.pos[2]) + 1); if (d < 3.4 && d < bd) { bd = d; best = { kind: 'chat', c }; } }
+  for (const q of W.pubs) { const d = Math.hypot(q.pos[0] - player.pos[0], q.pos[2] - player.pos[2]) + 0.6; if (d < 3.4 && d < bd) { bd = d; best = { kind: 'pub', id: q.id }; } }
   for (const s of W.luas) { const d = Math.hypot(s.pos[0] - player.pos[0], s.pos[1] - player.pos[2]); if (d < 3 && d < bd) { bd = d; best = { kind: 'luas', s }; } }
   if (luas.rider) best = { kind: 'off' };
   for (const s of luas.rider ? [] : W.dart) { const d = Math.hypot(s.pos[0] - player.pos[0], s.pos[1] - player.pos[2]); if (d < 3.2 && d < bd) { bd = d; best = { kind: 'dart', s }; } }
@@ -453,19 +456,19 @@ function updateAction() {
   nearAct = best; const a = $('act');
   if (!best) { a.classList.add('hide'); $('ridePr').classList.add('hide'); return; }
   a.classList.remove('hide');
-  const txt = best.kind === 'luas' ? '🚊 Take the Luas' : best.kind === 'off' ? `⏭ Go straight to ${STOPS[luas.rider.to].name}` : best.kind === 'chat' ? `${best.c.chat.icon} Talk to ${best.c.chat.who}` : best.kind === 'talk' ? `💬 Talk to ${MISSION.steps[best.c.step].who}` : best.kind === 'dart' ? `🚆 Take the DART to ${W.dart.find(s => s !== best.s).name}` : best.kind === 'swim' ? '🎅 Jump into the sea!' : best.kind === 'sight' ? `📖 Read: ${SIGHTS[best.id].title}` : `💬 Talk to ${best.t.tour.name}`;
+  const txt = best.kind === 'pub' ? `🍀 Read: ${LORE[best.id].title}` : best.kind === 'luas' ? '🚊 Take the Luas' : best.kind === 'off' ? `⏭ Go straight to ${STOPS[luas.rider.to].name}` : best.kind === 'chat' ? `${best.c.chat.icon} Talk to ${best.c.chat.who}` : best.kind === 'talk' ? `💬 Talk to ${MISSION.steps[best.c.step].who}` : best.kind === 'dart' ? `🚆 Take the DART to ${W.dart.find(s => s !== best.s).name}` : best.kind === 'swim' ? '🎅 Jump into the sea!' : best.kind === 'sight' ? `📖 Read: ${SIGHTS[best.id].title}` : `💬 Talk to ${best.t.tour.name}`;
   if (a.textContent !== txt) a.textContent = txt; $('ridePr').classList.toggle('hide', best.kind !== 'off' || !words.met().length);
 }
-function doAction() { if (!nearAct) return; if (nearAct.kind === 'luas') openLuas(nearAct.s.stop); else if (nearAct.kind === 'off') getOff(); else if (nearAct.kind === 'chat') chats.start(nearAct.c.chat); else if (nearAct.kind === 'talk') openTalk(nearAct.c.step); else if (nearAct.kind === 'dart') ride(nearAct.s.id); else if (nearAct.kind === 'swim') takeDip(); else if (nearAct.kind === 'sight') openSight(nearAct.id); else openTourist(nearAct.t); }
+function doAction() { if (!nearAct) return; if (nearAct.kind === 'pub') lore.open(nearAct.id); else if (nearAct.kind === 'luas') openLuas(nearAct.s.stop); else if (nearAct.kind === 'off') getOff(); else if (nearAct.kind === 'chat') chats.start(nearAct.c.chat); else if (nearAct.kind === 'talk') openTalk(nearAct.c.step); else if (nearAct.kind === 'dart') ride(nearAct.s.id); else if (nearAct.kind === 'swim') takeDip(); else if (nearAct.kind === 'sight') openSight(nearAct.id); else openTourist(nearAct.t); }
 function updateTarget() {
   const el = $('target'); if (routes.ready() && !S.target) { el.classList.remove('hide'); $('tArr').style.transform = ''; const t = '⭐ All five places done – tap here to finish the route'; if ($('tTxt').textContent !== t) $('tTxt').textContent = t; return; } if (!S.target) { el.classList.add('hide'); return; }
-  const goal = S.target === 'mission' ? missionGoal() : S.target.startsWith('chat:') ? chatGoal(S.target) : W.stations.find(s => s.id === S.target); if (!goal) { el.classList.add('hide'); return; }
+  const goal = S.target === 'mission' ? missionGoal() : /^(chat|pub):/.test(S.target) ? chatGoal(S.target) : W.stations.find(s => s.id === S.target); if (!goal) { el.classList.add('hide'); return; }
   const bay = x => x > LAY.OLD_EAST, train = bay(goal.pos[0]) !== bay(player.pos[0]), st = train ? W.dart.find(s => bay(s.pos[0]) === bay(player.pos[0])) : goal; // the way to the other side is by DART
   el.classList.remove('hide');
   const dx = st.pos[0] - player.pos[0], dz = st.pos[1] - player.pos[2]; const d = Math.hypot(dx, dz);
   const ang = Math.atan2(dx, dz) - (cam.yaw + Math.PI); $('tArr').style.transform = `rotate(${(-ang * 180 / Math.PI).toFixed(0)}deg)`;
   const txt = `${routes.count(S.target)}${train ? `🚆 DART to ${goalName(goal)}` : goalName(st)} · ${Math.round(d / LAY.SCALE)} m`; if ($('tTxt').textContent !== txt) $('tTxt').textContent = txt;
-  if (!train && d < 6 && S.target !== 'mission' && !S.target.startsWith('chat:') && S.target !== routes.next()) { S.target = null; save(); toast(`You have arrived at ${SIGHTS[st.id].title}!`); }
+  if (!train && d < 6 && S.target !== 'mission' && !/^(chat|pub):/.test(S.target) && S.target !== routes.next()) { S.target = null; save(); toast(`You have arrived at ${SIGHTS[st.id].title}!`); }
 }
 
 // ---------------------------------------------------------------- modals
@@ -529,7 +532,8 @@ const routes = new Routes({ practise: l => words.start(l), S: () => S, tune, sou
 const chats = new Chats({ S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), addPoints: n => addPoints(n), save: () => save(), canSpeak: () => canSpeak(), say: (t, o) => o.el ? readOut([o.el], o) : voice.say(t, o), lead: t => { S.target = t; save(); closeModal(); toast(`Follow the arrow to ${goalName(chatGoal(t))}!`); } });
 /** The mission: which step is next, who is there, where to go. */
 const stepNow = () => S.mission || 0, onStage = c => c.chat ? true : c.step < 3 && MISSION.steps[c.step].who === 'Sophie' ? stepNow() < 4 : c.step === 4 ? stepNow() >= 4 : true;
-const missionGoal = () => { const c = cast[stepNow()]; return c && { id: 'mission', pos: [c.pos[0], c.pos[2]] }; }, chatGoal = t => { const c = talkers.find(c => 'chat:' + c.chat.id === t); return c && { id: t, pos: c.goal, chat: c.chat }; }, goalName = g => g.chat ? `${g.chat.icon} ${g.chat.who}` : g.id === 'mission' ? `${MISSION.icon} ${MISSION.steps[stepNow()].who}` : SIGHTS[g.id].title;
+const missionGoal = () => { const c = cast[stepNow()]; return c && { id: 'mission', pos: [c.pos[0], c.pos[2]] }; }, chatGoal = t => { const u = W.pubs.find(q => 'pub:' + q.id === t); if (u) return { id: t, pos: [u.pos[0], u.pos[2]], pub: LORE[u.id] }; const c = talkers.find(c => 'chat:' + c.chat.id === t); return c && { id: t, pos: c.goal, chat: c.chat }; }, goalName = g => g.pub ? `🍀 ${g.pub.title}` : g.chat ? `${g.chat.icon} ${g.chat.who}` : g.id === 'mission' ? `${MISSION.icon} ${MISSION.steps[stepNow()].who}` : SIGHTS[g.id].title;
+const lore = new PubLore({ S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), addPoints: n => addPoints(n), save: () => save(), sayRow: () => sayRow(), bindSay: (...a) => bindSay(...a), lead: t => { S.target = t; save(); closeModal(); toast(`Follow the arrow to ${goalName(chatGoal(t))}!`); } });
 const canSpeak = () => voice.ready && sound.on;
 /** Buttons that read a text aloud. */
 const sayRow = () => canSpeak() ? '<div class="say"><button data-say="1">🔊 Listen</button><button data-say="0">🐢 Slowly</button></div>' : '';
@@ -581,7 +585,7 @@ function openTourist(ch) {
 function openMap() {
   openModal(`${head('🗺️', 'Map of Dublin', 'Tap a sight to set it as your destination')}<div class="body">
     <div id="mapWrap"><canvas id="mapCv"></canvas></div>
-    <div class="legend"><span>🟪 H = your hostel</span><span>🟡 Sight to discover</span><span>🟢 Visited</span><span>⚪ Tourist with a question</span><span>🔴 Your mission</span><span>🔵 Everyday talk</span><span>🔺 You</span></div>
+    <div class="legend"><span>🟪 H = your hostel</span><span>🟡 Sight to discover</span><span>🟢 Visited</span><span>⚪ Tourist with a question</span><span>🔴 Your mission</span><span>🔵 Everyday talk</span><span>☘ Famous pub</span><span>🔺 You</span></div>
     <div class="slist">${ORDER.map(id => `<button data-s="${id}" class="${S.visited[id] ? 'v' : ''} ${S.target === id ? 'sel' : ''}">${SIGHTS[id].icon} ${esc(SIGHTS[id].title)}${S.visited[id] ? ' ✓' : ''}</button>`).join('')}</div>
     <p class="small">The map is not to scale: in the game, distances are shorter than in the real city.</p></div>`, c => {
     const cvs = c.querySelector('#mapCv'); drawMap(cvs);
@@ -624,6 +628,7 @@ function drawMap(cvs) {
   g.strokeStyle = '#5a2d82'; g.lineWidth = 3 * dpr; g.beginPath(); PATHS[0].pts.forEach((p, i) => { if (i % 6 === 0) g[i ? 'lineTo' : 'moveTo'](tx(p[0]), tz(p[1])); }); g.stroke(); g.textAlign = 'center'; for (const [i, q] of STOPS.entries()) { const x = tx(q.at[0]), z = tz(q.at[1]); g.fillStyle = '#5a2d82'; if (i % 3) { g.beginPath(); g.arc(x, z, 4 * dpr, 0, 7); g.fill(); continue; } g.fillRect(x - 16 * dpr, z - 7 * dpr, 32 * dpr, 14 * dpr); g.fillStyle = '#fff'; g.font = `800 ${Math.round(10 * dpr)}px Nunito, sans-serif`; g.fillText('Luas', x, z + 4 * dpr); }
   { const m = missionGoal(); if (m) { g.beginPath(); g.arc(tx(m.pos[0]), tz(m.pos[1]), 9 * dpr, 0, 7); g.fillStyle = '#c62828'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2 * dpr; g.stroke(); g.fillStyle = '#fff'; g.font = `900 ${Math.round(13 * dpr)}px Nunito, sans-serif`; g.textAlign = 'center'; g.fillText('!', tx(m.pos[0]), tz(m.pos[1]) + 5 * dpr); } }
   for (const t of tourists) { if (S.helped[t.tour.id]) continue; g.beginPath(); g.arc(tx(t.pos[0]), tz(t.pos[2]), 6 * dpr, 0, 7); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#0b5d3b'; g.lineWidth = 2 * dpr; g.stroke(); }
+  for (const q of W.pubs) { const x = tx(q.pos[0]), y = tz(q.pos[2]); g.beginPath(); g.arc(x, y, 7 * dpr, 0, 7); g.fillStyle = lore.found(q.id) ? '#2e9d62' : '#fff'; g.fill(); g.strokeStyle = '#2e9d62'; g.lineWidth = 2 * dpr; g.stroke(); g.fillStyle = lore.found(q.id) ? '#fff' : '#2e9d62'; g.font = `900 ${Math.round(11 * dpr)}px Georgia, serif`; g.fillText('☘', x, y + 4 * dpr); }
   for (const t of talkers) { if (chats.done(t.chat.id)) continue; g.beginPath(); g.arc(tx(t.pos[0]), tz(t.pos[2]), 7 * dpr, 0, 7); g.fillStyle = '#1e6fb8'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2 * dpr; g.stroke(); }
   const px = tx(player.pos[0]), pz = tz(player.pos[2]); g.save(); g.translate(px, pz); g.rotate(-player.yaw + Math.PI);
   g.beginPath(); g.moveTo(0, -12 * dpr); g.lineTo(8 * dpr, 9 * dpr); g.lineTo(-8 * dpr, 9 * dpr); g.closePath(); g.fillStyle = '#c62828'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2 * dpr; g.stroke(); g.restore();
@@ -632,8 +637,8 @@ function openNotebook() {
   const v = ORDER.filter(k => S.visited[k]).length;
   openModal(`${head('📒', `${S.name || 'Explorer'}'s notebook`, `${v} of ${ORDER.length} sights discovered`)}<div class="body">
     <div class="prog"><i style="width:${v / ORDER.length * 100}%"></i></div>
-    ${words.note()}${chats.note()}${missionNote()}${ORDER.map(id => { const s = SIGHTS[id]; return S.visited[id] ? `<div class="note"><h3>${s.icon} ${esc(s.title)}</h3><ul>${read(id, level()).facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul>${S.open?.[id] ? `<p class="mine"><b>💭 ${esc(OPEN[id].ask)}</b><br>${esc(S.open[id])}</p>` : ''}</div>` : `<div class="note lock"><h3>🔒 ${esc(s.title)}</h3><p class="small" style="margin:0">Find the info board to unlock these notes.</p></div>`; }).join('')}
-    <div class="btnrow"><button class="btn" data-close>Close</button></div></div>`, c => { words.bind(c); chats.bind(c); c.querySelector('#mGo')?.addEventListener('click', () => { S.target = 'mission'; save(); closeModal(); }); });
+    ${words.note()}${chats.note()}${lore.note()}${missionNote()}${ORDER.map(id => { const s = SIGHTS[id]; return S.visited[id] ? `<div class="note"><h3>${s.icon} ${esc(s.title)}</h3><ul>${read(id, level()).facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul>${S.open?.[id] ? `<p class="mine"><b>💭 ${esc(OPEN[id].ask)}</b><br>${esc(S.open[id])}</p>` : ''}</div>` : `<div class="note lock"><h3>🔒 ${esc(s.title)}</h3><p class="small" style="margin:0">Find the info board to unlock these notes.</p></div>`; }).join('')}
+    <div class="btnrow"><button class="btn" data-close>Close</button></div></div>`, c => { words.bind(c); chats.bind(c); lore.bind(c); c.querySelector('#mGo')?.addEventListener('click', () => { S.target = 'mission'; save(); closeModal(); }); });
 }
 function openHelp(first) {
   openModal(`${head('🧭', first ? `Welcome to Dublin, ${S.name}!` : 'How to play')}<div class="body">
@@ -646,6 +651,7 @@ function openHelp(first) {
     <p><b>${LEVELS[level()].icon} Level:</b> You are playing <b>${LEVELS[level()].name}</b> (${LEVELS[level()].about.toLowerCase()}). You can change it in the ☰ menu.</p>
     <p><b>Aa Reading aids:</b> Tap <b>Aa</b> at the top of a card for larger letters or more space. When you listen, the sentence is marked.</p>
     <p><b>💬 Everyday English:</b> Buy a hot drink, find a present and ask the way. The three people are in your 📒 notebook.</p>
+    <p><b>🍀 Pub spotter:</b> Nine famous pubs have a clover over the door. Read about the house and answer one question.</p>
     <p><b>Tourists</b> with a white <b>?</b> need your help. Talk to them and answer their questions in English.</p>
     <p>When you have found ${tune.final_tasks_sights} sights, the <b>⭐ Final tasks</b> open: a quiz and a postcard for your friends at home.</p>
     <div class="facts"><b>Controls</b><ul><li>Move: joystick bottom left (or W A S D / arrow keys)</li><li>Look around: drag on the screen · zoom with two fingers</li><li>RUN button: walk faster</li><li>JUMP button (or space bar): jump</li><li>🗺️ Map: choose a destination – an arrow shows you the way</li><li>📷 Take photos for your postcard</li><li>🔊 Switch the sound on or off (music: ☰ Menu)</li></ul></div>
@@ -770,5 +776,5 @@ function openCert(photoIdx) {
 }
 
 addEventListener('pagehide', () => { if (player && mode === 'game') { S.pos = [...player.pos]; S.yaw = player.yaw; } try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } });
-window.__dbg = { words, chats, CHATS, talkers, get LEARN() { return words.all; }, get level() { return level(); }, get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, get life() { return life; }, get routes() { return routes; }, ride, takeDip, get dip() { return dip; }, sound, get ducks() { return ducks; }, get luas() { return luas; }, openLuas, voice, openTalk, cast, jump, tryJump, get mode() { return mode; } };
+window.__dbg = { lore, LORE, words, chats, CHATS, talkers, get LEARN() { return words.all; }, get level() { return level(); }, get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, get life() { return life; }, get routes() { return routes; }, ride, takeDip, get dip() { return dip; }, sound, get ducks() { return ducks; }, get luas() { return luas; }, openLuas, voice, openTalk, cast, jump, tryJump, get mode() { return mode; } };
 boot(main);

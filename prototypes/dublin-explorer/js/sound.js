@@ -64,7 +64,7 @@ export class Sound {
     // places
     w.crowd.groups.filter(g => g.type === 'busker').forEach((g, i) => this.hold('busker' + i, g.tune, near(g.lead.far, 13, 52) * 0.9, { x: g.lead.pos[0], z: g.lead.pos[2] }));
     { const t = w.W.trees[1]; if (t) this.hold('deck', 'deck', near(flat(p, t[0], t[1]), 14, 70) * 0.5, { x: t[0], z: t[1] }); }
-    { const [a, b] = PLACE.templeBarPub; this.hold('pub', 'murmur', near(flat(p, a, b), 15, 45) * 0.6, { x: a, z: b, rate: 1.06, cut: 900 }); }
+    { const [a, b] = [PLACE.templeBarPub, ...(w.W.pubs || []).map(q => [q.pos[0], q.pos[2]])].sort((m, n) => flat(p, m[0], m[1]) - flat(p, n[0], n[1]))[0]; this.hold('pub', 'murmur', near(flat(p, a, b), 15, 45) * 0.6, { x: a, z: b, rate: 1.06, cut: 900 }); }
     this.bellT -= dt; if (this.bellT <= 0) { this.bellT = 9 + (this.strokes = ((this.strokes ?? 0) + 1) % 4 ? 0 : 40) - 5.5; this.play('church', 0.8, { at: PLACE.patricks, end: 190, ref: 45 }); }
     this.gullT -= dt; if (this.gullT <= 0) { this.gullT = (bay || Math.abs(z - 55) < 60 ? 6 : 14) + R() * 12; const a = R() * 6.283, d = 12 + R() * 22; this.play('gull', 0.4, { at: [x + Math.sin(a) * d, z + Math.cos(a) * d], end: 90, ref: 22, rate: 0.88 + R() * 0.26 }); }
     if (w.ducks.near && w.ducks.quack) this.play('quack', 0.5, { at: w.ducks.quack, end: 30, rate: 0.9 + R() * 0.25 }); // ducks on the lake
