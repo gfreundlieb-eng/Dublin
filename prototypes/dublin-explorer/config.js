@@ -27,6 +27,8 @@ window.CONFIG = {
   ps2_look: { value: 1, min: 0, max: 1.5, step: 0.1 }, // faceted people, quieter clothes and film grain in the evening
   tram_speed: { value: 8.5, min: 0, max: 16, step: 0.5 }, // Luas: metres per second, 0 = the trams stand still
   tram_camera: { value: 14, min: 6, max: 24, step: 0.5 }, // Luas: how far the camera stays away during a ride, in metres
+  stop_people: { value: 5, min: 0, max: 8, step: 1 }, // people waiting at every Luas stop
+  shop_visits: { value: 16, min: 0, max: 60, step: 1 }, // how often a minute somebody near the player goes into a shop or comes out
   tram_wait: { value: 6, min: 1, max: 30, step: 1 }, // Luas: seconds at a stop
   traffic_speed: { value: 1, min: 0, max: 2, step: 0.1 }, // how fast taxis, the bus and bicycles go, 0 = they stand still
   sound_volume: { value: 0.8, min: 0, max: 1, step: 0.05 }, // loudness of everything; the player can also switch it off

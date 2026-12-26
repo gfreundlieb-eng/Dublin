@@ -353,7 +353,7 @@ export function buildWorld(r, kenney) {
 
   for (const w of [...WALKS, LANE]) streets.push({ id: w.id, name: w.name || "St Stephen's Green", pts: w.pts, cw: w.w, pw: 0, pwL: 0, pwR: 0 }); // for the people who walk there
   buildLuas(b, g, W); buildFamine(b, g);
-  W.closed = solidify(b, g);
+  W.closed = solidify(b, g); W.shops = SHOP_DOORS;
   W.meshes = b.finish(r); W.lights = b.lights; W.tris = b.tris; W.houses = houses.length; W.lm = lm;
   W.getGround = (x, z) => g.ground(x, z);
   return W;
@@ -382,6 +382,7 @@ function gable(b, cx, cz, w, d, y, rise, yaw, layer, col) {
 }
 const RENDERS = ['#e3c16f', '#c75b39', '#6d9dc5', '#8fbf9f', '#d98fa0', '#f2e3c6', '#b5a3d1', '#e07a5f', '#81b29a', '#f4a261'];
 const SHOPS = ['#1b4332', '#7f1d1d', '#1e3a5f', '#3f3f46', '#78350f', '#14532d', '#831843', '#0f172a'];
+export const SHOP_DOORS = []; // where people go in and out
 // A,B on the facade line (left to right seen from street), inward = into the block
 function makeHouse(b, style, A, B, inward, depth, R, kenney, street) {
   const w = Math.hypot(B[0] - A[0], B[1] - A[1]); const dir = norm(B[0] - A[0], B[1] - A[1]);
@@ -423,6 +424,8 @@ function makeHouse(b, style, A, B, inward, depth, R, kenney, street) {
   const gc = gLayer === L.door ? doorCol : gLayer === L.portland ? C('#e2dacb') : gcol;
   b.box(cx, cz, w, depth, 0, gh, yaw, { front: { layer: gLayer, col: gc, ur: gur, vr: gLayer === L.portland ? gh / 3 : 1 }, back: { ...o, vr: gh / 3 }, left: { ...o, vr: gh / 3 }, right: { ...o, vr: gh / 3 } });
   // in the evening the lit shop or pub shines onto the street
+  if (gLayer === L.shop || gLayer === L.pub) { const pub = gLayer === L.pub, k = Math.floor(gur / 2), u = (k + (pub ? 0.508 : 0.824)) / gur, p = [(A[0] + B[0]) / 2 - inward[1] * (u - 0.5) * w, (A[1] + B[1]) / 2 + inward[0] * (u - 0.5) * w]; SHOP_DOORS.push({ p, n: [-inward[0], -inward[1]], kind: pub ? 'pub' : 'shop' });
+    if (pub) { const q = (h, y0, y1, o, layer, col, uv) => b.quad(...[[-h, y0], [h, y0], [h, y1], [-h, y1]].map(([e, y]) => [p[0] - inward[1] * e - inward[0] * o, y, p[1] + inward[0] * e - inward[1] * o]), uv || [[0, 1], [1, 1], [1, 0], [0, 0]], layer, col, [-inward[0], 0, -inward[1]]); q(0.6, 0.1, 2.6, 0.012, L.white, C('#2a1a14', 0.3)); q(0.4, 0.45, 2.35, 0.02, L.shop, WHITE, [[0.74, 0.98], [0.91, 0.98], [0.91, 0.32], [0.74, 0.32]]); } }
   if (gLayer === L.shop || gLayer === L.pub) b.lights.push([(A[0] + B[0]) / 2 - inward[0] * 1.1, 2.7, (A[1] + B[1]) / 2 - inward[1] * 1.1, 0.55]);
   // parapet/cornice band
   const s = Math.sin(yaw), c = Math.cos(yaw);

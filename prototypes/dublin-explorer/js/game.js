@@ -4,6 +4,7 @@ import { Hurling } from './hurling.js';
 import { Swim } from './swim.js';
 import { Traffic } from './traffic.js';
 import { Luas, STOPS, PATHS } from './luas.js';
+import { StreetLife } from './streetlife.js';
 import { Sound } from './sound.js';
 import { Ducks } from './ducks.js';
 import { m4, frustumPlanes, boxVisible, clamp, rng } from './math.js';
@@ -58,7 +59,7 @@ function boot(start) { const h = window.claude?.hot; if (h?.ready) h.ready(d => 
 
 // ---------------------------------------------------------------- renderer & world
 const cv = $('view');
-let r, W, models = {}, player, crowd, multi, match, swim, traffic, luas, ducks, dip = null, tourists = [], cast = [], statues = [], mapImg = null, grid;
+let r, W, models = {}, player, crowd, multi, match, swim, traffic, luas, ducks, dip = null, life, tourists = [], cast = [], statues = [], mapImg = null, grid;
 const move = { x: 0, z: 0, pitch: 0, roll: 0 }; // speed of the player over the ground, and how far the body leans
 const jump = { vy: 0, air: false, landT: 0, t: 0 };
 let quality = { scale: Math.min(window.devicePixelRatio || 1, 1.5), shadows: true, far: 380 };
@@ -135,7 +136,7 @@ function makePeople() {
     const ch = new Character(models[s.body], { body: s.body, skin: '#e8b896', beard: false, pattern: 0, patCol: '#ffffff', bottom: 'trousers', ...look }); ch.pos = [x, grid.ground(x, z), z]; ch.yaw = s.pos === 'chips' ? W.chips.yaw : i ? 0.4 : Math.atan2(LAY.START.pos[0] - x, LAY.START.pos[1] - z); ch.step = i; ch.play('idle', 0.01); cast.push(ch); });
   // everybody else: walkers, groups, buskers, tour groups, people on benches
   crowd = new Crowd({ W, grid, models, randomLook, R: rng(4242) }).build(); setCrowdQuality();
-  match = new Hurling({ r, crowd, models, grid, tune }); swim = new Swim({ r, crowd, models, grid }); traffic = new Traffic({ r, crowd, models, grid, W, tune }); luas = new Luas({ r, crowd, grid, W, tune, traffic }); ducks = new Ducks({ r, crowd, models, grid });
+  match = new Hurling({ r, crowd, models, grid, tune }); swim = new Swim({ r, crowd, models, grid }); traffic = new Traffic({ r, crowd, models, grid, W, tune }); luas = new Luas({ r, crowd, grid, W, tune, traffic }); life = new StreetLife({ r, crowd, grid, W, tune, luas }); ducks = new Ducks({ r, crowd, models, grid });
 }
 
 // ---------------------------------------------------------------- input
@@ -244,7 +245,7 @@ function frame(now) {
     for (const c of cast) { c.far = Math.hypot(c.pos[0] - player.pos[0], c.pos[2] - player.pos[2]); if (c.far > 90 || !onStage(c)) continue; c.play(c.far < 7 ? 'talk' : 'idle'); if (c.far < 7) c.yaw += angDiff(Math.atan2(player.pos[0] - c.pos[0], player.pos[2] - c.pos[2]), c.yaw) * Math.min(1, dt * 4); c.update(dt); }
     for (const c of statues) c.far = Math.hypot(c.pos[0] - player.pos[0], c.pos[2] - player.pos[2]);
     multi.publish(dt, mode === 'game', S.name, S.look, player); multi.update(dt, player.pos[0], player.pos[2]);
-    match.update(dt, player); swim.update(dt, player); traffic.update(dt, player); if ($('modal').classList.contains('hide') || !luas.rider) luas.update(dt, player); ducks.update(dt, player); crowd.lean = tune.body_lean; crowd.update(dt, player, multi.remote.size ? [...tourists, ...multi.chars] : tourists, inView);
+    match.update(dt, player); swim.update(dt, player); traffic.update(dt, player); if ($('modal').classList.contains('hide') || !luas.rider) luas.update(dt, player); ducks.update(dt, player); life.update(dt, player); crowd.lean = tune.body_lean; crowd.update(dt, player, multi.remote.size ? [...tourists, ...multi.chars] : tourists, inView);
     updateCamera(dt);
     sound.update(dt, { mode, player, crowd, traffic, luas, match, swim, ducks, W, yaw: cam.yaw, dip: !!dip, air: jump.air, fast: player.cur.clip === 'jog', reading: !$('modal').classList.contains('hide') });
     render();
@@ -387,7 +388,7 @@ function render() {
   r.beginMain(w, h); r.drawSky(); r.useStatic(false);
   const far = quality.far + 70;
   for (const m of W.meshes) { const cx = (m.min[0] + m.max[0]) / 2, cz = (m.min[2] + m.max[2]) / 2; if (Math.hypot(cx - cam.pos[0], cz - cam.pos[2]) > far + 45) continue; if (boxVisible(pl, m.min, m.max)) r.drawMesh(m); }
-  traffic.draw(r, cam.pos); luas.draw(r, cam.pos); match.draw(r); swim.draw(r); ducks.draw(r); r.drawWater(W.water);
+  traffic.draw(r, cam.pos); luas.draw(r, cam.pos); life.draw(cam.pos); match.draw(r); swim.draw(r); ducks.draw(r); r.drawWater(W.water);
   for (const c of chars) c.draw(r, false, c.lod);
   if (dusk && tune.rain > 0) eve.drawRain(tune.rain * (quality.shadows ? 1 : 0.5));
 }
@@ -710,5 +711,5 @@ function openCert(photoIdx) {
 }
 
 addEventListener('pagehide', () => { if (player && mode === 'game') { S.pos = [...player.pos]; S.yaw = player.yaw; } try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } });
-window.__dbg = { get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, ride, takeDip, get dip() { return dip; }, sound, get ducks() { return ducks; }, get luas() { return luas; }, openLuas, voice, openTalk, cast, jump, tryJump, get mode() { return mode; } };
+window.__dbg = { get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, get life() { return life; }, ride, takeDip, get dip() { return dip; }, sound, get ducks() { return ducks; }, get luas() { return luas; }, openLuas, voice, openTalk, cast, jump, tryJump, get mode() { return mode; } };
 boot(main);

@@ -177,7 +177,7 @@ void main(){
     if (top && uPattern == 2 && vR == 1) { float x = vObj.x; base = x < -0.055 ? vec3(0.09, 0.55, 0.32) : (x > 0.055 ? vec3(0.98, 0.52, 0.18) : vec3(0.96)); }
     if (top && uPattern == 3) { base = (vR == 1 && abs(vObj.x) < 0.045 && vObj.z > 0.0) ? uPatCol : base; }
     if (uCoat > 0) { // painted details of jackets, as on old game textures
-      float front = step(0.02, vObj.z) * float(vR == 1), y = vObj.y;
+      float front = step(0.02, vObj.z) * float(vR == 1) * step(-0.02, dot(normalize(vN), normalize(uCam - vW))), y = vObj.y; // the inside has the colour of the coat
       if (uCoat == 1 || uCoat == 4 || uCoat == 5) { float w = uCoat == 1 ? mix(0.03, 0.085, smoothstep(1.0, 1.5, y)) : mix(-0.05, 0.085, smoothstep(1.18, 1.52, y));
         if (front > 0.5 && ax < w && y > 0.9) base = uCloth.z > 0.5 && uCoat == 1 && ax < 0.014 + 0.045 * (1.5 - y) - 0.09 * max(0.0, 1.13 - y) && y < 1.56 ? (fract((y + vObj.x) * 28.0) < 0.3 ? vec3(0.42, 0.2, 0.2) : vec3(0.27, 0.07, 0.1)) : uCloth.z < 0.5 && ax < 0.0035 ? uShirt * 0.55 : uShirt * (1.0 - 0.45 * smoothstep(w - 0.022, w, ax)); else if (front > 0.5 && ax < w + 0.022) base *= 1.35;
         if (front > 0.5 && uCoat == 4 && w < 0.0 && abs(vObj.x - 0.03) < 0.012 && fract(y * 8.0) < 0.2) base *= 0.35; }
@@ -193,7 +193,7 @@ void main(){
     float n = fract(sin(dot(floor(vUV * 900.0), vec2(12.9898, 78.233))) * 43758.5453);
     base *= 0.94 + 0.06 * n;
   }
-  spec += shine; vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
+  spec += shine; vec3 n = normalize(vN); if (uMode >= 3 ? dot(n, normalize(uCam - vW)) < -0.25 : !gl_FrontFacing) n = -n; // some folded facets of the clothes turn the other way
   if (uEve.x * uEve.z > 0.0) { float k = min(uEve.z, 1.5); // PS2: flat facets, darker and quieter clothes
     vec3 e = cross(dFdx(vW), dFdy(vW)); float el = length(e); if (el > 0.0) { e /= el; if (dot(e, n) < 0.0) e = -e; n = normalize(mix(n, e, min(1.0, (uMode == 3 ? 0.42 : 0.2) * k))); }
     if (uMode >= 3) base = mix(base, mix(vec3(dot(base, vec3(0.3, 0.59, 0.11))), base, 0.62) * 0.8, min(1.0, k)); }

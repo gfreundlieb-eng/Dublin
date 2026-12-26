@@ -66,6 +66,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Famine Memorial mit Segelschiff am Custom House Quay, 15. Sehenswürdigkeit
 - [x] Feste Wände überall, Figuren mit Gewicht, Häuser mit Fenstern und Dächern auf allen Seiten
 - [x] Leute aus der Nähe: verschiedene ruhige Gesichter, Hände mit Fingern, erkennbare Stoffe, Schals, Krawatten, Brillen
+- [x] Straßenleben: Leute gehen in Läden und Pubs, warten auf die Luas, steigen ein und aus, viele mit Schirm
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

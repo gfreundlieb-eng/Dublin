@@ -84,7 +84,7 @@ export class Character {
     this.extras = []; if (!L.fine && L.shoeCol !== L.skin) { this.lshow[R.FOOT] = 0; const o = paint('shoe', L.shoeCol), c = hex(L.shoeCol); if (c[0] + c[1] + c[2] < 0.75) o.set([0.09, 0.08, 0.075], 3); this.extras.push(['shoe', o, false]); } // shoes; dark ones get a dark sole
     if (!L.fine && this.own) { const c = h => { const o = new Float32Array(33); o.set(hex(h)); return o; }; this.glove = this.own.glove ? c(this.own.glove) : null; if (this.own.scarf && L.top !== 'robe' && L.top !== 'tee' && L.top !== 'hoodie') this.extras.push(['scarf', c(this.own.scarf), false]); if (this.own.glasses && L.hat !== 'helmet') this.extras.push(['glasses', c('#1c1a1a'), false]); }
     if (L.hat && L.hat !== 'none' && PAINT[L.hat]) this.extras.push([L.hat, paint(L.hat, L.hat === 'cap' || L.hat === 'beanie' || L.hat === 'helmet' ? L.hatCol : null), false]);
-    if (L.prop && PAINT[L.prop]) this.extras.push([L.prop, paint(L.prop, L.prop === 'bag' || L.prop === 'flag' ? L.propCol : null), !['bag', 'hurley', 'flag'].includes(L.prop)]);
+    if (L.prop && PAINT[L.prop]) this.extras.push([L.prop, paint(L.prop, L.prop === 'bag' || L.prop === 'flag' || L.prop === 'umbrella' ? L.propCol : null), !['bag', 'hurley', 'flag'].includes(L.prop)]);
   }
   // once: clip stops on its last frame (jumps); at: start time in seconds
   play(clip, fade = 0.25, once = false, at = 0) {
@@ -176,7 +176,7 @@ export class Character {
     for (const [k, d] of [['l', 1], ['r', -1]]) { this.reach(m.legs[k], [d * 0.12, 0.3 + Math.cos(a) * 0.16 * d + 0.1, -0.06 + Math.sin(a) * 0.16 * d], [d * 0.15, 0.3, 1]); this.reach(m.arms[k], [d * 0.25, 1.1, 0.31], [d * 0.6, -1, -0.3]); }
   }
   /** An umbrella is only up while it rains. */
-  carries(prop) { return prop !== 'umbrella' || Character.rain; }
+  carries(prop) { return prop !== 'umbrella' || (Character.rain && !this.folded); }
   /** After a leg has moved, the foot stays flat as it was and the toes go with it. */
   toes(c, ids) {
     const W = this.world, i = c * 16, t = this.m.bone(ids === this.m.legs.r ? 'ball_r' : 'ball_l'), o = this.foot; W.set(this.sole, i);

@@ -159,7 +159,7 @@ export class Crowd {
     let q = null;
     for (let k = 0; k < 6 && !q; k++) { const c = this.pickSlot(px, pz, d0, d1); if (!c) return false;
       if (!this.movers.some(m => m !== ch && m !== ch.mate && Math.abs(m.pos[0] - c.x) < 3.5 && Math.abs(m.pos[2] - c.z) < 3.5)) q = c; }
-    if (!q) return false; const p = q.p;
+    if (!q) return false; const p = q.p; ch.task = null;
     ch.path = p; ch.s = q.s + (this.R() - 0.5) * 6; ch.s = Math.max(0.5, Math.min(p.len - 0.5, ch.s)); ch.o = {}; ch.dir = this.R() < 0.5 ? 1 : -1;
     ch.lane = this.laneFor(p); ch.lat = ch.dir * ch.lane; ch.dodge = 0; ch.pause = 0; ch.stuck = 0;
     this.placeWalker(ch, true); if (ch.mate) { ch.mate.pos = [...ch.pos]; this.placeMate(ch.mate, 1); }
@@ -351,7 +351,7 @@ export class Crowd {
 
   // ------------------------------------------------------------------ per frame
   // move walkers that start far away close to the player (before the first frame)
-  prime(px, pz) { for (const c of this.movers) if (c.kind === 'walker') this.respawn(c, px, pz, 4, KEEP - 8); }
+  prime(px, pz) { for (const c of this.movers) if (c.kind === 'walker') this.respawn(c, px, pz, 4, KEEP - 8); for (const c of this.movers) c.far = Math.hypot(c.pos[0] - px, c.pos[2] - pz); this.life?.prime(); }
   // people near a point (for the player's collision)
   blocking(x, z, cx, cz, r = 0.5) {
     for (const q of this.near) { const d = Math.hypot(q.pos[0] - x, q.pos[2] - z); if (d < r && d < Math.hypot(q.pos[0] - cx, q.pos[2] - cz)) return true; }
@@ -364,7 +364,7 @@ export class Crowd {
     for (const c of extra) if (c.far < NEAR) this.near.push(c);
     // walkers
     for (const c of this.movers) {
-      if (c.kind === 'walker') this.updateWalker(c, dt, player);
+      if (c.kind === 'walker') { if (c.task) this.life.step(c, dt); else this.updateWalker(c, dt, player); }
     }
     for (const c of this.movers) {
       if (c.kind === 'mate') { const L = c.leader; this.placeMate(c, dt); c.vNow = L.vNow; c.pause = L.pause;
@@ -381,7 +381,7 @@ export class Crowd {
     // keep the streets near the player busy
     this.rebalanceT -= dt;
     if (this.rebalanceT <= 0) { this.rebalanceT = 0.25; let moved = 0;
-      for (const c of this.movers) { if (c.kind !== 'walker' || moved >= 4 || (c.far < KEEP && this.grid.walkable(c.pos[0], c.pos[2]))) continue; if (this.respawn(c, px, pz)) moved++; } } // also those who got inside a house
+      for (const c of this.movers) { if (c.kind !== 'walker' || c.task || moved >= 4 || (c.far < KEEP && this.grid.walkable(c.pos[0], c.pos[2]))) continue; if (this.respawn(c, px, pz)) moved++; } } // also those who got inside a house
     this.updateGroups(dt, player);
     // greetings when the player walks past
     this.greetCool -= dt;

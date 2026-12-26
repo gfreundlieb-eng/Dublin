@@ -262,3 +262,14 @@ Close-ups of ten walkers showed angry brows, clenched fists, huge square stitche
 - Cloth drawn in the shader: knitted, denim, herringbone wool, quilted, checked; finer weave that fades with distance. New: ties, scarves, gloves, thin glasses. No outside models or pictures.
 - Checks: mission on a phone size in the finished package (13 correct), menus, DART, swimming, 0 errors. Picture time in software drawing 1271/950/763 ms, before 1358/1032/738 ms (one run each).
 - Not assessed: a real tablet. Shoulders and sleeves keep their angular PlayStation 2 cut on purpose.
+
+## Iteration 21: life in the streets
+
+`js/streetlife.js`: walkers near the player take on errands. Nobody is added; whoever goes indoors starts again far away.
+
+- 505 shops and pubs have a door, 458 of them can be reached; pubs got one, the door swings open and somebody goes in or comes out. Umbrellas are closed in the doorway.
+- Up to five people wait at every Luas stop, turn towards the coming tram, get on; two to four get off. The tram waits up to five seconds for whoever is on the way.
+- More umbrellas (about one walker in three), also in colours. New values: stop_people, shop_visits.
+- Found on the way: light spots on dark jackets. First taken for tears in the cloth, which was wrong; folded facets were lit from the wrong side. Fixed in the shader.
+- Checks: 45 simulated seconds at the GPO: two trams, 10 on, 6 off; Grafton Street: 6 in, 8 out; Temple Bar 8 in, 6 out. The player's ride Trinity direction, mission on a phone size in the finished package (13 correct), menus: 0 errors. Picture time 1093/912/743 ms, iteration 20 1271/950/763 ms (one run each).
+- Not assessed: a real tablet; how busy it feels to a person.

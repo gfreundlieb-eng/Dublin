@@ -120,7 +120,7 @@ export function buildOutfits(prims, k, bones) {
   const legs = (x, y) => { const d = sat((0.98 - y) / 0.4) * 0.75, l = sat(0.5 + x / 0.2); return [[B('pelvis'), 1 - d], [B('thigh_l'), d * l], [B('thigh_r'), d * (1 - l)]]; };
   const rx = k === 'm' ? 0.213 : 0.192;
   for (const [name, hem, flare] of [['tail', 0.84, 0.012], ['coat', 0.56, 0.05], ['robe', 0.36, 0.08]]) {
-    const s = new Shape(legs); s.reg = 1; const L = []; for (let i = 0; i <= 3; i++) { const t = i / 3; L.push([mix(hem, 1.08, t), rx + flare * (1 - t), 0.157 + flare * (1 - t), -0.024]); } s.rings(L, 10); out[name] = s.mesh();
+    const s = new Shape(legs); s.reg = 1; const L = []; for (let i = 0; i <= 3; i++) { const t = i / 3; L.push([mix(hem, 1.14, t), rx + flare * (1 - t), 0.157 + flare * (1 - t), -0.024]); } s.rings(L, 10); out[name] = s.mesh();
   }
   const chest = B('spine_03');
   { const s = new Shape(chest); s.reg = 1; s.rings([[neck - 0.05, 0.1, 0.1, -0.035], [neck + 0.035, 0.088, 0.09, -0.045]], 8, 1.5); s.rings([[neck + 0.035, 0.089, 0.091, -0.045], [neck - 0.02, 0.125, 0.122, -0.04]], 8, 1.2); out.collar = s.mesh(); }
@@ -176,7 +176,7 @@ export function dress(R, body, style) {
   if (style === 'jog') return { hairCol: pick(R, HAIR), topCol: pick(R, COATS), shoeCol: pick(R, SHOES) };
   const suit = style === 'walkFormal', q = R(), top = suit ? 'jacket' : q < 0.42 ? 'jacket' : q < 0.72 ? 'hoodie' : q < 0.92 ? 'coat' : 'long', h = R(), p = R();
   return { hairCol: pick(R, HAIR), hair: body === 'm' ? pick(R, ['parted', 'parted', 'buzz', 'buzzf']) : pick(R, ['long', 'long', 'buns', 'parted']), top, topCol: suit ? pick(R, ['#26282f', '#2a3350', '#40362e']) : pick(R, COATS), shirtCol: suit ? '#d8d6ce' : pick(R, SHIRTS),
-    pattern: 0, bottom: 'trousers', bottomCol: suit ? '#23252b' : pick(R, LEGS), shoeCol: pick(R, SHOES), hat: h < 0.1 ? 'cap' : h < 0.22 ? 'beanie' : h < 0.26 ? 'santa' : 'none', hatCol: pick(R, COATS), prop: style === 'walk' || suit ? (p < 0.2 ? 'umbrella' : p < 0.38 ? 'bag' : null) : null, propCol: pick(R, ['#a51d24', '#5f8f3a', '#d6cdb4', '#2b549c']) };
+    pattern: 0, bottom: 'trousers', bottomCol: suit ? '#23252b' : pick(R, LEGS), shoeCol: pick(R, SHOES), hat: h < 0.1 ? 'cap' : h < 0.22 ? 'beanie' : h < 0.26 ? 'santa' : 'none', hatCol: pick(R, COATS), prop: style === 'walk' || suit ? (p < 0.36 ? 'umbrella' : p < 0.52 ? 'bag' : null) : null, propCol: pick(R, p < 0.36 ? ['#17181d', '#17181d', '#8c1f2b', '#24446f', '#2f5d4a', '#b08a2e'] : ['#a51d24', '#5f8f3a', '#d6cdb4', '#2b549c']) };
 }
 export const GARDA = { top: 'hivis', topCol: '#c9dc1e', bottom: 'trousers', bottomCol: '#1a2036', shoeCol: '#121214', hat: 'garda', hair: 'buzz', hairCol: '#1d1410', beard: false, prop: null };
 export const BUSKER = { top: 'jacket', topCol: '#28345c', shirtCol: '#1e2026', bottom: 'trousers', bottomCol: '#34486e', shoeCol: '#1b1a1a', hair: 'parted', hairCol: '#1d1410', hat: 'none', beard: false, prop: 'guitar' };
