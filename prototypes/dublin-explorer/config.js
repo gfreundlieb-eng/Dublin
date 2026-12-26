@@ -13,6 +13,7 @@ window.CONFIG = {
   shadow_softness: { value: 1, min: 0, max: 3, step: 0.1 }, // how fast shadows blur with distance, 0 = one sharp edge; only with Graphics: beautiful
   occlusion_strength: { value: 2, min: 0, max: 4, step: 0.1 }, // how dark corners and the ground under things get, 0 = off; only with Graphics: beautiful
   occlusion_radius: { value: 1, min: 0.2, max: 2, step: 0.1 }, // metres: how far from a corner that reaches
+  light_shafts: { value: 1, min: 0, max: 3, step: 0.1 }, // how much the air glows where the sun reaches it, 0 = off; only with Graphics: beautiful
   final_tasks_sights: { value: 6, min: 0, max: 10, step: 1 }, // sights found before quiz and postcard open
   points_sight: { value: 20, min: 0, max: 100, step: 5 }, // first visit to a sight
   points_check_first: { value: 10, min: 0, max: 50, step: 1 }, // quick check, right at the first try

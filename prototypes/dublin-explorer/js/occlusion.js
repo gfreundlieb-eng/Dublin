@@ -11,7 +11,8 @@ const FADE = [35, 55]; // metres from the camera between which the effect fades 
 /** Nothing farther away than this needs to be in the depth picture. */
 export const AO_FAR = 58;
 
-const PACK = `
+/** Shader helpers: a distance in two bytes. */
+export const PACK = `
 float unpackZ(vec4 t){ return (t.g * 65280.0 + t.b * 255.0) / 65535.0 * ${REACH}.0; }
 vec2 packZ(float z){ float v = floor(clamp(z / ${REACH}.0, 0.0, 1.0) * 65535.0 + 0.5), hi = floor(v / 256.0); return vec2(hi, v - hi * 256.0) / 255.0; }`;
 
@@ -28,7 +29,7 @@ float openness(){
   return max(pow(sum / all, uAoSet.x), 0.3); // never quite black
 }`;
 
-const FULL_VS = `#version 300 es
+export const FULL_VS = `#version 300 es
 const vec2 P[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
 void main(){ gl_Position = vec4(P[gl_VertexID], 0.0, 1.0); }`;
 const LOOK_FS = `#version 300 es
@@ -52,7 +53,7 @@ void main(){
   float open = clamp(1.0 - sum / 12.0 * 3.4, 0.0, 1.0);
   o = vec4(mix(open, 1.0, smoothstep(${FADE[0]}.0, ${FADE[1]}.0, p.z)), packZ(p.z), 1.0);
 }`;
-const BLUR_FS = `#version 300 es
+export const BLUR_FS = `#version 300 es
 precision highp float; uniform highp sampler2D uRaw; out vec4 o;
 ${PACK}
 void main(){
@@ -68,12 +69,16 @@ export class Occlusion {
     this.r = r; this.w = this.h = 0; this.look = r.prog(FULL_VS, LOOK_FS); this.blur = r.prog(FULL_VS, BLUR_FS);
     const gl = r.gl; this.fb = [0, 1, 2].map(() => gl.createFramebuffer()); this.tex = [null, null, null]; this.resize(1, 1);
   }
+  /** A new picture that a framebuffer draws into; leaves that framebuffer bound. */
+  target(fb, unit, format, w, h) {
+    const gl = this.r.gl, t = gl.createTexture(); gl.activeTexture(unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, format, w, h);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, format === gl.RGBA8 ? gl.COLOR_ATTACHMENT0 : gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); return t;
+  }
   resize(w, h) {
     if (w === this.w && h === this.h) return; this.w = w; this.h = h; const gl = this.r.gl;
     this.tex.forEach((old, i) => { if (old) gl.deleteTexture(old);
-      const t = this.tex[i] = gl.createTexture(); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, i ? gl.RGBA8 : gl.DEPTH_COMPONENT24, w, h);
-      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb[i]); gl.framebufferTexture2D(gl.FRAMEBUFFER, i ? gl.COLOR_ATTACHMENT0 : gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0);
+      this.tex[i] = this.target(this.fb[i], gl.TEXTURE4, i ? gl.RGBA8 : gl.DEPTH_COMPONENT24, w, h);
       if (!i) { gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); } });
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }

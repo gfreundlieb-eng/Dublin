@@ -303,7 +303,7 @@ function render() {
   const p = player.pos; const lodD = crowd.lodDist;
   const fixed = [...tourists, ...statues, ...multi.chars].filter(c => c.far <= 75 && inView(c)); for (const c of fixed) c.lod = c.far > lodD;
   const chars = [player, ...fixed, ...crowd.drawList]; player.lod = false;
-  r.shadowOn = quality.shadows ? 1 : 0; r.relief = quality.shadows ? tune.relief_strength : 0; r.gloss = quality.shadows ? tune.gloss_strength : 0; r.shadowSoft = quality.shadows ? tune.shadow_softness : 0; r.aoStrength = quality.shadows ? tune.occlusion_strength : 0;
+  r.shadowOn = quality.shadows ? 1 : 0; r.relief = quality.shadows ? tune.relief_strength : 0; r.gloss = quality.shadows ? tune.gloss_strength : 0; r.shadowSoft = quality.shadows ? tune.shadow_softness : 0; r.aoStrength = quality.shadows ? tune.occlusion_strength : 0; r.haze = quality.shadows ? tune.light_shafts : 0;
   if (quality.shadows) {
     r.updateShadow([p[0], p[1], p[2]], 45);
     r.beginShadow(); r.useStatic(true);
@@ -311,11 +311,12 @@ function render() {
     let n = 0; for (const c of chars) if (c === player || (c.far < 32 && n++ < 14)) c.draw(r, true, c.lod);
     r.endShadow();
   }
-  if (r.aoStrength > 0) {
+  if (r.aoStrength > 0 || r.haze > 0) {
     r.beginOcclusion(w, h); r.useStatic(true);
     for (const m of W.meshes) if (Math.hypot(Math.max(m.min[0] - cam.pos[0], 0, cam.pos[0] - m.max[0]), Math.max(m.min[2] - cam.pos[2], 0, cam.pos[2] - m.max[2])) < AO_FAR && boxVisible(pl, m.min, m.max)) r.drawMesh(m);
     for (const c of chars) if (c === player || c.far < AO_FAR) c.draw(r, true, c.lod);
-    r.ao.end(proj, tune.occlusion_radius);
+    if (r.aoStrength > 0) r.ao.end(proj, tune.occlusion_radius);
+    if (r.haze > 0) r.shafts.run(proj, quality.far + 120);
   }
   r.beginMain(w, h); r.drawSky(); r.useStatic(false);
   const far = quality.far + 70;

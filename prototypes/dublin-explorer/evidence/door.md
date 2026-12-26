@@ -106,3 +106,12 @@ Roughness sits in the normal map's third channel, painted beside each texture in
 - Known: faint streaks on bright paving right in front of the feet, seen when enlarged.
 - The window size check was made before it was made stronger.
 - Cost: 11% faster to 36% slower than strength 0 in software rendering, within the scatter of the runs. Nearby buildings and people are drawn once more per frame. Not assessed on a real tablet.
+
+## Iteration 6: volumetric light
+
+`js/shafts.js`: at half size, 20 steps from the camera to the surface, at most 45 m, each asking the shadow map whether that air is in the sun; a blur joins them and the shaders add the glow. `light_shafts` 0 is off. It shares the depth picture with the ambient occlusion.
+
+- Same game logic as the baseline in the stepped-clock comparison, 0 errors, no WebGL error, also after two changes of window size and with either effect alone.
+- "Fast" mode: without the people, pixel for pixel the same as iteration 4.
+- Known: mostly a soft glow with wide shafts at roof edges; narrow beams through leaves do not show. The sky toward the sun gets paler. In motion it was not looked at.
+- Cost: 11% faster to 24% slower than `light_shafts` 0 in software rendering, within the scatter of the runs. Not assessed on a real tablet.
