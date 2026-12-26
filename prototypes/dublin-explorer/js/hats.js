@@ -48,6 +48,10 @@ export function buildHats(S, head, y) {
       const u = (t - 0.4) / 0.6 * Math.PI / 2, p = at(a, 1.74, 0.017), c = Math.cos(u) ** 0.8; return [p[0] * c, mix(y(1.76), y(1.848), Math.sin(u)), MID[2] + (p[2] - MID[2]) * c]; }, 10);
     s.reg = 1; for (const h of [1.63, 1.668, 1.706]) { s.rod([-0.092, y(h), 0.035], [-0.052, y(h), 0.13], 0.0035, 4); s.rod([-0.052, y(h), 0.13], [0.052, y(h), 0.13], 0.0035, 4); s.rod([0.052, y(h), 0.13], [0.092, y(h), 0.035], 0.0035, 4); }
     for (const x of [-0.04, 0.04]) s.rod([x, y(1.63), 0.131], [x, y(1.765), 0.108], 0.0035, 4); out.helmet = s.mesh(); }
+  { // green top hat: brim, a tall crown that gets a little wider, a black band with a buckle
+    const s = new S(head), L = a => rim(a, 1.768, 1.742), top = 0.135; skin(s, (a, t) => { const p = at(a, 1.76, 0.006), q = at(a, 1.76, 0.05), g = t < 0.5 ? t * 2 : 2 - t * 2; return [mix(p[0], q[0], g), y(L(a)) + (t < 0.5 ? 0 : 0.006) + 0.012 * g * g * Math.abs(Math.sin(a)), mix(p[2], q[2], g)]; }, 6);
+    skin(s, (a, t) => { const p = at(a, 1.76, 0.007 + 0.01 * t * t), h = Math.min(1, t / 0.8), q = t > 0.8 ? 1 - (t - 0.8) / 0.2 : 1; return [p[0] * q, y(L(a)) + top * h, MID[2] + (p[2] - MID[2]) * q]; }, 10);
+    s.reg = 1; skin(s, (a, t) => { const p = at(a, 1.76, 0.0105); return [p[0], y(L(a)) + 0.004 + 0.03 * t, p[2]]; }, 2); s.reg = 2; { const f = at(0, 1.76, 0.013), h = y(L(0)) + 0.002; for (const [x0, y0, x1, y1] of [[-0.02, 0, 0.02, 0.007], [-0.02, 0.028, 0.02, 0.035], [-0.02, 0, -0.013, 0.035], [0.013, 0, 0.02, 0.035]]) s.box(x0, h + y0, f[2] - 0.004, x1, h + y1, f[2] + 0.004); } out.tophat = s.mesh(); }
   return out;
 }
 

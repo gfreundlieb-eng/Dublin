@@ -204,6 +204,9 @@ void main(){
     bool top = vR >= 1 && vR <= 4;
     if (top && uPattern == 1) { float s = step(0.5, fract(vObj.y * 9.0)); base = mix(base, uPatCol, s); }
     if (top && uPattern == 2 && vR == 1) { float x = vObj.x; base = x < -0.055 ? vec3(0.09, 0.55, 0.32) : (x > 0.055 ? vec3(0.98, 0.52, 0.18) : vec3(0.96)); }
+    if (top && uPattern == 4) { bool body = ax < 0.3; base = body ? vec3(0.32, 0.62, 0.86) : vec3(0.05, 0.09, 0.24); if (body && abs(vObj.y - 1.19) < 0.035) base = vec3(0.05, 0.09, 0.24); if (body && abs(vObj.y - 1.19) < 0.012) base = vec3(0.95); }
+    if (top && uPattern == 5) { float a = vR == 1 ? vObj.x : vObj.z, q = vObj.y; float rib = 0.5 + 0.5 * sin(a * 210.0), cable = 0.5 + 0.5 * sin(q * 95.0 + sin(a * 105.0) * 2.4); base = uRegCol[1] * mix(0.72, 1.06, mix(rib, cable, step(0.5, fract(a * 11.0 + 0.25)))); spec = 0.02; }
+    if (top && uPattern == 6 && vR == 1) { vec2 q = vObj.xy - vec2(0.0, 1.27); float d = 1.0; for (int i = 0; i < 3; i++) { float a = 1.5708 + float(i) * 2.0944; vec2 c = vec2(cos(a), sin(a)), s = vec2(-c.y, c.x); d = min(d, min(length(q - c * 0.043 - s * 0.017), length(q - c * 0.043 + s * 0.017)) - 0.025); d = min(d, length(q - c * 0.02) - 0.015); } d = min(d, max(abs(q.x + q.y * 0.15) - 0.005, abs(q.y + 0.045) - 0.035)); if (vObj.z > 0.0) base = mix(vec3(0.96), base, smoothstep(-0.001, 0.0015, d)); }
     if (top && uPattern == 3) { base = (vR == 1 && abs(vObj.x) < 0.045 && vObj.z > 0.0) ? uPatCol : base; }
     if (uCoat > 0) { // painted details of jackets, as on old game textures
       float front = step(0.02, vObj.z) * float(vR == 1) * step(-0.02, dot(normalize(vN), normalize(uCam - vW))), y = vObj.y; // the inside has the colour of the coat

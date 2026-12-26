@@ -5,6 +5,7 @@
 // museum with its bar in the sky, a cafe and the hostel. Every room is a small world of its own around 0, 0, built when
 // somebody opens the door. The door is in the wall at +z. They are simplified: what is known about the real rooms and
 // what is made up stands in evidence/door.md, iteration 31. Who does what in them: inside.js; the texts: roomlore.js.
+import { ROOMS } from './roomlore.js';
 import { Builder, C, WHITE } from './builder.js';
 import { L } from './textures.js';
 import { Grid } from './world.js';
@@ -90,7 +91,9 @@ class Room {
   band(x, z, yaw, props, o = {}) { const k = this.k(x, z, yaw), w = o.w || props.length * 1.15 + 0.8, d = o.d || 1.9, y = o.flat ? 0 : 0.18; if (y) { k.box(-w / 2, w / 2, 0, y, -d / 2, d / 2, L.wood, C('#5a3a24')); k.box(-w / 2, w / 2, y - 0.04, y, d / 2, d / 2 + 0.03, L.white, GOLD); } const turned = Math.abs(Math.sin(yaw)) > 0.5; this.close(x, z, ...(turned ? [d, w] : [w, d]), 1); this.players = props.map((prop, i) => { const u = (i - (props.length - 1) / 2) * 1.15, p = k.P(u, 0, 0.1 + (i % 2) * 0.2), c = this.who(p[0], p[2], yaw - u * 0.14, 'idle', { hat: 'none', hair: undefined, ...(this.R() < 0.4 ? { hat: 'cap', hatCol: '#4a3a2c' } : {}), prop, body: i % 2 ? 'f' : 'm' }, y); if (!c.look.hair) { c.look.hair = i % 2 ? 'long' : 'parted'; c.applyLook(); } c.speedMul = 1.35; return c; }); const p = k.P(0, 0, d / 2 + 0.6); this.music = { x, z, tune: o.tune || 'reel' }; this.light(k.P(0, 0, 0.9)[0], this.h - 0.5, k.P(0, 0, 0.9)[2], 0.45); return [p[0], p[2]]; }
   dance(x, z, n, r = 1.05) { this.ring = { x, z, r }; for (let i = 0; i < n; i++) { const a = i / n * PI * 2, c = this.who(x + Math.sin(a) * r, z + Math.cos(a) * r, a + PI, 'dance'); c.turn = a; c.a.t = i * 0.37; c.speedMul = 0.95 + this.R() * 0.2; this.dancers.push(c); } }
   spot(id, x, z, y = 1.9) { const [a, c] = this.grid.nearestWalkable(x, z, 4); this.spots.push({ id, pos: [a, c], at: [x, y, z] }); }
-  finish(r) { const m = this.b.finish(r), s = this.s.finish(r); this.tris = this.b.tris + this.s.tris; this.solid = m; this.meshes = [...m, ...s]; this.b = this.s = null; return this; }
+  finish(r) {
+    if (this.till && ROOMS[this.id].spots.wear) { const [k, len] = this.till; let best = null; for (let u = -len / 2 - 1.4; u <= len / 2 + 1.4; u += 0.35) for (const v of [1.2, 1.9, 2.6]) { const p = k.P(u, 0, v); if (!this.grid.canStand(p[0], p[2], 0.35)) continue; const d = Math.min(3, ...this.spots.map(s => Math.hypot(s.pos[0] - p[0], s.pos[1] - p[2]))) - Math.abs(u) * 0.25 - v * 0.2; if (!best || d > best[0]) best = [d, p]; } if (best) this.spot('wear', best[1][0], best[1][2], 1.95); }
+    const m = this.b.finish(r), s = this.s.finish(r); this.tris = this.b.tris + this.s.tris; this.solid = m; this.meshes = [...m, ...s]; this.b = this.s = null; return this; }
 }
 
 // ------------------------------------------------------------------ the pubs: one plan, ten characters
@@ -248,7 +251,7 @@ function shelves(m, side, ids, col) { const k = m.wall(side, true), c = C(col, 0
 function gondola(m, x, z, len, ids, col, yaw = 0) { const k = m.k(x, z, yaw), e = len / 2, n = Math.round(len / 1.1); k.box(-e, e, 0, 1.45, -0.22, 0.22, L.white, C(col, 0.2)); for (const s of [0, 1]) { const q = m.k(x, z, yaw + s * PI); for (let i = 0; i < n; i++) goods(q, ids[(i + s) % ids.length], -e + len * i / n + 0.03, -e + len * (i + 1) / n - 0.03, 0.14, 1.4, 0.226); } const t = Math.abs(Math.sin(yaw)) > 0.5; m.close(x, z, ...(t ? [0.75, len + 0.2] : [len + 0.2, 0.75])); }
 function counter(m, x, z, yaw, len, col) { const k = m.k(x, z, yaw), e = len / 2, t = Math.abs(Math.sin(yaw)) > 0.5; k.box(-e, e, 0, 1.04, -0.32, 0.3, L.white, C(col, 0.25)); k.box(-e - 0.04, e + 0.04, 1.04, 1.1, -0.36, 0.36, L.white, C('#f0ebdf', 0.4)); k.box(-e, e, 0.78, 0.86, 0.3, 0.315, L.white, C('#f4efe0')); m.close(x, z, ...(t ? [0.95, len] : [len, 0.95]), 3); return k; }
 function staff(m, at, look, lines) { m.staff = at.map(([x, z, yaw], i) => { const c = m.stand(x, z, yaw, i % 2 ? 'talk' : 'idle', { shirtCol: '#f0ede4', bottomCol: '#17181c', ...look }); if (i < 2) c.lines = i ? lines.slice(1) : lines; return c; }); }
-function till(m, x, z, yaw, len, col, look, lines) { const k = counter(m, x, z, yaw, len, col); k.box(-0.25, 0.2, 1.1, 1.36, -0.2, 0.08, L.white, C('#26282f', 0.3)); k.box(-0.2, 0.15, 1.36, 1.58, -0.16, -0.12, L.white, C('#8fb0c4', 0.4)); const p = k.P(0.3, 0, -0.75); staff(m, [[p[0], p[2], yaw]], look, lines); m.light(x, 2.4, z, 0.3); }
+function till(m, x, z, yaw, len, col, look, lines) { const k = counter(m, x, z, yaw, len, col); k.box(-0.25, 0.2, 1.1, 1.36, -0.2, 0.08, L.white, C('#26282f', 0.3)); k.box(-0.2, 0.15, 1.36, 1.58, -0.16, -0.12, L.white, C('#8fb0c4', 0.4)); const p = k.P(0.3, 0, -0.75); staff(m, [[p[0], p[2], yaw]], look, lines); m.light(x, 2.4, z, 0.3); m.till = [k, len]; }
 function queue(m, x, z, n, step, lines) { m.team(Array.from({ length: n }, (_, i) => m.stand(x + (m.R() - 0.5) * 0.2, z + i * step, PI, 'idle', { prop: null })), lines); }
 function browse(m, at, lines) { at.forEach(([x, z, yaw], i) => { const [a, c] = m.grid.nearestWalkable(x, z, 2.5), p = m.stand(a, c, yaw, i % 2 ? 'idle' : 'talk', i % 3 === 1 ? { prop: 'bag', propCol: '#1f8a4c' } : { prop: null }); p.lines = [lines[i % lines.length]]; }); }
 function bustSpot(m, x, z) { m.spot('busts', x + 0.9, z, 2.1); }

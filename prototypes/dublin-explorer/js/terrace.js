@@ -11,6 +11,8 @@ const COLOURS = ['#d01818', '#f2ac10', '#1550c8', '#7a30c0', '#0f7d45', '#e0527f
 const BLACK = C('#1a1b1f', 0.3), STONE = C('#cfc8b8');
 export const SETBACK = 2.6; // metres between the pavement and the wall, for steps and railings
 
+/** Every painted door: [x, y, z, is it red]. */
+export const BRIGHT_DOORS = [];
 /** A to B = front of the plot along the pavement, inward = away from the street, n = number of the house in its row, R = seeded random numbers. */
 export function terraceHouse(b, A, B, inward, depth, n, R) {
   const right = [-inward[1], inward[0]], w = Math.hypot(B[0] - A[0], B[1] - A[1]), O = (B[0] - A[0]) * right[0] + (B[1] - A[1]) * right[1] > 0 ? A : B; // left end, seen from the street
@@ -26,6 +28,7 @@ export function terraceHouse(b, A, B, inward, depth, n, R) {
     const u0 = i * bay, u1 = u0 + bay, m = (u0 + u1) / 2;
     if (i !== d) face(u0, u1, base, first, 0, wall, WHITE);
     else { // the door bay: painted arch, stone columns in front, steps and their railings
+      { const [r, g, e] = C(COLOURS[n % COLOURS.length]); BRIGHT_DOORS.push([...P(m, 2.4), r > 120 && g < 70 && e < 70]); }
       face(u0, u1, base, first, 0, L.door, C(COLOURS[n % COLOURS.length]), [n + 0.12, 0, n + 0.88, 1]);
       for (const s of [-1, 1]) { const p = mid(m + s * 0.76, 0.1); b.block(p[0], p[1], 0.17, 0.2, base, base + 2.35, yaw, L.portland, STONE); const q = mid(m + s * 0.76, 0.12); b.block(q[0], q[1], 0.25, 0.26, base + 2.35, base + 2.5, yaw, L.portland, STONE); }
       const hood = 10, pt = (k, r) => { const a = Math.PI * k / hood; return [m + Math.cos(a) * r, base + 2.5 + Math.sin(a) * r]; };

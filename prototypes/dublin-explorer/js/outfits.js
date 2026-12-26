@@ -95,14 +95,14 @@ export const HOLD = {
   cup: { r: [-0.13, 1.25, 0.3], pole: [-0.5, -1, -0.2] },
   stout: { r: [-0.13, 1.2, 0.3], pole: [-0.5, -1, -0.2] },
   fiddle: { r: [-0.13, 1.33, 0.36], l: [0.36, 1.4, 0.36], pole: [0, -1, -0.2], strum: 1 }, bodhran: { r: [-0.02, 1.12, 0.36], l: [0.24, 1.3, 0.2], pole: [-0.4, -1, -0.4], strum: 1 }, // music in the pubs
-  flag: { r: [-0.36, 1.5, 0.2], pole: [-0.5, -1, -0.1], sway: 1 },
+  flag: { r: [-0.36, 1.5, 0.2], pole: [-0.5, -1, -0.1], sway: 1 }, tricolor: { r: [-0.36, 1.5, 0.2], pole: [-0.5, -1, -0.1], sway: 1 },
   cart: { r: [-0.25, 0.95, 0.4], l: [0.25, 0.95, 0.4], pole: [0, -0.4, -1] }, // Molly Malone
 };
 /** Colours of each thing, by the place numbers used below. */
 export const PAINT = {
-  shoe: ['#f2f2f2', '#cfcabf'], cap: ['#3b3a38'], beanie: ['#2c3a5a'], santa: ['#b5121b', '#e8e6e0'], garda: ['#141a30', '#0b0d14', '#c9ccd2'], umbrella: ['#17181d', '#8a8d92', '#3a2a1c'],
+  shoe: ['#f2f2f2', '#cfcabf'], cap: ['#3b3a38'], beanie: ['#2c3a5a'], santa: ['#b5121b', '#e8e6e0'], tophat: ['#0f7a43', '#14161a', '#e3b23c'], garda: ['#141a30', '#0b0d14', '#c9ccd2'], umbrella: ['#17181d', '#8a8d92', '#3a2a1c'],
   bag: ['#a51d24', '#e2ded2'], phone: ['#16181c', '#9fc4e8'], guitar: ['#c98a45', '#3a2416', '#15120f', '#22242a'], hood: ['#ffffff'], collar: ['#ffffff'],
-  helmet: ['#1b2a55', '#c9ccd2'], hurley: ['#d9b47c', '#2b2f38'], flag: ['#6fb7e6', '#8a6a44'], cup: ['#b3262e', '#efe9dc'], stout: ['#120a07', '#f0e2c0'], fiddle: ['#8a4a20', '#1b120e', '#e8dcc0'], bodhran: ['#6b3a1c', '#ead9b4', '#5a2f16'], scarf: ['#8c2f39'], glasses: ['#1c1a1a'],
+  helmet: ['#1b2a55', '#c9ccd2'], hurley: ['#d9b47c', '#2b2f38'], flag: ['#6fb7e6', '#8a6a44'], tricolor: ['#0f8a4d', '#8a6a44', '#f4f2ea', '#f08a24'], cup: ['#b3262e', '#efe9dc'], stout: ['#120a07', '#f0e2c0'], fiddle: ['#8a4a20', '#1b120e', '#e8dcc0'], bodhran: ['#6b3a1c', '#ead9b4', '#5a2f16'], scarf: ['#8c2f39'], glasses: ['#1c1a1a'],
 };
 
 /** All extra meshes for one character model (k = 'm' or 'f'). prims = raw arrays, bones = names of the bones. */
@@ -135,7 +135,8 @@ export function buildOutfits(prims, k, bones) {
   Object.assign(out, buildHats(Shape, head, y));
   // for Croke Park: the wooden hurley, a flag to wave
   { const h = B('hand_r'), hx = k === 'm' ? -0.83 : -0.75, hy = k === 'm' ? 1.43 : 1.395, s = new Shape(h); s.reg = 1; s.rod([hx, hy, -0.22], [hx - 0.04, hy, 0.02], 0.017, 5); s.reg = 0; s.rod([hx - 0.04, hy, 0.02], [hx - 0.16, hy, 0.6], 0.016, 5); s.box(hx - 0.25, hy - 0.012, 0.56, hx - 0.13, hy + 0.012, 0.78); out.hurley = s.mesh();
-    const f = new Shape(h); f.reg = 1; f.rod([hx + 0.08, hy, -0.06], [hx - 1.15, hy, -0.06], 0.012, 5); f.reg = 0; f.quad([hx - 0.5, hy, -0.06], [hx - 1.14, hy, -0.06], [hx - 1.1, hy + 0.05, 0.42], [hx - 0.48, hy + 0.05, 0.42]); f.quad([hx - 0.48, hy + 0.05, 0.42], [hx - 1.1, hy + 0.05, 0.42], [hx - 1.13, hy - 0.02, 0.85], [hx - 0.52, hy - 0.02, 0.85]); out.flag = f.mesh(); }
+    const f = new Shape(h); f.reg = 1; f.rod([hx + 0.08, hy, -0.06], [hx - 1.15, hy, -0.06], 0.012, 5); f.reg = 0; f.quad([hx - 0.5, hy, -0.06], [hx - 1.14, hy, -0.06], [hx - 1.1, hy + 0.05, 0.42], [hx - 0.48, hy + 0.05, 0.42]); f.quad([hx - 0.48, hy + 0.05, 0.42], [hx - 1.1, hy + 0.05, 0.42], [hx - 1.13, hy - 0.02, 0.85], [hx - 0.52, hy - 0.02, 0.85]); out.flag = f.mesh();
+    const t = new Shape(h); t.reg = 1; t.rod([hx + 0.08, hy, -0.06], [hx - 1.15, hy, -0.06], 0.012, 5); const wv = z => hy + 0.05 * Math.sin((z + 0.06) * 5.2); for (let i = 0; i < 12; i++) { const a = -0.06 + i * 0.085, e = a + 0.085; t.reg = [0, 2, 3][Math.floor(i / 4)]; t.quad([hx - 0.5, wv(a), a], [hx - 1.13, wv(a), a], [hx - 1.13, wv(e), e], [hx - 0.5, wv(e), e]); } out.tricolor = t.mesh(); } // the flag of Ireland
   { const s = new Shape(0); s.rings([[1.24, 0.033, 0.033, 0.36, -0.12], [1.34, 0.042, 0.042, 0.36, -0.12]], 8); s.reg = 1; s.rings([[1.335, 0.04, 0.04, 0.36, -0.12], [1.336, 0.002, 0.002, 0.36, -0.12]], 8); out.cup = s.mesh(); }
   { const s = new Shape(0); s.rings([[1.15, 0.032, 0.032, 0.36, -0.12], [1.27, 0.041, 0.041, 0.36, -0.12]], 10); s.reg = 1; s.rings([[1.27, 0.042, 0.042, 0.36, -0.12], [1.295, 0.043, 0.043, 0.36, -0.12], [1.297, 0.002, 0.002, 0.36, -0.12]], 10); out.stout = s.mesh(); }
   // fiddle: from the left shoulder to the left hand; bow in the right hand. bodhran: a flat drum in front of the chest

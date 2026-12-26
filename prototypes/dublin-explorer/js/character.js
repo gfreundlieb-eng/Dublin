@@ -87,9 +87,10 @@ export class Character {
     this.skirt = new Float32Array(33); for (let i = 0; i < 11; i++) this.skirt.set(hex(L.topCol), i * 3); // the tail of a jacket hides the hips
     const paint = (name, first) => { const o = new Float32Array(33); (PAINT[name] || []).forEach((h, i) => o.set(hex(i === 0 && first ? first : h), i * 3)); return o; };
     this.extras = []; if (!L.fine && L.shoeCol !== L.skin) { this.lshow[R.FOOT] = 0; const o = paint('shoe', L.shoeCol), c = hex(L.shoeCol); if (c[0] + c[1] + c[2] < 0.75) o.set([0.09, 0.08, 0.075], 3); this.extras.push(['shoe', o, false]); } // shoes; dark ones get a dark sole
+    if (L.wear) this.own = { ...this.own, scarf: L.wear.scarf || null, glasses: !!L.wear.glasses };
     if (!L.fine && this.own) { const c = h => { const o = new Float32Array(33); o.set(hex(h)); return o; }; this.glove = this.own.glove ? c(this.own.glove) : null; if (this.own.scarf && L.top !== 'robe' && L.top !== 'tee' && L.top !== 'hoodie') this.extras.push(['scarf', c(this.own.scarf), false]); if (this.own.glasses && L.hat !== 'helmet') this.extras.push(['glasses', c('#1c1a1a'), false]); }
     if (L.hat && L.hat !== 'none' && PAINT[L.hat]) this.extras.push([L.hat, paint(L.hat, L.hat === 'cap' || L.hat === 'beanie' || L.hat === 'helmet' ? L.hatCol : null), false]);
-    if (L.prop && PAINT[L.prop]) this.extras.push([L.prop, paint(L.prop, L.prop === 'bag' || L.prop === 'flag' || L.prop === 'umbrella' ? L.propCol : null), !['bag', 'hurley', 'flag'].includes(L.prop)]);
+    if (L.prop && PAINT[L.prop]) this.extras.push([L.prop, paint(L.prop, L.prop === 'bag' || L.prop === 'flag' || L.prop === 'umbrella' ? L.propCol : null), !['bag', 'hurley', 'flag', 'tricolor'].includes(L.prop)]);
   }
   // once: clip stops on its last frame (jumps); at: start time in seconds
   play(clip, fade = 0.25, once = false, at = 0) {

@@ -483,3 +483,9 @@ Checked: Triangles for one picture in Smithfield 1,898,000 before, 950,000 on av
 Asked: Ideas 1, 3, 4 and 5 of the list, the user wants all of them one after the other
 Changed: js/passport.js: stamps, 18 badges, 6 ranks that unlock waving and dancing, an arrow to the shamrocks, a faster sprint, higher jumps and a star; three tasks a day chosen by the date, days in a row; js/clovers.js: 20 golden shamrocks in corners, each with a fact (general knowledge about Dublin, not looked up again today: Dubh Linn, Messiah 1742, Bram Stoker 1847, Beckett Bridge 2009, zoo 1831, Oscar Wilde 1854, U2 1976 and others)
 Checked: Test of pickup, ranks, tasks, streak and arrow; rooms and talks still work; pictures on tablet and phone size
+
+## Iteration 45: spend points in the shops, photo safari
+
+Asked: Ideas 2 and 9 of the list
+Changed: js/wardrobe.js: 11 things in three shops, asked for in English; new clothes (Aran jumper, shamrock shirt, Dublin jersey), green top hat, flag of Ireland, scarf, glasses; other players see them; the points of the rank stay. js/safari.js: 12 riddles solved with the camera, album with small pictures
+Checked: Buying, taking off, wrong answer; all 12 riddles can be solved from a place one can stand on; pictures

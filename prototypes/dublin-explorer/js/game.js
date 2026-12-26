@@ -32,6 +32,8 @@ import { CityMap, GROUPS } from './map.js';
 import { Words } from './words.js';
 import { Passport, RANKS } from './passport.js';
 import { Clovers, FACTS } from './clovers.js';
+import { Wardrobe } from './wardrobe.js';
+import { Safari, HUNT } from './safari.js';
 import { Chats, CHATS } from './chats.js';
 import { OPEN, LEVELS, levelOf, read, hidden } from './levels.js';
 import * as LAY from './layout.js';
@@ -51,15 +53,16 @@ const TOPCOLS = ['#0b5d3b', '#c62828', '#1565c0', '#f9a825', '#6a1b9a', '#ef6c00
 const BOTCOLS = ['#2f4a7a', '#1f2a44', '#263238', '#6d4c41', '#9e9e9e', '#558b2f', '#e0d6c0', '#000000'];
 const SHOECOLS = ['#f2f2f2', '#212121', '#c62828', '#1565c0', '#8d6e63', '#f9a825'];
 const HAIRNAMES = { parted: 'Side parting', buzz: 'Short', long: 'Long', buns: 'Buns', buzzf: 'Very short', none: 'No hair' };
-const TOPKINDS = ['tee', 'long', 'jacket', 'hoodie', 'coat'], HATS = ['none', 'cap', 'beanie', 'santa'];
+const TOPKINDS = ['tee', 'long', 'jacket', 'hoodie', 'coat'], HATS = ['none', 'cap', 'beanie', 'santa', 'tophat'], PROPS = [null, 'tricolor', 'hurley', 'umbrella', 'bag', 'fiddle', 'guitar'];
 const PATTERNS = ['Plain', 'Stripes', 'Ireland', 'Zip'];
 // compact look for the shared world (indices into the option lists; unknown values fall back to the first option)
 const ix = (arr, v) => Math.max(0, arr.indexOf(v));
-function encodeLook(L) { const b = L.body === 'm' ? 'm' : 'f'; return [b === 'm' ? 0 : 1, ix(SKINS, L.skin), ix(HAIRS[b], L.hair), ix(HAIRCOLS, L.hairCol), L.beard ? 1 : 0, ix(TOPKINDS, L.top), ix(TOPCOLS, L.topCol), L.pattern | 0, L.bottom === 'shorts' ? 1 : 0, ix(BOTCOLS, L.bottomCol), ix(SHOECOLS, L.shoeCol), ix(HATS, L.hat)]; }
+function encodeLook(L) { const b = L.body === 'm' ? 'm' : 'f'; return [b === 'm' ? 0 : 1, ix(SKINS, L.skin), ix(HAIRS[b], L.hair), ix(HAIRCOLS, L.hairCol), L.beard ? 1 : 0, ix(TOPKINDS, L.top), ix(TOPCOLS, L.topCol), L.pattern | 0, L.bottom === 'shorts' ? 1 : 0, ix(BOTCOLS, L.bottomCol), ix(SHOECOLS, L.shoeCol), ix(HATS, L.hat), ix(PROPS, L.prop || null), (L.wear?.scarf ? 1 : 0) + (L.wear?.glasses ? 2 : 0)]; }
 function decodeLook(k) {
   const at = (i, arr) => { const v = k[i]; return Number.isInteger(v) && v >= 0 && v < arr.length ? arr[v] : arr[0]; };
-  const body = k[0] === 0 ? 'm' : 'f'; const pattern = Number.isInteger(k[7]) && k[7] >= 0 && k[7] <= 3 ? k[7] : 0;
-  return { body, skin: at(1, SKINS), hair: at(2, HAIRS[body]), hairCol: at(3, HAIRCOLS), beard: body === 'm' && k[4] === 1, top: k[5] === 0 ? 'tee' : k[5] >= 2 ? at(5, TOPKINDS) : 'long', hat: at(11, HATS), topCol: at(6, TOPCOLS), pattern, patCol: pattern === 3 ? '#f2f2f2' : '#ffffff', bottom: k[8] === 1 ? 'shorts' : 'trousers', bottomCol: at(9, BOTCOLS), shoeCol: at(10, SHOECOLS) };
+  const body = k[0] === 0 ? 'm' : 'f'; const pattern = Number.isInteger(k[7]) && k[7] >= 0 && k[7] <= 6 ? k[7] : 0;
+  const wear = Number.isInteger(k[13]) ? { scarf: k[13] & 1 ? '#1f8a4c' : null, glasses: !!(k[13] & 2) } : {};
+  return { prop: at(12, PROPS), propCol: k[12] === 3 ? '#b3262e' : '#1f8a4c', wear, body, skin: at(1, SKINS), hair: at(2, HAIRS[body]), hairCol: at(3, HAIRCOLS), beard: body === 'm' && k[4] === 1, top: k[5] === 0 ? 'tee' : k[5] >= 2 ? at(5, TOPKINDS) : 'long', hat: at(11, HATS), topCol: pattern > 3 ? ['#5aa7dc', '#e9e1cc', '#0f7a43'][pattern - 4] : at(6, TOPCOLS), pattern, patCol: pattern === 3 ? '#f2f2f2' : '#ffffff', bottom: k[8] === 1 ? 'shorts' : 'trousers', bottomCol: at(9, BOTCOLS), shoeCol: at(10, SHOECOLS) };
 }
 const DEFAULT_LOOK = { hat: 'none', body: 'f', skin: SKINS[1], hair: 'long', hairCol: HAIRCOLS[1], beard: false, top: 'long', topCol: TOPCOLS[0], pattern: 0, patCol: '#ffffff', bottom: 'trousers', bottomCol: BOTCOLS[0], shoeCol: SHOECOLS[0] };
 
@@ -207,12 +210,13 @@ function renderOpts() {
     <div class="row"><b>Hair colour</b>${sw('hairCol', HAIRCOLS)}</div>
     ${L.body === 'm' ? `<div class="row"><b>Beard</b>${chips('beard', ['no', 'yes'], ['No beard', 'Beard'])}</div>` : ''}
     <div class="row"><b>Top</b>${chips('top', TOPKINDS, ['T-shirt', 'Long sleeves', 'Jacket', 'Hoodie', 'Coat'])}</div>
-    <div class="row"><b>Hat</b>${chips('hat', HATS, ['No hat', 'Flat cap', 'Beanie', 'Santa hat'])}</div>
+    <div class="row"><b>Hat</b>${chips('hat', HATS.slice(0, 4), ['No hat', 'Flat cap', 'Beanie', 'Santa hat'])}</div>
     <div class="row"><b>Top colour</b>${sw('topCol', TOPCOLS)}</div>
     <div class="row"><b>Pattern</b>${chips('pattern', ['0', '1', '2', '3'], PATTERNS)}</div>
     <div class="row"><b>Trousers</b>${chips('bottom', ['trousers', 'shorts'], ['Long trousers', 'Shorts'])}</div>
     <div class="row"><b>Trousers colour</b>${sw('bottomCol', BOTCOLS)}</div>
-    <div class="row"><b>Shoes</b>${sw('shoeCol', SHOECOLS)}</div>`;
+    <div class="row"><b>Shoes</b>${sw('shoeCol', SHOECOLS)}</div>${shop.chips()}`;
+  o.querySelectorAll('[data-own]').forEach(b => b.onclick = () => { shop.toggle(b.dataset.own); renderOpts(); });
   o.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { S.level = b.dataset.l; renderOpts(); save(); });
   // pressed state for non-string values
   o.querySelectorAll('[data-k=beard]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === 'yes') === !!L.beard));
@@ -331,7 +335,7 @@ function enter(id, from) { closeModal(); const first = !S.rooms?.[id], m = insid
 function goOut() { if (!inside.room || $('fade').classList.contains('on')) return; if (inside.id === 'gravity') return goIn('guinness'); dark(leave); }
 function leave() { if (!inside.room) return; const d = inside.door(inside.id), p = outsidePos(); inside.leave(); grid = W.grid; put(null); place(...p, d.yaw); crowd.prime(p[0], p[2]); S.pos = [...p]; S.yaw = d.yaw; save(); sound.last = null; for (const [k, el] of markEls) { el.remove(); markEls.delete(k); } }
 /** Something in the player's hand while in a house; null = nothing. */
-function put(prop) { if (!prop && !held) return; held = prop; player.look = { ...player.look, prop, propCol: prop === 'bag' ? '#1f8a4c' : player.look.propCol }; player.applyLook(); }
+function put(prop) { if (!prop && !held) return; held = prop; player.look = { ...player.look, prop: prop || S.look.prop || null, propCol: prop === 'bag' ? '#1f8a4c' : S.look.propCol }; player.applyLook(); }
 function joinDance(m) { boogie = 9; emote = 'dance'; pass.did('dance'); put(null); const r = m.ring, a = Math.atan2(player.pos[0] - r.x, player.pos[2] - r.z); player.yaw = a + Math.PI; inside.applause(); if (!S.danced) { S.danced = true; addPoints(tune.points_find); toast(`💃 You are dancing! +${tune.points_find} points`, 3200); } else toast('💃 You are dancing!', 2200); }
 /** Wave or dance in the street; people close by answer. */
 function doEmote(clip) {
@@ -611,14 +615,19 @@ function goTo(id) {
   if (luas.rider) getOff(); leave(); const st = W.stations.find(s => s.id === id), dx = st.pos[0] - st.look[0], dz = st.pos[1] - st.look[1], l = Math.hypot(dx, dz) || 1, [x, z] = [4.5, 3.5, 2.5].map(k => grid.nearestWalkable(st.pos[0] + dx / l * k, st.pos[1] + dz / l * k, 6)).find(p => !(grid.ground(st.pos[0], st.pos[1]) >= 0.08 && grid.ground(p[0], p[1]) < 0.08) && crowd.clearLine(p[0], p[1], st.pos[0] + (p[0] - st.pos[0]) * 0.35, st.pos[1] + (p[1] - st.pos[1]) * 0.35)) || grid.nearestWalkable(st.pos[0] + dx / l * 3, st.pos[1] + dz / l * 3, 6);
   player.pos[0] = x; player.pos[2] = z; player.pos[1] = grid.ground(x, z); player.yaw = Math.atan2(st.pos[0] - x, st.pos[1] - z); cam.yaw = player.yaw + Math.PI; cam.ty = null; cam.curDist = 0; crowd.prime(x, z); S.pos = [...player.pos];
 }
-const inside = new Inside({ did: k => pass.did(k), S: () => S, tune, sound, voice, openModal: (h, f) => openModal(h, f), closeModal: () => closeModal(), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), sayRow: () => sayRow(), bindSay: (c, e, b) => bindSay(c, e, b), canSpeak: () => canSpeak(), addPoints: n => addPoints(n), save: () => save(), toast: (m, t) => toast(m, t), go: id => goIn(id), hold: p => put(p), dance: m => joinDance(m), drop: m => r.drop(m), gloss: t => gloss(t), ctx: () => ({ r, models, randomLook }) });
+const shop = new Wardrobe({ S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), save: () => save(), canSpeak: () => canSpeak(), say: (t, o) => voice.say(t, o), did: k => pass.did(k), dress: () => { held = null; applyPlayerLook(); } });
+const safari = new Safari({ S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), head: (...a) => head(...a), esc: t => esc(t), addPoints: n => addPoints(n), save: () => save(), easy: () => level() === 'easy', cheer: (...a) => pass.cheer(...a),
+  world: () => ({ traffic, luas, ducks, crowd, cast: cast.filter(onStage), pos: player.pos, project, room: inside.room ? inside.id : null, ship: LAY.FAMINE.ship, sight: id => { const s = W.stations.find(q => q.id === id); return [[s.look[0], id === 'spire' ? 4 : 2, s.look[1]]]; }, spot: id => { const s = inside.room?.spots.find(q => q.id === id); return s ? [s.at] : []; },
+    free: (p, d) => { if (inside.room) return true; const e = cam.pos, n = Math.ceil(d / 0.5); for (let i = 3; i < n - 6; i++) { const t = i / n, x = e[0] + (p[0] - e[0]) * t, z = e[2] + (p[2] - e[2]) * t; if (W.grid.tallAt(x, z) > e[1] + (p[1] - e[1]) * t + 1) return false; } return true; } }) });
+const inside = new Inside({ shop: id => shop.open(id), did: k => pass.did(k), S: () => S, tune, sound, voice, openModal: (h, f) => openModal(h, f), closeModal: () => closeModal(), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), sayRow: () => sayRow(), bindSay: (c, e, b) => bindSay(c, e, b), canSpeak: () => canSpeak(), addPoints: n => addPoints(n), save: () => save(), toast: (m, t) => toast(m, t), go: id => goIn(id), hold: p => put(p), dance: m => joinDance(m), drop: m => r.drop(m), gloss: t => gloss(t), ctx: () => ({ r, models, randomLook }) });
 const words = new Words({ did: k => pass.did(k), S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), addPoints: n => addPoints(n), save: () => save(), toast: (m, t) => toast(m, t), canSpeak: () => canSpeak(), say: t => voice.say(t) });
 const routes = new Routes({ practise: l => words.start(l), S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), closeModal: () => closeModal(), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k, s) => answers(l, k, s), addPoints: n => addPoints(n), save: () => save(), toast: (m, t) => toast(m, t), go: id => goTo(id) });
 const chats = new Chats({ did: k => pass.did(k), S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), addPoints: n => addPoints(n), save: () => save(), canSpeak: () => canSpeak(), say: (t, o) => o.el ? readOut([o.el], o) : voice.say(t, o), lead: t => { S.target = t; save(); closeModal(); toast(`Follow the arrow to ${goalName(chatGoal(t))}!`); } });
 /** Badges, ranks and the tasks of the day. */
 const pass = new Passport({ S: () => S, tune, sound, sights: ORDER, openModal: (h, f) => openModal(h, f), head: (...a) => head(...a), esc: t => esc(t), addPoints: n => addPoints(n), save: () => save(), busy: () => !$('modal').classList.contains('hide'), rankIcon: i => { if ($('sRank').textContent !== i) { $('sRank').textContent = i; updateStats(); } },
   lead: t => { S.target = t; save(); closeModal(); toast(`Follow the arrow to ${goalName(SIGHTS[t] ? { id: t } : chatGoal(t))}!`); },
-  numbers: () => ({ S, sights: ORDER.filter(k => S.visited[k]).length, allSights: ORDER.length, mission: stepNow() >= MISSION.steps.length, tourists: Object.keys(S.helped).length, allTourists: TOURISTS.length, chats: Object.keys(S.chats || {}).length, pubs: lore.count(), houses: Object.keys(S.rooms || {}).filter(i => ROOMS[i] && inside.done(i)).length, words: Object.values(S.vocab?.box || {}).filter(b => b[0] >= 3).length, clovers: clovers.count(), quiz: (S.quiz?.score || 0) / QUIZ.length }) });
+  numbers: () => ({ S, sights: ORDER.filter(k => S.visited[k]).length, allSights: ORDER.length, mission: stepNow() >= MISSION.steps.length, tourists: Object.keys(S.helped).length, allTourists: TOURISTS.length, chats: Object.keys(S.chats || {}).length, pubs: lore.count(), houses: Object.keys(S.rooms || {}).filter(i => ROOMS[i] && inside.done(i)).length, words: Object.values(S.vocab?.box || {}).filter(b => b[0] >= 3).length, clovers: clovers.count(), quiz: (S.quiz?.score || 0) / QUIZ.length, safari: safari.count(), own: shop.count() }) });
+pass.extra.push(['photo', '📸', 'Photographer', 'Solve all 12 photo riddles', n => n.safari >= 12], ['style', '🛍️', 'Dublin style', 'Buy 3 things in the shops', n => n.own >= 3]);
 /** The mission: which step is next, who is there, where to go. */
 const stepNow = () => S.mission || 0, onStage = c => c.chat ? true : c.step < 3 && MISSION.steps[c.step].who === 'Sophie' ? stepNow() < 4 : c.step === 4 ? stepNow() >= 4 : true;
 const missionGoal = () => { const c = cast[stepNow()]; return c && { id: 'mission', pos: [c.pos[0], c.pos[2]] }; }, chatGoal = t => { if (t.startsWith('clover:')) { const i = +t.slice(7), a = clovers.at[i]; return a && !clovers.has(i) ? { id: t, pos: [a[0], a[2]], name: '🍀 Golden shamrock' } : null; } const u = W.pubs.find(q => 'pub:' + q.id === t); if (u) return { id: t, pos: [u.pos[0], u.pos[2]], pub: LORE[u.id] }; const c = talkers.find(c => 'chat:' + c.chat.id === t); return c && { id: t, pos: c.goal, chat: c.chat }; }, goalName = g => g.name ? g.name : g.pub ? `🍀 ${g.pub.title}` : g.chat ? `${g.chat.icon} ${g.chat.who}` : g.id === 'mission' ? `${MISSION.icon} ${MISSION.steps[stepNow()].who}` : SIGHTS[g.id].title;
@@ -737,6 +746,8 @@ function openHelp(first) {
     <p><b>🍀 Pub spotter:</b> Nine famous pubs have a clover over the door. Read about the house and answer one question.</p>
     <p><b>🚪 Go inside:</b> Walk to the door of a pub, a shop or a famous house and tap <b>Go inside</b>. Find the signs in the room, order something, choose a song and join the dance!</p>
     <p><b>🛂 Passport:</b> Tap your points at the top. Every day there are three new small tasks. Collect stamps and badges, and find 20 golden shamrocks. Your rank unlocks new things!</p>
+    <p><b>🛍️ Shopping:</b> Spend your points in the gift shop, the corner shop and the bookshop. Your rank stays the same.</p>
+    <p><b>📸 Photo safari:</b> Twelve riddles are waiting in the ☰ menu. Find the things and take a photo.</p>
     <p><b>Tourists</b> with a white <b>?</b> need your help. Talk to them and answer their questions in English.</p>
     <p>When you have found ${tune.final_tasks_sights} sights, the <b>⭐ Final tasks</b> open: a quiz and a postcard for your friends at home.</p>
     <div class="facts"><b>Controls</b><ul><li>Move: joystick bottom left (or W A S D / arrow keys)</li><li>Look around: drag on the screen · zoom with two fingers</li><li>RUN button (or Shift): run · keep running and you sprint</li><li>JUMP button (or space bar): jump</li><li>🗺️ Map: choose a destination – an arrow shows you the way</li><li>📷 Take photos for your postcard</li><li>🔊 Switch the sound on or off (music: ☰ Menu)</li></ul></div>
@@ -745,6 +756,7 @@ function openHelp(first) {
 function openMenu() {
   openModal(`${head('☰', 'Menu')}<div class="body"><div class="btnrow" style="flex-direction:column;align-items:stretch">
     <button class="btn" id="mPass">🛂 My passport: rank, badges, tasks of the day</button>
+    <button class="btn" id="mSaf">📸 Photo safari: 12 riddles</button>
     <button class="btn" id="mRoute">🧭 Routes for one lesson</button>
     <button class="btn" id="mHelp">❓ How to play</button>
     <button class="btn" id="mLook">👕 Change my character</button>
@@ -755,6 +767,7 @@ function openMenu() {
     <button class="btn sec" id="mReset">↺ Start again (delete progress)</button>
     <button class="btn sec" data-close>Back to the game</button></div><p class="small" id="mSpeed">Speed: ${speed ? `${Math.round(speed)} pictures per second` : 'play for a few seconds, then look again'}</p></div>`, c => {
     c.querySelector('#mRoute').onclick = () => { if (dip) { closeModal(); toast('Get out of the water first!'); } else routes.list(); };
+    c.querySelector('#mSaf').onclick = () => safari.open();
     c.querySelector('#mPass').onclick = () => pass.open();
     c.querySelector('#mHelp').onclick = () => openHelp(false);
     c.querySelector('#mLook').onclick = () => { closeModal(); leave(); $('hud').classList.add('hide'); openCreator(); };
@@ -780,7 +793,7 @@ function openCredits() {
 // ---------------------------------------------------------------- photos
 function takePhoto() { sound.play('shutter', 0.6); capture = true; }
 function finishPhoto() {
-  try {
+  try { const solved = safari.look(), small = document.createElement('canvas'); small.width = 288; small.height = Math.round(288 * cv.height / cv.width); small.getContext('2d').drawImage(cv, 0, 0, small.width, small.height); safari.take(solved, small);
     const src = cv.toDataURL('image/jpeg', 0.85); const img = new Image();
     img.onload = () => { const w = 900, h = Math.round(w * cv.height / cv.width); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
       photos.push(c.toDataURL('image/jpeg', 0.8)); if (photos.length > 8) photos.shift(); const at = W.stations.map(s => [Math.hypot(s.pos[0] - player.pos[0], s.pos[1] - player.pos[2]), s.id]).sort((a, b) => a[0] - b[0])[0]; if (!inside.room && at[0] < 45) pass.did('photo', at[1]); toast(`📷 Photo saved (${photos.length}). You can use it for your postcard!`); };
@@ -864,5 +877,5 @@ function openCert(photoIdx) {
 }
 
 addEventListener('pagehide', () => { if (player && mode === 'game') { S.pos = [...player.pos]; S.yaw = player.yaw; } try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } });
-window.__dbg = { pass, get clovers() { return clovers; }, doEmote, get boogie() { return [boogie, emote]; }, inside, enter, leave, ROOMS, get mode() { return mode; }, get map() { return cityMap; }, lore, LORE, words, chats, CHATS, talkers, get LEARN() { return words.all; }, get level() { return level(); }, get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, get life() { return life; }, get routes() { return routes; }, ride, takeDip, get dip() { return dip; }, sound, get ducks() { return ducks; }, get luas() { return luas; }, openLuas, voice, openTalk, cast, jump, tryJump, get mode() { return mode; } };
+window.__dbg = { pass, shop, safari, HUNT, takePhoto, world: () => safari.ui.world(), grid: () => grid, get clovers() { return clovers; }, doEmote, get boogie() { return [boogie, emote]; }, inside, enter, leave, ROOMS, get mode() { return mode; }, get map() { return cityMap; }, lore, LORE, words, chats, CHATS, talkers, get LEARN() { return words.all; }, get level() { return level(); }, get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, get life() { return life; }, get routes() { return routes; }, ride, takeDip, get dip() { return dip; }, sound, get ducks() { return ducks; }, get luas() { return luas; }, openLuas, voice, openTalk, cast, jump, tryJump, get mode() { return mode; } };
 boot(main);

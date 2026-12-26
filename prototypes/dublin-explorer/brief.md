@@ -90,6 +90,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Kein Festsitzen mehr nach der DART-Fahrt, Füße stehen auf der Treppe am Meer (iteration 42)
 - [x] Schöne Grafik mit halb so vielen Dreiecken, Schärfe passt sich dem Tempo an, alle Effekte bleiben (iteration 43)
 - [x] Reisepass mit Stempeln, Abzeichen, Rängen, Tagesaufgaben und 20 goldenen Kleeblättern (iteration 44)
+- [x] Punkte in Läden ausgeben, neue Kleidung und Foto-Safari mit 12 Rätseln (iteration 45)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep
