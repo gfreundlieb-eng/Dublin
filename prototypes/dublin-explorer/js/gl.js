@@ -104,7 +104,8 @@ void main(){
   vec3 px = dFdx(vW), py = dFdy(vW); vec2 ux = dFdx(vUV), uy = dFdy(vUV);
   vec4 tx = texture(uTex, vec3(vUV, vL)); if (vW.y < uClipY) discard;
   vec3 base;
-  if (vL >= ${CUT_LAYER}.0) { if (tx.a < 0.5) discard; base = tx.rgb * vC.rgb; }
+  float edge = 1.0; if (vL >= ${CUT_LAYER}.0) { edge = clamp((tx.a - 0.5) / max(fwidth(tx.a), 0.02) + 0.5, 0.0, 1.0); if (uClipY > -1.0 ? tx.a < 0.5 : edge < 0.04) discard; // leaves and railings end softly (alpha to coverage)
+    base = tx.rgb * vC.rgb; }
   else base = mix(tx.rgb, tx.rgb * vC.rgb, clamp((1.0 - tx.a) * 2.0, 0.0, 1.0));
   base *= uTint.rgb;
   vec3 n = normalize(vN); if (!gl_FrontFacing && vL < ${CUT_LAYER}.0) n = -n;
@@ -125,7 +126,7 @@ void main(){
   if (uEve.x > 0.0) { float clear = 1.0 - smoothstep(uFog.x, uFog.y * 1.6, length(vW - uCam)); // light carries farther through the mist
     c = mix(c, vec3(1.0, 0.66, 0.27) * (0.62 + 0.9 * dot(tx.rgb, vec3(0.3, 0.59, 0.11))) * max(lit, 0.6) * (lit > 1.5 || vL == 1.0 ? 1.0 : roomLight(vUV)), min(lit, 1.0) * clear * 0.94);
     if (wet > 0.0) c = wetGround(c, n, wet, clear); }
-  o = vec4(film(haze(c, normalize(vW - uCam), 1.0 / gl_FragCoord.w) + (uEve.x > 0.0 && uClipY < -1.0 ? lampHalos(uCam, normalize(vW - uCam), length(vW - uCam)) : vec3(0.0))), 1.0);
+  o = vec4(film(haze(c, normalize(vW - uCam), 1.0 / gl_FragCoord.w) + (uEve.x > 0.0 && uClipY < -1.0 ? lampHalos(uCam, normalize(vW - uCam), length(vW - uCam)) : vec3(0.0))), edge);
 }`;
 
 const SKIN_VS = `#version 300 es
@@ -151,7 +152,7 @@ in vec3 vW; in vec3 vN; in vec2 vUV; flat in int vR; in vec4 vSh; in vec3 vObj;
 uniform sampler2D uTex; uniform int uMode; uniform vec3 uSkin, uHair; uniform vec3 uRegCol[11]; uniform int uPattern; uniform vec3 uPatCol, uShirt, uCloth; uniform float uHighlight; uniform int uCoat; uniform vec4 uMood;
 // cloth: 1 knitted, 2 denim, 3 wool, 4 quilted jacket, 5 checked; q = place on the cloth in metres
 float cloth(int k, vec2 q, float near, out float bulge) {
-  bulge = 0.0; float v = 1.0;
+  bulge = 0.0; float v = 1.0; near *= 1.0 - smoothstep(0.25, 0.6, max(fwidth(q.x), fwidth(q.y)) * 130.0); // threads finer than a pixel would flicker
   if (k == 1) { float c = q.x * 95.0, r = q.y * 130.0 + abs(fract(c) - 0.5) * 1.6; v = 1.0 + near * (0.16 * smoothstep(0.0, 0.35, abs(fract(c) - 0.5)) - 0.1 + 0.12 * (fract(r) - 0.5)); }
   else if (k == 2) v = 1.0 + near * 0.16 * (fract((q.x + q.y) * 210.0) - 0.5);
   else if (k == 3) { float z = abs(fract(q.x * 34.0) - 0.5) * 2.0; v = 1.0 + near * 0.2 * (step(0.5, fract(q.y * 105.0 + z * 1.4)) - 0.5); }
@@ -178,25 +179,25 @@ void main(){
     if (top && uPattern == 3) { base = (vR == 1 && abs(vObj.x) < 0.045 && vObj.z > 0.0) ? uPatCol : base; }
     if (uCoat > 0) { // painted details of jackets, as on old game textures
       float front = step(0.02, vObj.z) * float(vR == 1) * step(-0.02, dot(normalize(vN), normalize(uCam - vW))), y = vObj.y; // the inside has the colour of the coat
-      if (uCoat == 1 || uCoat == 4 || uCoat == 5) { float w = uCoat == 1 ? mix(0.03, 0.085, smoothstep(1.0, 1.5, y)) : mix(-0.05, 0.085, smoothstep(1.18, 1.52, y));
-        if (front > 0.5 && ax < w && y > 0.9) base = uCloth.z > 0.5 && uCoat == 1 && ax < 0.014 + 0.045 * (1.5 - y) - 0.09 * max(0.0, 1.13 - y) && y < 1.56 ? (fract((y + vObj.x) * 28.0) < 0.3 ? vec3(0.42, 0.2, 0.2) : vec3(0.27, 0.07, 0.1)) : uCloth.z < 0.5 && ax < 0.0035 ? uShirt * 0.55 : uShirt * (1.0 - 0.45 * smoothstep(w - 0.022, w, ax)); else if (front > 0.5 && ax < w + 0.022) base *= 1.35;
+      if (uCoat == 1 || uCoat == 4 || uCoat == 5) { float w = uCoat == 1 ? mix(0.03, 0.085, smoothstep(1.0, 1.5, y)) : mix(-0.05, 0.085, smoothstep(1.18, 1.52, y)), soft = fwidth(ax) + 1e-5; vec3 cloth0 = base;
+        if (front > 0.5 && ax < w && y > 0.9) base = uCloth.z > 0.5 && uCoat == 1 && ax < 0.014 + 0.045 * (1.5 - y) - 0.09 * max(0.0, 1.13 - y) && y < 1.56 ? (fract((y + vObj.x) * 28.0) < 0.3 ? vec3(0.42, 0.2, 0.2) : vec3(0.27, 0.07, 0.1)) : uCloth.z < 0.5 && ax < 0.0035 ? uShirt * 0.55 : uShirt * (1.0 - 0.45 * smoothstep(w - 0.022, w, ax)); if (front > 0.5 && y > 0.9 && ax > w - soft) base = mix(base, mix(cloth0 * 1.35, cloth0, smoothstep(w + 0.022 - soft, w + 0.022 + soft, ax)), smoothstep(w - soft, w + soft, ax));
         if (front > 0.5 && uCoat == 4 && w < 0.0 && abs(vObj.x - 0.03) < 0.012 && fract(y * 8.0) < 0.2) base *= 0.35; }
-      if (uCoat == 2 && front > 0.5) { if (ax < 0.007) base *= 0.35; else if (ax < 0.02) base *= 1.2; if (y > 1.36 && abs(ax - 0.035) < 0.006) base = vec3(0.7); }
+      if (uCoat == 2 && front > 0.5) { float s = fwidth(ax) + 1e-5; base *= mix(0.35, mix(1.2, 1.0, smoothstep(0.02 - s, 0.02 + s, ax)), smoothstep(0.007 - s, 0.007 + s, ax)); base = mix(base, vec3(0.7), smoothstep(0.006 + s, 0.006 - s, abs(ax - 0.035)) * smoothstep(1.355, 1.365, y)); }
       if (uCoat == 3) { float band = vR == 1 ? max(step(abs(y - 1.1), 0.028), step(abs(y - 1.27), 0.028)) : max(step(abs(ax - 0.36), 0.022), step(abs(ax - 0.56), 0.022)); base = mix(base, vec3(0.72, 0.75, 0.78), band); if (vR == 1 && y < 0.98) base = vec3(0.1, 0.13, 0.22); if (front > 0.5 && ax < 0.006) base *= 0.3; }
       if (front > 0.5 && uCoat != 3 && abs(y - 1.03 - ax * 0.25) < 0.006 && ax > 0.08 && ax < 0.17) base *= 0.4; // pockets
       if (vR == 4 && ax > (0.63)) base *= 0.78; // cuffs
     }
     if (uMode == 3 && vR <= 9) { bool sleeve = ax > 0.27 && vObj.y > 1.28; int k = top ? int(uCloth.x + 0.5) : int(uCloth.y + 0.5); float near = 1.0 - smoothstep(2.5, 9.0, length(uCam - vW)); shine = k == 4 ? 0.12 : 0.0;
-      if (vR <= 9 && !(uCoat == 1 && vR == 1 && vObj.z > 0.02 && ax < 0.03)) base *= cloth(k, sleeve ? vec2(vObj.z + vObj.y, vObj.x) : vec2(vObj.x + vObj.z * 0.6, vObj.y), near, bulge); if (!top && k == 2) base *= 0.92 + 0.3 * exp(-pow((vObj.y - 0.66) / 0.13, 2.0)) * step(0.0, vObj.z) - 0.25 * step(abs(ax - 0.196), 0.004) * near;
-      vec3 g = floor(vObj * 260.0); float weave = fract(sin(dot(g, vec3(12.9898, 78.233, 37.719))) * 43758.5453); // coarse cloth with folds, as painted for a small texture
-      float fold = sin(vObj.y * 31.0 + sin(vObj.x * 23.0) * 2.2 + vObj.z * 9.0) * sin(vObj.x * 19.0 + vObj.y * 11.0); base *= 0.93 + 0.1 * weave * near + 0.09 * fold; bulgeY = sleeve ? vec3(0.0) : vec3(0.0, bulge, 0.0); }
+      if (vR <= 9 && !(uCoat == 1 && vR == 1 && vObj.z > 0.02 && ax < 0.03)) base *= cloth(k, sleeve ? vec2(vObj.z + vObj.y, vObj.x) : vec2(vObj.x + vObj.z * 0.6, vObj.y), near, bulge); if (!top && k == 2) base *= 0.92 + 0.3 * exp(-pow((vObj.y - 0.66) / 0.13, 2.0)) * step(0.0, vObj.z);
+      vec3 g = floor(vObj * 260.0); float weave = fract(sin(dot(g, vec3(12.9898, 78.233, 37.719))) * 43758.5453); // fine threads and soft folds
+      float fold = sin(vObj.y * 31.0 + sin(vObj.x * 23.0) * 2.2 + vObj.z * 9.0) * sin(vObj.x * 19.0 + vObj.y * 11.0); base *= 0.96 + 0.035 * weave * near + 0.05 * fold; bulgeY = sleeve ? vec3(0.0) : vec3(0.0, bulge, 0.0); }
     float n = fract(sin(dot(floor(vUV * 900.0), vec2(12.9898, 78.233))) * 43758.5453);
     base *= 0.94 + 0.06 * n;
   }
   spec += shine; vec3 n = normalize(vN); if (uMode >= 3 ? dot(n, normalize(uCam - vW)) < -0.25 : !gl_FrontFacing) n = -n; // some folded facets of the clothes turn the other way
-  if (uEve.x * uEve.z > 0.0) { float k = min(uEve.z, 1.5); // PS2: flat facets, darker and quieter clothes
-    vec3 e = cross(dFdx(vW), dFdy(vW)); float el = length(e); if (el > 0.0) { e /= el; if (dot(e, n) < 0.0) e = -e; n = normalize(mix(n, e, min(1.0, (uMode == 3 ? 0.42 : 0.2) * k))); }
-    if (uMode >= 3) base = mix(base, mix(vec3(dot(base, vec3(0.3, 0.59, 0.11))), base, 0.62) * 0.8, min(1.0, k)); }
+  if (uEve.x > 0.0 && uMode >= 3) base = mix(vec3(dot(base, vec3(0.3, 0.59, 0.11))), base, 0.76) * 0.88; // clothes are a little quieter in the evening
+  if (uEve.x * uEve.z > 0.0) { float k = min(uEve.z, 1.5); // retro look, off by default: flat facets
+    vec3 e = cross(dFdx(vW), dFdy(vW)); float el = length(e); if (el > 0.0) { e /= el; if (dot(e, n) < 0.0) e = -e; n = normalize(mix(n, e, min(1.0, (uMode == 3 ? 0.42 : 0.2) * k))); } }
   n = normalize(n + bulgeY); float sh = uShadowOn > 0.5 ? shadowAt(vSh) : 1.0;
   vec3 c = light(base, n, vW, 0.35 + 0.65 * sh, spec);
   if (uEve.x > 0.0) { vec3 v = normalize(uCam - vW); c += base * vec3(0.34, 0.3, 0.3) * max(0.0, dot(n, v)) + WARM * 0.16 * pow(1.0 - max(0.0, dot(n, v)), 3.0) * step(uClipY, -1.0); } // people stay readable: a little light from the camera, a warm edge
@@ -453,7 +454,7 @@ export class Renderer {
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.nrmArr); gl.uniform1i(pr.u.uNrm, 2);
     } else gl.uniformMatrix4fv(pr.u.uLightVP, false, this.depthVP);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.texArr); gl.uniform1i(pr.u.uTex, 0);
-    gl.uniformMatrix4fv(pr.u.uModel, false, this.identity);
+    gl.uniformMatrix4fv(pr.u.uModel, false, this.identity); if (depth) gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); else gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     this.cur = pr; return pr;
   }
   drawMesh(m, model) {

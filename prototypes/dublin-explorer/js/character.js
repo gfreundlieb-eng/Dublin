@@ -220,8 +220,8 @@ export class Character {
     gl.disable(gl.CULL_FACE);
     if (this.look.fine) draw('cloth' + lo, 3, m.tex.skin, this.cshow); // statues keep their smooth shape
     else {
-      draw('ps_cloth', 3, m.tex.skin, this.lshow);
-      if (this.coat) { if (!depth) gl.uniform1i(pr.u.uCoat, this.coat); draw('ps_jacket', 3, m.tex.skin, this.tshow); const [, tail, neck] = COAT[this.look.top]; draw(tail, 3, m.tex.skin); if (!lo) draw(neck, 3, m.tex.skin); if (!depth) gl.uniform1i(pr.u.uCoat, 0); }
+      draw('loose' + lo, 3, m.tex.skin, this.lshow);
+      if (this.coat) { if (!depth) gl.uniform1i(pr.u.uCoat, this.coat); draw('jacket' + lo, 3, m.tex.skin, this.tshow); const [, tail, neck] = COAT[this.look.top]; draw(tail, 3, m.tex.skin); if (!lo) draw(neck, 3, m.tex.skin); if (!depth) gl.uniform1i(pr.u.uCoat, 0); }
       if (!lo) { gl.enable(gl.CULL_FACE); const pr2 = this.look.prop && this.carries(this.look.prop) ? this.look.prop : null, both = this.ride || this.swing > 0 || ['guitar', 'cart', 'phone', 'hurley'].includes(pr2); for (const e of ['l', 'r']) { const fist = both || (e === 'r' && pr2); if (this.glove && !depth) gl.uniform3fv(pr.u.uRegCol, fist ? GLOVE(this.glove) : this.glove); draw((fist ? 'fist_' : 'hand_') + e, this.glove ? 4 : 1, m.tex.skin); } gl.disable(gl.CULL_FACE); }
       for (const [name, cols, still] of this.extras) { if (!this.carries(name)) continue; if (lo && name === 'glasses') continue; if (!depth) gl.uniform3fv(pr.u.uRegCol, cols); if (still) gl.uniformMatrix4fv(pr.u.uBones, false, STILL); draw(name, 4, m.tex.skin); if (still) gl.uniformMatrix4fv(pr.u.uBones, false, this.bones); }
     }

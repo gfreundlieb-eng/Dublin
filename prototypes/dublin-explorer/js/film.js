@@ -10,7 +10,7 @@
 export const FILM = `
 uniform vec2 uFilm;
 vec3 film(vec3 c){
-  float grain = uEve.x > 0.0 ? (dice(vec3(floor(gl_FragCoord.xy * 0.75), floor(uEve.w * 12.0))) - 0.5) * 0.028 * uEve.z : 0.0; // an old television picture
+  float grain = uEve.x > 0.0 ? (dice(vec3(floor(gl_FragCoord.xy * 0.75), floor(uEve.w * 12.0))) - 0.5) * 0.028 * uEve.z : 0.0; // an old television picture, off by default
   if (uFilm.x <= 0.0) return c + grain;
   // the curves want light, not screen values. 1.9 instead of the exact 2.2: the game's colours were chosen by eye
   // without this curve, and at 2.2 the shady side of a street goes black. 1.36 keeps the middle tones about where they were

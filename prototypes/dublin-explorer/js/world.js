@@ -444,8 +444,8 @@ export function lamp(b, x, z, col) {
   b.at(x, z); b.lights.push([x, 5.4, z, 1]);
   b.cyl(x, z, 0, 0.5, 0.16, 0.12, 6, L.white, col);
   b.cyl(x, z, 0.5, 5.2, 0.07, 0.05, 5, L.white, col);
-  b.block(x, z, 0.42, 0.42, 5.2, 5.75, 0.785, L.white, C('#fff3c4'), false);
-  b.pyramid(x, z, 0.6, 0.6, 5.75, 6.05, 0.785, L.white, col);
+  b.cyl(x, z, 5.14, 5.22, 0.07, 0.17, 12, L.white, col); b.cyl(x, z, 5.22, 5.74, 0.15, 0.24, 16, L.white, C('#fff3c4'), 1, 1, false); // a round lantern, wider at the top
+  b.cyl(x, z, 5.74, 5.8, 0.29, 0.29, 16, L.white, col); b.cyl(x, z, 5.8, 5.93, 0.28, 0.14, 16, L.white, col, 1, 1, false); b.cyl(x, z, 5.93, 6.03, 0.14, 0.035, 16, L.white, col); b.cyl(x, z, 6.03, 6.16, 0.03, 0.008, 12, L.white, col);
 }
 const limb = (x, z, s, a, d, y) => { const c = Math.cos(a), e = Math.sin(a), p = (q, h, w) => [x + (c * q - e * w) * s, h * s, z + (e * q + c * w) * s]; return [p(0, 2.6, 0.08), p(0, 2.6, -0.08), p(d, y, -0.03), p(d, y, 0.03)]; };
 export function tree(b, x, z, s, R, leaf = L.leaves, tints = ['#9cc06a', '#b2cf7a', '#8bb35c']) {
@@ -453,8 +453,8 @@ export function tree(b, x, z, s, R, leaf = L.leaves, tints = ['#9cc06a', '#b2cf7
   b.cyl(x, z, 0, 4.4 * s, 0.22 * s, 0.11 * s, 6, L.wood, C('#8a7560'), 1, 2, false);
   const rot = R() * 3; const cols = tints.map(t => C(t));
   for (const [a, d, y] of [[rot, 1.1, 4.5], [rot + 2.2, 1.2, 4.9], [rot + 4.1, 1.0, 4.3]]) b.quad(...limb(x, z, s, a, d, y), [[0, 1], [0.2, 1], [0.2, 0], [0, 0]], L.wood, C('#8a7560'));
-  b.cross(x, 5.3 * s, z, 4.5 * s, leaf, cols[0], 3, rot); // the crown: one big and seven smaller clouds of leaves, no two trees alike
-  for (let i = 0; i < 7; i++) { const a = rot + i * 2.4, up = (i * 0.37 + rot) % 1, d = (1.75 - up * 0.95) * s, q = (2.0 + ((i * 0.61 + rot) % 1) * 0.9) * s; b.cross(x + Math.cos(a) * d, (3.9 + up * 3.4) * s, z + Math.sin(a) * d, q, leaf, cols[i % 3], 2, a); }
+  const mid = [x, 5.1 * s, z]; b.cross(x, 5.3 * s, z, 4.5 * s, leaf, cols[0], 3, rot, mid); // the crown: one big and seven smaller clouds of leaves, no two trees alike
+  for (let i = 0; i < 7; i++) { const a = rot + i * 2.4, up = (i * 0.37 + rot) % 1, d = (1.75 - up * 0.95) * s, q = (2.0 + ((i * 0.61 + rot) % 1) * 0.9) * s; b.cross(x + Math.cos(a) * d, (3.9 + up * 3.4) * s, z + Math.sin(a) * d, q, leaf, cols[i % 3], 2, a, mid); }
 }
 function bench(b, x, z, yaw) {
   b.at(x, z); const s = Math.sin(yaw), c = Math.cos(yaw);

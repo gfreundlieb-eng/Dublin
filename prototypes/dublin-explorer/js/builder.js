@@ -61,6 +61,7 @@ export class Builder {
   }
   // cylinder / cone along y
   cyl(cx, cz, y0, y1, r0, r1, seg, layer, col, ur = 1, vr = 1, capTop = true) {
+    if (Math.max(r0, r1) < 1.6) seg = Math.max(seg, Math.max(r0, r1) > 0.3 ? 20 : 12); // posts and small round things are round
     const pts = [];
     for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI * 2; pts.push([Math.cos(a), Math.sin(a), i / seg]); }
     const dr = r0 - r1, h = y1 - y0, sl = Math.hypot(dr, h) || 1;
@@ -98,8 +99,9 @@ export class Builder {
     const uv = [[0, 1], [1, 1], [0.5, 0]];
     this.tri(a, b, t, uv, layer, col); this.tri(b, cc, t, uv, layer, col); this.tri(cc, dd, t, uv, layer, col); this.tri(dd, a, t, uv, layer, col);
   }
-  // crossed billboard quads (foliage)
-  cross(cx, cy, cz, size, layer, col, n = 3, rot = 0) {
+  // crossed billboard quads (foliage); mid = middle of the whole crown: the light then goes round the crown as if it were one ball
+  cross(cx, cy, cz, size, layer, col, n = 3, rot = 0, mid = null) {
+    const c0 = this.cur, first = c0.pos.length / 3;
     for (let i = 0; i < n; i++) {
       const a = rot + i * Math.PI / n, dx = Math.cos(a) * size / 2, dz = Math.sin(a) * size / 2;
       this.quad([cx - dx, cy - size / 2, cz - dz], [cx + dx, cy - size / 2, cz + dz], [cx + dx, cy + size / 2, cz + dz], [cx - dx, cy + size / 2, cz - dz], [[0, 1], [1, 1], [1, 0], [0, 0]], layer, col, [0, 1, 0]);
@@ -107,6 +109,7 @@ export class Builder {
     // horizontal layer for top view
     const h = size * 0.42;
     this.quad([cx - h, cy + size * 0.15, cz - h], [cx + h, cy + size * 0.15, cz - h], [cx + h, cy + size * 0.15, cz + h], [cx - h, cy + size * 0.15, cz + h], [[0, 0], [1, 0], [1, 1], [0, 1]], layer, col, [0, 1, 0]);
+    if (mid) for (let i = first * 3; i < c0.pos.length; i += 3) { const d = [c0.pos[i] - mid[0], c0.pos[i + 1] - mid[1] + size * 0.25, c0.pos[i + 2] - mid[2]], l = Math.hypot(...d) || 1; for (let k = 0; k < 3; k++) c0.nrm[i + k] = d[k] / l; }
   }
   // append a mesh (from arrays) with a transform: pos Float32, nrm Int8, uv Float32, idx Uint16; fn(x,y,z)->[x,y,z], rotN(n)->n
   mesh(m, xf, nf, layer, col) {

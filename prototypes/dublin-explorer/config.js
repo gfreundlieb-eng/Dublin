@@ -24,7 +24,7 @@ window.CONFIG = {
   rain: { value: 1, min: 0, max: 3, step: 0.1 }, // how much rain falls in the evening
   wet_ground: { value: 1, min: 0, max: 1.5, step: 0.1 }, // how much streets and pavements mirror in the evening
   lamp_glow: { value: 1, min: 0, max: 2, step: 0.1 }, // brightness of street lamps and shop windows on their surroundings
-  ps2_look: { value: 1, min: 0, max: 1.5, step: 0.1 }, // faceted people, quieter clothes and film grain in the evening
+  ps2_look: { value: 0, min: 0, max: 1.5, step: 0.1 }, // the old retro look: faceted people and film grain in the evening, 0 = smooth
   tram_speed: { value: 8.5, min: 0, max: 16, step: 0.5 }, // Luas: metres per second, 0 = the trams stand still
   tram_camera: { value: 14, min: 6, max: 24, step: 0.5 }, // Luas: how far the camera stays away during a ride, in metres
   stop_people: { value: 5, min: 0, max: 8, step: 1 }, // people waiting at every Luas stop

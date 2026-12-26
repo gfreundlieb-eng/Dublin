@@ -63,7 +63,7 @@ const cv = $('view');
 let r, W, models = {}, player, crowd, multi, match, swim, traffic, luas, ducks, dip = null, life, tourists = [], cast = [], statues = [], mapImg = null, grid;
 const move = { x: 0, z: 0, pitch: 0, roll: 0 }; // speed of the player over the ground, and how far the body leans
 const jump = { vy: 0, air: false, landT: 0, t: 0 };
-let quality = { scale: Math.min(window.devicePixelRatio || 1, 1.5), shadows: true, far: 380 };
+let quality = { scale: Math.min(window.devicePixelRatio || 1, 1.5), shadows: true, far: 380, rich: 2 }; // rich: 2 = all effects, 1 = without dark corners, light shafts and mirrors
 const proj = m4.create(), viewM = m4.create();
 const cam = { yaw: Math.PI, pitch: 0.28, dist: 5.6, pos: [0, 5, 10], tgt: [0, 1.5, 0], creator: false };
 let mode = 'load', dayEnv = null;
@@ -105,7 +105,7 @@ async function main(hot) {
 }
 const frameYield = () => new Promise(res => requestAnimationFrame(() => setTimeout(res, 0)));
 function resize() {
-  const s = quality.scale; cv.width = Math.round(innerWidth * s); cv.height = Math.round(innerHeight * s);
+  const s = Math.min(quality.scale, window.devicePixelRatio || 1, 2); cv.width = Math.round(innerWidth * s); cv.height = Math.round(innerHeight * s);
 }
 
 // ---------------------------------------------------------------- people
@@ -256,9 +256,22 @@ function frame(now) {
     // adaptive quality
     fpsAcc += real; fpsN++; fpsCheck += dt;
     if (fpsCheck > 4) { const fps = speed = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; fpsCheck = 0;
-      if (fps < 22 && quality.scale > 0.75) { quality.scale = Math.max(0.75, quality.scale - 0.35); resize(); if (quality.scale <= 1) { quality.shadows = false; } setCrowdQuality(); } }
+      adapt(fps); }
     if (mode === 'game' && !dip && !luas.rider && (Math.round(elapsed * 2) % 10 === 0)) { S.pos = [...player.pos]; S.yaw = player.yaw; }
   }
+}
+let good = 0, tried = false;
+/** Too slow: first the costly effects go, then a little sharpness, then the shadows; the picture never gets coarser than the screen's own size. Very fast: full sharpness. */
+function adapt(fps) {
+  const most = Math.min(devicePixelRatio || 1, 2); good = fps > 55 ? good + 1 : 0;
+  if (fps < 24 && quality.scale > 1.5) { quality.scale = 1.5; tried = true; }
+  else if (fps < 24 && quality.shadows && quality.rich > 1) quality.rich = 1;
+  else if (fps < 22 && quality.scale > 1.2) quality.scale = 1.2;
+  else if (fps < 22 && quality.shadows) quality.shadows = false;
+  else if (fps < 20 && quality.scale > 1) quality.scale = 1;
+  else if (good >= 3 && !tried && quality.shadows && quality.rich > 1 && quality.scale < most) { tried = true; quality.scale = most; }
+  else return;
+  resize(); setCrowdQuality();
 }
 const angDiff = (a, b) => { let d = a - b; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
 function tryJump() {
@@ -353,7 +366,7 @@ function updateCamera(dt) {
 }
 let planes = null;
 const inView = (c) => { if (!planes) return true; const s = c.scale || 1; return boxVisible(planes, [c.pos[0] - s, c.pos[1], c.pos[2] - s], [c.pos[0] + s, c.pos[1] + 2 * s, c.pos[2] + s]); };
-function setCrowdQuality() { crowd.maxDraw = quality.shadows ? 40 : 22; crowd.lodDist = quality.shadows ? 15 : 9; }
+function setCrowdQuality() { crowd.maxDraw = quality.shadows ? 40 : 22; crowd.lodDist = quality.shadows ? 15 : 12; }
 function render() {
   const w = cv.width, h = cv.height;
   m4.perspective(proj, 0.95, w / h, 0.2, quality.far + 120); m4.lookAt(viewM, cam.pos, cam.tgt, [0, 1, 0]);
@@ -362,9 +375,9 @@ function render() {
   const p = player.pos; const lodD = crowd.lodDist;
   const fixed = [...tourists, ...cast.filter(onStage), ...statues, ...multi.chars].filter(c => c.far <= 75 && inView(c)); for (const c of fixed) c.lod = c.far > lodD;
   const chars = [...(luas.rider ? [] : [player]), ...fixed, ...crowd.drawList]; player.lod = false;
-  r.shadowOn = quality.shadows ? 1 : 0; r.relief = quality.shadows ? tune.relief_strength : 0; r.gloss = quality.shadows ? tune.gloss_strength : 0; r.shadowSoft = quality.shadows ? tune.shadow_softness : 0; r.aoStrength = quality.shadows ? tune.occlusion_strength : 0; r.haze = quality.shadows ? tune.light_shafts : 0; r.film = [quality.shadows ? tune.film_look : 0, tune.film_exposure];
+  r.shadowOn = quality.shadows ? 1 : 0; r.relief = quality.shadows ? tune.relief_strength : 0; r.gloss = quality.shadows ? tune.gloss_strength : 0; r.shadowSoft = quality.shadows ? tune.shadow_softness : 0; const rich = quality.shadows && quality.rich > 1; r.aoStrength = rich ? tune.occlusion_strength : 0; r.haze = rich ? tune.light_shafts : 0; r.film = [quality.shadows ? tune.film_look : 0, tune.film_exposure];
   const eve = r.evening, dusk = tune.evening > 0; r.env = envFor(dayEnv, dusk);
-  eve.set = dusk ? [1, tune.wet_ground, tune.ps2_look, 0] : [0, 0, 0, 0]; eve.glow = dusk ? tune.lamp_glow : 0; eve.mirrorOn = dusk && quality.shadows && tune.wet_ground > 0;
+  eve.set = dusk ? [1, tune.wet_ground, tune.ps2_look, 0] : [0, 0, 0, 0]; eve.glow = dusk ? tune.lamp_glow : 0; eve.mirrorOn = dusk && rich && tune.wet_ground > 0;
   Character.rain = dusk && tune.rain > 0;
   if (dusk) { r.film[1] *= 1.25; r.haze *= 0.4; eve.pick(W.lights, cam.pos[0] - Math.sin(cam.yaw) * 9, cam.pos[2] - Math.cos(cam.yaw) * 9); }
   if (quality.shadows) {
@@ -618,7 +631,7 @@ function openMenu() {
     c.querySelector('#mRoute').onclick = () => { if (dip) { closeModal(); toast('Get out of the water first!'); } else routes.list(); };
     c.querySelector('#mHelp').onclick = () => openHelp(false);
     c.querySelector('#mLook').onclick = () => { closeModal(); $('hud').classList.add('hide'); openCreator(); };
-    c.querySelector('#mGfx').onclick = () => { quality.shadows = !quality.shadows; quality.scale = quality.shadows ? Math.min(devicePixelRatio || 1, 1.5) : 1; resize(); setCrowdQuality(); openMenu(); };
+    c.querySelector('#mGfx').onclick = () => { quality.shadows = !quality.shadows; quality.rich = 2; tried = false; good = 0; quality.scale = quality.shadows ? Math.min(devicePixelRatio || 1, 1.5) : Math.min(devicePixelRatio || 1, 1.2); resize(); setCrowdQuality(); openMenu(); };
     c.querySelector('#mMusic').onclick = () => { sound.set('music', !sound.music); openMenu(); };
     c.querySelector('#mCredits').onclick = openCredits;
     c.querySelector('#mReset').onclick = () => openModal(`${head('↺', 'Start again?')}<div class="body"><p>All your sights, points, quiz answers and your postcard will be deleted.</p><div class="btnrow"><button class="btn sec" data-close>No, keep my progress</button><button class="btn" id="yes" style="background:#c62828">Yes, delete everything</button></div></div>`, c2 => {
