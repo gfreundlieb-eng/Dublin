@@ -77,3 +77,12 @@ The 12 gameplay values above now live in `config.js`; the crowd distances stay i
 - Slope directions checked on a test block; in the render, upper edges are lit and lower edges dark.
 - Same game logic as the baseline in the stepped-clock comparison, 0 errors, no WebGL error.
 - Cost: frames took about 5 to 90% longer in software rendering, measured roughly beside another run. Not assessed on a real tablet.
+
+## Iteration 3: roughness maps
+
+Roughness sits in the normal map's third channel, painted beside each texture in `js/textures.js`; the shader (`mirror` in `js/gl.js`) reads it for the sun's glint and a mirrored sky.
+
+- The mirrored houses are an invented row of roofs, not the real street opposite.
+- Same game logic as the baseline in the stepped-clock comparison, 0 errors, no WebGL error.
+- Cost: no clear slowdown against gloss_strength 0 in software rendering, but the runs scatter by about 25% and the map is still read at 0. The map now takes four bytes a texel instead of two (about 24 MB instead of 11 to 12 MB of graphics memory, calculated). Not assessed on a real tablet.
+- Not covered: the modern Kenney buildings, characters, water.

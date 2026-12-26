@@ -5,6 +5,7 @@
 
 ## In your words
 After play: "normal map" (gemeint: Normal Maps für Oberflächen)
+After play: "roughness mapping"
 
 **Pitch:** Lauf mit deiner eigenen Figur durch Dublin, lies an zehn Sehenswürdigkeiten kurze englische Texte und wende das Wissen bei Touristen, im Quiz und auf einer Postkarte an. *(guessed)*
 
@@ -19,7 +20,7 @@ After play: "normal map" (gemeint: Normal Maps für Oberflächen)
 **Intent:** soft or no failure *(guessed)*
 
 ## Look and references
-- Look: bunte georgianische Häuser, Kopfsteinpflaster, viele Passanten, Himmel mit Wolken; Pflaster, Ziegel, Stein, Fenster und Türen mit Relief (Normal Maps, nur im Grafikmodus „beautiful“); Oberfläche in Grün, Gold und Creme. *(inferred (strong))*
+- Look: bunte georgianische Häuser, Kopfsteinpflaster, viele Passanten, Himmel mit Wolken; Pflaster, Ziegel, Stein, Fenster und Türen mit Relief und eigenem Glanz (Normal und Roughness Maps, nur im Grafikmodus „beautiful“): Glas spiegelt den Himmel, Putz und Ziegel bleiben matt; Oberfläche in Grün, Gold und Creme. *(inferred (strong))*
 - References:
 - View: 3D · Camera: Verfolgerkamera hinter der Figur, frei drehbar und zoombar. *(inferred (strong))*
 

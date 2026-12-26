@@ -1,15 +1,21 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // Question: none; added to a game brought in (evidence/door.md)
 // Date: 2026-12-26
-// Normal maps for the painted textures. Each texture that has relief also paints a height picture
-// (white = high, black = low); this file turns those pictures into the slopes the shader reads.
+// Normal and roughness maps for the painted textures. Each texture that has them also paints a
+// height picture (white = high, black = low) and a roughness picture (white = matt, black =
+// mirror-smooth); this file turns the two into the one map the shader reads.
 
-/** Give a colour canvas a height picture. blur rounds the edges (texels), depth scales the slopes. */
-export function relief(c, blur, depth, level = 200) {
-  const h = document.createElement('canvas'); h.width = c.width; h.height = c.height;
-  const hg = h.getContext('2d', { willReadFrequently: true }); hg.fillStyle = grey(level); hg.fillRect(0, 0, c.width, c.height);
-  c.relief = { hg, blur, depth }; c.getContext('2d').hm = hg; return hg;
+/**
+ * Give a colour canvas a height picture (returned, and on its context as hm) and a roughness
+ * picture (on its context as rm). blur rounds the edges (texels), depth scales the slopes.
+ */
+export function relief(c, blur, depth, level = 200, rough = 225) {
+  const plane = (v) => { const h = document.createElement('canvas'); h.width = c.width; h.height = c.height;
+    const x = h.getContext('2d', { willReadFrequently: true }); x.fillStyle = grey(v); x.fillRect(0, 0, c.width, c.height); return x; };
+  const g = c.getContext('2d'); g.hm = plane(level); g.rm = plane(rough); c.relief = { blur, depth }; return g.hm;
 }
+/** Paint a rectangle into the roughness picture, where there is one. 0 = mirror-smooth, 255 = matt. */
+export function rough(g, v, x, y, w, h) { if (g.rm) { g.rm.fillStyle = grey(v); g.rm.fillRect(x, y, w, h); } }
 /** A height from 0 (low) to 255 (high) as a fill style. */
 export const grey = (v) => { const k = Math.max(0, Math.min(255, v | 0)); return `rgb(${k},${k},${k})`; };
 
@@ -26,24 +32,24 @@ export function blurWrap(src, n, rad) {
   }
   return a;
 }
-/** Heights (0..1, n x n) to normals: two bytes a texel, x and y, with 128 for flat. */
-export function normalsFrom(h, n, depth) {
-  const out = new Uint8Array(n * n * 2);
+/** Heights (0..1, n x n) to normals, four bytes a texel: x and y (128 = flat), roughness, unused. */
+export function normalsFrom(h, n, depth, rgb) {
+  const out = new Uint8Array(n * n * 4);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const l = h[y * n + (x + n - 1) % n], r = h[y * n + (x + 1) % n], u = h[((y + n - 1) % n) * n + x], d = h[((y + 1) % n) * n + x];
-    const nx = (l - r) * 0.5 * depth, ny = (u - d) * 0.5 * depth, k = 127 / Math.hypot(nx, ny, 1), o = (y * n + x) * 2;
-    out[o] = Math.round(nx * k) + 128; out[o + 1] = Math.round(ny * k) + 128;
+    const nx = (l - r) * 0.5 * depth, ny = (u - d) * 0.5 * depth, k = 127 / Math.hypot(nx, ny, 1), o = (y * n + x) * 4;
+    out[o] = Math.round(nx * k) + 128; out[o + 1] = Math.round(ny * k) + 128; out[o + 2] = rgb ? rgb[o] : 255; out[o + 3] = 255;
   }
   return out;
 }
-/** For the texture layers: the normal maps, and for each layer which map it uses (-1 = flat). */
+/** For the texture layers: the normal and roughness maps, and for each layer which map it uses (-1 = flat). */
 export function buildNormals(layers, n) {
   const maps = [], index = [];
   for (const c of layers) {
     if (!c.relief) { index.push(-1); continue; }
-    const { hg, blur, depth } = c.relief; const d = hg.getImageData(0, 0, n, n).data; const h = new Float32Array(n * n);
+    const { blur, depth } = c.relief, g = c.getContext('2d'); const d = g.hm.getImageData(0, 0, n, n).data; const h = new Float32Array(n * n);
     for (let i = 0; i < h.length; i++) h[i] = d[i * 4] / 255;
-    index.push(maps.length); maps.push(normalsFrom(blurWrap(h, n, blur), n, depth)); c.relief = null; c.getContext('2d').hm = null;
+    index.push(maps.length); maps.push(normalsFrom(blurWrap(h, n, blur), n, depth, g.rm.getImageData(0, 0, n, n).data)); c.relief = g.hm = g.rm = null;
   }
   return { maps, index };
 }

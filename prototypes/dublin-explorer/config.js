@@ -9,6 +9,7 @@ window.CONFIG = {
   jump_speed: { value: 4.1, min: 2, max: 8, step: 0.1 }, // upward speed at take-off, metres per second
   gravity: { value: 12, min: 4, max: 24, step: 0.5 }, // metres per second squared
   relief_strength: { value: 1, min: 0, max: 2, step: 0.1 }, // depth of cobbles, bricks and stone; only with Graphics: beautiful
+  gloss_strength: { value: 1, min: 0, max: 2, step: 0.1 }, // how much glass, paint and worn stone mirror; only with Graphics: beautiful
   final_tasks_sights: { value: 6, min: 0, max: 10, step: 1 }, // sights found before quiz and postcard open
   points_sight: { value: 20, min: 0, max: 100, step: 5 }, // first visit to a sight
   points_check_first: { value: 10, min: 0, max: 50, step: 1 }, // quick check, right at the first try

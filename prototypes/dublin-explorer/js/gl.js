@@ -39,16 +39,29 @@ void main(){ vec4 w = uModel * vec4(aPos, 1.0); vW = w.xyz; vN = mat3(uModel) * 
 const STATIC_FS = `#version 300 es
 precision highp float; precision highp sampler2DArray;
 in vec3 vW; in vec3 vN; in vec2 vUV; flat in float vL; in vec4 vC; in vec4 vSh;
-uniform sampler2DArray uTex; uniform vec4 uTint; uniform sampler2DArray uNrm; uniform float uRelief; uniform float uReliefIx[${CUT_LAYER}];
+uniform sampler2DArray uTex; uniform vec4 uTint; uniform sampler2DArray uNrm; uniform float uRelief, uGloss; uniform vec3 uSkyTop, uSkyHor; uniform float uReliefIx[${CUT_LAYER}];
 ${COMMON}
 // normal map without stored tangents: the directions of u and v come from the screen derivatives
-vec3 bump(vec3 n, vec3 px, vec3 py, vec2 ux, vec2 uy, float ix){
+vec3 bump(vec3 n, vec3 px, vec3 py, vec2 ux, vec2 uy, vec2 d){
   vec3 a = cross(py, n), b = cross(n, px); vec3 t = a * ux.x + b * uy.x, s = a * ux.y + b * uy.y;
   float len = max(dot(t, t), dot(s, s)); if (len <= 0.0) return n;
-  vec2 d = (textureGrad(uNrm, vec3(vUV, ix), ux, uy).rg * 255.0 - 128.0) / 127.0;
   float side = dot(px, a) < 0.0 ? -1.0 : 1.0;
   d *= uRelief * (1.0 - smoothstep(45.0, 80.0, length(vW - uCam)));
   return normalize(n * sqrt(max(0.05, 1.0 - dot(d, d))) + (t * d.x + s * d.y) * side * inversesqrt(len));
+}
+// what a surface of this roughness mirrors: a glint of the sun and the sky; .a = how much of its own colour it covers
+vec4 mirror(vec3 n, float rough, float sh){
+  float r = clamp(rough, 0.2, 1.0), k = (1.0 - rough) * (1.0 - rough);
+  vec3 v = normalize(uCam - vW), h = normalize(v + uSun), d = reflect(-v, n);
+  float f0 = 0.04 + 0.24 * k * k, f = f0 + (1.0 - f0) * k * pow(1.0 - max(dot(n, v), 0.0), 5.0);
+  float e = 2.0 / (r * r * r * r) - 2.0;
+  float sun = min(2.5, f0 * (e + 8.0) / 8.0 * pow(max(dot(n, h), 0.0), e)) * max(dot(n, uSun), 0.0) * sh;
+  // the mirrored street: a row of houses with uneven roofs, the sky above; the rougher, the more blurred
+  float az = atan(d.z, d.x) * 7.0, id = floor(az), q = fract(sin(id * 91.7) * 4375.5), soft = 0.012 + 0.4 * rough;
+  vec3 house = mix(vec3(0.24, 0.2, 0.2), vec3(0.34, 0.37, 0.42), q) * (0.55 + 0.45 * smoothstep(-0.1, 0.25, d.y));
+  vec3 sky = mix(house, mix(uSkyHor * 1.05, uSkyTop, smoothstep(0.1, 0.9, d.y)), smoothstep(-soft, soft, d.y - 0.12 - 0.16 * q));
+  float cover = clamp(f * k * 1.5 * uGloss, 0.0, 0.85);
+  return vec4(sky * cover + uSunCol * sun * uGloss, cover);
 }
 out vec4 o;
 void main(){
@@ -59,9 +72,13 @@ void main(){
   else base = mix(tx.rgb, tx.rgb * vC.rgb, clamp((1.0 - tx.a) * 2.0, 0.0, 1.0));
   base *= uTint.rgb;
   vec3 n = normalize(vN); if (!gl_FrontFacing && vL < ${CUT_LAYER}.0) n = -n;
-  if (uRelief > 0.0 && vL < ${CUT_LAYER}.0) { float ix = uReliefIx[int(vL + 0.5)]; if (ix >= 0.0) n = bump(n, px, py, ux, uy, ix); }
+  float rough = -1.0;
+  if (uRelief + uGloss > 0.0 && vL < ${CUT_LAYER}.0) { float ix = uReliefIx[int(vL + 0.5)];
+    if (ix >= 0.0) { vec3 m = textureGrad(uNrm, vec3(vUV, ix), ux, uy).rgb; rough = m.b; n = bump(n, px, py, ux, uy, (m.rg * 255.0 - 128.0) / 127.0); } }
   float sh = uShadowOn > 0.5 ? shadowAt(vSh) : 1.0;
-  o = vec4(light(base, n, vW, sh, 1.0 - vC.a), 1.0);
+  vec3 c = light(base, n, vW, sh, 1.0 - vC.a);
+  if (rough >= 0.0 && uGloss > 0.0) { vec4 g = mirror(n, rough, sh); float clear = 1.0 - smoothstep(uFog.x, uFog.y, length(vW - uCam)); c = c * (1.0 - g.a * clear) + g.rgb * clear; }
+  o = vec4(c, 1.0);
 }`;
 
 const SKIN_VS = `#version 300 es
@@ -187,7 +204,7 @@ export class Renderer {
     this.emptyVAO = gl.createVertexArray();
     this.env = { sun: [0.45, 0.78, 0.43], sunCol: [1.02, 0.95, 0.84], sky: [0.56, 0.62, 0.72], ground: [0.36, 0.34, 0.3],
       fogCol: [0.74, 0.78, 0.83], fog: [140, 420], skyTop: [0.33, 0.52, 0.8], skyHor: [0.78, 0.84, 0.9] };
-    this.cam = [0, 0, 0]; this.time = 0; this.shadowOn = 1; this.relief = 0;
+    this.cam = [0, 0, 0]; this.time = 0; this.shadowOn = 1; this.relief = 0; this.gloss = 0;
   }
   prog(vs, fs) {
     const gl = this.gl;
@@ -223,11 +240,11 @@ export class Renderer {
     if (ext) gl.texParameterf(gl.TEXTURE_2D_ARRAY, ext.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
     this.texArr = t; return t;
   }
-  // normal maps: maps = Uint8Array (two bytes a texel) per map, index = the map of each texture layer, -1 for none
+  // normal and roughness maps: maps = Uint8Array (four bytes a texel) per map, index = the map of each texture layer, -1 for none
   normalArray(maps, index, size) {
     const gl = this.gl; const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
-    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.floor(Math.log2(size)) + 1, gl.RG8, size, size, maps.length);
-    maps.forEach((m, i) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, size, size, 1, gl.RG, gl.UNSIGNED_BYTE, m));
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.floor(Math.log2(size)) + 1, gl.RGBA8, size, size, maps.length);
+    maps.forEach((m, i) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, size, size, 1, gl.RGBA, gl.UNSIGNED_BYTE, m));
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     const ext = gl.getExtension('EXT_texture_filter_anisotropic');
@@ -310,7 +327,7 @@ export class Renderer {
   useStatic(depth) {
     const gl = this.gl, pr = depth ? this.progs.dst : this.progs.st; gl.useProgram(pr.p);
     if (!depth) { this.setEnv(pr); gl.uniform4f(pr.u.uTint, 1, 1, 1, 1);
-      gl.uniform1f(pr.u.uRelief, this.relief); gl.uniform1fv(pr.u.uReliefIx, this.reliefIx);
+      gl.uniform1f(pr.u.uRelief, this.relief); gl.uniform1f(pr.u.uGloss, this.gloss); gl.uniform3fv(pr.u.uSkyTop, this.env.skyTop); gl.uniform3fv(pr.u.uSkyHor, this.env.skyHor); gl.uniform1fv(pr.u.uReliefIx, this.reliefIx);
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.nrmArr); gl.uniform1i(pr.u.uNrm, 2);
     } else gl.uniformMatrix4fv(pr.u.uLightVP, false, this.lightVP);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.texArr); gl.uniform1i(pr.u.uTex, 0);
