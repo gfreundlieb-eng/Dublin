@@ -73,6 +73,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Vokabeltrainer mit den Wörtern aus den Texten: verstehen, auswählen, schreiben; auch in der Luas
 - [x] Zwei Stufen: Easy (kurze Texte, mehr Hilfe) und Challenge (lange Texte, offene Fragen)
 - [x] Drei Alltagsgespräche: heißes Getränk bestellen, Geschenk kaufen, nach dem Weg fragen
+- [x] Lesehilfen: „Aa“ auf jeder Karte (größere Schrift, mehr Abstand), beim Vorlesen wird der Satz markiert
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

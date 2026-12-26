@@ -101,8 +101,8 @@ export class Chats {
       <div class="q"><h3>${esc(s.task)}${easy ? `<br><span class="de">🇩🇪 ${esc(s.de)}</span>` : ''}</h3>${build ? '<div class="line" aria-live="polite"></div><div class="tiles"></div><p class="small" style="margin:6px 0 0">Tap the words in the right order. Tap a word again to take it back.</p>' : s.map ? `<div class="way">${MAP}</div>` : `<div class="ans">${answers(list, c.id + i)}</div>`}<div class="fb" aria-live="polite"></div>
       <div class="btnrow"><button class="btn hide" id="next">${last ? 'Finish ➜' : 'Go on ➜'}</button><button class="btn sec" data-close>Stop</button></div></div></div></div>`, m => {
       const fb = m.querySelector('.fb'), next = m.querySelector('#next'), show = () => m.querySelector('.bubble').classList.remove('veil'); let over = false, tries = 0;
-      const talk = (t, slow) => say(t, { body: c.body, slow }); if (hear) talk(line);
-      m.querySelectorAll('[data-l]').forEach(b => b.onclick = () => talk(line, b.dataset.l === '0')); m.querySelector('#show')?.addEventListener('click', show);
+      const talk = (t, slow) => say(t, { body: c.body, slow }); const again = slow => say(line, { body: c.body, slow, el: m.querySelector('.bubble span') }); if (hear) again();
+      m.querySelectorAll('[data-l]').forEach(b => b.onclick = () => again(b.dataset.l === '0')); m.querySelector('#show')?.addEventListener('click', show);
       const good = (mine, re) => { over = true; show(); if (!tries) r.first++; sound.play('right', 0.6); r.log.push([0, line], [1, mine], [0, re]); fb.innerHTML = `✓ Good! ${esc(c.who)}: “${esc(re)}”`; if (hear) talk(re); m.querySelector('[data-close].sec').classList.add('hide'); next.classList.remove('hide'); next.focus(); };
       const bad = (el, why) => { tries++; sound.play('wrong', 0.6); el?.classList.add('no'); fb.textContent = '✗ ' + why; };
       m.querySelectorAll('.ans button').forEach(b => b.onclick = () => {
@@ -131,7 +131,7 @@ export class Chats {
     openModal(`${head(c.icon, 'Well done!', c.title)}<div class="body">${fresh ? `<div class="stamp">✓ You did it in English! +${tune.points_chat} points</div>` : ''}<p>${first} of ${n} answers were right at once.</p><div class="facts"><b>💬 Useful sentences (in your notebook)</b><ul>${c.keep.map(([e, d]) => `<li>${esc(e)}<br><span class="de">${esc(d)}</span></li>`).join('')}</ul></div>
       <h3 style="margin:14px 0 6px">Your conversation</h3>${canSpeak() ? '<p class="small">Tap a line to hear it. Read it aloud with a partner!</p>' : '<p class="small">Read it aloud with a partner!</p>'}<div class="talk">${log.map(([me, t], i) => `<button class="was${me ? ' me' : ''}" data-t="${i}">${esc(t)}</button>`).join('')}</div>
       <div class="btnrow"><button class="btn" data-close>Back to the city</button><button class="btn sec" id="cR">Talk again</button>${left.length ? `<button class="btn sec" id="cN">${left[0].icon} Next: ${esc(left[0].title)}</button>` : ''}</div></div>`, m => {
-      m.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const [me, t] = log[+b.dataset.t]; if (canSpeak()) say(t, { body: me ? (S().look.body || 'f') : c.body }); });
+      m.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const [me, t] = log[+b.dataset.t]; if (canSpeak()) say(t, { body: me ? (S().look.body || 'f') : c.body, el: b }); });
       m.querySelector('#cR').onclick = () => this.start(c); m.querySelector('#cN')?.addEventListener('click', () => this.ui.lead('chat:' + left[0].id));
     });
   }

@@ -343,3 +343,12 @@ Asked for: yes to "three real everyday conversations: cafe, shop, asking the way
 - Low screens show the talk and the task side by side.
 - Checks: all three talks in both levels with every wrong answer on 780x360 and 390x844; mission, music route, menus, both levels, street life: errors none.
 - Not assessed: how the voices sound on a real tablet. There is no voice in the test browser, so listening was not tested here.
+
+## Iteration 28: Lesehilfen
+
+- Asked: "Ja" to larger letters, more space between lines, and marking the sentence that is read aloud.
+- New `js/reading.js`: the "Aa" button at the top of every card opens two switches, larger letters and more space (lines, letters, words). They are saved in `S.read` and stay after "Start again".
+- `js/voice.js` takes a list of sentences and reports which one begins. The same split is used for reading and for marking, so both always agree; a dot inside a number no longer ends a sentence.
+- Marked: sight texts, mission, tourists, the three conversations. Links to words inside a sentence still open.
+- Checked on 780x360 and 390x844 with a stand-in voice: 119 sentences in Easy and 165 in Challenge are marked one by one, the marked sentence is in view, no card is wider than the screen, conversations still 16 ok.
+- Not checked: a real voice on a real tablet (the test browser has none).

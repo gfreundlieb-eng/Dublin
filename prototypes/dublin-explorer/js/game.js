@@ -20,6 +20,7 @@ import { CharModel, Character, HAIRS } from './character.js';
 import { Crowd } from './crowd.js';
 import { Multi } from './multi.js';
 import { Voice } from './voice.js';
+import { dress as aid, bindAids, split, mark } from './reading.js';
 import { MISSION, DUBLIN } from './story.js';
 import { Words } from './words.js';
 import { Chats, CHATS } from './chats.js';
@@ -469,9 +470,9 @@ function updateTarget() {
 
 // ---------------------------------------------------------------- modals
 function openModal(html, onOpen) { voice.stop(); $('card').innerHTML = html; $('modal').classList.remove('hide'); $('card').scrollTop = 0; joy.x = joy.y = 0; $('knob').style.transform = '';
-  $('card').querySelectorAll('[data-close]').forEach(b => b.onclick = closeModal); onOpen && onOpen($('card')); setTimeout(() => { if (!$('card').contains(document.activeElement)) $('card').querySelector('button,input,textarea')?.focus({ preventScroll: true }); }, 50); } // never away from a field somebody already uses
+  $('card').querySelectorAll('[data-close]').forEach(b => b.onclick = closeModal); S.read = S.read || {}; aid($('card'), S.read); bindAids($('card'), S.read, () => save()); onOpen && onOpen($('card')); setTimeout(() => { if (!$('card').contains(document.activeElement)) ($('card').querySelector('.x') || $('card').querySelector('button,input,textarea'))?.focus({ preventScroll: true }); }, 50); } // never away from a field somebody already uses
 function closeModal() { if ($('modal').classList.contains('hide')) return; $('modal').classList.add('hide'); $('card').innerHTML = ''; hideTip(); voice.stop(); }
-const head = (icon, title, sub) => `<header><div class="ic">${icon}</div><div><h2>${esc(title)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</div><button class="x" data-close aria-label="Close">✕</button></header>`;
+const head = (icon, title, sub) => `<header><div class="ic">${icon}</div><div><h2>${esc(title)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</div><button class="aa" data-aa aria-label="Reading aids" aria-expanded="false">Aa</button><button class="x" data-close aria-label="Close">✕</button></header>`;
 function gloss(p) { return esc(p).replace(/\[\[(.+?)\]\]/g, (m, w) => `<button class="gl" data-w="${w}">${w}</button>`); }
 let tipEl = null;
 function showTip(btn) { hideTip(); const w = btn.dataset.w; const de = GLOSSARY[w] || GLOSSARY[w.toLowerCase()] || DUBLIN[w]; if (!de) return; tipEl = document.createElement('div'); tipEl.className = 'tip'; tipEl.textContent = `${w} = ${de}`; document.body.appendChild(tipEl);
@@ -496,7 +497,7 @@ function openSight(id) {
     <div class="q"><h3>Quick check: ${esc(ch.q)}</h3><div class="ans">${answers(ch.a, ch.q)}</div><div class="fb" aria-live="polite"></div></div>
     ${easy ? '' : `<div class="q" id="open"><h3>💭 Your answer: ${esc(op.ask)}</h3><div class="phr">${op.start.map(p => `<button>${esc(p)}</button>`).join('')}</div><textarea id="oT" maxlength="600" aria-label="Your answer" placeholder="One or two sentences …">${esc(S.open?.[id] || '')}</textarea><button class="btn sec" id="oGo">Save my answer</button><div class="fb" id="oF" aria-live="polite"></div></div>`}
     <div class="btnrow"><button class="btn" id="sGo" data-close>Continue exploring</button></div></div>`, c => {
-    bindSay(c, s.text.join(' '), 'f'); c.querySelectorAll('.gl[data-w]').forEach(b => b.onclick = () => showTip(b));
+    bindSay(c, '.txt p:not(.look)', 'f'); c.querySelectorAll('.gl[data-w]').forEach(b => b.onclick = () => showTip(b));
     const fb = c.querySelector('.fb'); let tries = 0;
     if (done) { c.querySelector(`.ans button[data-i="${ch.correct}"]`).classList.add('ok'); fb.textContent = '✓ You already answered this correctly.'; routes.check(id, 0); routes.button(c.querySelector('#sGo'), id); }
     c.querySelectorAll('.ans button').forEach(b => b.onclick = () => {
@@ -525,14 +526,16 @@ function goTo(id) {
 }
 const words = new Words({ S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), addPoints: n => addPoints(n), save: () => save(), toast: (m, t) => toast(m, t), canSpeak: () => canSpeak(), say: t => voice.say(t) });
 const routes = new Routes({ practise: l => words.start(l), S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), closeModal: () => closeModal(), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k, s) => answers(l, k, s), addPoints: n => addPoints(n), save: () => save(), toast: (m, t) => toast(m, t), go: id => goTo(id) });
-const chats = new Chats({ S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), addPoints: n => addPoints(n), save: () => save(), canSpeak: () => canSpeak(), say: (t, o) => voice.say(t, o), lead: t => { S.target = t; save(); closeModal(); toast(`Follow the arrow to ${goalName(chatGoal(t))}!`); } });
+const chats = new Chats({ S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), addPoints: n => addPoints(n), save: () => save(), canSpeak: () => canSpeak(), say: (t, o) => o.el ? readOut([o.el], o) : voice.say(t, o), lead: t => { S.target = t; save(); closeModal(); toast(`Follow the arrow to ${goalName(chatGoal(t))}!`); } });
 /** The mission: which step is next, who is there, where to go. */
 const stepNow = () => S.mission || 0, onStage = c => c.chat ? true : c.step < 3 && MISSION.steps[c.step].who === 'Sophie' ? stepNow() < 4 : c.step === 4 ? stepNow() >= 4 : true;
 const missionGoal = () => { const c = cast[stepNow()]; return c && { id: 'mission', pos: [c.pos[0], c.pos[2]] }; }, chatGoal = t => { const c = talkers.find(c => 'chat:' + c.chat.id === t); return c && { id: t, pos: c.goal, chat: c.chat }; }, goalName = g => g.chat ? `${g.chat.icon} ${g.chat.who}` : g.id === 'mission' ? `${MISSION.icon} ${MISSION.steps[stepNow()].who}` : SIGHTS[g.id].title;
 const canSpeak = () => voice.ready && sound.on;
 /** Buttons that read a text aloud. */
 const sayRow = () => canSpeak() ? '<div class="say"><button data-say="1">🔊 Listen</button><button data-say="0">🐢 Slowly</button></div>' : '';
-const bindSay = (c, text, body) => c.querySelectorAll('[data-say]').forEach(b => b.onclick = () => voice.say(text, { body, slow: b.dataset.say === '0' }));
+/** Reads what stands in these elements and marks the sentence that is being read. */
+const readOut = (els, o) => { const s = split([...els]); return voice.say(s.map(x => x.textContent), { ...o, at: i => mark(s, i) }); };
+const bindSay = (c, els, body) => c.querySelectorAll('[data-say]').forEach(b => b.onclick = () => readOut(c.querySelectorAll(els), { body, slow: b.dataset.say === '0' }));
 function openTalk(i, k = 0) {
   const s = MISSION.steps[i], t = s.talk[k], listen = canSpeak(), veil = listen && level() !== 'easy';
   openModal(`${head('💬', s.who, `${MISSION.title} · ${s.sub}`)}<div class="body"><div class="prog"><i style="width:${k / s.talk.length * 100}%"></i></div>
@@ -541,7 +544,7 @@ function openTalk(i, k = 0) {
     <div class="q"><h3>${esc(t.ask)}</h3><div class="ans">${answers(t.a, t.say)}</div><div class="fb" aria-live="polite"></div></div>
     <div class="btnrow"><button class="btn hide" id="next">${k + 1 < s.talk.length ? 'Go on ➜' : i + 1 < MISSION.steps.length ? 'Go to the next place ➜' : 'Finish ➜'}</button><button class="btn sec" data-close>Later</button></div></div>`, c => {
     const show = () => c.querySelector('.bubble').classList.remove('veil'), fb = c.querySelector('.fb'); let tries = 0, right = false;
-    if (listen) voice.say(t.say, { body: s.body }); bindSay(c, t.say, s.body); c.querySelector('#show')?.addEventListener('click', show);
+    if (listen) readOut(c.querySelectorAll('.bubble span'), { body: s.body }); bindSay(c, '.bubble span', s.body); c.querySelector('#show')?.addEventListener('click', show);
     c.querySelectorAll('.gl[data-w]').forEach(b => b.onclick = () => { if (!c.querySelector('.veil')) showTip(b); });
     c.querySelectorAll('.ans button').forEach(b => b.onclick = () => {
       if (right) return; tries++;
@@ -561,11 +564,11 @@ const missionNote = () => { const i = stepNow(), done = i >= MISSION.steps.lengt
 function openTourist(ch) {
   const t = ch.tour; const s = SIGHTS[t.about];
   openModal(`${head('🧳', `${t.name} from ${t.from}`, 'A tourist needs your help')}<div class="body">
-    <div class="tour"><div class="av">${t.look === 'f' ? '👩' : '👨'}</div><div class="bubble">“${esc(t.q)}”</div></div>${sayRow()}
+    <div class="tour"><div class="av">${t.look === 'f' ? '👩' : '👨'}</div><div class="bubble"><span>“${esc(t.q)}”</span></div></div>${sayRow()}
     <div class="q"><h3>Choose the best answer:</h3><div class="ans">${answers(t.a, t.q)}</div><div class="fb" aria-live="polite"></div></div>
     ${!S.visited[t.about] ? `<p class="small">Not sure? The answer is at <b>${esc(s.title)}</b>. You can visit it first and come back.</p>` : ''}
     <div class="btnrow"><button class="btn sec" data-close>Close</button>${!S.visited[t.about] ? `<button class="btn" id="goThere">Show me the way to ${esc(s.title)}</button>` : ''}</div></div>`, c => {
-    bindSay(c, t.q, t.look); const fb = c.querySelector('.fb'); let tries = 0;
+    bindSay(c, '.bubble span', t.look); const fb = c.querySelector('.fb'); let tries = 0;
     c.querySelector('#goThere')?.addEventListener('click', () => { S.target = t.about; save(); closeModal(); });
     c.querySelectorAll('.ans button').forEach(b => b.onclick = () => {
       if (S.helped[t.id]) return; const i = +b.dataset.i; tries++;
@@ -641,6 +644,7 @@ function openHelp(first) {
     <p><b>🚊 Luas:</b> The tram takes you from O'Connell Street to St Stephen's Green. Look for the purple signs.</p>
     <p><b>🔤 Words:</b> The green words of every sight go into your word list. Practise them in your 📒 notebook or on the Luas.</p>
     <p><b>${LEVELS[level()].icon} Level:</b> You are playing <b>${LEVELS[level()].name}</b> (${LEVELS[level()].about.toLowerCase()}). You can change it in the ☰ menu.</p>
+    <p><b>Aa Reading aids:</b> Tap <b>Aa</b> at the top of a card for larger letters or more space. When you listen, the sentence is marked.</p>
     <p><b>💬 Everyday English:</b> Buy a hot drink, find a present and ask the way. The three people are in your 📒 notebook.</p>
     <p><b>Tourists</b> with a white <b>?</b> need your help. Talk to them and answer their questions in English.</p>
     <p>When you have found ${tune.final_tasks_sights} sights, the <b>⭐ Final tasks</b> open: a quiz and a postcard for your friends at home.</p>
@@ -666,7 +670,7 @@ function openMenu() {
     c.querySelector('#mMusic').onclick = () => { sound.set('music', !sound.music); openMenu(); };
     c.querySelector('#mCredits').onclick = openCredits;
     c.querySelector('#mReset').onclick = () => openModal(`${head('↺', 'Start again?')}<div class="body"><p>All your sights, points, quiz answers and your postcard will be deleted.</p><div class="btnrow"><button class="btn sec" data-close>No, keep my progress</button><button class="btn" id="yes" style="background:#c62828">Yes, delete everything</button></div></div>`, c2 => {
-      c2.querySelector('#yes').onclick = () => { const name = S.name, look = S.look, lv = level(); S = { v: 1, name, look, level: lv, started: true, visited: {}, checks: {}, helped: {}, points: 0, quiz: null, postcard: '', finished: false, target: 'mission', pos: null, yaw: null };
+      c2.querySelector('#yes').onclick = () => { const name = S.name, look = S.look, lv = level(), read = S.read; S = { v: 1, name, look, read, level: lv, started: true, visited: {}, checks: {}, helped: {}, points: 0, quiz: null, postcard: '', finished: false, target: 'mission', pos: null, yaw: null };
         player.pos = [LAY.START.pos[0], 0, LAY.START.pos[1]]; player.yaw = LAY.START.yaw; cam.yaw = player.yaw + Math.PI; save(); updateStats(); closeModal(); toast('New game – good luck!'); }; });
   });
 }
