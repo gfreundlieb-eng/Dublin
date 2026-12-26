@@ -86,3 +86,12 @@ Roughness sits in the normal map's third channel, painted beside each texture in
 - Same game logic as the baseline in the stepped-clock comparison, 0 errors, no WebGL error.
 - Cost: no clear slowdown against gloss_strength 0 in software rendering, but the runs scatter by about 25% and the map is still read at 0. The map now takes four bytes a texel instead of two (about 24 MB instead of 11 to 12 MB of graphics memory, calculated). Not assessed on a real tablet.
 - Not covered: the modern Kenney buildings, characters, water.
+
+## Iteration 4: soft shadows
+
+`softShadow` in `js/gl.js`: 12 reads find how far away the blocker is, then up to 16 reads blur the edge by 4.5 cm per metre, at most 45 cm. `shadow_softness` 0 is the old shadow.
+
+- Same game logic as the baseline in the stepped-clock comparison, 0 errors, no WebGL error.
+- Known: a fine grain in wide blurs of thin things, such as the top of a lamp post's shadow. In motion it was not looked at.
+- Shadows now fade out toward the edge of the shadow map (about 40 to 45 m from the player) instead of stopping at a line.
+- Cost: 16% faster to 16% slower than `shadow_softness` 0 in software rendering, within the scatter of the runs. Not assessed on a real tablet, where the extra reads may weigh more.

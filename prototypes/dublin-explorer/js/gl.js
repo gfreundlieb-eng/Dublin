@@ -5,8 +5,29 @@ export const CUT_LAYER = 24; // layers >= this are alpha-cutout (foliage); below
 
 const COMMON = `
 uniform vec3 uSun, uSunCol, uSky, uGround, uFogCol, uCam; uniform vec2 uFog; uniform float uShadowOn; uniform float uShadowTexel;
-uniform highp sampler2DShadow uShadow;
+uniform highp sampler2DShadow uShadow; uniform highp sampler2D uShadowZ; uniform vec3 uShadowSoft;
+// soft shadows: first how far away the thing that blocks the sun is, then a blur as wide as that distance asks for.
+// uShadowSoft: blur (in map units) for each unit of depth between the two, the widest blur, 0 = off
+float softShadow(vec3 p){
+  vec3 a = dFdx(p), b = dFdy(p); float det = a.x * b.y - a.y * b.x; // the lit surface's own slope, so that it does not shade itself
+  vec2 slope = abs(det) > 1e-14 ? vec2(b.y * a.z - a.y * b.z, a.x * b.z - b.x * a.z) / det : vec2(0.0); slope *= min(1.0, 1.0 / max(length(slope), 1e-6));
+  if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 || p.z > 1.0) return 1.0;
+  float turn = 6.2832 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  float far = uShadowSoft.y, sum = 0.0, hits = 0.0;
+  for (int i = 0; i < 12; i++) { float w = float(i) * 2.39996 + turn, q = float(i) / 11.0; vec2 o = vec2(cos(w), sin(w)) * q * sqrt(q) * far; // close together in the middle, so that thin posts are not missed
+    float z = texture(uShadowZ, p.xy + o).r, here = p.z + dot(slope, o) - 0.0012; if (z < here) { sum += here - z; hits += 1.0; } }
+  float s = 1.0;
+  if (hits > 11.5) s = 0.0;
+  else if (hits > 0.5) {
+    float wide = clamp(sum / hits * uShadowSoft.x, uShadowTexel * 0.8, far); s = 0.0;
+    for (int i = 0; i < 16; i++) { float w = float(i) * 2.39996 + turn; vec2 o = vec2(cos(w), sin(w)) * sqrt((float(i) + 0.5) / 16.0) * wide;
+      s += texture(uShadow, vec3(p.xy + o, p.z + dot(slope, o) - 0.0012)); }
+    s /= 16.0;
+  }
+  vec2 rim = abs(p.xy - 0.5) * 2.0; return mix(s, 1.0, smoothstep(0.88, 1.0, max(rim.x, rim.y))); // fade out where the map ends
+}
 float shadowAt(vec4 sh){
+  if (uShadowSoft.z > 0.5) return softShadow(sh.xyz / sh.w * 0.5 + 0.5);
   vec3 p = sh.xyz / sh.w * 0.5 + 0.5;
   if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 || p.z > 1.0) return 1.0;
   float s = 0.0; float t = uShadowTexel;
@@ -204,7 +225,7 @@ export class Renderer {
     this.emptyVAO = gl.createVertexArray();
     this.env = { sun: [0.45, 0.78, 0.43], sunCol: [1.02, 0.95, 0.84], sky: [0.56, 0.62, 0.72], ground: [0.36, 0.34, 0.3],
       fogCol: [0.74, 0.78, 0.83], fog: [140, 420], skyTop: [0.33, 0.52, 0.8], skyHor: [0.78, 0.84, 0.9] };
-    this.cam = [0, 0, 0]; this.time = 0; this.shadowOn = 1; this.relief = 0; this.gloss = 0;
+    this.cam = [0, 0, 0]; this.time = 0; this.shadowOn = 1; this.relief = 0; this.gloss = 0; this.shadowSoft = 0; this.shadowSpan = [90, 319];
   }
   prog(vs, fs) {
     const gl = this.gl;
@@ -223,6 +244,8 @@ export class Renderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    this.rawDepth = gl.createSampler(); // reads the same map as plain distances
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_COMPARE_MODE, gl.NONE], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.samplerParameteri(this.rawDepth, k, v);
     this.shadowFB = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowFB);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, this.shadowTex, 0);
     gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
@@ -293,6 +316,8 @@ export class Renderer {
     if (u.uShadowOn) gl.uniform1f(u.uShadowOn, this.shadowOn);
     if (u.uShadowTexel) gl.uniform1f(u.uShadowTexel, 1 / this.shadowSize);
     if (u.uShadow) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.shadowTex); gl.uniform1i(u.uShadow, 1); }
+    if (u.uShadowZ) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.shadowTex); gl.bindSampler(3, this.rawDepth); gl.uniform1i(u.uShadowZ, 3); }
+    if (u.uShadowSoft) gl.uniform3f(u.uShadowSoft, this.shadowSoft * 0.045 * this.shadowSpan[1] / this.shadowSpan[0], 0.45 / this.shadowSpan[0], this.shadowSoft > 0 ? 1 : 0); // 4.5 cm of blur for each metre, at most 45 cm
     if (u.uLightVP) gl.uniformMatrix4fv(u.uLightVP, false, this.lightVP);
     if (u.uVP) gl.uniformMatrix4fv(u.uVP, false, this.vp);
   }
@@ -305,7 +330,7 @@ export class Renderer {
     // snap to texel grid to avoid shimmering
     const c = m4.xform(view, center[0], center[1], center[2]);
     const sx = Math.round(c[0] / texel) * texel - c[0], sy = Math.round(c[1] / texel) * texel - c[1];
-    const proj = m4.ortho(m4.create(), -radius + sx, radius + sx, -radius + sy, radius + sy, 1, d * 2);
+    const proj = m4.ortho(m4.create(), -radius + sx, radius + sx, -radius + sy, radius + sy, 1, d * 2); this.shadowSpan = [radius * 2, d * 2 - 1]; // metres across, metres deep
     m4.mul(this.lightVP, proj, view);
   }
   beginShadow() {
