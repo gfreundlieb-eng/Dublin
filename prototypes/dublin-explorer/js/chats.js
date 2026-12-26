@@ -1,10 +1,11 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // Question: none; added to a game brought in (evidence/door.md)
 // Date: 2026-12-26
-// Three everyday conversations: ordering a drink, buying a present, asking the way. More than one answer can be
+// Six everyday conversations: ordering a drink, buying a present, asking the way, the doctor, a hotel, lost property. More than one answer can be
 // right, and the talk goes on with what the player said. In Challenge some sentences are built word by word.
 // A step: say = the person's line, task = what to do, de = the same in German (Easy).
 //   opts: { t, re (what the person answers), set (kept for later lines), stay (good, but ask again), no (why it does not work) }
+//   nice: a friendly answer; step.if(v) = only when it is true, so that friendly words open other ways (v.nice counts them). gift: what they bring.
 //   build + wrong: one sentence; Easy chooses it, Challenge puts its words in order. sum: a price to work out. map: a way to choose.
 import { levelOf } from './levels.js';
 import { rng } from './math.js';
@@ -81,6 +82,101 @@ export const CHATS = [
         { t: "Thanks a million. You've been very kind!", re: "You're welcome! Safe home!" },
         { t: 'Thank you for the help me.', no: 'After “thank you for” use a noun: your help. Or: helping me.' }] },
     ] },
+  { id: 'doctor', icon: '🩺', title: 'At the doctor\'s', who: 'Dr Nolan', body: 'f', face: '👩‍⚕️', pos: [-34, -64], where: 'at the first-aid point in O\'Connell Street', gift: 'Dr Nolan gives you a warm cup of tea and a sticker: “I was brave!”', look: { top: 'coat', topCol: '#f1efe9', shirtCol: '#6fb7e6', hair: 'buns', hairCol: '#2a1a12', skin: '#8d5a3a', hat: 'none' },
+    keep: [['I don\'t feel well.', 'Mir geht es nicht gut.'], ['My throat hurts.', 'Mein Hals tut weh.'], ['I\'ve had it since yesterday.', 'Ich habe das seit gestern.'], ['Get well soon!', 'Gute Besserung!'], ['Should I stay in bed?', 'Soll ich im Bett bleiben?']],
+    steps: [
+      { say: 'Hello, come in out of the rain. How are you today?', task: 'You feel ill. Tell her.', de: 'Du fühlst dich krank. Sag es ihr.', opts: [
+        { t: "Hello, Doctor. I'm afraid I don't feel well.", re: 'Oh dear, you poor thing. Sit down here.', nice: 1 },
+        { t: "I'm ill.", re: 'I see. Sit down, please.' },
+        { t: 'I feel me bad.', no: 'In English you “feel ill” or “don\'t feel well”, without “me”.' }] },
+      { say: "What's the matter with you?", task: 'Choose what is wrong.', de: 'Wähle aus, was dir fehlt.', opts: [
+        { t: 'My throat hurts and I have a cough.', re: 'Open your mouth, please, and say “Aah”. Yes, it is very red.', set: { ill: 'throat', cure: 'warm tea with honey' } },
+        { t: 'I have a terrible headache.', re: 'Look at my finger, please. Good. I think you are just tired.', set: { ill: 'head', cure: 'a big glass of water' } },
+        { t: 'I have head pains in my head.', no: 'One word is enough: “I have a headache.”' }] },
+      { say: 'How long have you had this?', task: 'It began yesterday. Choose the right sentence.', de: 'Es hat gestern angefangen.', build: "I've had it since yesterday.", wrong: ['I have it since yesterday.', "I've had it for yesterday."], why: 'It began in the past and is not over: “I\'ve had it”. And “since” for the moment when it began.', re: 'Only since yesterday? That is good news.' },
+      { say: "I don't think it is serious. You should drink {cure}, and you shouldn't run around in the rain.", task: 'What did she tell you?', de: 'Was hat sie dir geraten?', opts: [
+        { t: 'I should drink something and stay dry.', re: 'Exactly!' },
+        { t: 'I should run home in the rain.', no: 'Listen again: “You shouldn\'t run around in the rain.”' },
+        { t: 'It is very serious.', no: 'She doesn\'t think it is serious. So it is not so bad.' }] },
+      { say: 'There are a lot of people waiting today …', task: 'She looks tired. Do you want to say something nice?', de: 'Sie sieht müde aus. Möchtest du etwas Nettes sagen?', opts: [
+        { t: 'You must be tired. Thank you for taking the time.', re: 'Oh, how kind! Nobody has said that to me all day.', nice: 1 },
+        { t: 'Can I go now?', re: 'Yes, you can.' },
+        { t: 'You look terrible.', no: 'That is not nice at all! Say that she “must be tired”.' }] },
+      { if: v => v.nice > 1, say: "You know what? I was going to have a break. Would you like a cup of tea with me? Tell me: what do you like best about Dublin?", task: 'Your friendly words have opened this part! Answer her.', de: 'Deine freundlichen Worte haben diesen Teil geöffnet! Antworte ihr.', opts: [
+        { t: 'The people! Everybody is so friendly.', re: "Ah, stop! You'll make me cry. Here is your tea." },
+        { t: 'The music in the pubs.', re: 'Me too! I play the tin whistle myself.' },
+        { t: 'I like the best Dublin.', no: 'Put it like this: “What I like best is …” or just “The music!”' }] },
+      { say: 'Off you go now. Get well soon!', task: 'Say goodbye.', de: 'Verabschiede dich.', opts: [
+        { t: "Thank you, Doctor. I feel better already!", re: "That's the spirit! Mind yourself." },
+        { t: 'Thanks. Goodbye!', re: 'Bye now!' },
+        { t: 'You too!', no: 'She is not ill! “Get well soon” is only for people who are ill.' }] },
+    ] },
+  { id: 'hotel', icon: '🛎️', title: 'A room for the night', who: 'Mr Fitzgerald', body: 'm', face: '🤵', pos: [44, 346], where: 'in front of the hotel at St Stephen\'s Green', gift: 'You get the room with the best view, for the same price!', look: { top: 'coat', topCol: '#5a1524', shirtCol: '#f1efe9', hair: 'parted', hairCol: '#6b6b6b', skin: '#e8b896', hat: 'cap', hatCol: '#5a1524' },
+    keep: [['I have a booking.', 'Ich habe reserviert.'], ['Could you check again, please?', 'Könnten Sie bitte noch einmal nachsehen?'], ["What time is breakfast?", 'Wann gibt es Frühstück?'], ["I'm sorry to bother you, but …", 'Entschuldigen Sie die Störung, aber …'], ['The shower doesn\'t work.', 'Die Dusche funktioniert nicht.']],
+    steps: [
+      { say: 'Good evening and welcome. Do you have a booking?', task: 'You booked a room for two nights.', de: 'Du hast ein Zimmer für zwei Nächte reserviert.', opts: [
+        { t: 'Good evening! Yes, I have a booking for two nights.', re: 'Very good. Let me see …', nice: 1 },
+        { t: 'Yes. Two nights.', re: 'One moment.' },
+        { t: 'Yes, I have ordered a room.', no: 'You order food. A room you “book”: I have a booking.' }] },
+      { say: "I'm terribly sorry, but I can't find your name on my list.", task: 'Stay friendly or get angry? It matters what you say now!', de: 'Bleibst du freundlich oder wirst du sauer? Das hat jetzt Folgen!', opts: [
+        { t: 'Oh, no problem. Could you check again, please?', re: 'Of course. You are very patient, thank you.', nice: 1 },
+        { t: 'What? I want to speak to the manager!', re: 'I am the manager. … Hm. I will look again.' },
+        { t: 'You must search my name!', no: '“You must” sounds like an order. Ask: “Could you check again, please?”' }] },
+      { say: 'How do you spell your surname?', task: 'What does he want to know?', de: 'Was möchte er wissen?', opts: [
+        { t: 'The letters of my family name, one after the other.', re: 'Exactly. Ah, here it is! It was under the wrong letter.' },
+        { t: 'If I can play a game.', no: 'That would be “play”. “Spell” means: say the letters of a word.' },
+        { t: 'My first name.', no: 'Your surname is your family name.' }] },
+      { if: v => v.nice > 1, say: "You were so patient with me. The best room is still free: on the top floor, with a view of the park. Would you like it for the same price?", task: 'Being friendly pays off! Say yes.', de: 'Freundlich sein lohnt sich! Sag Ja.', opts: [
+        { t: "That would be lovely! Thank you very much.", re: 'The pleasure is mine.' },
+        { t: "Really? That's so kind of you!", re: 'You are welcome. You can even see the lake.' },
+        { t: 'Yes, I become it.', no: '“Become” means “werden”. Say “I\'ll take it” or “That would be lovely”.' }] },
+      { if: v => !(v.nice > 1), say: 'Your room is on the ground floor, beside the kitchen. It is a bit noisy, I am afraid.', task: 'That is not great. What do you say?', de: 'Das ist nicht toll. Was sagst du?', opts: [
+        { t: "All right. It's only for two nights.", re: 'Thank you for understanding.' },
+        { t: 'Is there a quieter room, please?', re: 'I am sorry, not tonight. Maybe tomorrow.' },
+        { t: 'Your hotel is bad!', no: 'This will not help you. Ask politely for a quieter room.' }] },
+      { say: 'Do you have any questions?', task: 'Ask when you can have breakfast.', de: 'Frage, wann es Frühstück gibt.', build: 'What time is breakfast?', wrong: ['When gives it breakfast?', 'How late is breakfast?'], why: 'There is no “it gives” in English. Ask: What time is …?', re: 'From seven to ten. You have to try our brown bread!' },
+      { say: "Breakfast is from seven to ten. Check-out is at eleven, but you can leave your bags here until the evening.", task: 'It is your last day. It is twelve o\'clock. What is right?', de: 'Es ist dein letzter Tag, zwölf Uhr. Was stimmt?', opts: [
+        { t: "I have to be out of my room, but my bags can stay.", re: 'That is right.' },
+        { t: 'I can still have breakfast.', no: 'Breakfast is over at ten.' },
+        { t: 'I have to take my bags with me.', no: 'No, you can leave them there until the evening.' }] },
+      { say: 'Here is your key. Have a lovely stay!', task: 'Answer politely.', de: 'Antworte höflich.', opts: [
+        { t: 'Thank you! Have a nice evening.', re: 'The same to you!' },
+        { t: "Thanks, I'm sure I will!", re: 'I am glad to hear that. Good night!' },
+        { t: 'Please.', no: 'When somebody gives you something, say “Thank you”.' }] },
+    ] },
+  { id: 'lost', icon: '🧳', title: 'Lost property', who: 'Mrs Byrne', body: 'f', face: '👵', pos: [-14, 232], where: 'at the lost property desk near the Trinity tram stop', gift: 'Mrs Byrne finds your bag at once, and there is a chocolate bar in it that was not there before!', look: { top: 'jacket', topCol: '#4a2f6b', hair: 'buns', hairCol: '#c9c6be', skin: '#f3d1b8', hat: 'none', scarf: '#e3b23c' },
+    keep: [["I've lost my bag.", 'Ich habe meine Tasche verloren.'], ['I left it on the tram.', 'Ich habe sie in der Bahn liegen lassen.'], ["It's made of leather.", 'Sie ist aus Leder.'], ['It belongs to me.', 'Sie gehört mir.'], ['Has anybody found it?', 'Hat sie jemand gefunden?']],
+    steps: [
+      { say: 'Next, please! What is it now?', task: 'She has had a long day. What do you say?', de: 'Sie hatte einen langen Tag. Was sagst du?', opts: [
+        { t: "Hello! I'm sorry to bother you, but I've lost my bag.", re: 'Oh, you don\'t bother me, love. That is why I am here.', nice: 1 },
+        { t: "I've lost my bag.", re: 'You and everybody else today.' },
+        { t: 'Give me my bag!', no: 'She doesn\'t have it yet, and that is an order. Be polite!' }] },
+      { say: 'Where did you lose it?', task: 'You forgot it on the tram.', de: 'Du hast sie in der Bahn vergessen.', build: 'I left it on the tram.', wrong: ['I have left it in the tram yesterday.', 'I forgot it lying in the tram.'], why: 'With a place you use “leave”: I left it on the tram.', re: 'On the tram. Of course. It is always the tram.' },
+      { say: 'What does it look like?', task: 'Describe your bag.', de: 'Beschreibe deine Tasche.', opts: [
+        { t: "It's a small brown bag, made of leather.", re: 'Small, brown, leather. I am writing that down.', set: { bag: 'small brown', other: 'big blue' } },
+        { t: "It's a big blue bag with a white star on it.", re: 'Big, blue, with a star. I am writing that down.', set: { bag: 'big blue', other: 'small brown' } },
+        { t: 'It looks like good.', no: 'She wants to know the size and the colour: “It\'s a small brown bag.”' }] },
+      { say: 'I have so many bags here. Look at these shelves! And I am all alone today.', task: 'How do you react?', de: 'Wie reagierst du?', opts: [
+        { t: 'Take your time. Can I help you to look for it?', re: 'Would you? You are an angel!', nice: 1 },
+        { t: 'I\'ll wait.', re: 'Then wait there, please.' },
+        { t: 'Hurry up!', no: 'That is really rude. Try “Take your time.”' }] },
+      { if: v => v.nice > 1, say: 'You look on the left, and I look on the right. … Did you find anything?', task: 'You see your bag on the top shelf. Tell her.', de: 'Du siehst deine Tasche ganz oben im Regal. Sag es ihr.', opts: [
+        { t: "Yes! It's up there, on the top shelf.", re: 'Well done! That was quick.' },
+        { t: "I think that's mine, behind the umbrella.", re: 'So it is! You have good eyes.' },
+        { t: 'There over is it.', no: '“Da drüben ist sie” is “It\'s over there”.' }] },
+      { if: v => !(v.nice > 1), say: 'Hm. I have a {other} bag. Is that the one?', task: 'That is not your bag! Tell her.', de: 'Das ist nicht deine Tasche! Sag es ihr.', opts: [
+        { t: "No, I'm afraid that isn't mine. Mine is {bag}.", re: 'Oh. Then I must look again. … Here!' },
+        { t: "That one doesn't belong to me.", re: 'No? Then it must be this one here. … Yes!' },
+        { t: 'It doesn\'t hear to me.', no: '“Gehören” is “belong to”: It doesn\'t belong to me.' }] },
+      { say: 'Before I give it to you: what is in the bag?', task: 'Why does she ask you that?', de: 'Warum fragt sie das?', opts: [
+        { t: 'She wants to be sure that the bag is mine.', re: 'Correct! A camera, a book and a banana. It is yours.' },
+        { t: 'She is hungry.', no: 'Maybe! But that is not the reason. Think of people who are not honest.' },
+        { t: 'She wants to buy it.', no: 'No. How can she know that the bag really belongs to you?' }] },
+      { say: 'There you are. And look after it!', task: 'Thank her.', de: 'Bedanke dich.', opts: [
+        { t: "Thank you so much! You've saved my day.", re: 'Ah, go on! Safe home, love.' },
+        { t: "I will. Thanks for your help!", re: 'You are welcome!' },
+        { t: 'Thank you, I will look for it.', no: '“Look for” is “suchen”. “Look after” is “aufpassen auf”: I\'ll look after it.' }] },
+    ] },
 ];
 const fill = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => k === 'sum' ? eur(v.a + v.b) : v[k] ?? '');
 /** The way as a small drawing: north is up, the player looks away from the river. */
@@ -90,11 +186,13 @@ export class Chats {
   /** ui: the helpers of game.js; ui.S() = the saved game. */
   constructor(ui) { this.ui = ui; }
   done(id) { return !!this.ui.S().chats?.[id]; }
-  start(c) { this.run = { c, i: 0, v: {}, first: 0, log: [] }; this.step(); }
+  start(c) { this.run = { c, i: 0, v: { nice: 0 }, first: 0, n: 0, log: [] }; this.step(); }
+  /** The next step that fits what was said so far. */
+  after(i) { const { c, v } = this.run; do i++; while (c.steps[i]?.if && !c.steps[i].if(v)); return i; }
   step(again = '') {
     const { S, openModal, head, esc, answers, canSpeak, say, sound } = this.ui, r = this.run, { c, i, v } = r, s = c.steps[i], easy = levelOf(S()) === 'easy', hear = canSpeak(), line = again || fill(s.say, v), veil = hear && !easy;
-    const build = s.build && !easy, list = s.opts ? s.opts.map(o => fill(o.t, v)) : s.build ? [s.build, ...s.wrong] : s.sum ? [s.sum(v), ...s.off.map(d => s.sum(v) + d)].map(eur) : [], last = i + 1 === c.steps.length, before = r.log.slice(-2);
-    openModal(`${head(c.icon, c.who, c.where)}<div class="body"><div class="prog"><i style="width:${i / c.steps.length * 100}%"></i></div><div class="duo"><div>
+    const build = s.build && !easy, list = s.opts ? s.opts.map(o => fill(o.t, v)) : s.build ? [s.build, ...s.wrong] : s.sum ? [s.sum(v), ...s.off.map(d => s.sum(v) + d)].map(eur) : [], last = i + 1 === c.steps.length, special = !!s.if && v.nice > 1, before = r.log.slice(-2);
+    openModal(`${head(c.icon, c.who, c.where)}<div class="body"><div class="prog"><i style="width:${i / c.steps.length * 100}%"></i></div>${special ? '<div class="stamp">💛 Friendly words open doors!</div>' : ''}<div class="duo"><div>
       ${before.map(([me, t]) => `<div class="was${me ? ' me' : ''}">${esc(t)}</div>`).join('')}
       <div class="tour"><div class="av">${c.face}</div><div class="bubble ${veil ? 'veil' : ''}"><span>“${esc(line)}”</span></div></div>
       ${hear ? `<div class="say"><button data-l="1">🔊 Listen again</button><button data-l="0">🐢 Slowly</button>${veil ? '<button id="show">👁 Show the text</button>' : ''}</div>` : ''}</div>
@@ -103,16 +201,16 @@ export class Chats {
       const fb = m.querySelector('.fb'), next = m.querySelector('#next'), show = () => m.querySelector('.bubble').classList.remove('veil'); let over = false, tries = 0;
       const talk = (t, slow) => say(t, { body: c.body, slow }); const again = slow => say(line, { body: c.body, slow, el: m.querySelector('.bubble span') }); if (hear) again();
       m.querySelectorAll('[data-l]').forEach(b => b.onclick = () => again(b.dataset.l === '0')); m.querySelector('#show')?.addEventListener('click', show);
-      const good = (mine, re) => { over = true; show(); if (!tries) r.first++; sound.play('right', 0.6); r.log.push([0, line], [1, mine], [0, re]); fb.innerHTML = `✓ Good! ${esc(c.who)}: “${esc(re)}”`; if (hear) talk(re); m.querySelector('[data-close].sec').classList.add('hide'); next.classList.remove('hide'); next.focus(); };
+      const good = (mine, re) => { over = true; show(); r.n++; if (!tries) r.first++; sound.play('right', 0.6); r.log.push([0, line], [1, mine], [0, re]); fb.innerHTML = `✓ Good! ${esc(c.who)}: “${esc(re)}”`; if (hear) talk(re); m.querySelector('[data-close].sec').classList.add('hide'); next.classList.remove('hide'); next.focus(); };
       const bad = (el, why) => { tries++; sound.play('wrong', 0.6); el?.classList.add('no'); fb.textContent = '✗ ' + why; };
       m.querySelectorAll('.ans button').forEach(b => b.onclick = () => {
         if (over) return; const k = +b.dataset.i, o = s.opts?.[k]; if (!o) return k ? bad(b, s.why || 'Work it out again: ten euro minus the price.') : (b.classList.add('ok'), good(list[0], fill(s.re, v)));
         if (o.no) return bad(b, fill(o.no, v)); if (o.stay) { r.log.push([0, line], [1, list[k]]); return this.step(o.re); }
-        Object.assign(v, o.set); b.classList.add('ok'); good(list[k], fill(o.re, v));
+        Object.assign(v, o.set); if (o.nice) v.nice++; b.classList.add('ok'); good(list[k], fill(o.re, v));
       });
       m.querySelectorAll('[data-m]').forEach(g => { g.onclick = () => { if (over) return; const k = g.dataset.m; if (k !== s.map) return bad(g, s.no[k]); g.classList.add('ok'); good('I think it is here.', s.re); }; g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); g.onclick(); } }; });
       if (build) this.build(m, s, bad, () => good(s.build, fill(s.re, v)));
-      next.onclick = () => { if (last) return this.end(); r.i++; this.step(); };
+      next.onclick = () => { if (last) return this.end(); r.i = this.after(r.i); this.step(); };
     });
   }
   /** Challenge: the words of a sentence, mixed; right words at the start stay, the others go back. */
@@ -125,10 +223,10 @@ export class Chats {
     draw();
   }
   end() {
-    const { S, openModal, head, esc, addPoints, tune, save, sound, canSpeak, say } = this.ui, { c, first, log } = this.run, s = S(), n = c.steps.length, fresh = !s.chats?.[c.id];
-    (s.chats = s.chats || {})[c.id] = Math.max(first, s.chats?.[c.id] || 1); if (s.target === 'chat:' + c.id) s.target = null; if (fresh) addPoints(tune.points_chat); this.ui.did('chat'); save(); sound.play('found', 0.6);
+    const { S, openModal, head, esc, addPoints, tune, save, sound, canSpeak, say } = this.ui, { c, first, log, n, v } = this.run, s = S(), kind = c.gift && v.nice > 1, once = kind && !s.kind?.[c.id], fresh = !s.chats?.[c.id];
+    (s.chats = s.chats || {})[c.id] = Math.max(first, s.chats?.[c.id] || 1); if (s.target === 'chat:' + c.id) s.target = null; if (once) { (s.kind = s.kind || {})[c.id] = 1; addPoints(tune.points_kind); } if (fresh) addPoints(tune.points_chat); this.ui.did('chat'); save(); sound.play('found', 0.6);
     const left = CHATS.filter(x => !this.done(x.id));
-    openModal(`${head(c.icon, 'Well done!', c.title)}<div class="body">${fresh ? `<div class="stamp">✓ You did it in English! +${tune.points_chat} points</div>` : ''}<p>${first} of ${n} answers were right at once.</p><div class="facts"><b>💬 Useful sentences (in your notebook)</b><ul>${c.keep.map(([e, d]) => `<li>${esc(e)}<br><span class="de">${esc(d)}</span></li>`).join('')}</ul></div>
+    openModal(`${head(c.icon, 'Well done!', c.title)}<div class="body">${fresh ? `<div class="stamp">✓ You did it in English! +${tune.points_chat} points</div>` : ''}${kind ? `<div class="stamp">💛 ${esc(c.gift)}${once ? ` +${tune.points_kind} points` : ''}</div>` : c.gift ? '<p class="small">💡 There is another way through this conversation. Talk again and choose friendlier words!</p>' : ''}<p>${first} of ${n} answers were right at once.</p><div class="facts"><b>💬 Useful sentences (in your notebook)</b><ul>${c.keep.map(([e, d]) => `<li>${esc(e)}<br><span class="de">${esc(d)}</span></li>`).join('')}</ul></div>
       <h3 style="margin:14px 0 6px">Your conversation</h3>${canSpeak() ? '<p class="small">Tap a line to hear it. Read it aloud with a partner!</p>' : '<p class="small">Read it aloud with a partner!</p>'}<div class="talk">${log.map(([me, t], i) => `<button class="was${me ? ' me' : ''}" data-t="${i}">${esc(t)}</button>`).join('')}</div>
       <div class="btnrow"><button class="btn" data-close>Back to the city</button><button class="btn sec" id="cR">Talk again</button>${left.length ? `<button class="btn sec" id="cN">${left[0].icon} Next: ${esc(left[0].title)}</button>` : ''}</div></div>`, m => {
       m.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const [me, t] = log[+b.dataset.t]; if (canSpeak()) say(t, { body: me ? (S().look.body || 'f') : c.body, el: b }); });

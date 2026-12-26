@@ -495,3 +495,9 @@ Checked: Buying, taking off, wrong answer; all 12 riddles can be solved from a p
 Asked: Idea 7 of the list
 Changed: js/games.js: free shots at Croke Park with a coach who says what to do, serving six guests in Bewley's, the drum with the pub band; only a better score than before gives points
 Checked: All three games played to the end by the test, rooms and doors tested again
+
+## Iteration 47: letters without an arrow, talks with consequences
+
+Asked: Ideas 8 and 10 of the list
+Changed: js/letters.js: six letters, the way is told in English and there is no arrow. js/chats.js: doctor, hotel, lost property; friendly answers open other parts
+Checked: All six ways checked on the walking grid with their left and right turns; the three talks played politely and impolitely, in both levels

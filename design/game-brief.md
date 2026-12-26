@@ -92,6 +92,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Reisepass mit Stempeln, Abzeichen, Rängen, Tagesaufgaben und 20 goldenen Kleeblättern (iteration 44)
 - [x] Punkte in Läden ausgeben, neue Kleidung und Foto-Safari mit 12 Rätseln (iteration 45)
 - [x] Drei Minispiele: Freischläge im Croke Park, Kellnern bei Bewley's, Trommeln mit der Pub-Band (iteration 46)
+- [x] Briefe austragen nach englischer Wegbeschreibung, drei Gespräche mit Folgen (iteration 47)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

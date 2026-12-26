@@ -85,6 +85,7 @@ canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
 .tb button span{font-size:14px}
 .tb button.gold{background:var(--gold);color:#2a2005}
 .tb button[disabled]{opacity:.55}
+#post{position:absolute;left:16px;top:84px;width:min(330px,46vw);background:#fffdf6;border-radius:18px;padding:10px 14px;box-shadow:0 4px 16px #0005;pointer-events:auto;font-size:15px;line-height:1.35;border-top:6px dashed #1f6b3a}#post p{margin:4px 0 8px;font-weight:650;max-height:34vh;overflow:auto}#post.small p{display:none}#post .de{font-size:13px;color:#5b6660}#post>div{display:flex;flex-wrap:wrap;gap:6px}#post button{background:#e9e4d7;border-radius:14px;min-height:40px;padding:6px 11px;font-weight:800;font-size:14px}#post .on{background:var(--gold);color:#2a2005}#post .veil{filter:blur(6px);user-select:none}.shooting #post,.ride #post{display:none}@media (max-width:600px){#post{left:12px;right:12px;width:auto;top:132px}}@media (max-height:420px){#post{top:70px;font-size:13px}}
 #target{position:absolute;left:50%;top:76px;transform:translateX(-50%);background:#fff;border-radius:22px;padding:6px 14px 6px 8px;display:flex;align-items:center;gap:8px;font-weight:800;box-shadow:0 4px 14px #0004;pointer-events:auto;font-size:15px;max-width:calc(100vw - 24px)}#tTxt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#target button,#target .arr{flex:none}#marks{isolation:isolate}
 #target .arr{width:32px;height:32px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;font-size:18px}
 #target button{width:30px;height:30px;border-radius:50%;background:#eee;font-size:15px}
@@ -136,6 +137,7 @@ canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
       <button id="bMenu" aria-label="Menu">☰</button>
     </div>
   </div>
+  <div id="post" class="hide"></div>
   <div id="target" class="hide"><div class="arr" id="tArr">↑</div><span id="tTxt"></span><button id="tX" aria-label="Clear destination">✕</button></div>
   <div id="joy" aria-label="Move"><i id="knob"></i></div>
   <button id="run" aria-pressed="false">RUN</button>
