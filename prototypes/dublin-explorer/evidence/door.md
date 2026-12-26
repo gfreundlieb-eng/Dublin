@@ -501,3 +501,9 @@ Checked: All three games played to the end by the test, rooms and doors tested a
 Asked: Ideas 8 and 10 of the list
 Changed: js/letters.js: six letters, the way is told in English and there is no arrow. js/chats.js: doctor, hotel, lost property; friendly answers open other parts
 Checked: All six ways checked on the walking grid with their left and right turns; the three talks played politely and impolitely, in both levels
+
+## Iteration 48: the Book of Kells is gone
+
+Asked: Idea 6 of the list
+Changed: js/case.js: a detective story with four witnesses, six suspects and a thief who changes from case to case; case file with crossing out, accusation and confession
+Checked: Seven cases played by the test: each time exactly one suspect fits the clues, wrong accusations explained, all six thieves met
