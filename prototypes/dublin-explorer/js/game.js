@@ -267,7 +267,7 @@ function frame(now) {
     match.update(dt, player); swim.update(dt, player); traffic.update(dt, player); if ($('modal').classList.contains('hide') || !luas.rider) luas.update(dt, player); ducks.update(dt, player); life.update(dt, player); crowd.lean = tune.body_lean; crowd.update(dt, player, multi.remote.size ? [...tourists, ...multi.chars] : tourists, inView);
     }
     updateCamera(dt);
-    sound.update(dt, { room: inside.room, tune: inside.tune, mode, player, crowd, traffic, luas, match, swim, ducks, W, yaw: cam.yaw, dip: !!dip, air: jump.air, fast: player.cur.clip === 'jog', reading: !$('modal').classList.contains('hide') });
+    sound.update(dt, { room: inside.room, tune: inside.tune, mode, player, crowd, traffic, luas, match, swim, ducks, W, yaw: cam.yaw, dip: !!dip, air: jump.air, fast: player.cur.clip === 'jog' ? player.pace / player.speedMul * 14 / 30 : 0, reading: !$('modal').classList.contains('hide') });
     render();
     if (capture) { capture = false; finishPhoto(); }
     if (mode === 'game') { updateMarkers(); updateAction(); updateTarget(); }
@@ -345,23 +345,29 @@ function updatePlayer(dt) {
   if (moving) {
     const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw); const rx = -fz, rz = fx;
     const mx = fx * -iy + rx * ix, mz = fz * -iy + rz * ix; const ml = Math.hypot(mx, mz) || 1;
-    const speed = (run ? tune.run_speed : tune.walk_speed) * Math.min(1, m * 1.2) * (jump.landT > 0.25 ? 0.5 : 1); wx = mx / ml * speed; wz = mz / ml * speed;
-    const ty = Math.atan2(mx, mz); player.yaw += angDiff(ty, player.yaw) * Math.min(1, dt * (jump.air ? 4 : 10));
+    const ty = Math.atan2(mx, mz), hurry = Math.max(0, Math.min(1, (v0 - 4) / 4)), off = angDiff(ty, player.yaw), back = Math.abs(off) > 2 && v0 > 4; // back: a runner who wants the other way brakes first
+    // from a run into a sprint: the longer one runs on, the faster, up to sprint_speed; sharp turns cost speed
+    const top = inside.room ? Math.min(tune.room_speed, tune.run_speed) : tune.run_speed, best = inside.room ? top : Math.max(top, tune.sprint_speed);
+    move.top = run ? Math.min(best, Math.max(top, Math.min(move.top || 0, v0 + 1.5)) + (v0 > top * 0.85 && m > 0.9 ? tune.sprint_build * dt : 0)) - Math.max(0, Math.abs(off) - 0.5) * hurry * 6 * dt : 0;
+    const speed = (run ? Math.max(top, move.top) : tune.walk_speed) * Math.min(1, m * 1.2) * (jump.landT > 0.25 ? 0.5 : 1) * (back ? 0.25 : 1);
+    player.yaw += off * Math.min(1, dt * (jump.air ? 4 : 10 + (tune.run_turn - 10) * hurry));
+    const go = hurry > 0 ? ty - off * (1 - Math.min(1, dt * tune.run_turn)) * hurry : ty; wx = Math.sin(go) * speed; wz = Math.cos(go) * speed; // at speed one runs where the body points: a curve instead of a corner
   }
   // weight: speed builds up and runs out, much less so in the air
-  const grip = Math.min(1, dt * (jump.air ? tune.air_grip : moving ? tune.start_grip : tune.stop_grip)); move.x += (wx - move.x) * grip; move.z += (wz - move.z) * grip;
+  const grip = Math.min(1, dt * (jump.air ? tune.air_grip : (moving ? tune.start_grip : tune.stop_grip) * (1 - 0.5 * Math.max(0, Math.min(1, (v0 - 4) / 4))))); move.x += (wx - move.x) * grip; move.z += (wz - move.z) * grip;
   const v = Math.hypot(move.x, move.z);
   if (v > 0.08) { // against a wall or a person: slide along it, slower the more directly one runs into it
     const ok = (x, z) => grid.canStand(x, z) && !peopleBlock(x, z); let free = false;
-    for (const a of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.35, -1.35]) { const c = Math.cos(a), e = Math.sin(a), k = Math.abs(a) > 0.1 ? c * 0.95 : 1, dx = (move.x * c + move.z * e) * k, dz = (move.z * c - move.x * e) * k; if (!ok(player.pos[0] + dx * dt, player.pos[2] + dz * dt)) continue; player.pos[0] += dx * dt; player.pos[2] += dz * dt; if (a) { move.x = dx; move.z = dz; } free = true; break; }
+    const parts = Math.max(1, Math.ceil(v * dt / 0.2)), dT = dt / parts; // fast runners in small steps, so that nobody gets through a thin wall
+    for (let part = 0; part < parts; part++) { free = false; for (const a of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.35, -1.35]) { const c = Math.cos(a), e = Math.sin(a), k = Math.abs(a) > 0.1 ? c * 0.95 : 1, dx = (move.x * c + move.z * e) * k, dz = (move.z * c - move.x * e) * k; if (!ok(player.pos[0] + dx * dT, player.pos[2] + dz * dT)) continue; player.pos[0] += dx * dT; player.pos[2] += dz * dT; if (a) { move.x = dx; move.z = dz; } free = true; break; } if (!free) break; }
     if (!free) { move.x *= 0.2; move.z *= 0.2; }
   } else move.x = move.z = 0;
   const going = Math.hypot(move.x, move.z);
   if (!jump.air && jump.landT <= 0.2) {
-    if (going > 0.35 && (moving || going > 0.9)) { const fast = going > (tune.walk_speed + tune.run_speed) / 2; player.play(fast ? 'jog' : 'walk', jump.landT > 0 ? 0.15 : 0.25); player.speedMul = fast ? going / 4.6 : Math.max(0.45, going / 1.75); }
+    if (going > 0.35 && (moving || going > 0.9)) { const fade = jump.landT > 0 ? 0.15 : 0.25; if (going > (player.cur.clip === 'jog' ? 2.6 : 3)) player.run(going, fade); else { player.play('walk', fade); player.speedMul = Math.max(0.45, going / 1.75); } }
     else if (jump.landT <= 0) { player.play('idle', 0.22); player.speedMul = 1; }
   }
-  { const lean = Math.max(-0.1, Math.min(0.13, (going - v0) / Math.max(dt, 0.008) * 0.02)) + (going > 3.4 ? 0.05 : 0), turn = Math.max(-0.16, Math.min(0.16, -angDiff(player.yaw, yaw0) / Math.max(dt, 0.008) * going * 0.012)), k = Math.min(1, dt * 7); move.pitch += (lean * tune.body_lean - move.pitch) * k; move.roll += (turn * tune.body_lean - move.roll) * k; player.tilt = [move.pitch, move.roll]; }
+  { const lean = Math.max(-0.1, Math.min(0.13, (going - v0) / Math.max(dt, 0.008) * 0.02)), turn = Math.max(-0.16, Math.min(0.16, -angDiff(player.yaw, yaw0) / Math.max(dt, 0.008) * going * 0.012)), k = Math.min(1, dt * 7); move.pitch += (lean * tune.body_lean - move.pitch) * k; move.roll += (turn * tune.body_lean - move.roll) * k; player.tilt = [move.pitch, move.roll]; }
   // vertical: jumping and following the ground
   const gy = grid.smooth(player.pos[0], player.pos[2]); player.footing = jump.air || jump.landT > 0 ? null : grid;
   if (jump.air) {
@@ -389,8 +395,11 @@ function updateCamera(dt) {
   const eye = dip ? Math.max(p[1], -2.9) : p[1]; cam.ty = cam.ty == null ? eye : cam.ty + (eye - cam.ty) * Math.min(1, dt * 6);
   const tgt = [p[0], cam.ty + 1.55, p[2]];
   const cp = Math.cos(cam.pitch), dir = [Math.sin(cam.yaw) * cp, Math.sin(cam.pitch), Math.cos(cam.yaw) * cp];
-  let d = luas?.rider ? tune.tram_camera : cam.dist; if (luas?.rider) { const t = luas.rider.tram; cam.yaw += angDiff(t.yaw, cam.tramYaw ?? t.yaw); cam.tramYaw = t.yaw; } else cam.tramYaw = null;
-  if (inside.room) d = inside.sight(tgt, dir, Math.min(cam.dist, tune.room_camera * cam.dist / 5.6)); else if (!dip) for (let s = 0.6; s < cam.dist; s += 0.35) { const x = tgt[0] + dir[0] * s, y = tgt[1] + dir[1] * s, z = tgt[2] + dir[2] * s; if (grid.tallAt(x, z) > y - 0.2 || (!grid.walkable(x, z) && y < 2.2 && grid.ground(x, z) > -1)) { d = Math.max(1.2, s - 0.4); break; } }
+  // a sprinter: the camera falls back a little, sees wider, moves with the steps and swings behind the runner
+  const fast = dip || luas?.rider || inside.room || jump.air ? 0 : Math.max(0, Math.min(1, (Math.hypot(move.x, move.z) - 5) / 4)) * tune.run_camera; cam.fast = (cam.fast || 0) + ((jump.air ? Math.min(cam.fast || 0, 1) : fast) - (cam.fast || 0)) * Math.min(1, dt * 2.5);
+  if (fast > 0 && drag == null) { const o = angDiff(player.yaw + Math.PI, cam.yaw), side = Math.abs(o); if (side < 2.2) cam.yaw += o * Math.min(1, dt * 1.1 * fast); }
+  let d = luas?.rider ? tune.tram_camera : cam.dist * (1 + 0.04 * cam.fast); if (luas?.rider) { const t = luas.rider.tram; cam.yaw += angDiff(t.yaw, cam.tramYaw ?? t.yaw); cam.tramYaw = t.yaw; } else cam.tramYaw = null;
+  if (inside.room) d = inside.sight(tgt, dir, Math.min(cam.dist, tune.room_camera * cam.dist / 5.6)); else if (!dip) for (let s = 0.6; s < d; s += 0.35) { const x = tgt[0] + dir[0] * s, y = tgt[1] + dir[1] * s, z = tgt[2] + dir[2] * s; if (grid.tallAt(x, z) > y - 0.2 || (!grid.walkable(x, z) && y < 2.2 && grid.ground(x, z) > -1)) { d = Math.max(1.2, s - 0.4); break; } }
   cam.curDist = cam.curDist ? cam.curDist + (d - cam.curDist) * Math.min(1, dt * (d < cam.curDist ? 14 : 3)) : d;
   const cd = cam.curDist; cam.tgt = tgt; cam.pos = [tgt[0] + dir[0] * cd, Math.max(tgt[1] - 1.2, tgt[1] + dir[1] * cd), tgt[2] + dir[2] * cd];
 }
@@ -399,7 +408,7 @@ const inView = (c) => { if (!planes) return true; const s = c.scale || 1; return
 function setCrowdQuality() { crowd.maxDraw = quality.shadows ? 40 : 22; crowd.lodDist = quality.shadows ? 15 : 12; }
 function render() {
   const w = cv.width, h = cv.height;
-  m4.perspective(proj, 0.95, w / h, 0.2, quality.far + 120); m4.lookAt(viewM, cam.pos, cam.tgt, [0, 1, 0]);
+  m4.perspective(proj, 0.95 * (1 + 0.13 * (mode === 'game' ? cam.fast || 0 : 0)), w / h, 0.2, quality.far + 120); m4.lookAt(viewM, cam.pos, cam.tgt, [0, 1, 0]);
   m4.mul(r.vp, proj, viewM); m4.invert(r.invVP, r.vp); r.cam = cam.pos;
   const pl = frustumPlanes(r.vp); planes = pl;
   const p = player.pos; const lodD = crowd.lodDist, room = inside.room, meshes = room ? room.meshes : W.meshes, solid = room ? room.solid : W.meshes;
@@ -676,7 +685,7 @@ function openHelp(first) {
     <p><b>🚪 Go inside:</b> Walk to the door of a pub, a shop or a famous house and tap <b>Go inside</b>. Find the signs in the room, order something, choose a song and join the dance!</p>
     <p><b>Tourists</b> with a white <b>?</b> need your help. Talk to them and answer their questions in English.</p>
     <p>When you have found ${tune.final_tasks_sights} sights, the <b>⭐ Final tasks</b> open: a quiz and a postcard for your friends at home.</p>
-    <div class="facts"><b>Controls</b><ul><li>Move: joystick bottom left (or W A S D / arrow keys)</li><li>Look around: drag on the screen · zoom with two fingers</li><li>RUN button: walk faster</li><li>JUMP button (or space bar): jump</li><li>🗺️ Map: choose a destination – an arrow shows you the way</li><li>📷 Take photos for your postcard</li><li>🔊 Switch the sound on or off (music: ☰ Menu)</li></ul></div>
+    <div class="facts"><b>Controls</b><ul><li>Move: joystick bottom left (or W A S D / arrow keys)</li><li>Look around: drag on the screen · zoom with two fingers</li><li>RUN button (or Shift): run · keep running and you sprint</li><li>JUMP button (or space bar): jump</li><li>🗺️ Map: choose a destination – an arrow shows you the way</li><li>📷 Take photos for your postcard</li><li>🔊 Switch the sound on or off (music: ☰ Menu)</li></ul></div>
     <div class="btnrow"><button class="btn" data-close>${first ? "Let's go!" : 'OK'}</button><button class="btn sec" id="hRoute">🧭 Choose a route</button></div></div>`, c => c.querySelector('#hRoute').onclick = () => routes.list(first));
 }
 function openMenu() {

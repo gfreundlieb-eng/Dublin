@@ -396,3 +396,12 @@ Asked for: yes to "three real everyday conversations: cafe, shop, asking the way
 - Facts in the texts: Pat McDonagh, teacher, Ballinasloe 1978 (irishtimes.com, Wikipedia); Burdock since 1913, coal fire until 1991 (leoburdock.com, dublin.ie); chicken fillet roll known since Spar made it popular about 2002 (charfoodguide.com). From general knowledge, not looked up again: Aran jumper, shamrock, marked sheep, Bloomsday, "one and one".
 - Checked on 780x360 and 390x844: 33 doors on foot, in and out of all 15 shop doors at the same place, 67 finds; older tests: pubs 10 ok, map 28 ok, conversations 16 ok, mission 13, one route, tram; no page errors. Drawing time in the shops below the street (software drawing).
 - Not checked: a real phone.
+
+## Iteration 33: Rennen
+
+- Asked: the running of the player is not fast and not real enough; more in the style of GTA.
+- Found: the jog clip lifted the hips by 25 cm at every step, took strides of 5 m, and its feet slid 1.4 m/s over the ground.
+- New `js/run.js`: the pose is calculated from tables of hip, knee and foot angles over a stride (my own numbers, from general knowledge of running), between easy run and sprint. Used for the player and for other players seen live; joggers in the crowd keep the clip.
+- Run 6 m/s at once, sprint 9 m/s after about 1.5 s; wider curves, brakes before turning back, about 1 m to stop; inside houses at most 3.8 m/s. Camera widens, falls back a little and swings behind. Step sounds follow the length of the steps. Seven values in config.js.
+- Checked: both bodies; feet slide 0.2 m/s; 507 m of running against walls at 20 pictures a second, never through one; 16 checks of the rooms, map, route, tram and mission as before, no page errors.
+- Not checked: how it feels on a real phone.

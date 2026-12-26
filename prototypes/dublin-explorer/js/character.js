@@ -1,6 +1,7 @@
 // Skinned characters built from preprocessed Quaternius assets (CC0)
 import { m4, q4 } from './math.js';
 import { fetchPacked } from './assets.js';
+import { runPose, cadence, effort } from './run.js';
 import { buildOutfits, slim, traits, HOLD, PAINT } from './outfits.js';
 
 export const REG = ['HEAD', 'TORSO', 'UARM_P', 'UARM_D', 'LARM', 'HAND', 'HIPS', 'THIGH_P', 'THIGH_D', 'CALF', 'FOOT'];
@@ -93,6 +94,8 @@ export class Character {
     if (this.b) { this.a = this.b; }
     this.b = { clip, t: at, once }; this.fade = 0; this.fadeDur = fade;
   }
+  /** Run at v metres per second, with the pose and the steps that belong to that speed. */
+  run(v, fade = 0.25) { this.play('jog', fade); this.pace = v; this.speedMul = cadence(v); }
   get cur() { return this.b || this.a; }
   // seconds left in a once-clip that is playing (0 if finished or looping)
   left() { const s = this.cur; if (!s.once) return 0; return Math.max(0, this.m.clips[s.clip].dur - s.t); }
@@ -128,6 +131,7 @@ export class Character {
       this.skin(b);
     }
     if (!this.look.fine) this.relax(dt);
+    if (this.pace) { const on = this.cur.clip === 'jog'; this.inRun = Math.max(0, Math.min(1, (this.inRun || 0) + (on ? dt : -dt) * 5)); if (this.inRun > 0) runPose(this, effort(this.pace), this.inRun * this.inRun * (3 - 2 * this.inRun)); else if (!on) this.pace = 0; }
     if (this.ride) this.cycle();
     const H = HOLD[this.look.prop]; if (H && this.carries(this.look.prop)) { const s = H.strum ? Math.sin(this.cur.t * 9) * 0.045 : 0, w = H.sway ? Math.sin(this.cur.t * 5) * (this.sway || 0) : 0; for (const a of ['r', 'l']) if (H[a]) this.reach(m.arms[a], a === 'r' ? [H[a][0] + w, H[a][1] + s, H[a][2]] : H[a], H.pole); }
     if (this.swing > 0) { const t = this.swing, a = t < 0.4 ? t / 0.4 : 1, c = t < 0.4 ? 0 : Math.min(1, (t - 0.4) / 0.35), p = [-0.42 * a + 0.8 * c, 1.0 + 0.45 * a - 0.55 * Math.sin(c * 2.4), 0.3 - 0.2 * a + 0.35 * Math.sin(c * 3.1)]; this.reach(m.arms.r, p, [-0.5, -0.5, -0.5]); this.reach(m.arms.l, [p[0] + 0.12, p[1] - 0.06, p[2] + 0.04], [0.5, -0.5, -0.5]); } // striking the ball

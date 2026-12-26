@@ -59,7 +59,7 @@ export class Sound {
     const tune = w.tune === 'choir' ? 'deck' : w.tune; if (tune) { this.need(tune); const b = m.music || { x: 0, z: 0 }, d = Math.hypot(p[0] - b.x, p[2] - b.z); this.hold('band', tune, (b.soft ? 0.28 : 0.75) / (1 + (d / 9) ** 2), { x: b.x, z: b.z }); if (!this.bufs[tune]) this.hold('band', this.loops.band?.name, 0); } else if (this.loops.band) this.hold('band', this.loops.band.name, 0);
     this.hold('guests', 'murmur', m.murmur * 0.75, { rate: m.quiet ? 0.9 : 1.05, cut: m.quiet ? 500 : 1700 }); this.hold('rain', 'rain', this.tune.evening > 0 ? Math.min(0.08, this.tune.rain * 0.03) : 0);
     if (m.fires.length) { const l = m.lights[m.fires[0][0]], d = Math.hypot(p[0] - l[0], p[2] - l[2]); this.crack = (this.crack ?? 0.4) - dt; if (this.crack <= 0) { this.crack = 0.15 + this.R() * 0.9; this.play('clack', 0.09 / (1 + d * d * 0.12), { rate: 1.6 + this.R() * 1.4 }); } }
-    if (w.air && !this.air) this.play('step1', 0.35); if (!w.air && this.air) this.play('land', 0.45); this.air = w.air; const s = this.last ? Math.min(1, flat(this.last, p[0], p[2])) : 0; this.last = [p[0], 0, p[2]]; if (!w.air && s > 0) { this.walked += s; if (this.walked > (w.fast ? 1.25 : 0.78)) { this.walked = 0; this.foot ^= 1; this.play('step' + this.foot, 0.24, { rate: 0.86 + this.R() * 0.1 }); } }
+    if (w.air && !this.air) this.play('step1', 0.35); if (!w.air && this.air) this.play('land', 0.45); this.air = w.air; const s = this.last ? Math.min(1, flat(this.last, p[0], p[2])) : 0; this.last = [p[0], 0, p[2]]; if (!w.air && s > 0) { this.walked += s; if (this.walked > (w.fast || 0.95)) { this.walked = 0; this.foot ^= 1; this.play('step' + this.foot, 0.24, { rate: 0.86 + this.R() * 0.1 }); } }
   }
   /** Once per picture. w: everything the game knows (see game.js). */
   update(dt, w) {
@@ -81,7 +81,7 @@ export class Sound {
     if (w.ducks.near && w.ducks.quack) this.play('quack', 0.5, { at: w.ducks.quack, end: 30, rate: 0.9 + R() * 0.25 }); // ducks on the lake
     // the player's feet
     if (w.air && !this.air) this.play('step1', 0.4); if (!w.air && this.air) this.play('land', 0.55); this.air = w.air;
-    const s = this.last ? Math.min(1, flat(this.last, x, z)) : 0; this.last = [x, 0, z]; if (!w.air && !w.dip && s > 0) { this.walked += s; if (this.walked > (w.fast ? 1.25 : 0.78)) { this.walked = 0; this.foot ^= 1; const wet = rainy > 0 && T.wet_ground > 0; this.play((wet ? 'wet' : 'step') + this.foot, w.fast ? 0.34 : 0.22, { rate: 0.94 + R() * 0.12 }); } }
+    const s = this.last ? Math.min(1, flat(this.last, x, z)) : 0; this.last = [x, 0, z]; if (!w.air && !w.dip && s > 0) { this.walked += s; if (this.walked > (w.fast || 0.95)) { this.walked = 0; this.foot ^= 1; const wet = rainy > 0 && T.wet_ground > 0; this.play((wet ? 'wet' : 'step') + this.foot, w.fast ? 0.34 : 0.22, { rate: 0.94 + R() * 0.12 }); } }
     // vehicles: the three nearest
     const cars = [...w.traffic.cars.filter(q => !q.rider), ...(w.luas?.trams || [])].map(q => [flat(q.pos, x, z), q]).filter(q => q[0] < 55).sort((a, b) => a[0] - b[0]).slice(0, 3).map(q => q[1]);
     this.engines = this.engines.map(e => cars.includes(e) ? e : null); for (const q of cars) if (!this.engines.includes(q)) this.engines[this.engines.indexOf(null)] = q;

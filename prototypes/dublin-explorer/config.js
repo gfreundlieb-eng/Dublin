@@ -5,11 +5,16 @@
 // live through tune.<name>; the tweak panel (tune.js) shows a slider for each, in this order.
 window.CONFIG = {
   walk_speed: { value: 2.1, min: 1, max: 5, step: 0.1 }, // metres per second
-  run_speed: { value: 5.2, min: 2, max: 12, step: 0.1 }, // metres per second
+  run_speed: { value: 6, min: 2, max: 12, step: 0.1 }, // metres per second, right after one starts to run
+  sprint_speed: { value: 9, min: 3, max: 14, step: 0.1 }, // metres per second after running on for a moment; same as run_speed = no sprint
+  sprint_build: { value: 2.4, min: 0.5, max: 10, step: 0.1 }, // how fast a run becomes a sprint, metres per second gained each second
+  room_speed: { value: 3.8, min: 1, max: 8, step: 0.1 }, // how fast one can run inside a house, metres per second
+  run_turn: { value: 4.5, min: 1, max: 15, step: 0.5 }, // how fast a sprinter changes direction, lower = wider curves
+  run_camera: { value: 1, min: 0, max: 2, step: 0.1 }, // how much the camera falls back, widens and swings behind a runner, 0 = not at all
   jump_speed: { value: 4.1, min: 2, max: 8, step: 0.1 }, // upward speed at take-off, metres per second
   gravity: { value: 12, min: 4, max: 24, step: 0.5 }, // metres per second squared
   start_grip: { value: 9, min: 2, max: 30, step: 0.5 }, // how fast the player gets going, higher = at once
-  stop_grip: { value: 11, min: 2, max: 30, step: 0.5 }, // how fast the player stops, higher = at once
+  stop_grip: { value: 11, min: 2, max: 30, step: 0.5 }, // how fast the player stops, higher = at once; a sprinter needs about twice as long
   air_grip: { value: 1.8, min: 0, max: 12, step: 0.2 }, // how much one can steer during a jump
   body_lean: { value: 1, min: 0, max: 2, step: 0.1 }, // how far bodies lean when they start, stop and turn, 0 = always upright
   relief_strength: { value: 1, min: 0, max: 2, step: 0.1 }, // depth of cobbles, bricks and stone; only with Graphics: beautiful

@@ -3,6 +3,7 @@
 // sends is untrusted: it is checked and clamped here, and names are only ever shown as text.
 // Without a room (signed out, public link, local file) the game simply stays single-player.
 import { Character } from './character.js';
+import { paceOf } from './run.js';
 
 const ANIM = { i: 'idle', w: 'walk', j: 'jog', u: 'jumpLoop', s: 'jumpStart', l: 'jumpLand' };
 const CODE = Object.fromEntries(Object.entries(ANIM).map(([k, v]) => [v, k]));
@@ -68,7 +69,7 @@ export class Multi {
       else { c.pos[0] += dx * k; c.pos[2] += dz * k; c.pos[1] += (r.ty - c.pos[1]) * k; }
       let d = r.tr - c.yaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; c.yaw += d * k;
       const once = r.anim === 'jumpStart' || r.anim === 'jumpLand';
-      c.play(r.anim, 0.15, once); c.speedMul = r.sm;
+      if (r.anim === 'jog') c.run(Math.max(2.5, Math.min(12, paceOf(r.sm))), 0.15); else { c.play(r.anim, 0.15, once); c.speedMul = r.sm; }
       c.far = Math.hypot(c.pos[0] - px, c.pos[2] - pz);
       if (c.far < 80) c.update(dt);
     }
