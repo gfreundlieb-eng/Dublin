@@ -20,7 +20,7 @@ function cut(p, k, wide) {
     const cz = y > 0.54 ? mix(-0.04, -0.036, (y - 0.54) / 0.43) : mix(-0.07, -0.04, (y - 0.09) / 0.45), cx = s * LEG, dx = x - cx, dz = z - cz, l = Math.hypot(dx, dz) || 1, rad = mix(0.076, 0.088, step(0.3, 0.86, y));
     const t = step(0.86, 0.78, y); return [mix(x, cx + dx / l * rad, t), y, mix(z, cz + dz / l * rad, t)];
   }
-  const flat = (x, z) => { const ax = Math.abs(x), q = step(1.16, 1.32, y) * step(1.5, 1.42, y) * step(0.25, 0.14, ax), front = z > -0.03, d = (front ? 0.13 : 0.125) * mix(1, 0.8, step(1.3, 1.46, y)) + wide; return mix(z, -0.03 + (front ? 1 : -1) * d * Math.sqrt(Math.max(0, 1 - (ax / 0.29) ** 2)), q * 0.97); }; // the chest: cloth hangs straight down from the shoulders, front and back
+  const flat = (x, z) => { const ax = Math.abs(x), q = step(1.02, 1.16, y) * step(1.52, 1.44, y) * step(0.26, 0.19, ax), front = z > -0.03, d = (front ? 0.13 : 0.125) * mix(1, 0.8, step(1.3, 1.46, y)) + wide; return mix(z, -0.03 + (front ? 1 : -1) * d * Math.sqrt(Math.max(0, 1 - (ax / 0.29) ** 2)), q * 0.97); }; // the chest: cloth hangs straight down from the shoulders, front and back
   if (y >= 0.86 && y < 1.44 && ax < 0.27) { // hips, belly and chest: one straight oval
     const zc = -0.02, rx = (k === 'm' ? mix(0.178, 0.186, step(0.95, 1.35, y)) : mix(0.178, 0.168, step(0.95, 1.15, y))) + wide, rz = 0.135 + wide, dz = z - zc, l = Math.hypot(x / rx, dz / rz) || 1;
     const t = step(1.42, 1.26, y) * (wide > 0 ? 1 : 0.85 * step(0.86, 0.96, y)); x = mix(x, x / l, t); return [x, y, flat(x, mix(z, zc + dz / l, t))];

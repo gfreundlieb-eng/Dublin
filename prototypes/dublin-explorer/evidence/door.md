@@ -292,6 +292,6 @@ Asked for: less angular, less retro. This takes back the PlayStation 2 look of i
 - Off by default: flat facets and film grain (ps2_look 0; 1 brings them back). Clothes stay a little muted.
 - Round lanterns and posts, tree crowns lit as one round shape, leaves and railings with soft edges. Fine threads fade out where they would flicker.
 - Slow devices: the game used to lower the sharpness first, down to 0.75 of the screen's own size, which looks blocky. Now dark corners, light shafts and mirrors go first, and it never goes below the screen's own size. Very fast devices get full sharpness.
-- Found on the way: a painted trouser seam looked like a tear; the coarse model for people far away had open seams.
-- Checks in the finished package: mission 13 correct, one route, menus, tram ride Trinity direction: 0 errors. Loading: clothes take about 0.4 s here. Picture time 1353/1124/930 ms against 1256/1037/794 before (one run each, computed without a graphics chip).
+- Found on the way: the soft leaf edges first made the rain almost invisible (fixed); a painted trouser seam looked like a tear; the coarse model for people far away had open seams.
+- Checks in the finished package: mission 13 correct, one route, menus, tram ride Trinity direction: 0 errors. Loading: clothes take about 0.4 s here. Picture time 1484/1186/993 ms against 1256/1037/794 before (one run each, computed without a graphics chip).
 - Not assessed: a real tablet. Passengers in the tram are still flat shapes, fairy lights still small cubes.

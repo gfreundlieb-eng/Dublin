@@ -118,6 +118,6 @@ export class Evening {
   }
   drawRain(amount) {
     const r = this.r, gl = r.gl, pr = this.rain; gl.useProgram(pr.p); gl.uniformMatrix4fv(pr.u.uVP, false, r.vp); gl.uniform3fv(pr.u.uCam, r.cam); gl.uniform1f(pr.u.uTime, r.time % 1000); gl.uniform3f(pr.u.uCol, 0.72, 0.66, 0.68);
-    gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.bindVertexArray(r.emptyVAO); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, Math.round(1400 * amount)); gl.depthMask(true); gl.disable(gl.BLEND);
+    gl.disable(gl.CULL_FACE); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.bindVertexArray(r.emptyVAO); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, Math.round(1400 * amount)); gl.depthMask(true); gl.disable(gl.BLEND);
   }
 }
