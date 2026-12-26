@@ -5,6 +5,7 @@ import { Swim } from './swim.js';
 import { Traffic } from './traffic.js';
 import { Luas, STOPS, PATHS } from './luas.js';
 import { StreetLife } from './streetlife.js';
+import { Routes } from './routes.js';
 import { Sound } from './sound.js';
 import { Ducks } from './ducks.js';
 import { m4, frustumPlanes, boxVisible, clamp, rng } from './math.js';
@@ -217,7 +218,7 @@ function startGame(first) {
 function setupHUD() {
   $('bMap').onclick = openMap; $('bNote').onclick = openNotebook; $('bPhoto').onclick = takePhoto; $('bQuiz').onclick = openFinal; $('bMenu').onclick = openMenu;
   const showSound = () => { $('bSound').textContent = sound.on ? '🔊' : '🔇'; $('bSound').setAttribute('aria-pressed', sound.on); }; $('bSound').onclick = () => { sound.set('on', !sound.on); showSound(); toast(sound.on ? 'Sound on' : 'Sound off', 1400); }; showSound();
-  $('tX').onclick = () => { S.target = null; save(); };
+  $('tX').onclick = () => { if (routes.ready() && !S.target) return routes.list(); S.target = null; save(); }; $('tTxt').onclick = () => { if (routes.ready() && !S.target) routes.quiz(); };
   $('modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal') closeModal(); });
 }
 function updateStats() {
@@ -235,6 +236,7 @@ let last = performance.now(), fpsAcc = 0, fpsN = 0, fpsCheck = 0, nearAct = null
 function frame(now) {
   requestAnimationFrame(frame);
   const real = Math.min(1, (now - last) / 1000), dt = Math.min(0.05, real); last = now; elapsed += dt; r.time = elapsed;
+  if (mode === 'game') routes.tick(real);
   if (mode === 'game' || mode === 'creator') {
     if (mode === 'game' && $('modal').classList.contains('hide')) updatePlayer(dt);
     else { player.play('idle'); if (jump.air || jump.landT > 0) { jump.air = false; jump.landT = 0; player.pos[1] = grid.ground(player.pos[0], player.pos[2]); } }
@@ -431,14 +433,14 @@ function updateAction() {
 }
 function doAction() { if (!nearAct) return; if (nearAct.kind === 'luas') openLuas(nearAct.s.stop); else if (nearAct.kind === 'off') getOff(); else if (nearAct.kind === 'talk') openTalk(nearAct.c.step); else if (nearAct.kind === 'dart') ride(nearAct.s.id); else if (nearAct.kind === 'swim') takeDip(); else if (nearAct.kind === 'sight') openSight(nearAct.id); else openTourist(nearAct.t); }
 function updateTarget() {
-  const el = $('target'); if (!S.target) { el.classList.add('hide'); return; }
+  const el = $('target'); if (routes.ready() && !S.target) { el.classList.remove('hide'); $('tArr').style.transform = ''; const t = '⭐ All five places done – tap here to finish the route'; if ($('tTxt').textContent !== t) $('tTxt').textContent = t; return; } if (!S.target) { el.classList.add('hide'); return; }
   const goal = S.target === 'mission' ? missionGoal() : W.stations.find(s => s.id === S.target); if (!goal) { el.classList.add('hide'); return; }
   const bay = x => x > LAY.OLD_EAST, train = bay(goal.pos[0]) !== bay(player.pos[0]), st = train ? W.dart.find(s => bay(s.pos[0]) === bay(player.pos[0])) : goal; // the way to the other side is by DART
   el.classList.remove('hide');
   const dx = st.pos[0] - player.pos[0], dz = st.pos[1] - player.pos[2]; const d = Math.hypot(dx, dz);
   const ang = Math.atan2(dx, dz) - (cam.yaw + Math.PI); $('tArr').style.transform = `rotate(${(-ang * 180 / Math.PI).toFixed(0)}deg)`;
-  const txt = `${train ? `🚆 DART to ${goalName(goal)}` : goalName(st)} · ${Math.round(d / LAY.SCALE)} m`; if ($('tTxt').textContent !== txt) $('tTxt').textContent = txt;
-  if (!train && d < 6 && S.target !== 'mission') { S.target = null; save(); toast(`You have arrived at ${SIGHTS[st.id].title}!`); }
+  const txt = `${routes.count(S.target)}${train ? `🚆 DART to ${goalName(goal)}` : goalName(st)} · ${Math.round(d / LAY.SCALE)} m`; if ($('tTxt').textContent !== txt) $('tTxt').textContent = txt;
+  if (!train && d < 6 && S.target !== 'mission' && S.target !== routes.next()) { S.target = null; save(); toast(`You have arrived at ${SIGHTS[st.id].title}!`); }
 }
 
 // ---------------------------------------------------------------- modals
@@ -460,7 +462,7 @@ function answers(list, key) {
 }
 function openSight(id) {
   const s = SIGHTS[id]; const first = !S.visited[id];
-  if (first) { sound.play('found', 0.6); S.visited[id] = true; addPoints(tune.points_sight); if (S.target === id) S.target = null; save(); }
+  if (first) { sound.play('found', 0.6); S.visited[id] = true; addPoints(tune.points_sight); if (S.target === id && routes.next() !== id) S.target = null; save(); }
   const ch = s.check; const done = S.checks[id];
   openModal(`${head(s.icon, s.title, s.irish ? 'Irish: ' + s.irish : '')}<div class="body">
     ${first ? `<div class="stamp">✓ New sight discovered! +${tune.points_sight} points</div>` : ''}
@@ -468,18 +470,24 @@ function openSight(id) {
     <p class="small">Tip: tap the <span class="gl" style="pointer-events:none">green words</span> to see the German meaning.</p>
     <div class="facts"><b>📒 Saved in your notebook</b><ul>${s.facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul></div>
     <div class="q"><h3>Quick check: ${esc(ch.q)}</h3><div class="ans">${answers(ch.a, ch.q)}</div><div class="fb" aria-live="polite"></div></div>
-    <div class="btnrow"><button class="btn" data-close>Continue exploring</button></div></div>`, c => {
+    <div class="btnrow"><button class="btn" id="sGo" data-close>Continue exploring</button></div></div>`, c => {
     bindSay(c, s.text.join(' '), 'f'); c.querySelectorAll('.gl[data-w]').forEach(b => b.onclick = () => showTip(b));
     const fb = c.querySelector('.fb'); let tries = 0;
-    if (done) { c.querySelector(`.ans button[data-i="${ch.correct}"]`).classList.add('ok'); fb.textContent = '✓ You already answered this correctly.'; }
+    if (done) { c.querySelector(`.ans button[data-i="${ch.correct}"]`).classList.add('ok'); fb.textContent = '✓ You already answered this correctly.'; routes.check(id, 0); routes.button(c.querySelector('#sGo'), id); }
     c.querySelectorAll('.ans button').forEach(b => b.onclick = () => {
       if (S.checks[id]) return; const i = +b.dataset.i; tries++;
-      if (i === ch.correct) { sound.play('right', 0.6); b.classList.add('ok'); S.checks[id] = true; const pts = tries === 1 ? tune.points_check_first : tune.points_check_later; addPoints(pts); fb.textContent = `✓ Correct! +${pts} points`; save(); }
+      if (i === ch.correct) { sound.play('right', 0.6); b.classList.add('ok'); S.checks[id] = true; const pts = tries === 1 ? tune.points_check_first : tune.points_check_later; addPoints(pts); fb.textContent = `✓ Correct! +${pts} points`; save(); routes.check(id, tries); routes.button(c.querySelector('#sGo'), id); }
       else { sound.play('wrong', 0.6); b.classList.add('no'); fb.textContent = '✗ Not quite – read the text again and try once more.'; }
     });
   });
   updateStats();
 }
+/** Puts the player a few steps in front of an info board, looking at it. */
+function goTo(id) {
+  if (luas.rider) getOff(); const st = W.stations.find(s => s.id === id), dx = st.pos[0] - st.look[0], dz = st.pos[1] - st.look[1], l = Math.hypot(dx, dz) || 1, [x, z] = [4.5, 3.5, 2.5].map(k => grid.nearestWalkable(st.pos[0] + dx / l * k, st.pos[1] + dz / l * k, 6)).find(p => !(grid.ground(st.pos[0], st.pos[1]) >= 0.08 && grid.ground(p[0], p[1]) < 0.08) && crowd.clearLine(p[0], p[1], st.pos[0] + (p[0] - st.pos[0]) * 0.35, st.pos[1] + (p[1] - st.pos[1]) * 0.35)) || grid.nearestWalkable(st.pos[0] + dx / l * 3, st.pos[1] + dz / l * 3, 6);
+  player.pos[0] = x; player.pos[2] = z; player.pos[1] = grid.ground(x, z); player.yaw = Math.atan2(st.pos[0] - x, st.pos[1] - z); cam.yaw = player.yaw + Math.PI; cam.ty = null; cam.curDist = 0; crowd.prime(x, z); S.pos = [...player.pos];
+}
+const routes = new Routes({ S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), closeModal: () => closeModal(), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), addPoints: n => addPoints(n), save: () => save(), toast: (m, t) => toast(m, t), go: id => goTo(id) });
 /** The mission: which step is next, who is there, where to go. */
 const stepNow = () => S.mission || 0, onStage = c => c.step < 3 && MISSION.steps[c.step].who === 'Sophie' ? stepNow() < 4 : c.step === 4 ? stepNow() >= 4 : true;
 const missionGoal = () => { const c = cast[stepNow()]; return c && { id: 'mission', pos: [c.pos[0], c.pos[2]] }; }, goalName = g => g.id === 'mission' ? `${MISSION.icon} ${MISSION.steps[stepNow()].who}` : SIGHTS[g.id].title;
@@ -590,21 +598,24 @@ function openHelp(first) {
     <p>You start at the <b>Generator Hostel</b> on Smithfield Square – that's where your class is staying.</p>
     <p><b>Your mission:</b> Explore Dublin and find the <b>${ORDER.length} sights</b>. At each sight there is a green <b>info board</b> (look for the yellow pins). Read the text and answer the quick check.</p>
     <p><b>${MISSION.icon} Mission:</b> Sophie from your class is standing near you, with a red <b>!</b> over her head. She has lost her backpack. Talk to her and help her to find it.</p>
+    <p><b>🧭 Routes:</b> Is there only one lesson? Take a route with five places, a short quiz and a text. You find the routes in the ☰ menu, too.</p>
     <p><b>🚊 Luas:</b> The tram takes you from O'Connell Street to St Stephen's Green. Look for the purple signs.</p>
     <p><b>Tourists</b> with a white <b>?</b> need your help. Talk to them and answer their questions in English.</p>
     <p>When you have found ${tune.final_tasks_sights} sights, the <b>⭐ Final tasks</b> open: a quiz and a postcard for your friends at home.</p>
     <div class="facts"><b>Controls</b><ul><li>Move: joystick bottom left (or W A S D / arrow keys)</li><li>Look around: drag on the screen · zoom with two fingers</li><li>RUN button: walk faster</li><li>JUMP button (or space bar): jump</li><li>🗺️ Map: choose a destination – an arrow shows you the way</li><li>📷 Take photos for your postcard</li><li>🔊 Switch the sound on or off (music: ☰ Menu)</li></ul></div>
-    <div class="btnrow"><button class="btn" data-close>${first ? "Let's go!" : 'OK'}</button></div></div>`);
+    <div class="btnrow"><button class="btn" data-close>${first ? "Let's go!" : 'OK'}</button><button class="btn sec" id="hRoute">🧭 Choose a route</button></div></div>`, c => c.querySelector('#hRoute').onclick = () => routes.list(first));
 }
 function openMenu() {
   openModal(`${head('☰', 'Menu')}<div class="body"><div class="btnrow" style="flex-direction:column;align-items:stretch">
-    <button class="btn" id="mHelp">🧭 How to play</button>
+    <button class="btn" id="mRoute">🧭 Routes for one lesson</button>
+    <button class="btn" id="mHelp">❓ How to play</button>
     <button class="btn" id="mLook">👕 Change my character</button>
     <button class="btn sec" id="mGfx">🖥️ Graphics: ${quality.shadows ? 'beautiful' : 'fast'} (tap to switch)</button>
     <button class="btn sec" id="mMusic">🎵 Music: ${sound.music ? 'on' : 'off'} (tap to switch)</button>
     <button class="btn sec" id="mCredits">ℹ️ About this game</button>
     <button class="btn sec" id="mReset">↺ Start again (delete progress)</button>
     <button class="btn sec" data-close>Back to the game</button></div><p class="small" id="mSpeed">Speed: ${speed ? `${Math.round(speed)} pictures per second` : 'play for a few seconds, then look again'}</p></div>`, c => {
+    c.querySelector('#mRoute').onclick = () => { if (dip) { closeModal(); toast('Get out of the water first!'); } else routes.list(); };
     c.querySelector('#mHelp').onclick = () => openHelp(false);
     c.querySelector('#mLook').onclick = () => { closeModal(); $('hud').classList.add('hide'); openCreator(); };
     c.querySelector('#mGfx').onclick = () => { quality.shadows = !quality.shadows; quality.scale = quality.shadows ? Math.min(devicePixelRatio || 1, 1.5) : 1; resize(); setCrowdQuality(); openMenu(); };
@@ -711,5 +722,5 @@ function openCert(photoIdx) {
 }
 
 addEventListener('pagehide', () => { if (player && mode === 'game') { S.pos = [...player.pos]; S.yaw = player.yaw; } try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } });
-window.__dbg = { get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, get life() { return life; }, ride, takeDip, get dip() { return dip; }, sound, get ducks() { return ducks; }, get luas() { return luas; }, openLuas, voice, openTalk, cast, jump, tryJump, get mode() { return mode; } };
+window.__dbg = { get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, get life() { return life; }, get routes() { return routes; }, ride, takeDip, get dip() { return dip; }, sound, get ducks() { return ducks; }, get luas() { return luas; }, openLuas, voice, openTalk, cast, jump, tryJump, get mode() { return mode; } };
 boot(main);

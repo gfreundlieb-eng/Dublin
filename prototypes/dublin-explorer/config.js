@@ -43,6 +43,7 @@ window.CONFIG = {
   points_talk_first: { value: 5, min: 0, max: 50, step: 1 }, // mission: right answer at the first try
   points_talk_later: { value: 2, min: 0, max: 50, step: 1 }, // mission: right answer later
   points_mission: { value: 50, min: 0, max: 200, step: 5 }, // mission finished
+  points_route: { value: 30, min: 0, max: 100, step: 5 }, // a finished route for one lesson
   points_tram: { value: 5, min: 0, max: 50, step: 1 }, // first ride on the Luas
   points_swim: { value: 10, min: 0, max: 50, step: 1 }, // first jump into the sea at the Forty Foot
   points_quiz: { value: 10, min: 0, max: 50, step: 1 }, // each right quiz answer above the best score so far

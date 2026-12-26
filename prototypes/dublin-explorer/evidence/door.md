@@ -273,3 +273,13 @@ Close-ups of ten walkers showed angry brows, clenched fists, huge square stitche
 - Found on the way: light spots on dark jackets. First taken for tears in the cloth, which was wrong; folded facets were lit from the wrong side. Fixed in the shader.
 - Checks: 45 simulated seconds at the GPO: two trams, 10 on, 6 off; Grafton Street: 6 in, 8 out; Temple Bar 8 in, 6 out. The player's ride Trinity direction, mission on a phone size in the finished package (13 correct), menus: 0 errors. Picture time 1093/912/743 ms, iteration 20 1271/950/763 ms (one run each).
 - Not assessed: a real tablet; how busy it feels to a person.
+
+## Iteration 22: three routes, each for one lesson
+
+`js/routes.js`: the player picks a route in the welcome text or the menu. Five places in a row, the quiz questions about these five, four sentences to write with a checklist (past simple / tips and reasons / comparisons), then a result page for the teacher with ten words. Together the routes cover all fifteen sights. Free exploring and the mission are unchanged.
+
+- Choosing a route puts the player in front of the first board. A place counts when its quick check is right; a closed board does not. One route at a time; it is saved and can be continued or stopped. A finished route gives points_route once.
+- Fixed on the way: pins and names lay on top of the destination bar; a long name could push the bar off the screen.
+- The writing checklist only looks for patterns. It does not check whether the English is right.
+- Checks in the finished package: all three routes played by script from the welcome text to the result, on a phone size and a tablet size, with a board closed too early: 0 errors. A way on foot (or by DART) exists between all places: 966, 490 and 2510 game metres. Mission 13 correct, menus 0 errors.
+- Not assessed: whether a class really needs 45 minutes. The third route is the longest walk (about 8 minutes at a run).
