@@ -31,6 +31,8 @@ window.CONFIG = {
   mist_mood: { value: 1, min: 0, max: 1, step: 0.1 }, // evening: pink mist, pastel sky and softer, stronger mirrors on wet ground, 0 = the darker violet evening
   soft_glow: { value: 0.5, min: 0, max: 1.5, step: 0.05 }, // evening: how much windows, lamps and the sky glow into the picture, 0 = off; only with Graphics: beautiful
   dark_edges: { value: 0.6, min: 0, max: 1.5, step: 0.1 }, // evening: how dark the edges of the picture get, 0 = off; only with Graphics: beautiful
+  photo_sky: { value: 1, min: 0, max: 1, step: 0.1 }, // photographed sky (HDRI): seen behind the houses, in glass and water, and in the colour of the light, 0 = painted; only with Graphics: beautiful
+  noise_detail: { value: 1, min: 0, max: 1.5, step: 0.1 }, // drifting clouds, banks of mist and puddles with ragged edges, 0 = without; only with Graphics: beautiful
   evening: { value: 1, min: 0, max: 1, step: 1 }, // 1 = rainy evening, 0 = the sunny day as before
   rain: { value: 1, min: 0, max: 3, step: 0.1 }, // how much rain falls in the evening
   wet_ground: { value: 1, min: 0, max: 1.5, step: 0.1 }, // how much streets and pavements mirror in the evening

@@ -447,3 +447,9 @@ Asked: check everything for bugs; in some places that look open one cannot walk 
 Found: only streets and squares had been declared walkable, all ground beside them was closed. 279 places, about 33,500 m2 of visible free ground. Also: the arcade of the Old Library, the paving round Croke Park and free corners of L-shaped houses were closed; feet sank 33 cm into the steps of the GPO; in the Dining Hall one arrived in the middle of a group of people and could not move; one could walk through the kitchen counters of the two chip shops; a corner of the burger restaurant was shut off by the queue.
 Changed: free ground beside the streets is opened when the city is built (`js/solid.js`), gaps of 0.7 m and more between houses are measured ways (`js/gaps.js`), the other places one by one.
 Checked: visible geometry compared with the walking grid on 25 cm squares: 372 m2 left, of it 125 m2 flower beds, the rest slits and bushes. The same comparison for all rooms: only stages, the altar and similar stay closed, every spot can be reached. 17,900 random runs in the city: never inside a wall, nobody trapped. Picture: before (red = closed) and after.
+
+## Iteration 39: photographed sky and procedural noise
+
+Asked: procedural noise, HDRI sky (first two of a list of seven).
+Changed: `js/sky.js` two photographed skies with their full range of light, day and dusk; behind the houses, in glass and water, and as the colour of the light from each direction. `js/noise.js` layers of bent noise: drifting clouds, banks of mist, puddles with ragged edges. Tuning: photo_sky, noise_detail. Also: the rings of raindrops had been behind a comment and never showed; they do now.
+Checked: the same eight places before and after, day and evening; the sunset first burned out to white and was brought back to gold.

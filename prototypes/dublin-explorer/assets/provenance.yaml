@@ -81,3 +81,6 @@
 - path: js/world.js
   sha256: 9d5baa4e4d79c720ff6f3bc06adcbe86d056e8bebdda1855595931a6361fbcb9
   origin: unknown
+- path: assets/skies.bin.json
+  sha256: d78214d1b735695f400fb97f00442f65dd9e8b2b8e4852e796a1744fe5677d15
+  origin: cc0 # two photographed skies by Poly Haven, taken from the npm package @pmndrs/assets 1.7.0 (CC0-1.0), files hdri/sky.exr.js and hdri/dawn.exr.js; upper half only, 512 x 128, packed as RGBE

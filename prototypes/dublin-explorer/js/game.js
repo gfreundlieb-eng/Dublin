@@ -96,6 +96,7 @@ async function main(hot) {
     r.env.fog = [130, quality.far]; dayEnv = r.env;
     $('loadBar').style.width = '100%';
   } catch (e) { console.error(e); $('loadMsg').textContent = 'Loading failed: ' + e.message + ' – please reload the page.'; return; }
+  r.photo.load('assets/skies.bin.json').catch(e => console.warn('Painted sky:', e.message)); // the game does not wait for it
   makePeople(); buildMapImage(); W.opened = openUp(grid, LAY.OLD_EAST); openGaps(grid, GAPS); inside.setDoors(W, LAY);
   player = new Character(models[S.look.body], S.look); player.play('idle', 0.01);
   if (S.pos && grid.canStand(S.pos[0], S.pos[2])) { player.pos = [...S.pos]; player.yaw = S.yaw ?? 0; }
@@ -422,6 +423,7 @@ function render() {
   Character.rain = dusk && tune.rain > 0 && !room;
   if (room) { r.env = room.env; eve.set = [1, 0, tune.ps2_look, 0]; eve.glow = room.glow * tune.room_light; eve.mirrorOn = false; r.film[1] *= 1.2; r.haze = 0; eve.pick(room.lights, p[0] - Math.sin(cam.yaw) * 3, p[2] - Math.cos(cam.yaw) * 3); } else
   if (dusk) { r.film[1] *= 1.25; r.haze *= 0.4; eve.pick(W.lights, cam.pos[0] - Math.sin(cam.yaw) * 9, cam.pos[2] - Math.cos(cam.yaw) * 9); }
+  r.photo.set(quality.shadows && !room ? tune.photo_sky : 0, dusk, r.env.sun); r.noise = quality.shadows && !room ? tune.noise_detail : 0;
   if (quality.shadows) {
     r.updateShadow([p[0], p[1], p[2]], room ? 14 : 45);
     r.beginShadow(); r.useStatic(true);

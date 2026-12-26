@@ -64,13 +64,15 @@ vec3 wetGround(vec3 c, vec3 n, float wet, float clear){
   // rings of raindrops
   vec2 g = vW.xz * 2.6, id = floor(g); float r1 = dice(vec3(id, 3.0)), ph = fract(t * 1.3 + r1), r2 = dice(vec3(id, floor(t * 1.3 + r1)));
   vec2 e = fract(g) - 0.5 - (vec2(r2, fract(r2 * 57.0)) - 0.5) * 0.5; float len = length(e), ring = exp(-pow((len - ph * 0.42) * 26.0, 2.0)) * (1.0 - ph) * step(0.45, r2) * (1.0 - smoothstep(8.0, 16.0, dist));
-  vec3 up = normalize(vec3(n.x, max(n.y, 0.2) * 3.2, n.z)); // water lies flatter than the stones under it up = normalize(up + vec3(e.x, 0.0, e.y) / max(len, 0.02) * ring * 0.35);
-  float f = 0.06 + 0.94 * pow(1.0 - max(dot(up, v), 0.0), 4.0), pool = smoothstep(0.35, 0.7, dice2(vW.xz * 0.35)) * 0.5 + 0.5;
+  vec3 up = normalize(vec3(n.x, max(n.y, 0.2) * 3.2, n.z)); // water lies flatter than the stones under it
+  float deep = uNoise.x > 0.0 ? puddle(vW.xz) * min(1.0, uNoise.x) * smoothstep(0.8, 0.97, n.y + 0.15) : 0.0; up = normalize(mix(up, vec3(0.0, 1.0, 0.0), deep * 0.85)); // and quite flat in a puddle
+  up = normalize(up + vec3(e.x, 0.0, e.y) / max(len, 0.02) * ring * 0.35);
+  float f = 0.06 + 0.94 * pow(1.0 - max(dot(up, v), 0.0), 4.0), pool = uNoise.x > 0.0 ? 0.62 + 0.45 * deep : smoothstep(0.35, 0.7, dice2(vW.xz * 0.35)) * 0.5 + 0.5; c *= 1.0 - 0.3 * deep;
   vec3 seen = uFogCol * 1.25; float more = max(0.0, uMirrorSet.z - 1.0);
   if (uMirrorSet.z > 0.5) { vec2 at = gl_FragCoord.xy * uMirrorSet.xy; float j = dice(vec3(gl_FragCoord.xy, 1.0)) - 0.5; seen = vec3(0.0);
     for (int i = 0; i < 4; i++) seen += texture(uMirror, at + up.xz * 0.07 * vec2(1.0, 1.4 + 0.5 * more) + vec2(0.0, (float(i) - 1.5 + j) * 0.016 * (1.0 + 0.9 * more))).rgb * 0.25;
     seen = mix(uFogCol * 1.25, seen, 1.0 - smoothstep(0.35, 0.9, abs(vW.y - 0.06))); } // on a bridge the mirror lies too low
-  float cover = clamp(wet * pool * (0.22 + 1.0 * f) * (1.0 + 0.45 * more), 0.0, 0.9);
+  float cover = clamp(wet * pool * (0.22 + 0.3 * deep + 1.0 * f) * (1.0 + 0.45 * more), 0.0, 0.9);
   c = mix(c, seen, cover * clear);
   return c + lampStreaks(vW, normalize(mix(n, vec3(0.0, 1.0, 0.0), 0.45)), v, 0.03) * wet * pool * clear * 0.7;
 }`;

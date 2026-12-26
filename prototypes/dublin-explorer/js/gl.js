@@ -7,6 +7,8 @@ import { Shafts, HAZE } from './shafts.js';
 import { FILM } from './film.js';
 import { WEAR } from './wear.js';
 import { Glow } from './glow.js';
+import { NOISE, PUDDLE } from './noise.js';
+import { PHOTO, PhotoSky } from './sky.js';
 import { Evening, EVENING, DUSK_SKY, WET } from './evening.js';
 
 export const CUT_LAYER = 24; // layers >= this are alpha-cutout (foliage); below, alpha is a tint mask: 1 = keep texture colour, 0.5 = fully tinted by vertex colour
@@ -47,22 +49,24 @@ float shadowAt(vec4 sh){
 }
 ${AO_READ}
 ${EVENING}
+${NOISE}
+${PHOTO}
 ${FILM}
 ${HAZE}
 vec3 light(vec3 base, vec3 n, vec3 wp, float sh, float spec){
   float ndl = max(dot(n, uSun), 0.0);
-  float open = openness(); vec3 amb = mix(uGround, uSky, n.y * 0.5 + 0.5) * open;
+  float open = openness(); vec3 amb = mix(uGround, uSky * skyCast(n), n.y * 0.5 + 0.5) * open;
   vec3 col = base * (amb + uSunCol * ndl * sh * mix(1.0, open, 0.45));
   if (spec > 0.0) {
     vec3 v = normalize(uCam - wp); vec3 h = normalize(v + uSun);
     col += uSunCol * pow(max(dot(n, h), 0.0), 48.0) * spec * sh;
     vec3 r = reflect(-v, n);
-    vec3 env = mix(uGround * 1.2, uSky * 1.25, smoothstep(-0.2, 0.6, r.y));
+    vec3 env = mix(uGround * 1.2, uSkySet.x > 0.0 ? mix(uSky * 1.25, photoSky(r, 3.0), 0.7) : uSky * 1.25, smoothstep(-0.2, 0.6, r.y));
     col = mix(col, env * 0.9 + col * 0.25, spec * 0.55);
   }
   col += base * lampLight(wp, n) * mix(1.0, open, 0.6);
   float d = length(wp - uCam);
-  return mix(col, uFogCol, smoothstep(uFog.x, uFog.y, d));
+  float far = smoothstep(uFog.x, uFog.y, d); return mix(col, uFogCol, far + (1.0 - far) * 0.5 * mistBanks(wp, uCam, d));
 }`;
 
 const STATIC_VS = `#version 300 es
@@ -80,6 +84,7 @@ float roomLight(vec2 uv){ vec2 f = fract(uv); float y = 1.0 - f.y, x = uv.x * 9.
   return (0.62 + 0.55 * smoothstep(0.1, 0.75, y)) * (1.0 - 0.5 * who) * (0.86 + 0.28 * dice(vec3(floor(uv.x * 2.0), floor(uv.y), 2.0))); }
 float dice2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(dice(vec3(i, 0.0)), dice(vec3(i + vec2(1, 0), 0.0)), f.x), mix(dice(vec3(i + vec2(0, 1), 0.0)), dice(vec3(i + 1.0, 0.0)), f.x), f.y); }
 ${WEAR}
+${PUDDLE}
 ${WET}
 ${RECESS}
 // normal map without stored tangents: the directions of u and v come from the screen derivatives
@@ -100,7 +105,7 @@ vec4 mirror(vec3 n, float rough, float sh){
   // the mirrored street: a row of houses with uneven roofs, the sky above; the rougher, the more blurred
   float az = atan(d.z, d.x) * 7.0, id = floor(az), q = fract(sin(id * 91.7) * 4375.5), soft = 0.012 + 0.4 * rough;
   vec3 house = mix(vec3(0.24, 0.2, 0.2), vec3(0.34, 0.37, 0.42), q) * (0.55 + 0.45 * smoothstep(-0.1, 0.25, d.y));
-  vec3 sky = mix(house, mix(uSkyHor * 1.05, uSkyTop, smoothstep(0.1, 0.9, d.y)), smoothstep(-soft, soft, d.y - 0.12 - 0.16 * q));
+  vec3 sky = mix(house, uSkySet.x > 0.0 ? photoSky(d, 1.0 + 5.0 * rough) : mix(uSkyHor * 1.05, uSkyTop, smoothstep(0.1, 0.9, d.y)), smoothstep(-soft, soft, d.y - 0.12 - 0.16 * q));
   float cover = clamp(f * k * 1.5 * uGloss, 0.0, 0.85);
   return vec4(sky * cover + uSunCol * sun * uGloss, cover);
 }
@@ -241,6 +246,8 @@ const SKY_FS = `#version 300 es
 precision highp float; in vec3 vDir; uniform vec3 uSun, uSkyTop, uSkyHor, uFogCol; uniform float uTime; out vec4 o;
 ${PACK}
 ${EVENING}
+${NOISE}
+${PHOTO}
 ${FILM}
 ${HAZE}
 float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -248,9 +255,18 @@ float nz(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
 ${DUSK_SKY}
 uniform vec3 uCam;
+// the photograph, and drifting clouds of bent noise in front of it: lit from the side of the sun, darker underneath
+vec3 livingSky(vec3 d, vec3 old){
+  float y = max(d.y, 0.0), dusk = uEve.x; vec3 c = photoSky(d, 0.0); if (dusk > 0.0) { float glare = smoothstep(0.55, 0.95, dot(c, vec3(0.333))); c = mix(c, old * mix(vec3(1.0), vec3(1.02, 0.97, 0.9), glare), 0.4 + 0.6 * glare); } // the painted sunset keeps its gold where the photograph would be white
+   float t = uTime * 0.006;
+  if (uNoise.x > 0.0 && y > 0.0) { vec2 uv = d.xz / (y + 0.14) * vec2(1.1, 1.5); float a = bent(uv + t * 1.6, t * 2.0), b = fbm(uv * 1.0 + t * 1.6 + normalize(uSun.xz) * 0.28 + 1.0);
+    float thick = smoothstep(mix(0.6, 0.5, dusk), 0.86, a) * smoothstep(0.02, 0.2, y) * min(1.0, uNoise.x) * mix(0.55, 0.8, dusk), lit = clamp(0.5 + (a - b) * 1.6, 0.0, 1.0);
+    vec3 cloud = mix(mix(vec3(0.70, 0.74, 0.8), vec3(1.0, 0.99, 0.97), lit), mix(uFogCol * vec3(0.72, 0.68, 0.9), uSkyHor * vec3(1.0, 0.95, 0.95), lit * (0.35 + 0.65 * exp(-y * 2.2))), dusk); c = mix(c, cloud, thick); }
+  float s = max(dot(d, uSun), 0.0); return c + vec3(1.0, 0.9, 0.7) * (1.0 - dusk) * pow(s, 420.0) * 1.6;
+}
 void main(){
   vec3 d = normalize(vDir);
-  if (uEve.x > 0.0) { o = vec4(film(haze(duskSky(d) + lampHalos(uCam, d, 200.0), d, 1000.0)), 1.0); return; }
+  if (uEve.x > 0.0) { vec3 e = duskSky(d); if (uSkySet.x > 0.0) e = mix(e, mix(uFogCol, livingSky(d, e), smoothstep(-0.03, 0.12, d.y)), uSkySet.x); o = vec4(film(haze(e + lampHalos(uCam, d, 200.0), d, 1000.0)), 1.0); return; }
   float y = max(d.y, 0.0);
   vec3 c = mix(uSkyHor, uSkyTop, pow(y, 0.55));
   float s = max(dot(d, uSun), 0.0); c += vec3(1.0, 0.9, 0.7) * (pow(s, 300.0) * 2.0 + pow(s, 8.0) * 0.18);
@@ -260,6 +276,7 @@ void main(){
     cl = smoothstep(0.5, 0.78, cl) * smoothstep(0.0, 0.25, d.y);
     c = mix(c, vec3(0.97, 0.97, 0.98) - 0.12 * nz(uv * 3.0), cl * 0.85);
   }
+  if (uSkySet.x > 0.0) c = mix(c, livingSky(d, c), uSkySet.x);
   c = mix(uFogCol, c, smoothstep(-0.02, 0.18, d.y));
   o = vec4(film(haze(c, d, 1000.0)), 1.0);
 }`;
@@ -298,7 +315,7 @@ void main(){
   vec3 v = normalize(uCam - vW);
   float fr = pow(1.0 - max(dot(n, v), 0.0), 3.0);
   vec3 r = reflect(-v, n);
-  vec3 sky = mix(uSkyHor, uSkyTop, clamp(r.y, 0.0, 1.0));
+  vec3 sky = uSkySet.x > 0.0 ? photoSky(r, 2.0) : mix(uSkyHor, uSkyTop, clamp(r.y, 0.0, 1.0));
   vec3 deep = vec3(0.10, 0.17, 0.15);
   float sh = uShadowOn > 0.5 ? shadowAt(vSh) : 1.0;
   vec3 c = mix(deep * (0.6 + 0.4 * sh), sky, 0.25 + 0.6 * fr);
@@ -323,7 +340,7 @@ export class Renderer {
     this.identity = m4.create();
     this.vp = m4.create(); this.invVP = m4.create(); this.lightVP = m4.create();
     this.shadowSize = opts.shadowSize || 2048;
-    this.initShadow(); this.ao = new Occlusion(this); this.aoStrength = 0; this.shafts = new Shafts(this); this.haze = 0; this.film = [0, 1, 0]; this.dirt = [0, 0]; /* js/wear.js: how much, runs of water */ this.evening = new Evening(this); this.bloom = new Glow(this); this.depthVP = this.lightVP; // depthVP: whose view a depth pass draws
+    this.initShadow(); this.ao = new Occlusion(this); this.aoStrength = 0; this.shafts = new Shafts(this); this.haze = 0; this.film = [0, 1, 0]; this.dirt = [0, 0]; /* js/wear.js: how much, runs of water */ this.evening = new Evening(this); this.bloom = new Glow(this); this.photo = new PhotoSky(this); this.noise = 0; this.depthVP = this.lightVP; // depthVP: whose view a depth pass draws
     this.emptyVAO = gl.createVertexArray();
     this.env = { sun: [0.45, 0.78, 0.43], sunCol: [1.02, 0.95, 0.84], sky: [0.56, 0.62, 0.72], ground: [0.36, 0.34, 0.3],
       fogCol: [0.74, 0.78, 0.83], fog: [140, 420], skyTop: [0.33, 0.52, 0.8], skyHor: [0.78, 0.84, 0.9] };
@@ -429,7 +446,7 @@ export class Renderer {
   }
   setAir(u) { // the light shafts and the tone mapping, for every shader that draws to the screen
     const gl = this.gl, c = this.env.sunCol, k = this.haze; gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.shafts.tex[1]); gl.uniform1i(u.uRays, 5);
-    gl.uniform4f(u.uRayCol, c[0] * k * 0.95, c[1] * k * 0.85, c[2] * k * 0.68, Math.min(0.6, k * 0.15)); gl.uniform2fv(u.uRaySize, this.ao.scale || [1, 1]); gl.uniform3fv(u.uFilm, this.film); this.evening.uniforms(u);
+    gl.uniform4f(u.uRayCol, c[0] * k * 0.95, c[1] * k * 0.85, c[2] * k * 0.68, Math.min(0.6, k * 0.15)); gl.uniform2fv(u.uRaySize, this.ao.scale || [1, 1]); gl.uniform3fv(u.uFilm, this.film); this.evening.uniforms(u); this.photo.uniforms(u); if (u.uNoise) gl.uniform2f(u.uNoise, this.noise, this.time);
   }
   updateShadow(center, radius) {
     const e = this.env, d = 160; const s = e.sun;
