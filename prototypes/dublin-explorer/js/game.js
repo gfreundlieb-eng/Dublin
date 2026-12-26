@@ -415,7 +415,7 @@ function render() {
   const fixed = room ? room.people.filter(c => inView(c)) : [...tourists, ...cast.filter(onStage), ...talkers, ...statues, ...multi.chars].filter(c => c.far <= 75 && inView(c)); for (const c of fixed) c.lod = c.far > lodD;
   const chars = [...(luas.rider ? [] : [player]), ...fixed, ...(room ? [] : crowd.drawList)]; player.lod = false;
   r.shadowOn = quality.shadows ? 1 : 0; r.relief = quality.shadows ? tune.relief_strength : 0; r.recess = quality.shadows ? tune.window_depth : 0; r.gloss = quality.shadows ? tune.gloss_strength : 0; r.shadowSoft = quality.shadows ? tune.shadow_softness : 0; const rich = quality.shadows && quality.rich > 1; r.aoStrength = rich ? tune.occlusion_strength : 0; r.haze = rich ? tune.light_shafts : 0; r.film = [quality.shadows ? tune.film_look : 0, tune.film_exposure, quality.shadows ? tune.photo_look : 0]; r.dirt = quality.shadows ? (inside.room ? [tune.wear * 0.35, 0] : [tune.wear, 1]) : [0, 0];
-  const eve = r.evening, dusk = tune.evening > 0; r.env = envFor(dayEnv, dusk);
+  const eve = r.evening, dusk = tune.evening > 0; r.env = envFor(dayEnv, dusk, tune.mist_mood); eve.mood = tune.mist_mood;
   eve.set = dusk ? [1, tune.wet_ground, tune.ps2_look, 0] : [0, 0, 0, 0]; eve.glow = dusk ? tune.lamp_glow : 0; eve.mirrorOn = dusk && rich && tune.wet_ground > 0;
   Character.rain = dusk && tune.rain > 0 && !room;
   if (room) { r.env = room.env; eve.set = [1, 0, tune.ps2_look, 0]; eve.glow = room.glow * tune.room_light; eve.mirrorOn = false; r.film[1] *= 1.2; r.haze = 0; eve.pick(room.lights, p[0] - Math.sin(cam.yaw) * 3, p[2] - Math.cos(cam.yaw) * 3); } else
@@ -446,6 +446,7 @@ function render() {
   if (!room) { traffic.draw(r, cam.pos); luas.draw(r, cam.pos); life.draw(cam.pos); match.draw(r); swim.draw(r); ducks.draw(r); r.drawWater(W.water); }
   for (const c of chars) c.draw(r, false, c.lod);
   if (dusk && tune.rain > 0 && !room) eve.drawRain(tune.rain * (quality.shadows ? 1 : 0.5));
+  if (rich && dusk && (tune.soft_glow > 0 || tune.dark_edges > 0)) r.bloom.draw(w, h, [tune.soft_glow * (room ? 0.35 : 0.8), tune.dark_edges * 0.6, room ? 0 : tune.mist_mood]);
 }
 
 // ---------------------------------------------------------------- markers, actions, target

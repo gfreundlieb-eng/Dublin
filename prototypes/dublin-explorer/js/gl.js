@@ -6,6 +6,7 @@ import { Occlusion, AO_READ, PACK } from './occlusion.js';
 import { Shafts, HAZE } from './shafts.js';
 import { FILM } from './film.js';
 import { WEAR } from './wear.js';
+import { Glow } from './glow.js';
 import { Evening, EVENING, DUSK_SKY, WET } from './evening.js';
 
 export const CUT_LAYER = 24; // layers >= this are alpha-cutout (foliage); below, alpha is a tint mask: 1 = keep texture colour, 0.5 = fully tinted by vertex colour
@@ -322,7 +323,7 @@ export class Renderer {
     this.identity = m4.create();
     this.vp = m4.create(); this.invVP = m4.create(); this.lightVP = m4.create();
     this.shadowSize = opts.shadowSize || 2048;
-    this.initShadow(); this.ao = new Occlusion(this); this.aoStrength = 0; this.shafts = new Shafts(this); this.haze = 0; this.film = [0, 1, 0]; this.dirt = [0, 0]; /* js/wear.js: how much, runs of water */ this.evening = new Evening(this); this.depthVP = this.lightVP; // depthVP: whose view a depth pass draws
+    this.initShadow(); this.ao = new Occlusion(this); this.aoStrength = 0; this.shafts = new Shafts(this); this.haze = 0; this.film = [0, 1, 0]; this.dirt = [0, 0]; /* js/wear.js: how much, runs of water */ this.evening = new Evening(this); this.bloom = new Glow(this); this.depthVP = this.lightVP; // depthVP: whose view a depth pass draws
     this.emptyVAO = gl.createVertexArray();
     this.env = { sun: [0.45, 0.78, 0.43], sunCol: [1.02, 0.95, 0.84], sky: [0.56, 0.62, 0.72], ground: [0.36, 0.34, 0.3],
       fogCol: [0.74, 0.78, 0.83], fog: [140, 420], skyTop: [0.33, 0.52, 0.8], skyHor: [0.78, 0.84, 0.9] };

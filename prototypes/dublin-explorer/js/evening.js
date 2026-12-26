@@ -11,8 +11,11 @@ export const LAMPS = 12; // how many light sources near the camera light the pic
 
 const DUSK = { sun: [-0.898, 0.292, 0.329], sunCol: [0.62, 0.3, 0.15], sky: [0.5, 0.49, 0.62], ground: [0.4, 0.33, 0.32],
   fogCol: [0.3, 0.235, 0.3], fog: [25, 330], skyTop: [0.15, 0.13, 0.27], skyHor: [0.98, 0.42, 0.15] };
-/** The light of the day, or of the evening for on = true. */
-export const envFor = (day, on) => on ? DUSK : day;
+// the same evening in soft pink mist: what the picture turns to with mist_mood
+const MIST = { sunCol: [0.7, 0.37, 0.23], sky: [0.57, 0.5, 0.58], ground: [0.43, 0.34, 0.33], fogCol: [0.44, 0.29, 0.3], fog: [12, 290], skyTop: [0.3, 0.19, 0.25], skyHor: [0.96, 0.54, 0.32] };
+const mixed = {}; for (const k in DUSK) mixed[k] = [...DUSK[k]];
+/** The light of the day, or of the evening for on = true; mood = how much soft pink mist. */
+export const envFor = (day, on, mood = 0) => { if (!on || !mood) return on ? DUSK : day; for (const k in MIST) for (let i = 0; i < MIST[k].length; i++) mixed[k][i] = DUSK[k][i] + (MIST[k][i] - DUSK[k][i]) * mood; return mixed; };
 
 /** For every shader that draws to the screen. */
 export const EVENING = `
@@ -23,7 +26,7 @@ float dice(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fr
 vec3 lampLight(vec3 p, vec3 n){
   float s = 0.0; if (uLampGlow <= 0.0) return vec3(0.0);
   // the floodlights of Croke Park: white light on everything inside the stadium
-  vec2 e = abs(p.xz - vec2(${CROKE.c[0]}.0, ${CROKE.c[1]}.0)) - vec2(${CROKE.px + CROKE.walk}.0, ${CROKE.pz + CROKE.walk}.0); float flood = (1.0 - smoothstep(4.0, 22.0, max(e.x, e.y))) * (0.45 + 0.55 * max(0.0, n.y)) * 0.62;
+  vec2 e = abs(p.xz - vec2(${CROKE.c[0]}.0, ${CROKE.c[1]}.0)) - vec2(${CROKE.px + CROKE.walk}.0, ${CROKE.pz + CROKE.walk}.0); float flood = (1.0 - smoothstep(4.0, 22.0, max(e.x, e.y))) * (0.45 + 0.55 * max(0.0, n.y)) * 0.36;
   for (int i = 0; i < ${LAMPS}; i++) { vec3 d = uLamp[i].xyz - p; float q = dot(d, d), f = max(0.0, 1.0 - q / 324.0); s += uLamp[i].w * f * f / (1.0 + q * 0.09) * max(0.0, dot(n, d) * inversesqrt(q + 0.01) * 0.75 + 0.25); }
   return (WARM * s * 1.9 + vec3(0.92, 0.97, 1.0) * flood) * uLampGlow;
 }
@@ -46,16 +49,16 @@ vec3 lampHalos(vec3 eye, vec3 dir, float z){
 export const DUSK_SKY = `
 vec3 duskSky(vec3 d){
   float y = max(d.y, 0.0), west = pow(max(dot(normalize(d.xz + 1e-4), normalize(uSun.xz)) * 0.5 + 0.5, 0.0), 1.6);
-  vec3 low = mix(vec3(0.5, 0.24, 0.26), uSkyHor, west), c = mix(low, uSkyTop, 1.0 - exp(-y * mix(5.0, 2.6, west)));
+  vec3 low = mix(uFogCol * vec3(1.667, 1.021, 0.867), uSkyHor, west), c = mix(low, uSkyTop, 1.0 - exp(-y * mix(5.0, 2.6, west)));
   vec2 uv = d.xz / (y + 0.16) * vec2(0.9, 1.7) + uEve.w * vec2(0.006, 0.002);
   float cl = nz(uv) * 0.5 + nz(uv * 2.3 + 7.0) * 0.32 + nz(uv * 5.1) * 0.18, thick = smoothstep(0.42, 0.72, cl), rim = thick * (1.0 - smoothstep(0.55, 0.85, cl));
-  c = mix(c, mix(vec3(0.2, 0.15, 0.24), low * 0.55, exp(-y * 5.0)), thick * 0.8) + low * rim * 0.5 * exp(-y * 2.0);
+  c = mix(c, mix(uFogCol * vec3(0.667, 0.638, 0.8), low * 0.55, exp(-y * 5.0)), thick * 0.8) + low * rim * 0.5 * exp(-y * 2.0);
   return mix(uFogCol, c, smoothstep(-0.05, 0.03, d.y));
 }`;
 
 /** For the static shader: wet ground. uMirror = the street seen in a mirror lying on the ground. */
 export const WET = `
-uniform sampler2D uMirror; uniform vec3 uMirrorSet; // size of a pixel (x, y), on or off
+uniform sampler2D uMirror; uniform vec3 uMirrorSet; // size of a pixel (x, y), 0 = off, 1 = on, more = softer and stronger
 vec3 wetGround(vec3 c, vec3 n, float wet, float clear){
   vec3 v = normalize(uCam - vW); float t = uEve.w, dist = length(uCam - vW);
   // rings of raindrops
@@ -63,11 +66,11 @@ vec3 wetGround(vec3 c, vec3 n, float wet, float clear){
   vec2 e = fract(g) - 0.5 - (vec2(r2, fract(r2 * 57.0)) - 0.5) * 0.5; float len = length(e), ring = exp(-pow((len - ph * 0.42) * 26.0, 2.0)) * (1.0 - ph) * step(0.45, r2) * (1.0 - smoothstep(8.0, 16.0, dist));
   vec3 up = normalize(vec3(n.x, max(n.y, 0.2) * 3.2, n.z)); // water lies flatter than the stones under it up = normalize(up + vec3(e.x, 0.0, e.y) / max(len, 0.02) * ring * 0.35);
   float f = 0.06 + 0.94 * pow(1.0 - max(dot(up, v), 0.0), 4.0), pool = smoothstep(0.35, 0.7, dice2(vW.xz * 0.35)) * 0.5 + 0.5;
-  vec3 seen = uFogCol * 1.25;
+  vec3 seen = uFogCol * 1.25; float more = max(0.0, uMirrorSet.z - 1.0);
   if (uMirrorSet.z > 0.5) { vec2 at = gl_FragCoord.xy * uMirrorSet.xy; float j = dice(vec3(gl_FragCoord.xy, 1.0)) - 0.5; seen = vec3(0.0);
-    for (int i = 0; i < 4; i++) seen += texture(uMirror, at + up.xz * 0.07 * vec2(1.0, 1.4) + vec2(0.0, (float(i) - 1.5 + j) * 0.016)).rgb * 0.25;
+    for (int i = 0; i < 4; i++) seen += texture(uMirror, at + up.xz * 0.07 * vec2(1.0, 1.4 + 0.5 * more) + vec2(0.0, (float(i) - 1.5 + j) * 0.016 * (1.0 + 0.9 * more))).rgb * 0.25;
     seen = mix(uFogCol * 1.25, seen, 1.0 - smoothstep(0.35, 0.9, abs(vW.y - 0.06))); } // on a bridge the mirror lies too low
-  float cover = clamp(wet * pool * (0.22 + 1.0 * f), 0.0, 0.9);
+  float cover = clamp(wet * pool * (0.22 + 1.0 * f) * (1.0 + 0.45 * more), 0.0, 0.9);
   c = mix(c, seen, cover * clear);
   return c + lampStreaks(vW, normalize(mix(n, vec3(0.0, 1.0, 0.0), 0.45)), v, 0.03) * wet * pool * clear * 0.7;
 }`;
@@ -86,7 +89,7 @@ precision mediump float; in float vA; uniform vec3 uCol; out vec4 o; void main()
 export class Evening {
   constructor(r) {
     this.r = r; const gl = r.gl; this.rain = r.prog(RAIN_VS, RAIN_FS); this.fb = gl.createFramebuffer(); this.depth = gl.createRenderbuffer(); this.tex = null; this.w = this.h = 0;
-    this.lamps = new Float32Array(LAMPS * 4); this.set = [0, 0, 0, 0]; this.glow = 0; this.mirrorOn = false; this.drawing = false; this.vp = m4.create(); this.inv = m4.create(); this.resize(1, 1);
+    this.lamps = new Float32Array(LAMPS * 4); this.set = [0, 0, 0, 0]; this.glow = 0; this.mood = 0; this.mirrorOn = false; this.drawing = false; this.vp = m4.create(); this.inv = m4.create(); this.resize(1, 1);
   }
   resize(w, h) {
     if (w === this.w && h === this.h) return; this.w = w; this.h = h; const gl = this.r.gl; if (this.tex) gl.deleteTexture(this.tex);
@@ -104,7 +107,7 @@ export class Evening {
   }
   uniforms(u) {
     const gl = this.r.gl; gl.uniform4f(u.uEve, ...this.set.slice(0, 3), this.r.time); gl.uniform4fv(u.uLamp, this.lamps); gl.uniform1f(u.uLampGlow, this.glow);
-    if (u.uMirror) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, this.drawing ? this.r.ao.tex[2] : this.tex); gl.uniform1i(u.uMirror, 6); gl.uniform3f(u.uMirrorSet, 1 / this.r.canvas.width, 1 / this.r.canvas.height, this.mirrorOn && !this.drawing ? 1 : 0); }
+    if (u.uMirror) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, this.drawing ? this.r.ao.tex[2] : this.tex); gl.uniform1i(u.uMirror, 6); gl.uniform3f(u.uMirrorSet, 1 / this.r.canvas.width, 1 / this.r.canvas.height, this.mirrorOn && !this.drawing ? 1 + this.mood : 0); }
     if (u.uClipY) gl.uniform1f(u.uClipY, this.drawing ? 0.16 : -1000); // the ground itself (up to 15 cm high) must not hide what it mirrors
   }
   /** Draw the street upside down, as the wet ground shows it. draw(planes) draws the scene. */

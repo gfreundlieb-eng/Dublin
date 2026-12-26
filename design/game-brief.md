@@ -80,6 +80,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Eighteen shops one finds in Ireland (Irish gifts, Spar, Centra, Supermac's, Eason, Penneys, Butlers, Burdock), five kinds to walk into, shops on the map (iteration 32)
 - [x] A real run: easy run, then sprint, with curves, braking and a camera that follows, in the manner of GTA (iteration 33)
 - [x] Realistic look: dirt, runs of rain, moss and grain on walls and streets, colours like a photograph (iteration 34)
+- [x] Mood of the PlayCanvas test in the game: pink mist, soft glow, stronger mirrors, darker edges (iteration 35)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

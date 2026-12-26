@@ -414,3 +414,11 @@ Asked for: yes to "three real everyday conversations: cafe, shop, asking the way
 - Tried outside the game (not in this repository): the PlayCanvas engine in place of `js/gl.js`, with the rest of the game unchanged. Streets, park, two pubs, people, rain and wet ground worked; open were spots on some walls, window depth, faces, shadows inside houses, and the speed on phones. The bundle was 2.8 MB instead of 0.9 MB of code.
 - Checked: as in iteration 33, both together; drawing time in software about the same as before (1.3 to 1.9 s a picture at 1280x720, before and after).
 - Not checked: speed on a real phone.
+
+## Iteration 35: Stimmung wie im PlayCanvas-Test
+
+- Asked: build the mood of the PlayCanvas pictures into the present game.
+- New `js/glow.js`: bright windows, lamps and sky glow into the picture (copy of the finished picture, small copies as blur), darker edges, a light veil of mist; weaker inside houses. `js/evening.js`: a second evening with pink mist and pastel sky, softer and stronger mirrors on wet ground; floodlights of Croke Park weaker, because players were too bright. `mist_mood`, `soft_glow`, `dark_edges` in config.js, 0 = as before.
+- Glow and edges only with the richest picture; slower devices leave them out by themselves.
+- Checked: streets, park, sea, stadium, pub; the glow costs about 15 to 30 % of the drawing time in software (1.85 to 2.2-2.4 s a picture at 1280x720).
+- Not checked: speed on a real phone.
