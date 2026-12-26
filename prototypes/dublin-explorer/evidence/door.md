@@ -147,3 +147,14 @@ Roughness sits in the normal map's third channel, painted beside each texture in
 - Known: hands are always fists, as in the models. Beards and brows still look stern. Long hair can show through a cap.
 - Known: Merrion Square lies nearer to Trinity than in reality and is a street without its park.
 - Cost: between 20% faster and 1% slower than iteration 8 in two old places, in software rendering. Merrion Square is heavier than other streets; how much was not measured on its own. Not assessed on a real tablet.
+
+## Iteration 10: Croke Park
+
+`js/croke.js` builds the stadium at 60% of its size, `js/hurling.js` plays the match (Dublin v Galway, eight a side), both without outside models. `match_speed` in `config.js` sets the pace. The 22 supporters at the pitch are figures; the thousands in the stands are painted rows.
+
+- Ten minutes of the match simulated: scores keep changing, no player leaves the pitch, the ball never rests for more than a second.
+- A walker can get from the hostel to the info board (checked on the walking grid). The pitch and the stands are closed.
+- Game logic: the same in the evening and by day, 0 errors. Differences from iteration 9 are the new content: 11 sights, 12 tourists, 15 quiz questions.
+- Facts checked in two web searches: 82,300 places, bought by the GAA in 1913, named after Archbishop Croke, 21 November 1920 with 14 dead, UNESCO list 2018. Not found there and written from general knowledge: a goal is worth three points, the ball is called sliotar.
+- Known: in reality Croke Park lies much farther from O'Connell Street, and a team has 15 players. No sound.
+- Not assessed: a real tablet, motion as seen by a person, several players at once.

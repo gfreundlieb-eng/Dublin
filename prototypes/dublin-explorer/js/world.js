@@ -5,6 +5,7 @@ import { rng } from './math.js';
 import * as LAY from './layout.js';
 import { buildLandmarks } from './landmarks.js';
 import { terraceHouse } from './terrace.js';
+import { buildCroke } from './croke.js';
 
 export const CELL = 0.5;
 export class Grid {
@@ -100,7 +101,7 @@ export function buildWorld(r, kenney) {
     const cl = offset(riv, side * (rh + 2.5 + 4.5));
     quays.push({ id: side > 0 ? 'quayN' : 'quayS', name: side > 0 ? 'North Quays' : 'South Quays', pts: side > 0 ? cl : cl.slice().reverse(), cw: 9, pwL: 3, pwR: 2.5, surf: 'asphalt', style: 'quay', riverSide: true });
   }
-  const streets = [...LAY.STREETS.map(s => ({ ...s, pwL: s.pw, pwR: s.pw })), ...quays, { ...LAY.MERRION, pwL: LAY.MERRION.pw, pwR: LAY.MERRION.pw }]; const R4 = rng(1762); let doors = 0;
+  const streets = [...LAY.STREETS.map(s => ({ ...s, pwL: s.pw, pwR: s.pw })), ...quays, { ...LAY.MERRION, pwL: LAY.MERRION.pw, pwR: LAY.MERRION.pw }, { ...LAY.JONES, pwL: LAY.JONES.pw, pwR: LAY.JONES.pw }]; const R4 = rng(1762), R5 = rng(1913); let doors = 0;
   W.streets = streets;
 
   // ---------- walk grid: pavements first, then carriageways ----------
@@ -145,7 +146,7 @@ export function buildWorld(r, kenney) {
   }
 
   // ---------- landmarks (register footprints before houses) ----------
-  const lm = buildLandmarks(b, g, W, kenney, R);
+  const lm = buildLandmarks(b, g, W, kenney, R); buildCroke(b, g, W);
 
   // ---------- ground surfaces ----------
   // base under everything (with a hole for the river)
@@ -254,7 +255,7 @@ export function buildWorld(r, kenney) {
           const pts = [A.p, B.p, [B.p[0] + inward[0] * depth, B.p[1] + inward[1] * depth], [A.p[0] + inward[0] * depth, A.p[1] + inward[1] * depth]];
           const shrink = shrinkPoly(pts, 0.35);
           if (!g.free(shrink)) continue;
-          const h = style === 'doors' ? terraceHouse(b, A.p, B.p, inward, depth, doors++, R4) : makeHouse(b, style, A.p, B.p, inward, depth, R, kenney, s);
+          const h = style === 'doors' ? terraceHouse(b, A.p, B.p, inward, depth, doors++, R4) : makeHouse(b, style, A.p, B.p, inward, depth, s.id === 'jones' ? R5 : R, kenney, s);
           g.occupy(pts, h);
           houses.push({ pts, h, style }); placed = true; d += w + (style !== 'doors' && R() < 0.08 ? 3 : 0.0);
         }
@@ -263,8 +264,8 @@ export function buildWorld(r, kenney) {
     }
   }
   // ---------- filler blocks behind facades ----------
-  const FS = 6;
-  for (let z = LAY.BOUNDS.z0; z < LAY.BOUNDS.z1; z += FS) {
+  const FS = 6, R0 = R;
+  for (const [from, to, R] of [[LAY.OLD_NORTH, LAY.BOUNDS.z1, R0], [LAY.OLD_NORTH - FS * 40, LAY.OLD_NORTH, R5]]) for (let z = from; z < to; z += FS) {
     let run = null;
     const flush = () => { if (run) { const h = run.h; const w = run.x1 - run.x0; b.at((run.x0 + run.x1) / 2, z + FS / 2);
       b.box((run.x0 + run.x1) / 2, z + FS / 2, w, FS, 0, h, 0, { front: { layer: L.brick, col: run.col, ur: w / 3, vr: h / 3 }, back: { layer: L.brick, col: run.col, ur: w / 3, vr: h / 3 },
@@ -301,7 +302,7 @@ export function buildWorld(r, kenney) {
   for (let x = -512; x < -440; x += 14) for (const z of [452, 492]) treeAt(x + R() * 4, z + R() * 3, 1.2);
   for (const [x, z] of [[20, 236], [120, 180], [140, 232], [-290, 352], [-312, 354]]) treeAt(x, z, 1.1);
   // Merrion Square: autumn trees along the kerb and wet leaves on the ground
-  { const s = streets[streets.length - 1]; for (const side of [1, -1]) { const line = offset(s.pts, side * (s.cw / 2 + 0.8)); const len = lengthOf(line);
+  { const s = streets.find(q => q.id === 'merrion'); for (const side of [1, -1]) { const line = offset(s.pts, side * (s.cw / 2 + 0.8)); const len = lengthOf(line);
     for (let d = 20 + (side > 0 ? 0 : 7); d < len - 4; d += 15) { const A = along(line, d), [x, z] = A.p; if (!g.canStand(x, z, 0.45)) continue; tree(b, x, z, 1.05, R4, L.autumn, ['#ffffff', '#ffd9a8', '#ffb48a']); g.fillCircle(x, z, 0.4, k => g.walk[k] = 0); }
     for (let d = 6; d < len - 2; d += 2.6) { const A = along(line, d), k = (R4() - 0.4) * 3.2 * -side, x = A.p[0] + A.d[1] * k, z = A.p[1] - A.d[0] * k, y = g.ground(x, z) + 0.012; if (!g.walkable(x, z)) continue; b.at(x, z); const q = 0.8 + R4() * 0.7, a = R4() * 6.3, c = Math.cos(a) * q, e = Math.sin(a) * q;
       b.quad([x - c, y, z - e], [x - e, y, z + c], [x + c, y, z + e], [x + e, y, z - c], [[0, 0], [0, 1], [1, 1], [1, 0]], L.fallen, WHITE, [0, 1, 0]); } } }

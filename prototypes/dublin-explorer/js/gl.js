@@ -111,7 +111,7 @@ void main(){
   if (uEve.x > 0.0) { // evening: colours a little muted, some windows and all lanterns shine, streets are wet
     base = mix(vec3(dot(base, vec3(0.3, 0.59, 0.11))), base, 0.86) * 0.92;
     if (vL == 1.0 && tx.b > 0.6 && tx.b > tx.r * 1.8) lit = step(dice(vec3(floor(vW.xz * 0.22), floor(vW.y * 0.3))), 0.45);
-    if (vL == 0.0 && distance(vC.rgb, vec3(1.0, 0.953, 0.769)) < 0.01) lit = 2.0;
+    if (vL == 0.0 && distance(vC.rgb, vec3(1.0, 0.953, 0.769)) < 0.01) lit = 2.0; if (vL == 0.0 && distance(vC.rgb, vec3(1.0, 0.8, 0.502)) < 0.01) lit = 0.8;
     if (vN.y > 0.9 && (abs(vL - 13.0) < 1.5 || vL == 22.0)) wet = uEve.y * (vL == 22.0 ? 0.3 : 1.0) * (vW.y < 9.0 ? 1.0 : 0.0);
     base *= 1.0 - 0.38 * wet;
   }

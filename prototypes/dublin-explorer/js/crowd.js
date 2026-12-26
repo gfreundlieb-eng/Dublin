@@ -12,7 +12,7 @@ const SORRY = ['Sorry!', 'Excuse me!', 'Oops, sorry!'];
 const CLIP_SPEED = { walk: 1.75, walkFormal: 1.6, jog: 4.6 };
 // walkers per 100 m of pavement
 const DENSITY = { henry: 10, earl: 9, grafton: 10, templebar: 10, oconnell: 6, westmoreland: 6, college: 5, fleet: 6, merchants: 4, templeLane: 3,
-  merrion: 6, dame: 4, abbey: 3, liffeySt: 3, capel: 3, dolier: 3, parliament: 3, castleSt: 3, werburgh: 2, bride: 1, patrickSt: 2, quayN: 3, quayS: 3,
+  merrion: 6, jones: 6, dame: 4, abbey: 3, liffeySt: 3, capel: 3, dolier: 3, parliament: 3, castleSt: 3, werburgh: 2, bride: 1, patrickSt: 2, quayN: 3, quayS: 3,
   b_hapenny: 12, b_oconnellBridge: 6, b_millennium: 6, b_grattan: 3,
   smithfieldSq: 4, smithLink: 5, churchSt: 2, queenSt: 2, bridgeSt: 2, bridgefoot: 2, highSt: 3, thomasSt: 5, jamesSt: 4, craneSt: 3, marketSt: 6, b_fatherMathew: 4, b_mellows: 4 };
 const NEAR = 70;       // people within this distance avoid each other and greet
@@ -385,13 +385,13 @@ export class Crowd {
     for (const b of this.bubbles) b.t -= dt; this.bubbles = this.bubbles.filter(b => b.t > 0 && b.ch.far < 30);
     // animate: every frame near, every second frame further away
     for (const c of this.all) {
-      if (c.far > ANIM_FAR) continue;
+      if (c.far > (c.seen || ANIM_FAR)) continue;
       if (c.far > 30) { c.animAcc += dt; if (c.animAcc < 0.05) continue; c.update(c.animAcc); c.animAcc = 0; }
       else c.update(dt);
     }
     // what to draw: nearest people in view
     const list = this.drawList; list.length = 0;
-    for (const c of this.all) { if (c.far > DRAW_FAR) continue; if (frustum && !frustum(c)) continue; list.push(c); }
+    for (const c of this.all) { if (c.far > (c.seen || DRAW_FAR)) continue; if (frustum && !frustum(c)) continue; list.push(c); }
     list.sort((a, b) => a.far - b.far); if (list.length > this.maxDraw) list.length = this.maxDraw;
     for (const c of list) c.lod = c.far > this.lodDist;
   }

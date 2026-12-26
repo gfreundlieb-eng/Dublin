@@ -78,8 +78,8 @@ export class Character {
     const c = COAT[L.top]; this.coat = c ? c[0] : 0; this.tshow = new Float32Array(11); for (const g of TOPS.long) this.tshow[R[g]] = 1; this.lshow = cshow.map((v, i) => c && this.tshow[i] ? 0 : v);
     this.skirt = new Float32Array(33); for (let i = 0; i < 11; i++) this.skirt.set(hex(L.topCol), i * 3); // the tail of a jacket hides the hips
     const paint = (name, first) => { const o = new Float32Array(33); (PAINT[name] || []).forEach((h, i) => o.set(hex(i === 0 && first ? first : h), i * 3)); return o; };
-    this.extras = []; if (L.hat && L.hat !== 'none' && PAINT[L.hat]) this.extras.push([L.hat, paint(L.hat, L.hat === 'cap' || L.hat === 'beanie' ? L.hatCol : null), false]);
-    if (L.prop && PAINT[L.prop]) this.extras.push([L.prop, paint(L.prop, L.prop === 'bag' ? L.propCol : null), L.prop !== 'bag']);
+    this.extras = []; if (L.hat && L.hat !== 'none' && PAINT[L.hat]) this.extras.push([L.hat, paint(L.hat, L.hat === 'cap' || L.hat === 'beanie' || L.hat === 'helmet' ? L.hatCol : null), false]);
+    if (L.prop && PAINT[L.prop]) this.extras.push([L.prop, paint(L.prop, L.prop === 'bag' || L.prop === 'flag' ? L.propCol : null), !['bag', 'hurley', 'flag'].includes(L.prop)]);
   }
   // once: clip stops on its last frame (jumps); at: start time in seconds
   play(clip, fade = 0.25, once = false, at = 0) {
@@ -123,7 +123,8 @@ export class Character {
       this.skin(b);
     }
     if (!this.look.fine) this.relax(dt);
-    const H = HOLD[this.look.prop]; if (H && this.carries(this.look.prop)) { const s = H.strum ? Math.sin(this.cur.t * 9) * 0.045 : 0; for (const a of ['r', 'l']) if (H[a]) this.reach(m.arms[a], a === 'r' ? [H[a][0], H[a][1] + s, H[a][2]] : H[a], H.pole); }
+    const H = HOLD[this.look.prop]; if (H && this.carries(this.look.prop)) { const s = H.strum ? Math.sin(this.cur.t * 9) * 0.045 : 0, w = H.sway ? Math.sin(this.cur.t * 5) * (this.sway || 0) : 0; for (const a of ['r', 'l']) if (H[a]) this.reach(m.arms[a], a === 'r' ? [H[a][0] + w, H[a][1] + s, H[a][2]] : H[a], H.pole); }
+    if (this.swing > 0) { const t = this.swing, a = t < 0.4 ? t / 0.4 : 1, c = t < 0.4 ? 0 : Math.min(1, (t - 0.4) / 0.35), p = [-0.42 * a + 0.8 * c, 1.0 + 0.45 * a - 0.55 * Math.sin(c * 2.4), 0.3 - 0.2 * a + 0.35 * Math.sin(c * 3.1)]; this.reach(m.arms.r, p, [-0.5, -0.5, -0.5]); this.reach(m.arms.l, [p[0] + 0.12, p[1] - 0.06, p[2] + 0.04], [0.5, -0.5, -0.5]); } // striking the ball
     m4.yRot(this.model, this.yaw, this.pos[0], this.pos[1], this.pos[2], this.scale);
   }
   /** The matrix that moves the skin of one bone, with the size of that part of the body. */

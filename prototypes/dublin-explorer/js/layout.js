@@ -59,6 +59,10 @@ export const STREETS = [
 // a street that is built after all others, so that the houses of the older ones stay as they were
 export const MERRION = { id: 'merrion', name: 'Merrion Square', pts: [[190, 160], [196, 262], [196, 430]], cw: 9, pw: 4, surf: 'asphalt', style: 'doors' };
 
+// Croke Park, much nearer to O'Connell Street than in reality. px, pz = half the pitch; gate, post = half widths
+export const CROKE = { c: [150, -432], px: 26, pz: 42, walk: 6, chamfer: 7, gate: 6, post: 3.25, bar: 2.5 };
+export const JONES = { id: 'jones', name: "Jones's Road", pts: [[-62, -232], [-64, -268], [20, -318], [150, -330]], cw: 9, pw: 4, surf: 'asphalt', style: 'georgian' };
+
 // plazas / walkable areas (polygons), surf + optional grass areas
 export const PLAZAS = [
   { id: 'collegeGreen', pts: [[-80, 168], [-4, 160], [-4, 218], [-40, 226], [-80, 205]], surf: 'paving' },
@@ -75,6 +79,7 @@ export const PLAZAS = [
   { id: 'patricksWest', pts: [[-552, 500], [-536, 500], [-536, 560], [-552, 560]], surf: 'paving' },
   { id: 'patricksSouth', pts: [[-548, 552], [-436, 552], [-436, 562], [-548, 562]], surf: 'paving' },
   { id: 'patricksEast', pts: [[-452, 500], [-436, 500], [-436, 562], [-452, 562]], surf: 'paving' },
+  { id: 'crokeYard', pts: [[100, -361], [200, -361], [200, -322], [100, -322]], surf: 'paving' },
   { id: 'storehouseYard', pts: [[-1130, 351], [-1060, 351], [-1060, 358], [-1130, 358]], surf: 'paving' },
 ];
 export const GARDENS = [ // grass ellipses inside plazas (not blocking)
@@ -104,9 +109,11 @@ export const STATIONS = [
   { id: 'castle', pos: [-322, 296], look: [-335, 286], title: 'Dublin Castle' },
   { id: 'patricks', pos: [-482, 494], look: [-490, 520], title: "St Patrick's Cathedral" },
   { id: 'guinness', pos: [-1090, 354.5], look: [-1090, 374], title: 'Guinness Storehouse' },
+  { id: 'croke', pos: [161, -385.4], look: [150, -432], title: 'Croke Park' },
 ];
 
-export const BOUNDS = { x0: -1200, x1: 360, z0: -280, z1: 640 };
+export const BOUNDS = { x0: -1200, x1: 360, z0: -520, z1: 640 };
+export const OLD_NORTH = -280; // where the city ended before Croke Park
 // start: Smithfield Square, in front of the Generator Hostel (the class stays there)
 export const HOSTEL = { pos: [-763, -65], door: [-757, -65] };
 export const START = { pos: [-767, -30], yaw: 2.6 };

@@ -5,6 +5,7 @@
 // wet ground that mirrors the street, rain, muted clothes, faceted people and a little film grain.
 // The person's reference is a short video (design/game-brief.md); nothing is copied from it.
 import { m4, frustumPlanes } from './math.js';
+import { CROKE } from './layout.js';
 
 export const LAMPS = 12; // how many light sources near the camera light the picture at once
 
@@ -21,8 +22,10 @@ const vec3 WARM = vec3(1.0, 0.56, 0.2);
 float dice(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 vec3 lampLight(vec3 p, vec3 n){
   float s = 0.0; if (uLampGlow <= 0.0) return vec3(0.0);
+  // the floodlights of Croke Park: white light on everything inside the stadium
+  vec2 e = abs(p.xz - vec2(${CROKE.c[0]}.0, ${CROKE.c[1]}.0)) - vec2(${CROKE.px + CROKE.walk}.0, ${CROKE.pz + CROKE.walk}.0); float flood = (1.0 - smoothstep(4.0, 22.0, max(e.x, e.y))) * (0.45 + 0.55 * max(0.0, n.y)) * 0.62;
   for (int i = 0; i < ${LAMPS}; i++) { vec3 d = uLamp[i].xyz - p; float q = dot(d, d), f = max(0.0, 1.0 - q / 324.0); s += uLamp[i].w * f * f / (1.0 + q * 0.09) * max(0.0, dot(n, d) * inversesqrt(q + 0.01) * 0.75 + 0.25); }
-  return WARM * s * 1.9 * uLampGlow;
+  return (WARM * s * 1.9 + vec3(0.92, 0.97, 1.0) * flood) * uLampGlow;
 }
 // the long golden reflection of each light on something wet
 vec3 lampStreaks(vec3 p, vec3 n, vec3 v, float a2){

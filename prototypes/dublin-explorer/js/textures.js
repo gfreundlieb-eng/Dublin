@@ -5,9 +5,9 @@ export const S = 512;
 export const L = {
   white: 0, kenney: 1, brickBay: 2, brickBay2: 3, renderBay: 4, shop: 5, door: 6, pub: 7, granite: 8, portland: 9, classicBay: 10,
   slate: 11, cobble: 12, paving: 13, asphalt: 14, grass: 15, brick: 16, gothic: 17, signs: 18, rubble: 19, copper: 20, wood: 21, gravel: 22, info: 23,
-  leaves: 24, railing: 25, flowers: 26, bunting: 27, signs2: 28, autumn: 29, fallen: 30,
+  leaves: 24, railing: 25, flowers: 26, bunting: 27, signs2: 28, autumn: 29, fallen: 30, fans: 31, croke: 32,
 };
-const N = 31;
+const N = 33;
 
 function cv() { const c = document.createElement('canvas'); c.width = c.height = S; return c; }
 function finish(colorC, maskC) { // mask: white where tinted
@@ -291,6 +291,19 @@ export function buildTextures(kenneyImg) {
   const q = rng(1010), tone = () => { const v = q(); return v < 0.4 ? `rgb(${170 + q() * 50 | 0},${75 + q() * 35 | 0},25)` : v < 0.75 ? `rgb(${190 + q() * 40 | 0},${120 + q() * 40 | 0},35)` : `rgb(${120 + q() * 40 | 0},${45 + q() * 25 | 0},25)`; };
   { const c = cv(), g = c.getContext('2d'); for (let i = 0; i < 1500; i++) { const a = q() * 6.283, d = Math.sqrt(q()) * 235; g.fillStyle = tone(); g.beginPath(); g.ellipse(256 + Math.cos(a) * d, 256 + Math.sin(a) * d * 0.95, 7 + q() * 6, 4 + q() * 3, q() * 3, 0, 7); g.fill(); } layers[L.autumn] = c; }
   { const c = cv(), g = c.getContext('2d'); for (let i = 0; i < 34; i++) { const x = 40 + q() * 432, y = 40 + q() * 432, s = 13 + q() * 11, a = q() * 6.283; g.fillStyle = tone(); g.beginPath(); for (let k = 0; k < 10; k++) { const t = a + k * 0.6283, e = k % 2 ? s * 0.42 : s; g.lineTo(x + Math.cos(t) * e, y + Math.sin(t) * e); } g.fill(); } layers[L.fallen] = c; }
+  // Croke Park: four rows of supporters (tile = 5 m x 1.25 m each), and signs: name, Hill 16, scoreboard, boards around the pitch
+  { const c = cv(), g = c.getContext('2d'), q = rng(82300), of = a => a[Math.floor(q() * a.length)];
+    for (let row = 0; row < 4; row++) for (let i = 0; i < 9; i++) { if (q() < 0.06) continue; const x = 28 + i * 57 + (q() - 0.5) * 16, y = row * 128 + 30 + q() * 14, k = q(), blue = k < 0.5, red = !blue && k < 0.8, shirt = blue ? of(['#6fb7e6', '#7fc3ee', '#1f3a6b']) : red ? of(['#7a1f35', '#8d2a42', '#efece4']) : of(['#2b2f38', '#4a3628', '#50555e', '#30483a']), skin = of(['#f0cbb0', '#e0b090', '#c98f68', '#8a5a3c']);
+      g.fillStyle = shirt; g.beginPath(); g.moveTo(x - 10, y + 16); g.lineTo(x - 22, y + 24); g.lineTo(x - 23, row * 128 + 126); g.lineTo(x + 23, row * 128 + 126); g.lineTo(x + 22, y + 24); g.lineTo(x + 10, y + 16); g.fill();
+      if (q() < 0.3) { g.strokeStyle = shirt; g.lineWidth = 9; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(x + s * 18, y + 28); g.lineTo(x + s * 25, Math.max(row * 128 + 14, y - 6)); g.stroke(); g.fillStyle = skin; g.fillRect(x + s * 25 - 5, Math.max(row * 128 + 4, y - 18), 10, 12); } }
+      g.fillStyle = skin; g.fillRect(x - 5, y + 8, 10, 10); g.beginPath(); g.ellipse(x, y, 10, 13, 0, 0, 7); g.fill(); g.fillStyle = q() < 0.3 ? (blue ? '#1f3a6b' : '#7a1f35') : of(['#1d1410', '#4a2f1d', '#6e3420', '#8c8880']); g.beginPath(); g.ellipse(x, y - 5, 11, 10, 0, Math.PI, 0); g.fill(); g.fillRect(x - 11, y - 6, 22, 3);
+      if (blue || red) { g.fillStyle = blue ? '#1b2a55' : '#f2efe8'; g.fillRect(x - 14, y + 17, 28, 6); } }
+    layers[L.fans] = c; }
+  { const c = cv(), g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; const say = (t, x, y, font, col) => { g.font = font; g.fillStyle = col; g.fillText(t, x, y); };
+    g.fillStyle = '#1b2a55'; g.fillRect(0, 0, S, 256); say('CROKE PARK', 256, 52, '900 70px Arial, sans-serif', '#ffffff'); say('Páirc an Chrócaigh', 256, 103, '600 30px Georgia, serif', '#d6b453'); say('HILL 16', 256, 194, '900 84px Arial, sans-serif', '#ffffff');
+    g.fillStyle = '#10141c'; g.fillRect(0, 256, S, 128); say('HURLING', 256, 280, '800 24px Arial, sans-serif', '#d6b453'); say('DUBLIN', 128, 332, '900 50px Arial, sans-serif', '#8fd0f7'); say('GALWAY', 384, 332, '900 50px Arial, sans-serif', '#f08aa0'); say('v', 256, 332, '700 36px Arial, sans-serif', '#ffffff');
+    g.fillStyle = '#6fb7e6'; g.fillRect(0, 384, 256, 128); g.fillStyle = '#7a1f35'; g.fillRect(256, 384, 256, 128); say('UP THE', 128, 424, '900 48px Arial, sans-serif', '#1b2a55'); say('DUBS!', 128, 474, '900 54px Arial, sans-serif', '#1b2a55'); say('GALWAY', 384, 424, '900 48px Arial, sans-serif', '#ffffff'); say('ABÚ!', 384, 474, '900 54px Arial, sans-serif', '#ffffff');
+    layers[L.croke] = c; }
   if (layers.length !== N) console.warn('layers', layers.length);
   return layers;
 }

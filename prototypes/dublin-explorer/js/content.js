@@ -103,6 +103,18 @@ export const SIGHTS = {
     facts: ['Arthur Guinness signed a 9,000-year lease in 1759 (rent: £45 a year).', 'The building (1902–1904) was the first multi-storey steel-framed building in Ireland.', 'Since 2000 it has been a museum with seven floors around a pint-glass atrium.'],
     check: { q: "How long was Arthur Guinness's lease?", a: ['99 years', '900 years', '9,000 years'], correct: 2 },
   },
+  croke: {
+    title: 'Croke Park', irish: 'Páirc an Chrócaigh', icon: '🏑',
+    text: [
+      "Croke Park is the biggest [[stadium]] in Ireland. It has space for 82,300 people. It is the home of the GAA, the organisation for Irish sports like [[hurling]] and Gaelic football.",
+      "The GAA bought the ground in 1913. It is named after Archbishop Thomas Croke, one of the first [[patrons]] of the GAA.",
+      "Today Dublin is playing Galway at hurling. Each player has a wooden stick, the [[hurley]], and a helmet. They hit a small hard ball, the sliotar (say: “slitter”). If the ball goes over the [[crossbar]], the team gets one point. If it goes under the crossbar, it is a goal, and a goal is worth three points.",
+      "Hurling is a very old Irish game. Since 2018 it has been on UNESCO's list of living [[heritage]]. At the north end is Hill 16, a [[terrace]] where the fans stand and sing.",
+      "There is also a sad story. On 21 November 1920, during the Irish War of Independence, British forces shot into the crowd at a football match here. Fourteen people died. People remember this day as “Bloody Sunday”.",
+    ],
+    facts: ['Croke Park is the biggest stadium in Ireland: 82,300 places.', 'The GAA bought it in 1913. It is named after Archbishop Thomas Croke.', 'Hurling: over the bar = 1 point, under the bar = a goal = 3 points. On the UNESCO list since 2018.'],
+    check: { q: 'How many points is a goal worth in hurling?', a: ['one point', 'two points', 'three points'], correct: 2 },
+  },
 };
 
 export const GLOSSARY = {
@@ -113,6 +125,7 @@ export const GLOSSARY = {
   'bullet marks': 'Einschusslöcher', 'stainless steel': 'Edelstahl', 'seat': 'Sitz (Regierungssitz)', 'handed over': 'übergeben', 'inaugurated': 'feierlich ins Amt eingeführt',
   'spire': 'Turmspitze', 'patron saint': 'Schutzpatron', 'dean': 'Dekan (Leiter der Kathedrale)', 'feud': 'Fehde, Streit',
   'brewery': 'Brauerei', 'stout': 'Stout (dunkles Bier)', 'lease': 'Pachtvertrag', 'rent': 'Miete, Pacht', 'fermentation': 'Gärung', 'steel frame': 'Stahlskelett', 'atrium': 'Lichthof (Atrium)',
+  'stadium': 'Stadion', 'hurling': 'Hurling (irischer Mannschaftssport mit Schläger und Ball)', 'patrons': 'Schirmherren, Förderer', 'hurley': 'Hurlingschläger', 'crossbar': 'Querlatte', 'heritage': 'Kulturerbe', 'terrace': 'Stehtribüne',
 };
 
 // Tourists: each one stands near a station and asks about ANOTHER place
@@ -128,6 +141,7 @@ export const TOURISTS = [
   { id: 't10', name: 'Aoife', from: 'Galway', at: 'guinness', about: 'kells', look: 'f', q: 'Is the Book of Kells older than this brewery?', a: ['No, it was made in 1904.', 'Yes! Monks made it around the year 800 – almost 1,000 years before 1759.', 'No, they are both from 1759.'], correct: 1, thanks: 'Around 800? Amazing! Thanks a million.' },
   { id: 't11', name: 'Mateo', from: 'Mexico', pos: [-771, -38], about: 'guinness', look: 'm', q: "Hi! I want to visit the Guinness Storehouse. Do you know how long Arthur Guinness's lease was?", a: ['It was for 9,000 years.', 'It was for 19 years.', 'There was no lease – he got the brewery for free.'], correct: 0, thanks: '9,000 years?! Gracias – I mean, thank you!' },
   { id: 't9', name: 'Sipho', from: 'South Africa', at: 'hapenny', about: 'templebar', look: 'm', q: 'Is “Temple Bar” a pub or an area of the city?', a: ['Only a pub.', 'Only a street with offices.', 'Both! It is an area, and there is also a famous red pub with that name.'], correct: 2, thanks: 'Both! Ha, that explains a lot. Cheers!' },
+  { id: 't12', name: 'Emma', from: 'Australia', at: 'croke', about: 'croke', look: 'f', q: "I don't understand the rules! The ball went over the bar. What does the team get?", a: ['Nothing. The ball was too high.', 'One point. A goal under the bar is worth three points.', 'Ten points and a new ball.'], correct: 1, thanks: 'Now I get it. Come on, the Dubs!' },
 ];
 
 export const QUIZ = [
@@ -145,6 +159,7 @@ export const QUIZ = [
   { q: "St Patrick's Cathedral is…", a: ['the smallest church in Dublin.', 'the largest church in Ireland.', 'a modern church from 2003.', 'part of Dublin Castle.'], c: 1, s: 'patricks' },
   { q: 'In which year did Arthur Guinness sign his lease at St James\'s Gate?', a: ['1592', '1759', '1904', '2000'], c: 1, s: 'guinness' },
   { q: 'The Guinness Storehouse building was the first one in Ireland…', a: ['with a glass roof.', 'with many floors and a steel frame.', 'with electric light.', 'with a lift.'], c: 1, s: 'guinness' },
+  { q: 'What can you watch at Croke Park?', a: ['Ice hockey', 'Horse races', 'Hurling and Gaelic football', 'Theatre plays'], c: 2, s: 'croke' },
 ];
 
 export const POSTCARD = {

@@ -1,5 +1,6 @@
 // Dublin Explorer – main game
 import { Renderer } from './gl.js';
+import { Hurling } from './hurling.js';
 import { m4, frustumPlanes, boxVisible, clamp, rng } from './math.js';
 import { buildTextures } from './textures.js';
 import { buildNormals } from './relief.js';
@@ -18,7 +19,7 @@ const tune = new Proxy({}, { get: (_, k) => window.CONFIG[k].value }); // live v
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SAVE_KEY = 'dublinExplorer.v1';
-const ORDER = ['hapenny', 'templebar', 'trinity', 'kells', 'oconnell', 'gpo', 'spire', 'castle', 'patricks', 'guinness'];
+const ORDER = ['hapenny', 'templebar', 'trinity', 'kells', 'oconnell', 'gpo', 'spire', 'castle', 'patricks', 'guinness', 'croke'];
 
 // ---------------------------------------------------------------- look options
 const SKINS = ['#f3d1b8', '#e8b896', '#d49a6a', '#b07447', '#8d5a3b', '#5a3825'];
@@ -49,7 +50,7 @@ function boot(start) { const h = window.claude?.hot; if (h?.ready) h.ready(d => 
 
 // ---------------------------------------------------------------- renderer & world
 const cv = $('view');
-let r, W, models = {}, player, crowd, multi, tourists = [], statues = [], mapImg = null, grid;
+let r, W, models = {}, player, crowd, multi, match, tourists = [], statues = [], mapImg = null, grid;
 const jump = { vy: 0, air: false, landT: 0, t: 0 };
 let quality = { scale: Math.min(window.devicePixelRatio || 1, 1.5), shadows: true, far: 380 };
 const proj = m4.create(), viewM = m4.create();
@@ -122,6 +123,7 @@ function makePeople() {
   }
   // everybody else: walkers, groups, buskers, tour groups, people on benches
   crowd = new Crowd({ W, grid, models, randomLook, R: rng(4242) }).build(); setCrowdQuality();
+  match = new Hurling({ r, crowd, models, grid, tune });
 }
 
 // ---------------------------------------------------------------- input
@@ -228,7 +230,7 @@ function frame(now) {
       if (d < 90) c.update(dt); }
     for (const c of statues) c.far = Math.hypot(c.pos[0] - player.pos[0], c.pos[2] - player.pos[2]);
     multi.publish(dt, mode === 'game', S.name, S.look, player); multi.update(dt, player.pos[0], player.pos[2]);
-    crowd.update(dt, player, multi.remote.size ? [...tourists, ...multi.chars] : tourists, inView);
+    match.update(dt, player); crowd.update(dt, player, multi.remote.size ? [...tourists, ...multi.chars] : tourists, inView);
     updateCamera(dt);
     render();
     if (capture) { capture = false; finishPhoto(); }
@@ -333,7 +335,7 @@ function render() {
   r.beginMain(w, h); r.drawSky(); r.useStatic(false);
   const far = quality.far + 70;
   for (const m of W.meshes) { const cx = (m.min[0] + m.max[0]) / 2, cz = (m.min[2] + m.max[2]) / 2; if (Math.hypot(cx - cam.pos[0], cz - cam.pos[2]) > far + 45) continue; if (boxVisible(pl, m.min, m.max)) r.drawMesh(m); }
-  r.drawWater(W.water);
+  match.draw(r); r.drawWater(W.water);
   for (const c of chars) c.draw(r, false, c.lod);
   if (dusk && tune.rain > 0) eve.drawRain(tune.rain * (quality.shadows ? 1 : 0.5));
 }
@@ -349,6 +351,7 @@ function updateMarkers() {
     want.push({ key: 's' + st.id, x: st.pos[0], y: 3.4, z: st.pos[1], cls: S.visited[st.id] ? 'mk done' : 'mk', icon: S.visited[st.id] ? '✓' : 'i', label: d < 60 ? SIGHTS[st.id].title : '', d }); }
   for (const t of tourists) { if (S.helped[t.tour.id] || t.far > 45) continue; want.push({ key: 't' + t.tour.id, x: t.pos[0], y: t.pos[1] + 2.25, z: t.pos[2], cls: 'mk q', icon: '?', label: t.far < 14 ? t.tour.name : '', d: t.far }); }
   for (const m of multi.tags()) if (m.ch.far < 45) want.push({ key: 'p' + m.peer, x: m.ch.pos[0], y: m.ch.pos[1] + 2.0, z: m.ch.pos[2], cls: 'mp', text: m.name, d: m.ch.far });
+  if (match.near) want.push({ key: 'score', x: W.score[0], y: W.score[1], z: W.score[2], cls: 'mp', text: match.text, d: 60 });
   for (const b of crowd.bubbles) want.push({ key: 'b' + b.ch.uid, x: b.ch.pos[0], y: b.ch.pos[1] + 2.05 * (b.ch.scale || 1), z: b.ch.pos[2], cls: 'bub', text: b.text, d: b.ch.far });
   const seen = new Set();
   for (const w of want) { const pt = project(w.x, w.y, w.z); if (!pt) continue; seen.add(w.key);
@@ -446,7 +449,7 @@ function buildMapImage() {
   const c = document.createElement('canvas'); c.width = nx; c.height = nz; const ctx = c.getContext('2d'); const img = ctx.createImageData(nx, nz); const d = img.data;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const k = (j * step) * g.nx + i * step; let col;
-    if (g.h[k] <= -200) col = [92, 140, 170]; else if (g.walk[k]) col = g.h[k] === 1 ? [232, 226, 210] : [250, 248, 242]; else if (g.occ[k]) col = [196, 182, 160]; else col = [214, 205, 188];
+    if (g.h[k] <= -200) col = [92, 140, 170]; else if (g.h[k] === -101) col = [140, 190, 110]; else if (g.walk[k]) col = g.h[k] === 1 ? [232, 226, 210] : [250, 248, 242]; else if (g.occ[k]) col = [196, 182, 160]; else col = [214, 205, 188];
     const o = (j * nx + i) * 4; d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
   }
   ctx.putImageData(img, 0, 0); mapImg = { c, x0: g.x0, z0: g.z0, sx: 0.5 * step, nx, nz };
@@ -455,14 +458,14 @@ function drawMap(cvs) {
   const b = cvs.getBoundingClientRect(); const dpr = Math.min(2, devicePixelRatio || 1); cvs.width = b.width * dpr; cvs.height = b.height * dpr;
   const g = cvs.getContext('2d'); const M = mapImg;
   // crop to interesting area
-  const vx0 = -1255, vx1 = 220, vz0 = -250, vz1 = 590; const sc = Math.min(cvs.width / (vx1 - vx0), cvs.height / (vz1 - vz0));
+  const vx0 = -1255, vx1 = 290, vz0 = -520, vz1 = 590; const sc = Math.min(cvs.width / (vx1 - vx0), cvs.height / (vz1 - vz0));
   const ox = (cvs.width - (vx1 - vx0) * sc) / 2, oz = (cvs.height - (vz1 - vz0) * sc) / 2;
   const tx = x => ox + (x - vx0) * sc, tz = z => oz + (z - vz0) * sc;
   cvs._inv = (u, v) => [vx0 + (u * cvs.width - ox) / sc, vz0 + (v * cvs.height - oz) / sc];
   g.fillStyle = '#d6cdbc'; g.fillRect(0, 0, cvs.width, cvs.height); g.imageSmoothingEnabled = true;
   g.drawImage(M.c, tx(M.x0), tz(M.z0), M.nx * M.sx * sc, M.nz * M.sx * sc);
   g.font = `800 ${Math.round(12 * dpr)}px Nunito, sans-serif`; g.fillStyle = '#5b6e86'; g.textAlign = 'center'; g.fillText('River Liffey', tx(-420), tz(80));
-  g.fillStyle = '#6b6457'; g.fillText("O'Connell St", tx(-80), tz(-110)); g.fillText('Dame St', tx(-190), tz(232)); g.fillText('Smithfield', tx(-770), tz(-185)); g.fillText("Thomas St", tx(-800), tz(270)); g.fillText("James's St", tx(-1120), tz(276));
+  g.fillStyle = '#6b6457'; g.fillText("O'Connell St", tx(-80), tz(-110)); g.fillText('Merrion Sq', tx(180), tz(420)); g.fillText('Dame St', tx(-190), tz(232)); g.fillText('Smithfield', tx(-770), tz(-185)); g.fillText("Thomas St", tx(-800), tz(270)); g.fillText("James's St", tx(-1120), tz(276));
   { const hx = tx(LAY.HOSTEL.door[0]), hz = tz(LAY.HOSTEL.door[1]); g.fillStyle = '#5e35b1'; g.fillRect(hx - 9 * dpr, hz - 9 * dpr, 18 * dpr, 18 * dpr); g.strokeStyle = '#fff'; g.lineWidth = 2 * dpr; g.strokeRect(hx - 9 * dpr, hz - 9 * dpr, 18 * dpr, 18 * dpr);
     g.fillStyle = '#fff'; g.font = `900 ${Math.round(12 * dpr)}px Nunito, sans-serif`; g.fillText('H', hx, hz + 4 * dpr); g.font = `800 ${Math.round(12 * dpr)}px Nunito, sans-serif`; g.lineWidth = 4 * dpr; g.strokeStyle = '#fbf8f0'; g.strokeText('Generator Hostel', hx + 52 * dpr, hz + 4 * dpr); g.fillStyle = '#1d2421'; g.fillText('Generator Hostel', hx + 52 * dpr, hz + 4 * dpr); }
   for (const st of W.stations) { const x = tx(st.pos[0]), y = tz(st.pos[1]); const v = S.visited[st.id];
@@ -603,5 +606,5 @@ function openCert(photoIdx) {
 }
 
 addEventListener('pagehide', () => { if (player && mode === 'game') { S.pos = [...player.pos]; S.yaw = player.yaw; } try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } });
-window.__dbg = { get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, jump, tryJump, get mode() { return mode; } };
+window.__dbg = { get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, jump, tryJump, get mode() { return mode; } };
 boot(main);

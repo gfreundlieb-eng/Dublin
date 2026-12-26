@@ -21,7 +21,8 @@ window.CONFIG = {
   wet_ground: { value: 1, min: 0, max: 1.5, step: 0.1 }, // how much streets and pavements mirror in the evening
   lamp_glow: { value: 1, min: 0, max: 2, step: 0.1 }, // brightness of street lamps and shop windows on their surroundings
   ps2_look: { value: 1, min: 0, max: 1.5, step: 0.1 }, // faceted people, quieter clothes and film grain in the evening
-  final_tasks_sights: { value: 6, min: 0, max: 10, step: 1 }, // sights found before quiz and postcard open
+  match_speed: { value: 1, min: 0, max: 2, step: 0.1 }, // how fast the hurling match in Croke Park is played, 0 = it stands still
+  final_tasks_sights: { value: 6, min: 0, max: 11, step: 1 }, // sights found before quiz and postcard open
   points_sight: { value: 20, min: 0, max: 100, step: 5 }, // first visit to a sight
   points_check_first: { value: 10, min: 0, max: 50, step: 1 }, // quick check, right at the first try
   points_check_later: { value: 5, min: 0, max: 50, step: 1 }, // quick check, right later
