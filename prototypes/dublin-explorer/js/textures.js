@@ -1,5 +1,6 @@
 // Procedural texture array (512x512 layers). Non-cutout layers: alpha 1 = keep colour, alpha 0.5 = tinted by vertex colour.
 import { rng } from './math.js';
+import { relief, grey } from './relief.js';
 export const S = 512;
 export const L = {
   white: 0, kenney: 1, brickBay: 2, brickBay2: 3, renderBay: 4, shop: 5, door: 6, pub: 7, granite: 8, portland: 9, classicBay: 10,
@@ -16,21 +17,22 @@ function finish(colorC, maskC) { // mask: white where tinted
   g.putImageData(id, 0, 0); return colorC;
 }
 function noise(g, r, amt, n = 9000, size = 2) {
-  for (let i = 0; i < n; i++) { const v = (r() - 0.5) * amt; g.fillStyle = v > 0 ? `rgba(255,255,255,${v})` : `rgba(0,0,0,${-v})`; g.fillRect(r() * S, r() * S, size, size); }
+  for (let i = 0; i < n; i++) { const v = (r() - 0.5) * amt; g.fillStyle = v > 0 ? `rgba(255,255,255,${v})` : `rgba(0,0,0,${-v})`; const x = r() * S, y = r() * S; g.fillRect(x, y, size, size); if (g.hm) { g.hm.fillStyle = g.fillStyle; g.hm.fillRect(x, y, size, size); } }
 }
 function bricks(g, r, x0, y0, w, h, base, opts = {}) {
   const bw = opts.bw || 32, bh = opts.bh || 11, mortar = opts.mortar || '#b9ad9c';
-  g.fillStyle = mortar; g.fillRect(x0, y0, w, h);
+  g.fillStyle = mortar; g.fillRect(x0, y0, w, h); if (g.hm) { g.hm.fillStyle = grey(110); g.hm.fillRect(x0, y0, w, h); }
   for (let y = y0, row = 0; y < y0 + h; y += bh, row++) {
     for (let x = x0 - (row % 2 ? bw / 2 : 0); x < x0 + w; x += bw) {
       const v = (r() - 0.5) * 0.22; const c = base.map(c0 => Math.max(0, Math.min(255, c0 * (1 + v))));
       g.fillStyle = `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
       g.fillRect(Math.max(x + 1, x0), y + 1, Math.min(bw - 2, x0 + w - x - 1), bh - 2);
+      if (g.hm) { g.hm.fillStyle = grey(200 + v * 200); g.hm.fillRect(Math.max(x + 1, x0), y + 1, Math.min(bw - 2, x0 + w - x - 1), bh - 2); }
     }
   }
 }
 function sash(g, x, y, w, h, panesX = 3, panesY = 4, frame = '#f4f1ea', glass = ['#3d4b57', '#5f7383']) {
-  g.fillStyle = frame; g.fillRect(x - 6, y - 6, w + 12, h + 12);
+  g.fillStyle = frame; g.fillRect(x - 6, y - 6, w + 12, h + 12); const hm = g.hm;
   const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, glass[1]); gr.addColorStop(0.55, glass[0]); gr.addColorStop(1, glass[1]);
   g.fillStyle = gr; g.fillRect(x, y, w, h);
   g.fillStyle = 'rgba(255,255,255,0.10)'; g.beginPath(); g.moveTo(x, y + h * 0.7); g.lineTo(x + w * 0.6, y); g.lineTo(x + w * 0.8, y); g.lineTo(x, y + h * 0.95); g.fill();
@@ -38,11 +40,18 @@ function sash(g, x, y, w, h, panesX = 3, panesY = 4, frame = '#f4f1ea', glass = 
   for (let i = 1; i < panesX; i++) g.fillRect(x + (w * i) / panesX - bw / 2, y, bw, h);
   for (let j = 1; j < panesY; j++) g.fillRect(x, y + (h * j) / panesY - bw / 2, w, bw);
   g.fillRect(x, y + h / 2 - 4, w, 8); // meeting rail
+  if (hm) { // the glass lies behind the frame and the bars
+    hm.fillStyle = grey(235); hm.fillRect(x - 6, y - 6, w + 12, h + 12); hm.fillStyle = grey(120); hm.fillRect(x, y, w, h); hm.fillStyle = grey(190);
+    for (let i = 1; i < panesX; i++) hm.fillRect(x + (w * i) / panesX - bw / 2, y, bw, h);
+    for (let j = 1; j < panesY; j++) hm.fillRect(x, y + (h * j) / panesY - bw / 2, w, bw);
+    hm.fillRect(x, y + h / 2 - 4, w, 8);
+  }
 }
 function ashlar(g, r, base, bw = 96, bh = 40, joint = 'rgba(0,0,0,0.18)', varAmt = 0.08) {
   for (let y = 0, row = 0; y < S; y += bh, row++) for (let x = -(row % 2) * bw / 2; x < S; x += bw) {
     const v = (r() - 0.5) * varAmt * 2; g.fillStyle = `rgb(${base.map(c => Math.min(255, c * (1 + v)) | 0).join(',')})`; g.fillRect(x, y, bw, bh);
     g.fillStyle = joint; g.fillRect(x, y, bw, 2); g.fillRect(x, y, 2, bh);
+    if (g.hm) { g.hm.fillStyle = grey(200 + v * 150); g.hm.fillRect(x, y, bw, bh); g.hm.fillStyle = grey(110); g.hm.fillRect(x, y, bw, 3); g.hm.fillRect(x, y, 3, bh); }
   }
 }
 
@@ -54,11 +63,11 @@ export function buildTextures(kenneyImg) {
   { const c = cv(), g = c.getContext('2d'); if (kenneyImg) g.drawImage(kenneyImg, 0, 0, S, S); else { g.fillStyle = '#ccc'; g.fillRect(0, 0, S, S); } layers[L.kenney] = finish(c); }
   // brick bays: tile = one bay (2.7m wide) x one floor (3.4m high)
   const brickBay = (base, mortar, arch) => {
-    const c = cv(), g = c.getContext('2d');
+    const c = cv(), g = c.getContext('2d'), hm = relief(c, 1, 5);
     bricks(g, r, 0, 0, S, S, base, { bw: 40, bh: 13, mortar });
     const ww = 200, wh = 330, wx = (S - ww) / 2, wy = 92;
-    g.fillStyle = '#cfc6b6'; g.fillRect(wx - 16, wy + wh + 6, ww + 32, 18); // sill
-    if (arch) { g.fillStyle = 'rgb(' + base.map(v => v * 0.8 | 0).join(',') + ')'; g.fillRect(wx - 10, wy - 26, ww + 20, 20); }
+    g.fillStyle = '#cfc6b6'; g.fillRect(wx - 16, wy + wh + 6, ww + 32, 18); hm.fillStyle = grey(255); hm.fillRect(wx - 16, wy + wh + 6, ww + 32, 18); // sill
+    if (arch) { g.fillStyle = 'rgb(' + base.map(v => v * 0.8 | 0).join(',') + ')'; g.fillRect(wx - 10, wy - 26, ww + 20, 20); hm.fillStyle = grey(225); hm.fillRect(wx - 10, wy - 26, ww + 20, 20); }
     sash(g, wx, wy, ww, wh, 3, 4);
     noise(g, r, 0.06);
     const m = cv(), mg = m.getContext('2d'); mg.fillStyle = '#fff'; mg.fillRect(wx - 6, wy - 6, ww + 12, 6); mg.fillRect(wx - 6, wy + wh, ww + 12, 6); mg.fillRect(wx - 6, wy - 6, 6, wh + 12); mg.fillRect(wx + ww, wy - 6, 6, wh + 12);
@@ -68,9 +77,9 @@ export function buildTextures(kenneyImg) {
   layers[L.brickBay2] = brickBay([112, 70, 52], '#a99c8a', true);
   // painted render bay (wall tinted)
   {
-    const c = cv(), g = c.getContext('2d'); g.fillStyle = '#efefef'; g.fillRect(0, 0, S, S); noise(g, r, 0.05, 12000, 3);
+    const c = cv(), g = c.getContext('2d'), hm = relief(c, 1, 5); g.fillStyle = '#efefef'; g.fillRect(0, 0, S, S); noise(g, r, 0.05, 12000, 3);
     const ww = 190, wh = 300, wx = (S - ww) / 2, wy = 110;
-    g.fillStyle = '#ffffff'; g.fillRect(wx - 22, wy - 22, ww + 44, wh + 50);
+    g.fillStyle = '#ffffff'; g.fillRect(wx - 22, wy - 22, ww + 44, wh + 50); hm.fillStyle = grey(245); hm.fillRect(wx - 22, wy - 22, ww + 44, wh + 50);
     sash(g, wx, wy, ww, wh, 2, 3, '#fbfbf8');
     const m = cv(), mg = m.getContext('2d'); mg.fillStyle = '#fff'; mg.fillRect(0, 0, S, S); mg.fillStyle = '#000'; mg.fillRect(wx - 22, wy - 22, ww + 44, wh + 50);
     layers[L.renderBay] = finish(c, m);
@@ -90,7 +99,7 @@ export function buildTextures(kenneyImg) {
   }
   // Georgian door bay (brick, tinted door)
   {
-    const c = cv(), g = c.getContext('2d'); bricks(g, r, 0, 0, S, S, [150, 64, 44], { bw: 40, bh: 13, mortar: '#b8ab98' });
+    const c = cv(), g = c.getContext('2d'), hm = relief(c, 1, 5); bricks(g, r, 0, 0, S, S, [150, 64, 44], { bw: 40, bh: 13, mortar: '#b8ab98' });
     g.fillStyle = '#e9e4da'; g.fillRect(126, 70, 260, 442); // stone surround
     g.fillStyle = '#efeee9'; g.beginPath(); g.arc(256, 196, 112, Math.PI, 0); g.fill();
     g.fillStyle = '#3a4650'; g.beginPath(); g.arc(256, 196, 96, Math.PI, 0); g.fill(); // fanlight
@@ -100,11 +109,16 @@ export function buildTextures(kenneyImg) {
     g.fillStyle = '#c9a43a'; g.beginPath(); g.arc(256, 360, 8, 0, 7); g.fill(); g.fillRect(246, 270, 20, 8);
     g.fillStyle = '#cbc4b6'; g.fillRect(110, 492, 292, 20);
     const m = cv(), mg = m.getContext('2d'); mg.fillStyle = '#fff'; mg.fillRect(170, 200, 172, 300);
+    // heights: surround and step in front, fanlight and door set back, four sunk panels
+    const box = (v, x, y, w, h) => { hm.fillStyle = grey(v); hm.fillRect(x, y, w, h); }, bow = (v, rad) => { hm.fillStyle = grey(v); hm.beginPath(); hm.arc(256, 196, rad, Math.PI, 0); hm.fill(); };
+    box(235, 126, 70, 260, 442); bow(250, 112); bow(140, 96); box(175, 170, 200, 172, 300);
+    [[186, 216], [262, 216], [186, 330], [262, 330]].forEach(([x, y]) => box(130, x, y, 64, 96)); box(255, 110, 492, 292, 20);
     layers[L.door] = finish(c, m);
   }
   // pub front (tile = 5m x 4m): painted wood (tinted), small-pane windows, gold band
   {
-    const c = cv(), g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, S, S);
+    const c = cv(), g = c.getContext('2d'), hm = relief(c, 1, 5); g.fillStyle = '#ffffff'; g.fillRect(0, 0, S, S);
+    hm.fillStyle = grey(245); hm.fillRect(0, 36, S, 80); // name board
     g.fillStyle = '#1b1b1b'; g.fillRect(0, 36, S, 80); g.fillStyle = '#d8b04a'; g.fillRect(0, 36, S, 6); g.fillRect(0, 110, S, 6);
     for (let i = 0; i < 2; i++) { const x = 40 + i * 260; sash(g, x, 160, 180, 250, 4, 5, '#ffffff', ['#2a2f2b', '#4b5a4f']); g.fillStyle = 'rgba(255,200,120,0.35)'; g.fillRect(x, 160, 180, 250); }
     g.fillStyle = '#ffffff'; g.fillRect(0, 440, S, 72);
@@ -112,42 +126,46 @@ export function buildTextures(kenneyImg) {
     layers[L.pub] = finish(c, m);
   }
   // granite & portland ashlar
-  { const c = cv(), g = c.getContext('2d'); ashlar(g, r, [150, 150, 146], 128, 48); noise(g, r, 0.18, 30000, 2); layers[L.granite] = finish(c); }
-  { const c = cv(), g = c.getContext('2d'); ashlar(g, r, [222, 214, 196], 128, 52, 'rgba(0,0,0,0.12)', 0.04); noise(g, r, 0.08, 15000, 2); layers[L.portland] = finish(c); }
+  { const c = cv(), g = c.getContext('2d'); relief(c, 1, 4); ashlar(g, r, [150, 150, 146], 128, 48); noise(g, r, 0.18, 30000, 2); layers[L.granite] = finish(c); }
+  { const c = cv(), g = c.getContext('2d'); relief(c, 1, 4); ashlar(g, r, [222, 214, 196], 128, 52, 'rgba(0,0,0,0.12)', 0.04); noise(g, r, 0.08, 15000, 2); layers[L.portland] = finish(c); }
   // classical bay: portland stone with tall window and architrave (tile = 3.2m x 4.2m floor)
   {
-    const c = cv(), g = c.getContext('2d'); ashlar(g, r, [214, 206, 188], 128, 52, 'rgba(0,0,0,0.12)', 0.04); noise(g, r, 0.07);
+    const c = cv(), g = c.getContext('2d'), hm = relief(c, 1, 5); ashlar(g, r, [214, 206, 188], 128, 52, 'rgba(0,0,0,0.12)', 0.04); noise(g, r, 0.07);
     const ww = 170, wh = 330, wx = (S - ww) / 2, wy = 110;
     g.fillStyle = '#e6decb'; g.fillRect(wx - 30, wy - 30, ww + 60, wh + 52); g.fillStyle = '#d4cab3'; g.beginPath(); g.moveTo(wx - 40, wy - 30); g.lineTo(256, wy - 78); g.lineTo(wx + ww + 40, wy - 30); g.fill();
+    hm.fillStyle = grey(235); hm.fillRect(wx - 30, wy - 30, ww + 60, wh + 52); hm.fillStyle = grey(255); hm.beginPath(); hm.moveTo(wx - 40, wy - 30); hm.lineTo(256, wy - 78); hm.lineTo(wx + ww + 40, wy - 30); hm.fill();
     sash(g, wx, wy, ww, wh, 3, 4, '#f4f1ea');
     const m = cv(); layers[L.classicBay] = finish(c, null);
   }
   // slate
   {
-    const c = cv(), g = c.getContext('2d'); for (let y = 0, row = 0; y < S; y += 32, row++) for (let x = -(row % 2) * 32; x < S; x += 64) {
-      const v = 60 + r() * 22; g.fillStyle = `rgb(${v | 0},${v + 6 | 0},${v + 12 | 0})`; g.fillRect(x, y, 62, 30); }
+    const c = cv(), g = c.getContext('2d'), hm = relief(c, 1, 5, 80); for (let y = 0, row = 0; y < S; y += 32, row++) for (let x = -(row % 2) * 32; x < S; x += 64) {
+      const v = 60 + r() * 22; g.fillStyle = `rgb(${v | 0},${v + 6 | 0},${v + 12 | 0})`; g.fillRect(x, y, 62, 30);
+      const lap = hm.createLinearGradient(0, y, 0, y + 30); lap.addColorStop(0, grey(120)); lap.addColorStop(1, grey(150 + v)); hm.fillStyle = lap; hm.fillRect(x, y, 62, 30); } // each slate lies on the one below
     noise(g, r, 0.1); layers[L.slate] = finish(c);
   }
   // cobblestones (tile = 2m)
   {
-    const c = cv(), g = c.getContext('2d'); g.fillStyle = '#4a4744'; g.fillRect(0, 0, S, S);
+    const c = cv(), g = c.getContext('2d'); g.fillStyle = '#4a4744'; g.fillRect(0, 0, S, S); const hm = relief(c, 3, 16, 40);
     for (let y = 0, row = 0; y < S; y += 30, row++) for (let x = -(row % 2) * 22; x < S; x += 44) {
       const v = 95 + r() * 50; const w = 38 + r() * 4, h = 25 + r() * 3;
       const gr = g.createRadialGradient(x + w / 2 - 6, y + h / 2 - 6, 2, x + w / 2, y + h / 2, w * 0.7);
       gr.addColorStop(0, `rgb(${v + 30 | 0},${v + 26 | 0},${v + 20 | 0})`); gr.addColorStop(1, `rgb(${v - 30 | 0},${v - 32 | 0},${v - 34 | 0})`);
       g.fillStyle = gr; g.beginPath(); g.roundRect(x + 2, y + 2, w - 4, h - 4, 9); g.fill();
+      hm.fillStyle = grey(130 + v * 0.7); hm.beginPath(); hm.roundRect(x + 2, y + 2, w - 4, h - 4, 9); hm.fill();
     }
     layers[L.cobble] = finish(c);
   }
   // paving slabs (tile = 3m)
   {
-    const c = cv(), g = c.getContext('2d'); for (let y = 0; y < S; y += 128) for (let x = 0; x < S; x += 128) {
-      const v = 168 + r() * 18; g.fillStyle = `rgb(${v | 0},${v | 0},${v - 4 | 0})`; g.fillRect(x, y, 128, 128); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x, y, 128, 3); g.fillRect(x, y, 3, 128); }
+    const c = cv(), g = c.getContext('2d'), hm = relief(c, 1, 4); for (let y = 0; y < S; y += 128) for (let x = 0; x < S; x += 128) {
+      const v = 168 + r() * 18; g.fillStyle = `rgb(${v | 0},${v | 0},${v - 4 | 0})`; g.fillRect(x, y, 128, 128); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x, y, 128, 3); g.fillRect(x, y, 3, 128);
+      hm.fillStyle = grey(v + 20); hm.fillRect(x, y, 128, 128); hm.fillStyle = grey(110); hm.fillRect(x, y, 128, 4); hm.fillRect(x, y, 4, 128); }
     noise(g, r, 0.12, 20000, 2); for (let i = 0; i < 25; i++) { g.fillStyle = 'rgba(40,40,40,0.08)'; g.beginPath(); g.arc(r() * S, r() * S, 4 + r() * 10, 0, 7); g.fill(); }
     layers[L.paving] = finish(c);
   }
   // asphalt (tile = 4m)
-  { const c = cv(), g = c.getContext('2d'); g.fillStyle = '#4b4c4e'; g.fillRect(0, 0, S, S); noise(g, r, 0.25, 60000, 2); noise(g, r, 0.1, 3000, 6); layers[L.asphalt] = finish(c); }
+  { const c = cv(), g = c.getContext('2d'); g.fillStyle = '#4b4c4e'; g.fillRect(0, 0, S, S); relief(c, 1, 5, 128); noise(g, r, 0.25, 60000, 2); noise(g, r, 0.1, 3000, 6); layers[L.asphalt] = finish(c); }
   // grass (tile = 4m)
   {
     const c = cv(), g = c.getContext('2d'); g.fillStyle = '#4f7a35'; g.fillRect(0, 0, S, S);
@@ -155,10 +173,10 @@ export function buildTextures(kenneyImg) {
     layers[L.grass] = finish(c);
   }
   // plain brick (tile = 3m)
-  { const c = cv(), g = c.getContext('2d'); bricks(g, r, 0, 0, S, S, [140, 66, 46], { bw: 44, bh: 14, mortar: '#ada08e' }); noise(g, r, 0.06); layers[L.brick] = finish(c); }
+  { const c = cv(), g = c.getContext('2d'); relief(c, 1, 5); bricks(g, r, 0, 0, S, S, [140, 66, 46], { bw: 44, bh: 14, mortar: '#ada08e' }); noise(g, r, 0.06); layers[L.brick] = finish(c); }
   // gothic wall bay with lancet window (tile = 4m x 8m)
   {
-    const c = cv(), g = c.getContext('2d'); ashlar(g, r, [138, 134, 122], 70, 30, 'rgba(0,0,0,0.25)', 0.12); noise(g, r, 0.15, 30000, 2);
+    const c = cv(), g = c.getContext('2d'); relief(c, 1, 5); ashlar(g, r, [138, 134, 122], 70, 30, 'rgba(0,0,0,0.25)', 0.12); noise(g, r, 0.15, 30000, 2);
     g.fillStyle = '#a49f90'; g.beginPath(); g.moveTo(186, 470); g.lineTo(186, 170); g.quadraticCurveTo(186, 70, 256, 40); g.quadraticCurveTo(326, 70, 326, 170); g.lineTo(326, 470); g.fill();
     const gr = g.createLinearGradient(0, 60, 0, 460); gr.addColorStop(0, '#3a3f5c'); gr.addColorStop(0.5, '#5b2f38'); gr.addColorStop(1, '#2d4a52');
     g.fillStyle = gr; g.beginPath(); g.moveTo(200, 460); g.lineTo(200, 172); g.quadraticCurveTo(200, 86, 256, 58); g.quadraticCurveTo(312, 86, 312, 172); g.lineTo(312, 460); g.fill();
@@ -187,8 +205,9 @@ export function buildTextures(kenneyImg) {
   }
   // rubble stone (medieval)
   {
-    const c = cv(), g = c.getContext('2d'); g.fillStyle = '#5b5850'; g.fillRect(0, 0, S, S);
-    for (let i = 0; i < 520; i++) { const v = 90 + r() * 60; g.fillStyle = `rgb(${v | 0},${v - 3 | 0},${v - 10 | 0})`; g.beginPath(); g.ellipse(r() * S, r() * S, 12 + r() * 22, 8 + r() * 12, r() * 3, 0, 7); g.fill(); }
+    const c = cv(), g = c.getContext('2d'); g.fillStyle = '#5b5850'; g.fillRect(0, 0, S, S); const hm = relief(c, 2, 8, 50);
+    for (let i = 0; i < 520; i++) { const v = 90 + r() * 60; g.fillStyle = `rgb(${v | 0},${v - 3 | 0},${v - 10 | 0})`; g.beginPath(); const e = [r() * S, r() * S, 12 + r() * 22, 8 + r() * 12, r() * 3, 0, 7]; g.ellipse(...e); g.fill();
+      hm.fillStyle = grey(v * 1.5); hm.beginPath(); hm.ellipse(...e); hm.fill(); }
     noise(g, r, 0.15, 20000, 2); layers[L.rubble] = finish(c);
   }
   // copper (green patina)
@@ -196,7 +215,7 @@ export function buildTextures(kenneyImg) {
   // wood
   { const c = cv(), g = c.getContext('2d'); g.fillStyle = '#7a5532'; g.fillRect(0, 0, S, S); for (let y = 0; y < S; y += 4) { g.fillStyle = `rgba(0,0,0,${0.05 + r() * 0.1})`; g.fillRect(0, y, S, 2); } for (let y = 0; y < S; y += 64) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, y, S, 4); } layers[L.wood] = finish(c); }
   // gravel
-  { const c = cv(), g = c.getContext('2d'); g.fillStyle = '#9b9283'; g.fillRect(0, 0, S, S); noise(g, r, 0.35, 70000, 3); layers[L.gravel] = finish(c); }
+  { const c = cv(), g = c.getContext('2d'); g.fillStyle = '#9b9283'; g.fillRect(0, 0, S, S); relief(c, 1, 6, 128); noise(g, r, 0.35, 70000, 3); layers[L.gravel] = finish(c); }
   // info board face (dark green with gold "i")
   {
     const c = cv(), g = c.getContext('2d'); g.fillStyle = '#123d2b'; g.fillRect(0, 0, S, S); g.strokeStyle = '#d6b453'; g.lineWidth = 14; g.strokeRect(14, 14, S - 28, S - 28);

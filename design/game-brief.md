@@ -4,6 +4,7 @@
 > Read from the code and screenshots; the record is in `evidence/door.md`.
 
 ## In your words
+After play: "normal map" (gemeint: Normal Maps für Oberflächen)
 
 **Pitch:** Lauf mit deiner eigenen Figur durch Dublin, lies an zehn Sehenswürdigkeiten kurze englische Texte und wende das Wissen bei Touristen, im Quiz und auf einer Postkarte an. *(guessed)*
 
@@ -18,7 +19,7 @@
 **Intent:** soft or no failure *(guessed)*
 
 ## Look and references
-- Look: bunte georgianische Häuser, Kopfsteinpflaster, viele Passanten, Himmel mit Wolken; Oberfläche in Grün, Gold und Creme. *(inferred (strong))*
+- Look: bunte georgianische Häuser, Kopfsteinpflaster, viele Passanten, Himmel mit Wolken; Pflaster, Ziegel, Stein, Fenster und Türen mit Relief (Normal Maps, nur im Grafikmodus „beautiful“); Oberfläche in Grün, Gold und Creme. *(inferred (strong))*
 - References:
 - View: 3D · Camera: Verfolgerkamera hinter der Figur, frei drehbar und zoombar. *(inferred (strong))*
 

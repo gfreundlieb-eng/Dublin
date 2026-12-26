@@ -2,6 +2,7 @@
 import { Renderer } from './gl.js';
 import { m4, frustumPlanes, boxVisible, clamp, rng } from './math.js';
 import { buildTextures } from './textures.js';
+import { buildNormals } from './relief.js';
 import { buildWorld, offset } from './world.js';
 import { loadImage, loadKenney } from './assets.js';
 import { CharModel, Character, HAIRS } from './character.js';
@@ -62,7 +63,8 @@ async function main(hot) {
     const [kimg, kenney, mM, mF] = await Promise.all([loadImage('assets/kenney_colormap.png'), loadKenney('assets', onBytes), CharModel.load(r, 'assets', 'm', onBytes), CharModel.load(r, 'assets', 'f', onBytes)]);
     models = { m: mM, f: mF };
     $('loadMsg').textContent = 'Painting the houses…'; await frameYield();
-    r.textureArray(buildTextures(kimg), 512);
+    const layers = buildTextures(kimg); r.textureArray(layers, 512);
+    const nrm = buildNormals(layers, 512); r.normalArray(nrm.maps, nrm.index, 512);
     $('loadMsg').textContent = 'Building Dublin…'; await frameYield();
     W = buildWorld(r, kenney); grid = W.grid;
     r.env.fog = [130, quality.far];
@@ -300,7 +302,7 @@ function render() {
   const p = player.pos; const lodD = crowd.lodDist;
   const fixed = [...tourists, ...statues, ...multi.chars].filter(c => c.far <= 75 && inView(c)); for (const c of fixed) c.lod = c.far > lodD;
   const chars = [player, ...fixed, ...crowd.drawList]; player.lod = false;
-  r.shadowOn = quality.shadows ? 1 : 0;
+  r.shadowOn = quality.shadows ? 1 : 0; r.relief = quality.shadows ? tune.relief_strength : 0;
   if (quality.shadows) {
     r.updateShadow([p[0], p[1], p[2]], 45);
     r.beginShadow(); r.useStatic(true);

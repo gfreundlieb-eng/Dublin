@@ -39,16 +39,27 @@ void main(){ vec4 w = uModel * vec4(aPos, 1.0); vW = w.xyz; vN = mat3(uModel) * 
 const STATIC_FS = `#version 300 es
 precision highp float; precision highp sampler2DArray;
 in vec3 vW; in vec3 vN; in vec2 vUV; flat in float vL; in vec4 vC; in vec4 vSh;
-uniform sampler2DArray uTex; uniform vec4 uTint;
+uniform sampler2DArray uTex; uniform vec4 uTint; uniform sampler2DArray uNrm; uniform float uRelief; uniform float uReliefIx[${CUT_LAYER}];
 ${COMMON}
+// normal map without stored tangents: the directions of u and v come from the screen derivatives
+vec3 bump(vec3 n, vec3 px, vec3 py, vec2 ux, vec2 uy, float ix){
+  vec3 a = cross(py, n), b = cross(n, px); vec3 t = a * ux.x + b * uy.x, s = a * ux.y + b * uy.y;
+  float len = max(dot(t, t), dot(s, s)); if (len <= 0.0) return n;
+  vec2 d = (textureGrad(uNrm, vec3(vUV, ix), ux, uy).rg * 255.0 - 128.0) / 127.0;
+  float side = dot(px, a) < 0.0 ? -1.0 : 1.0;
+  d *= uRelief * (1.0 - smoothstep(45.0, 80.0, length(vW - uCam)));
+  return normalize(n * sqrt(max(0.05, 1.0 - dot(d, d))) + (t * d.x + s * d.y) * side * inversesqrt(len));
+}
 out vec4 o;
 void main(){
+  vec3 px = dFdx(vW), py = dFdy(vW); vec2 ux = dFdx(vUV), uy = dFdy(vUV);
   vec4 tx = texture(uTex, vec3(vUV, vL));
   vec3 base;
   if (vL >= ${CUT_LAYER}.0) { if (tx.a < 0.5) discard; base = tx.rgb * vC.rgb; }
   else base = mix(tx.rgb, tx.rgb * vC.rgb, clamp((1.0 - tx.a) * 2.0, 0.0, 1.0));
   base *= uTint.rgb;
   vec3 n = normalize(vN); if (!gl_FrontFacing && vL < ${CUT_LAYER}.0) n = -n;
+  if (uRelief > 0.0 && vL < ${CUT_LAYER}.0) { float ix = uReliefIx[int(vL + 0.5)]; if (ix >= 0.0) n = bump(n, px, py, ux, uy, ix); }
   float sh = uShadowOn > 0.5 ? shadowAt(vSh) : 1.0;
   o = vec4(light(base, n, vW, sh, 1.0 - vC.a), 1.0);
 }`;
@@ -176,7 +187,7 @@ export class Renderer {
     this.emptyVAO = gl.createVertexArray();
     this.env = { sun: [0.45, 0.78, 0.43], sunCol: [1.02, 0.95, 0.84], sky: [0.56, 0.62, 0.72], ground: [0.36, 0.34, 0.3],
       fogCol: [0.74, 0.78, 0.83], fog: [140, 420], skyTop: [0.33, 0.52, 0.8], skyHor: [0.78, 0.84, 0.9] };
-    this.cam = [0, 0, 0]; this.time = 0; this.shadowOn = 1;
+    this.cam = [0, 0, 0]; this.time = 0; this.shadowOn = 1; this.relief = 0;
   }
   prog(vs, fs) {
     const gl = this.gl;
@@ -211,6 +222,17 @@ export class Renderer {
     const ext = gl.getExtension('EXT_texture_filter_anisotropic');
     if (ext) gl.texParameterf(gl.TEXTURE_2D_ARRAY, ext.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
     this.texArr = t; return t;
+  }
+  // normal maps: maps = Uint8Array (two bytes a texel) per map, index = the map of each texture layer, -1 for none
+  normalArray(maps, index, size) {
+    const gl = this.gl; const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.floor(Math.log2(size)) + 1, gl.RG8, size, size, maps.length);
+    maps.forEach((m, i) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, size, size, 1, gl.RG, gl.UNSIGNED_BYTE, m));
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    const ext = gl.getExtension('EXT_texture_filter_anisotropic');
+    if (ext) gl.texParameterf(gl.TEXTURE_2D_ARRAY, ext.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(4, gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    this.nrmArr = t; this.reliefIx = new Float32Array(index.slice(0, CUT_LAYER));
   }
   texture2D(img, repeat = false) {
     const gl = this.gl; const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
@@ -287,7 +309,10 @@ export class Renderer {
   }
   useStatic(depth) {
     const gl = this.gl, pr = depth ? this.progs.dst : this.progs.st; gl.useProgram(pr.p);
-    if (!depth) { this.setEnv(pr); gl.uniform4f(pr.u.uTint, 1, 1, 1, 1); } else gl.uniformMatrix4fv(pr.u.uLightVP, false, this.lightVP);
+    if (!depth) { this.setEnv(pr); gl.uniform4f(pr.u.uTint, 1, 1, 1, 1);
+      gl.uniform1f(pr.u.uRelief, this.relief); gl.uniform1fv(pr.u.uReliefIx, this.reliefIx);
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.nrmArr); gl.uniform1i(pr.u.uNrm, 2);
+    } else gl.uniformMatrix4fv(pr.u.uLightVP, false, this.lightVP);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.texArr); gl.uniform1i(pr.u.uTex, 0);
     gl.uniformMatrix4fv(pr.u.uModel, false, this.identity);
     this.cur = pr; return pr;

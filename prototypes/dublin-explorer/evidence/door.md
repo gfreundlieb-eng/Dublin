@@ -69,3 +69,11 @@ The 12 gameplay values above now live in `config.js`; the crowd distances stay i
 - Compared with `baseline/dublin-explorer` through a local server with a stepped clock: same positions for walking, running and jumping, same text on all 10 boards, same points for boards, 11 tourists, quiz and postcard, same certificate, 0 errors. This also exercised tourists, quiz, postcard and certificate, opened through `__dbg`.
 - One rendered frame differed in 964 of 256,000 pixels; the baseline against itself differed in 441. Read as run-to-run rendering noise.
 - `door-in.sh --shots --check` said `same` four times, but compares only the loading screen (see Screenshots): not evidence.
+
+## Iteration 2: normal maps
+
+`js/relief.js` builds them at load from height pictures painted beside each texture; no new asset files.
+
+- Slope directions checked on a test block; in the render, upper edges are lit and lower edges dark.
+- Same game logic as the baseline in the stepped-clock comparison, 0 errors, no WebGL error.
+- Cost: frames took about 5 to 90% longer in software rendering, measured roughly beside another run. Not assessed on a real tablet.
