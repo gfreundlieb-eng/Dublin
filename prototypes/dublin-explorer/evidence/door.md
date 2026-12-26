@@ -252,3 +252,13 @@ The user saw people walking through the bridge, and asked for better graphics an
 - Grass blades were tried and taken out again: hardly visible, and they cost drawing time.
 - Checks: all sights as reachable as before, mission on a phone size in the finished package, windows, DART and trams, 0 errors. Picture time in software drawing 1335/1133/729 ms before, 1358/1032/738 ms after.
 - Not assessed: a real tablet; how the new movement feels in the hand; loading time on a tablet.
+
+## Iteration 20: faces, hands and clothes up close
+
+Close-ups of ten walkers showed angry brows, clenched fists, huge square stitches and a grey bar in place of a tie.
+
+- Brows lie calmer and the furrow in the skin picture is lightened; lips and cheeks have colour. Each walker gets an own width of face, jaw, nose and corners of the mouth, worked out from the look, so the same person always looks the same.
+- Relaxed hands with separate fingers are built in `js/outfits.js`; the old fists stay for whoever holds something, sits on a bicycle or plays the guitar.
+- Cloth drawn in the shader: knitted, denim, herringbone wool, quilted, checked; finer weave that fades with distance. New: ties, scarves, gloves, thin glasses. No outside models or pictures.
+- Checks: mission on a phone size in the finished package (13 correct), menus, DART, swimming, 0 errors. Picture time in software drawing 1271/950/763 ms, before 1358/1032/738 ms (one run each).
+- Not assessed: a real tablet. Shoulders and sleeves keep their angular PlayStation 2 cut on purpose.

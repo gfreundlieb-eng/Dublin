@@ -81,6 +81,14 @@ class Shape {
     const at = (p, i) => { const t = i / n * Math.PI * 2, c = Math.cos(t) * r, s = Math.sin(t) * r; return p.map((q, k) => q + u[k] * c + v[k] * s); };
     for (let i = 0; i < n; i++) this.quad(at(a, i), at(a, i + 1), at(b, i + 1), at(b, i));
   }
+  /** A round tube along points with smooth sides; radii = [sideways, upwards] at every point. For hands and scarves. */
+  tube(pts, radii, n = 8) {
+    const un = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); }, cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const ring = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], w = un(b.map((v, k) => v - a[k])), u = un(cr(Math.abs(w[1]) > 0.8 ? [1, 0, 0] : [0, 1, 0], w)), v = cr(w, u); return Array.from({ length: n }, (_, k) => { const t = k / n * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); return [p.map((q, j) => q + u[j] * c * radii[i][0] + v[j] * s * radii[i][1]), un(u.map((q, j) => q * c / radii[i][0] + v[j] * s / radii[i][1]))]; }); });
+    const o = this.o, put = ([p, m]) => { o.I.push(o.R.length); o.P.push(...p); o.N.push(...m.map(x => Math.round(x * 127))); o.UV.push(0.46, 0.24); o.R.push(this.reg); const w = this.bone(...p); let left = 255; for (let i = 0; i < 4; i++) { const e = w[i], k = e ? (i === w.length - 1 ? left : Math.round(e[1] * 255)) : 0; left -= k; o.J.push(e ? e[0] : 0); o.W.push(k); } };
+    for (let i = 0; i + 1 < ring.length; i++) for (let k = 0; k < n; k++) { const e = (k + 1) % n, [a, b, c, d] = [ring[i][k], ring[i][e], ring[i + 1][e], ring[i + 1][k]]; [a, b, c, a, c, d].forEach(put); }
+    for (const [r, i] of [[ring[0], 0], [ring[ring.length - 1], 1]]) for (let k = 1; k + 1 < n; k++) (i ? [r[0], r[k], r[k + 1]] : [r[0], r[k + 1], r[k]]).forEach(put);
+  }
   /** A flat plate: outline [x, y] pushed from z0 to z1. */
   plate(pts, z0, z1) { const n = pts.length, c = [pts.reduce((s, p) => s + p[0], 0) / n, pts.reduce((s, p) => s + p[1], 0) / n];
     for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; this.tri([...c, z1], [...a, z1], [...b, z1]); this.tri([...c, z0], [...b, z0], [...a, z0]); this.quad([...a, z0], [...b, z0], [...b, z1], [...a, z1]); } }
@@ -100,24 +108,34 @@ export const HOLD = {
 export const PAINT = {
   shoe: ['#f2f2f2', '#cfcabf'], cap: ['#3b3a38'], beanie: ['#2c3a5a'], santa: ['#b5121b', '#e8e6e0'], garda: ['#141a30', '#0b0d14', '#c9ccd2'], umbrella: ['#17181d', '#8a8d92', '#3a2a1c'],
   bag: ['#a51d24', '#e2ded2'], phone: ['#16181c', '#9fc4e8'], guitar: ['#c98a45', '#3a2416', '#15120f', '#22242a'], hood: ['#ffffff'], collar: ['#ffffff'],
-  helmet: ['#1b2a55', '#c9ccd2'], hurley: ['#d9b47c', '#2b2f38'], flag: ['#6fb7e6', '#8a6a44'], cup: ['#b3262e', '#efe9dc'],
+  helmet: ['#1b2a55', '#c9ccd2'], hurley: ['#d9b47c', '#2b2f38'], flag: ['#6fb7e6', '#8a6a44'], cup: ['#b3262e', '#efe9dc'], scarf: ['#8c2f39'], glasses: ['#1c1a1a'],
 };
 
 /** All extra meshes for one character model (k = 'm' or 'f'). prims = raw arrays, bones = names of the bones. */
 export function buildOutfits(prims, k, bones) {
   const B = n => bones.indexOf(n), out = {}, dy = k === 'm' ? 0 : -0.045, head = B('Head'), neck = (k === 'm' ? 1.535 : 1.49);
   out.ps_cloth = facets(prims.cloth, k, () => true);
-  out.ps_jacket = facets(prims.cloth, k, g => g >= 1 && g <= 4, 0.026);
+  out.ps_jacket = facets(prims.cloth, k, g => g >= 1 && g <= 4, 0.018);
   // the part of a jacket below the waist moves half with the legs
   const legs = (x, y) => { const d = sat((0.98 - y) / 0.4) * 0.75, l = sat(0.5 + x / 0.2); return [[B('pelvis'), 1 - d], [B('thigh_l'), d * l], [B('thigh_r'), d * (1 - l)]]; };
-  const rx = k === 'm' ? 0.222 : 0.2;
+  const rx = k === 'm' ? 0.213 : 0.192;
   for (const [name, hem, flare] of [['tail', 0.84, 0.012], ['coat', 0.56, 0.05], ['robe', 0.36, 0.08]]) {
-    const s = new Shape(legs); s.reg = 1; const L = []; for (let i = 0; i <= 3; i++) { const t = i / 3; L.push([mix(hem, 1.08, t), rx + flare * (1 - t), 0.164 + flare * (1 - t), -0.024]); } s.rings(L, 10); out[name] = s.mesh();
+    const s = new Shape(legs); s.reg = 1; const L = []; for (let i = 0; i <= 3; i++) { const t = i / 3; L.push([mix(hem, 1.08, t), rx + flare * (1 - t), 0.157 + flare * (1 - t), -0.024]); } s.rings(L, 10); out[name] = s.mesh();
   }
   const chest = B('spine_03');
   { const s = new Shape(chest); s.reg = 1; s.rings([[neck - 0.05, 0.1, 0.1, -0.035], [neck + 0.035, 0.088, 0.09, -0.045]], 8, 1.5); s.rings([[neck + 0.035, 0.089, 0.091, -0.045], [neck - 0.02, 0.125, 0.122, -0.04]], 8, 1.2); out.collar = s.mesh(); }
   { const s = new Shape(chest); s.reg = 1; s.rings([[neck - 0.13, 0.03, 0.02, -0.17], [neck - 0.09, 0.105, 0.055, -0.16], [neck - 0.01, 0.13, 0.075, -0.12], [neck + 0.035, 0.115, 0.075, -0.085], [neck + 0.02, 0.07, 0.04, -0.09]], 8); out.hood = s.mesh(); }
   const y = v => v + dy;
+  // hands: relaxed ones with fingers, and the closed ones of the model for whoever holds something
+  { const f = k === 'm' ? 1 : 0.93, X = x => (k === 'm' ? x : 0.619 + (x - 0.694) * f), Y = k === 'm' ? 1.449 : 1.416, Z = k === 'm' ? -0.044 : -0.04;
+    for (const [e, d] of [['l', 1], ['r', -1]]) { const s = new Shape(B('hand_' + e)), p = (x, h, z) => [d * X(x), Y + h * f, Z + z * f], r = l => l.map(v => v.map(q => q * f));
+      s.tube([p(0.672, 0.002, 0.002), p(0.7, 0.002, 0), p(0.73, 0.001, -0.002), p(0.77, -0.002, -0.003), p(0.796, -0.006, -0.003)], r([[0.029, 0.024], [0.029, 0.021], [0.041, 0.02], [0.046, 0.018], [0.042, 0.013]]), 10);
+      [[0.031, 0.092, 0.011], [0.01, 0.1, 0.0115], [-0.012, 0.094, 0.011], [-0.033, 0.076, 0.0098]].forEach(([z, l, w], i) => { const c = 0.8 + i * 0.12; s.tube([p(0.782, -0.004, z), p(0.782 + l * 0.44, -0.008 - 0.01 * c, z), p(0.782 + l * 0.74, -0.012 - 0.03 * c, z * 0.97), p(0.782 + l * 0.86, -0.016 - 0.052 * c, z * 0.94)], r([[w, w], [w, w], [w * 0.92, w * 0.92], [w * 0.7, w * 0.7]]), 6); });
+      s.tube([p(0.712, -0.006, 0.02), p(0.742, -0.014, 0.047), p(0.772, -0.022, 0.058), p(0.8, -0.032, 0.056)], r([[0.014, 0.014], [0.0135, 0.013], [0.012, 0.0115], [0.0085, 0.0085]]), 6); out['hand_' + e] = s.mesh();
+      const b = prims.body, q = { P: [], N: [], UV: [], R: [], J: [], W: [], I: [] }, at = new Map(); for (let t = 0; t < b.I.length; t += 3) { const v = [b.I[t], b.I[t + 1], b.I[t + 2]]; if (!v.every(i => b.R[i] === 5) || b.P[v[0] * 3] * d < 0) continue; for (const i of v) { let j = at.get(i); if (j === undefined) { at.set(i, j = q.R.length); q.R.push(5); for (let a = 0; a < 3; a++) { q.P.push(b.P[i * 3 + a]); q.N.push(b.N[i * 3 + a]); } q.UV.push(b.UV[i * 2], b.UV[i * 2 + 1]); for (let a = 0; a < 4; a++) { q.J.push(b.J[i * 4 + a]); q.W.push(b.W[i * 4 + a]); } } q.I.push(j); } } out['fist_' + e] = pack(q); } }
+  // a scarf: wound once round the neck, one end hanging down in front
+  { const s = new Shape(chest), a = i => i / 10 * Math.PI * 2, L = Array.from({ length: 12 }, (_, i) => [Math.sin(a(i)) * 0.098, neck - 0.012 + Math.cos(a(i)) * -0.018 + (i > 9 ? 0.012 : 0), -0.04 + Math.cos(a(i)) * 0.1]); s.tube(L, L.map((_, i) => [0.026, 0.036 - (i % 2) * 0.004]), 7); s.tube([[0.045, neck - 0.03, 0.075], [0.06, neck - 0.1, 0.122], [0.066, neck - 0.22, 0.142], [0.062, neck - 0.36, 0.146]], [[0.03, 0.02], [0.036, 0.013], [0.04, 0.011], [0.042, 0.009]], 7); out.scarf = s.mesh(); }
+  { const s = new Shape(head), h = y(1.7) + (k === 'm' ? 0 : 0.003), z = k === 'm' ? 0.099 : 0.095; for (const d of [1, -1]) { const c = Array.from({ length: 8 }, (_, i) => { const t = i / 8 * Math.PI * 2; return [d * 0.033 + Math.cos(t) * 0.0245, h + Math.sin(t) * 0.0185, z - Math.abs(d * 0.033 + Math.cos(t) * 0.0245) ** 2 * 5]; }); c.forEach((p, i) => s.rod(p, c[(i + 1) % 8], 0.0022, 4)); s.rod([d * 0.0575, h + 0.004, z - 0.016], [d * 0.079, h + 0.004, 0.0], 0.002, 4); } s.rod([-0.0085, h + 0.004, z], [0.0085, h + 0.004, z], 0.002, 4); out.glasses = s.mesh(); }
   { const s = new Shape(head); s.rings([[y(1.735), 0.108, 0.126, -0.015], [y(1.79), 0.115, 0.135, -0.015], [y(1.85), 0.085, 0.1, -0.02], [y(1.872), 0.02, 0.02, -0.02]], 8); s.rings([[y(1.725), 0.112, 0.13, -0.015], [y(1.765), 0.119, 0.138, -0.015]], 8); out.beanie = s.mesh(); }
   { const s = new Shape(head); s.rings([[y(1.755), 0.11, 0.13, -0.012], [y(1.81), 0.135, 0.158, 0.004], [y(1.845), 0.11, 0.13, -0.005], [y(1.852), 0.01, 0.01, -0.01]], 8); s.quad([-0.075, y(1.765), 0.1], [-0.05, y(1.752), 0.185], [0.05, y(1.752), 0.185], [0.075, y(1.765), 0.1]); out.cap = s.mesh(); }
   { const s = new Shape(head); s.rings([[y(1.775), 0.112, 0.13, -0.012], [y(1.83), 0.09, 0.105, -0.02], [y(1.9), 0.055, 0.065, -0.04], [y(1.915), 0.035, 0.04, -0.09, 0.03]], 8); s.rod([0.02, y(1.905), -0.07], [0.11, y(1.79), -0.15], 0.028, 6);
@@ -162,3 +180,13 @@ export function dress(R, body, style) {
 }
 export const GARDA = { top: 'hivis', topCol: '#c9dc1e', bottom: 'trousers', bottomCol: '#1a2036', shoeCol: '#121214', hat: 'garda', hair: 'buzz', hairCol: '#1d1410', beard: false, prop: null };
 export const BUSKER = { top: 'jacket', topCol: '#28345c', shirtCol: '#1e2026', bottom: 'trousers', bottomCol: '#34486e', shoeCol: '#1b1a1a', hair: 'parted', hairCol: '#1d1410', hat: 'none', beard: false, prop: 'guitar' };
+
+/** What makes one person look different from the next: shape of the face, cloth, small things. Worked out from the look, so a person always stays the same. */
+export function traits(look) {
+  if (!look.shirtCol && !look.vary) return { face: [0, 0, 0, 0], mood: [0.5, 0], cloth: [1, 2], tie: 0 }; // the player and other players
+  let h = 2166136261; for (const c of JSON.stringify([look.skin, look.hair, look.hairCol, look.topCol, look.bottomCol, look.shoeCol, look.vary])) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  const R = () => { h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; h = Math.imul(h ^ (h >>> 13), 3266489917) >>> 0; h = (h + 0x9e3779b9) >>> 0; return h / 4294967296; }, w = a => (R() - 0.5) * 2 * a; R();
+  const suit = ['#26282f', '#2a3350', '#40362e'].includes(look.topCol) && look.top === 'jacket', q = R(), top = suit ? 3 : look.top === 'coat' ? (q < 0.6 ? 3 : 0) : look.top === 'jacket' ? (q < 0.45 ? 4 : q < 0.65 ? 2 : q < 0.85 ? 3 : 0) : look.top === 'long' ? (q < 0.65 ? 1 : 5) : look.top === 'hoodie' ? (q < 0.2 ? 1 : 0) : 0;
+  return { face: [w(0.06), w(0.12), w(0.011), w(0.16)], mood: [R(), w(1)], cloth: [top, suit || R() < 0.35 ? 0 : 2], tie: suit ? 1 : 0, glove: R() < 0.3 ? pick(R, ['#1b1c20', '#3a2a22', '#33363d', '#2b3a55']) : null,
+    scarf: ['jacket', 'coat', 'long'].includes(look.top) && R() < 0.36 ? pick(R, ['#8c2f39', '#c9b88f', '#2f5d4a', '#3a4f7a', '#8a8d92', '#b8662e']) : null, glasses: R() < 0.17 };
+}

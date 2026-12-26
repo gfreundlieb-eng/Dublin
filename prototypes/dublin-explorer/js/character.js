@@ -1,7 +1,7 @@
 // Skinned characters built from preprocessed Quaternius assets (CC0)
 import { m4, q4 } from './math.js';
 import { fetchPacked } from './assets.js';
-import { buildOutfits, slim, HOLD, PAINT } from './outfits.js';
+import { buildOutfits, slim, traits, HOLD, PAINT } from './outfits.js';
 
 export const REG = ['HEAD', 'TORSO', 'UARM_P', 'UARM_D', 'LARM', 'HAND', 'HIPS', 'THIGH_P', 'THIGH_D', 'CALF', 'FOOT'];
 const R = Object.fromEntries(REG.map((r, i) => [r, i]));
@@ -30,6 +30,7 @@ export class CharModel {
         J: view(p.J, Uint8Array), W: view(p.W, Uint8Array), I: view(p.I, p.i32 ? Uint32Array : Uint16Array) });
     }
     for (const n of ['body', 'body_lo']) if (raw[n]) this.prims[n] = r.skinMesh({ ...raw[n], P: slim(raw[n], kind) });
+    { const P = Float32Array.from(raw.brows.P), o = kind === 'm' ? 0 : -0.041; for (let i = 0; i < P.length; i += 3) { const a = Math.min(1, Math.abs(P[i]) / 0.062), c = 1.709 + 0.005 * a + o; P[i + 1] = c + (P[i + 1] - c) * (kind === 'm' ? 0.66 : 0.5) + 0.0075 * (1 - a) + 0.002; } this.prims.brows = r.skinMesh({ ...raw.brows, P }); } // calm brows instead of a frown
     for (const [name, p] of Object.entries(buildOutfits(raw, kind, meta.bones))) this.prims[name] = r.skinMesh(p);
     this.bone = n => meta.bones.indexOf(n); this.arms = { r: ['upperarm_r', 'lowerarm_r', 'hand_r'].map(this.bone), l: ['upperarm_l', 'lowerarm_l', 'hand_l'].map(this.bone) };
     this.nb = meta.bones.length; this.parents = meta.parents;
@@ -47,6 +48,7 @@ export class CharModel {
 }
 
 const STILL = new Float32Array(23 * 16); for (let i = 0; i < 23; i++) for (let k = 0; k < 4; k++) STILL[i * 16 + k * 5] = 1; // things that stand still in front of the body
+const NOFACE = [0, 0, 0, 0], GLOVE = c => { const o = new Float32Array(33); for (let i = 0; i < 11; i++) o.set(c.subarray(0, 3), i * 3); return o; };
 const TMP4 = new Float32Array(4), PEL = [0, 0, 0], ONES = new Float32Array(11).fill(1);
 const hex = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 
@@ -64,13 +66,14 @@ export class Character {
     const nb = model.nb;
     this.local = new Float32Array(nb * 16); this.world = new Float32Array(nb * 16); this.bones = new Float32Array(nb * 16);
     this.qa = new Float32Array(4); this.qb = new Float32Array(4); this.qt = new Float32Array(4);
-    this.model = m4.create(); this.highlight = 0;
+    this.model = m4.create(); this.highlight = 0; this.own = traits(this.look);
     this.applyLook();
   }
   applyLook() {
     const L = this.look; const show = new Float32Array(11).fill(1), cshow = new Float32Array(11).fill(0), col = new Float32Array(33);
     const cover = (regs, c) => regs.forEach(r => { show[R[r]] = 0; cshow[R[r]] = 1; col.set(hex(c), R[r] * 3); });
     cover(TOPS[L.top] || TOPS.tee, L.topCol); cover(BOTTOMS[L.bottom] || BOTTOMS.trousers, L.bottomCol); cover(['FOOT'], L.shoeCol);
+    this.showLo = Float32Array.from(show); if (!L.fine) show[R.HAND] = 0; // hands are meshes of their own
     this.show = show; this.cshow = cshow; this.regCol = col;
     this.skinCol = hex(L.skin); this.hairCol = hex(L.hairCol); this.patCol = hex(L.patCol || '#ffffff');
     this.pattern = L.pattern | 0; this.shirtCol = hex(L.shirtCol || '#c9c4b6');
@@ -79,6 +82,7 @@ export class Character {
     this.skirt = new Float32Array(33); for (let i = 0; i < 11; i++) this.skirt.set(hex(L.topCol), i * 3); // the tail of a jacket hides the hips
     const paint = (name, first) => { const o = new Float32Array(33); (PAINT[name] || []).forEach((h, i) => o.set(hex(i === 0 && first ? first : h), i * 3)); return o; };
     this.extras = []; if (!L.fine && L.shoeCol !== L.skin) { this.lshow[R.FOOT] = 0; const o = paint('shoe', L.shoeCol), c = hex(L.shoeCol); if (c[0] + c[1] + c[2] < 0.75) o.set([0.09, 0.08, 0.075], 3); this.extras.push(['shoe', o, false]); } // shoes; dark ones get a dark sole
+    if (!L.fine && this.own) { const c = h => { const o = new Float32Array(33); o.set(hex(h)); return o; }; this.glove = this.own.glove ? c(this.own.glove) : null; if (this.own.scarf && L.top !== 'robe' && L.top !== 'tee' && L.top !== 'hoodie') this.extras.push(['scarf', c(this.own.scarf), false]); if (this.own.glasses && L.hat !== 'helmet') this.extras.push(['glasses', c('#1c1a1a'), false]); }
     if (L.hat && L.hat !== 'none' && PAINT[L.hat]) this.extras.push([L.hat, paint(L.hat, L.hat === 'cap' || L.hat === 'beanie' || L.hat === 'helmet' ? L.hatCol : null), false]);
     if (L.prop && PAINT[L.prop]) this.extras.push([L.prop, paint(L.prop, L.prop === 'bag' || L.prop === 'flag' ? L.propCol : null), !['bag', 'hurley', 'flag'].includes(L.prop)]);
   }
@@ -198,8 +202,8 @@ export class Character {
     if (depth) gl.uniformMatrix4fv(pr.u.uLightVP, false, r.depthVP); else r.setEnv(pr);
     gl.uniformMatrix4fv(pr.u.uBones, false, this.bones); gl.uniformMatrix4fv(pr.u.uModel, false, this.model);
     const one = ONES;
-    const draw = (name, mode, tex, show) => {
-      const p = m.prims[name]; if (!p) return;
+    const own = this.own, fo = m.kind === 'm' ? 0 : -0.041; const draw = (name, mode, tex, show) => {
+      const p = m.prims[name]; if (!p) return; if (pr.u.uFace) { const on = mode < 3 && !this.look.fine; gl.uniform4f(pr.u.uFace, ...(on ? own.face : NOFACE)); gl.uniform4f(pr.u.uMood, on ? own.mood[0] : 0, name === 'brows' ? own.mood[1] : 0, fo, on ? 1 : 0); }
       gl.uniform1fv(pr.u.uShow, show || one);
       if (!depth) { gl.uniform1i(pr.u.uMode, mode); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(pr.u.uTex, 0); }
       gl.bindVertexArray(p.vao); gl.drawElements(gl.TRIANGLES, p.count, p.type, 0);
@@ -210,14 +214,16 @@ export class Character {
     }
     gl.enable(gl.CULL_FACE);
     const lo = lod && m.prims.body_lo ? '_lo' : '';
-    draw('body' + lo, 1, m.tex.skin, this.show);
+    if (!depth) { gl.uniform3f(pr.u.uCloth, own.cloth[0], own.cloth[1], own.tie); }
+    draw('body' + lo, 1, m.tex.skin, lo ? this.showLo : this.show);
     if (!lo && !depth) draw('eyes', 0, m.tex.eye);
     gl.disable(gl.CULL_FACE);
     if (this.look.fine) draw('cloth' + lo, 3, m.tex.skin, this.cshow); // statues keep their smooth shape
     else {
       draw('ps_cloth', 3, m.tex.skin, this.lshow);
       if (this.coat) { if (!depth) gl.uniform1i(pr.u.uCoat, this.coat); draw('ps_jacket', 3, m.tex.skin, this.tshow); const [, tail, neck] = COAT[this.look.top]; draw(tail, 3, m.tex.skin); if (!lo) draw(neck, 3, m.tex.skin); if (!depth) gl.uniform1i(pr.u.uCoat, 0); }
-      for (const [name, cols, still] of this.extras) { if (!this.carries(name)) continue; if (!depth) gl.uniform3fv(pr.u.uRegCol, cols); if (still) gl.uniformMatrix4fv(pr.u.uBones, false, STILL); draw(name, 4, m.tex.skin); if (still) gl.uniformMatrix4fv(pr.u.uBones, false, this.bones); }
+      if (!lo) { gl.enable(gl.CULL_FACE); const pr2 = this.look.prop && this.carries(this.look.prop) ? this.look.prop : null, both = this.ride || this.swing > 0 || ['guitar', 'cart', 'phone', 'hurley'].includes(pr2); for (const e of ['l', 'r']) { const fist = both || (e === 'r' && pr2); if (this.glove && !depth) gl.uniform3fv(pr.u.uRegCol, fist ? GLOVE(this.glove) : this.glove); draw((fist ? 'fist_' : 'hand_') + e, this.glove ? 4 : 1, m.tex.skin); } gl.disable(gl.CULL_FACE); }
+      for (const [name, cols, still] of this.extras) { if (!this.carries(name)) continue; if (lo && name === 'glasses') continue; if (!depth) gl.uniform3fv(pr.u.uRegCol, cols); if (still) gl.uniformMatrix4fv(pr.u.uBones, false, STILL); draw(name, 4, m.tex.skin); if (still) gl.uniformMatrix4fv(pr.u.uBones, false, this.bones); }
     }
     if (!lo && !depth) draw('brows', 2, m.tex.hair1);
     const h = this.look.hair;

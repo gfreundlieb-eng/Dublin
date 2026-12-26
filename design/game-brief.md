@@ -65,6 +65,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Luas: Straßenbahn von der O'Connell Street durch die neue Dawson Street zu St Stephen's Green, zum Mitfahren
 - [x] Famine Memorial mit Segelschiff am Custom House Quay, 15. Sehenswürdigkeit
 - [x] Feste Wände überall, Figuren mit Gewicht, Häuser mit Fenstern und Dächern auf allen Seiten
+- [x] Leute aus der Nähe: verschiedene ruhige Gesichter, Hände mit Fingern, erkennbare Stoffe, Schals, Krawatten, Brillen
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep
