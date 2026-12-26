@@ -1,4 +1,5 @@
 // Minimal WebGL2 renderer: static batches (texture array), skinned characters, water, sky, shadow map.
+import { BAY } from './layout.js';
 import { m4 } from './math.js';
 import { Occlusion, AO_READ, PACK } from './occlusion.js';
 import { Shafts, HAZE } from './shafts.js';
@@ -234,16 +235,32 @@ void main(){
 const WATER_VS = `#version 300 es
 layout(location=0) in vec3 aPos; uniform mat4 uVP, uLightVP; out vec3 vW; out vec4 vSh;
 void main(){ vW = aPos; vSh = uLightVP * vec4(aPos, 1.0); gl_Position = uVP * vec4(aPos, 1.0); }`;
+const LAND = `const vec2 LAND[12] = vec2[12](${BAY.land.map(p => `vec2(${p[0]}.0, ${p[1]}.0)`).join(', ')});`;
 const WATER_FS = `#version 300 es
 precision highp float; in vec3 vW; in vec4 vSh; uniform float uTime; uniform vec3 uSkyTop, uSkyHor;
 ${COMMON}
 out vec4 o;
+${LAND}
+uniform vec4 uFoam[12]; // x, z, radius, strength
+float h2(vec2 p){ p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
+float swell(vec2 p){ return vn(p * vec2(0.16, 0.07) + vec2(uTime * 0.22, 0.0)) * 1.4 + vn(p * vec2(0.45, 0.27) + vec2(uTime * 0.5, uTime * 0.1)) * 0.5; }
+// Dublin Bay: rolling swell with a few white crests, and foam where it meets the headland
+vec3 bay(vec3 c, float d){
+  vec2 p = vW.xz; float s = swell(p), near = exp(-d * 0.012); c *= 0.72 + 0.42 * s * mix(0.6, 1.0, near);
+  float f = smoothstep(1.32, 1.6, s + 0.35 * vn(p * 1.7 + uTime * 0.3)) * near * 0.55;
+  if (abs(p.x - 420.0) < 90.0 && abs(p.y - 322.0) < 85.0) { float e = 1e3; vec2 a = LAND[0]; for (int i = 1; i < 12; i++) { vec2 q = LAND[i], ab = q - a, ap = p - a; e = min(e, length(ap - ab * clamp(dot(ap, ab) / dot(ab, ab), 0.0, 1.0))); a = q; }
+    float w = 2.2 + 1.6 * sin(uTime * 0.9 + vn(p * 0.2) * 6.0); f = max(f, smoothstep(w, w * 0.25, e) * smoothstep(0.25, 0.6, vn(p * 1.9 + vec2(uTime * 0.5, 0.0))) * 0.85); }
+  for (int i = 0; i < 12; i++) { vec4 q = uFoam[i]; if (q.w <= 0.0) continue; float e = length(p - q.xy) / q.z + (vn(p * 3.5 + uTime) - 0.5) * 0.5; f = max(f, q.w * (1.0 - smoothstep(0.75, 1.05, e)) * (0.35 + 0.65 * smoothstep(0.3, 0.85, e)) * smoothstep(0.15, 0.55, vn(p * 5.0 - uTime * 0.7))); }
+  return mix(c, (uEve.x > 0.0 ? vec3(0.62, 0.52, 0.58) : vec3(0.85, 0.9, 0.93)), f);
+}
 void main(){
   vec2 p = vW.xz; float t = uTime;
   vec3 n = normalize(vec3(
     sin(p.x * 0.9 + t * 1.3) * 0.06 + sin(p.x * 2.3 - p.y * 1.7 + t * 2.1) * 0.04 + sin(p.y * 3.7 + t * 2.9) * 0.025,
     1.0,
     cos(p.y * 1.1 - t * 1.1) * 0.06 + cos(p.x * 1.9 + p.y * 2.9 - t * 1.7) * 0.04));
+  if (vW.x > 360.0) { float k = exp(-length(vW - uCam) * 0.03); vec2 e = vec2(0.5, 0.0); float s = swell(p); n = normalize(vec3((s - swell(p + e.xy)) * 0.5 + n.x * k, 1.0, (s - swell(p + e.yx)) * 0.5 + n.z * k)); }
   vec3 v = normalize(uCam - vW);
   float fr = pow(1.0 - max(dot(n, v), 0.0), 3.0);
   vec3 r = reflect(-v, n);
@@ -254,6 +271,7 @@ void main(){
   vec3 hh = normalize(v + uSun); c += uSunCol * pow(max(dot(n, hh), 0.0), 120.0) * 1.2 * sh;
   if (uEve.x > 0.0) c = mix(vec3(0.05, 0.05, 0.09), mix(uFogCol * 1.1, uSkyHor, 0.3 + 0.4 * max(0.0, dot(-v.xz, uSun.xz))), 0.12 + 0.6 * fr) + lampStreaks(vW, normalize(n * vec3(0.55, 1.0, 0.55)), v, 0.01);
   float d = length(vW - uCam);
+  if (vW.x > 360.0) c = bay(c, d);
   o = vec4(film(haze(mix(c, uFogCol, smoothstep(uFog.x, uFog.y, d)), -v, 1.0 / gl_FragCoord.w)), 1.0);
 }`;
 
@@ -422,7 +440,7 @@ export class Renderer {
     if (model) gl.uniformMatrix4fv(this.cur.u.uModel, false, this.identity);
   }
   drawWater(m) {
-    const gl = this.gl, pr = this.progs.water; gl.useProgram(pr.p); this.setEnv(pr);
+    const gl = this.gl, pr = this.progs.water; gl.useProgram(pr.p); this.setEnv(pr); if (this.foam) gl.uniform4fv(pr.u.uFoam, this.foam);
     gl.uniform1f(pr.u.uTime, this.time); gl.uniform3fv(pr.u.uSkyTop, this.env.skyTop); gl.uniform3fv(pr.u.uSkyHor, this.env.skyHor);
     gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_INT, 0);
   }

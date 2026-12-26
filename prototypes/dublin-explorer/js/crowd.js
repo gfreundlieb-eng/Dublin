@@ -12,7 +12,7 @@ const SORRY = ['Sorry!', 'Excuse me!', 'Oops, sorry!'];
 const CLIP_SPEED = { walk: 1.75, walkFormal: 1.6, jog: 4.6 };
 // walkers per 100 m of pavement
 const DENSITY = { henry: 10, earl: 9, grafton: 10, templebar: 10, oconnell: 6, westmoreland: 6, college: 5, fleet: 6, merchants: 4, templeLane: 3,
-  merrion: 6, jones: 6, dame: 4, abbey: 3, liffeySt: 3, capel: 3, dolier: 3, parliament: 3, castleSt: 3, werburgh: 2, bride: 1, patrickSt: 2, quayN: 3, quayS: 3,
+  merrion: 6, jones: 6, sandycove: 6, dame: 4, abbey: 3, liffeySt: 3, capel: 3, dolier: 3, parliament: 3, castleSt: 3, werburgh: 2, bride: 1, patrickSt: 2, quayN: 3, quayS: 3,
   b_hapenny: 12, b_oconnellBridge: 6, b_millennium: 6, b_grattan: 3,
   smithfieldSq: 4, smithLink: 5, churchSt: 2, queenSt: 2, bridgeSt: 2, bridgefoot: 2, highSt: 3, thomasSt: 5, jamesSt: 4, craneSt: 3, marketSt: 6, b_fatherMathew: 4, b_mellows: 4 };
 const NEAR = 70;       // people within this distance avoid each other and greet

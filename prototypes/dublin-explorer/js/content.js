@@ -115,6 +115,18 @@ export const SIGHTS = {
     facts: ['Croke Park is the biggest stadium in Ireland: 82,300 places.', 'The GAA bought it in 1913. It is named after Archbishop Thomas Croke.', 'Hurling: over the bar = 1 point, under the bar = a goal = 3 points. On the UNESCO list since 2018.'],
     check: { q: 'How many points is a goal worth in hurling?', a: ['one point', 'two points', 'three points'], correct: 2 },
   },
+  fortyfoot: {
+    title: 'The Forty Foot', irish: 'Cuas an Ghainimh (Sandycove)', icon: '🎅',
+    text: [
+      "The Forty Foot is a famous [[bathing place]] on Dublin Bay. It is in Sandycove, south of the city. You can get there by [[DART]], the train along the coast.",
+      "People have swum here for about 250 years. In the past only men were allowed to swim here. Today everybody can come in.",
+      "On Christmas Day hundreds of people jump into the [[freezing]] sea. Many of them wear Santa hats. Friends and families stand on the rocks and [[cheer]]. After the swim you need a warm [[robe]] and a hot tea!",
+      "The round tower is a [[Martello tower]]. It was built to protect the coast from Napoleon. The writer James Joyce stayed there for six nights in 1904. His famous novel “Ulysses” begins in this tower. Today it is a museum.",
+      "Now it is your turn: go to the edge of the rocks and jump into the sea!",
+    ],
+    facts: ['The Forty Foot is a bathing place in Sandycove on Dublin Bay.', 'On Christmas Day hundreds of people swim in the cold sea, many with Santa hats.', "James Joyce's novel “Ulysses” begins in the tower next to it."],
+    check: { q: 'What do many people do at the Forty Foot on Christmas Day?', a: ['They swim in the cold sea.', 'They sell fish.', 'They play hurling.'], correct: 0 },
+  },
 };
 
 export const GLOSSARY = {
@@ -126,6 +138,7 @@ export const GLOSSARY = {
   'spire': 'Turmspitze', 'patron saint': 'Schutzpatron', 'dean': 'Dekan (Leiter der Kathedrale)', 'feud': 'Fehde, Streit',
   'brewery': 'Brauerei', 'stout': 'Stout (dunkles Bier)', 'lease': 'Pachtvertrag', 'rent': 'Miete, Pacht', 'fermentation': 'Gärung', 'steel frame': 'Stahlskelett', 'atrium': 'Lichthof (Atrium)',
   'stadium': 'Stadion', 'hurling': 'Hurling (irischer Mannschaftssport mit Schläger und Ball)', 'patrons': 'Schirmherren, Förderer', 'hurley': 'Hurlingschläger', 'crossbar': 'Querlatte', 'heritage': 'Kulturerbe', 'terrace': 'Stehtribüne',
+  'bathing place': 'Badestelle', 'dart': 'Dubliner S-Bahn an der Küste entlang', 'freezing': 'eiskalt', 'cheer': 'jubeln, anfeuern', 'robe': 'Bademantel, Umhang', 'martello tower': 'runder Wehrturm an der Küste',
 };
 
 // Tourists: each one stands near a station and asks about ANOTHER place
@@ -142,6 +155,7 @@ export const TOURISTS = [
   { id: 't11', name: 'Mateo', from: 'Mexico', pos: [-771, -38], about: 'guinness', look: 'm', q: "Hi! I want to visit the Guinness Storehouse. Do you know how long Arthur Guinness's lease was?", a: ['It was for 9,000 years.', 'It was for 19 years.', 'There was no lease – he got the brewery for free.'], correct: 0, thanks: '9,000 years?! Gracias – I mean, thank you!' },
   { id: 't9', name: 'Sipho', from: 'South Africa', at: 'hapenny', about: 'templebar', look: 'm', q: 'Is “Temple Bar” a pub or an area of the city?', a: ['Only a pub.', 'Only a street with offices.', 'Both! It is an area, and there is also a famous red pub with that name.'], correct: 2, thanks: 'Both! Ha, that explains a lot. Cheers!' },
   { id: 't12', name: 'Emma', from: 'Australia', at: 'croke', about: 'croke', look: 'f', q: "I don't understand the rules! The ball went over the bar. What does the team get?", a: ['Nothing. The ball was too high.', 'One point. A goal under the bar is worth three points.', 'Ten points and a new ball.'], correct: 1, thanks: 'Now I get it. Come on, the Dubs!' },
+  { id: 't13', name: 'Lucas', from: 'Brazil', at: 'fortyfoot', about: 'fortyfoot', look: 'm', q: 'Why are all these people in the sea? It is December!', a: ['They have lost their shoes.', 'It is the Christmas swim. People do it every year on Christmas Day.', 'The sea is very hot in winter.'], correct: 1, thanks: 'In Brazil Christmas is in summer! OK, where is my Santa hat?' },
 ];
 
 export const QUIZ = [
@@ -160,6 +174,7 @@ export const QUIZ = [
   { q: 'In which year did Arthur Guinness sign his lease at St James\'s Gate?', a: ['1592', '1759', '1904', '2000'], c: 1, s: 'guinness' },
   { q: 'The Guinness Storehouse building was the first one in Ireland…', a: ['with a glass roof.', 'with many floors and a steel frame.', 'with electric light.', 'with a lift.'], c: 1, s: 'guinness' },
   { q: 'What can you watch at Croke Park?', a: ['Ice hockey', 'Horse races', 'Hurling and Gaelic football', 'Theatre plays'], c: 2, s: 'croke' },
+  { q: 'What happens at the Forty Foot on Christmas Day?', a: ['A horse race', 'A cold swim in the sea', 'A football match', 'A fish market'], c: 1, s: 'fortyfoot' },
 ];
 
 export const POSTCARD = {

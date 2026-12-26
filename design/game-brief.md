@@ -56,7 +56,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Quiz mit 14 Fragen
 - [x] Fotos, Postkarte mit Checkliste und Urkunde
 - [x] Croke Park mit Hurling-Spiel
-- [ ] Weihnachtsschwimmen mit Nikolausmützen am Forty Foot
+- [x] Weihnachtsschwimmen mit Nikolausmützen am Forty Foot
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

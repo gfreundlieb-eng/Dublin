@@ -92,13 +92,14 @@ export const HOLD = {
   umbrella: { r: [-0.2, 1.24, 0.24], pole: [-0.4, -1, -0.3] },
   phone: { r: [-0.1, 1.42, 0.36], l: [0.06, 1.38, 0.34], pole: [0, -1, 0] },
   guitar: { r: [-0.1, 1.08, 0.24], l: [0.47, 1.3, 0.2], pole: [0, -1, -0.5], strum: 1 },
+  cup: { r: [-0.13, 1.25, 0.3], pole: [-0.5, -1, -0.2] },
   flag: { r: [-0.36, 1.5, 0.2], pole: [-0.5, -1, -0.1], sway: 1 },
 };
 /** Colours of each thing, by the place numbers used below. */
 export const PAINT = {
   cap: ['#3b3a38'], beanie: ['#2c3a5a'], santa: ['#b5121b', '#e8e6e0'], garda: ['#141a30', '#0b0d14', '#c9ccd2'], umbrella: ['#17181d', '#8a8d92', '#3a2a1c'],
   bag: ['#a51d24', '#e2ded2'], phone: ['#16181c', '#9fc4e8'], guitar: ['#c98a45', '#3a2416', '#15120f', '#22242a'], hood: ['#ffffff'], collar: ['#ffffff'],
-  helmet: ['#1b2a55', '#c9ccd2'], hurley: ['#d9b47c', '#2b2f38'], flag: ['#6fb7e6', '#8a6a44'],
+  helmet: ['#1b2a55', '#c9ccd2'], hurley: ['#d9b47c', '#2b2f38'], flag: ['#6fb7e6', '#8a6a44'], cup: ['#b3262e', '#efe9dc'],
 };
 
 /** All extra meshes for one character model (k = 'm' or 'f'). prims = raw arrays, bones = names of the bones. */
@@ -129,6 +130,7 @@ export function buildOutfits(prims, k, bones) {
     s.reg = 1; for (const h of [1.63, 1.67, 1.71]) { s.rod([-0.105, y(h), 0.04], [-0.06, y(h), 0.135], 0.004, 4); s.rod([-0.06, y(h), 0.135], [0.06, y(h), 0.135], 0.004, 4); s.rod([0.06, y(h), 0.135], [0.105, y(h), 0.04], 0.004, 4); } for (const x of [-0.045, 0.045]) s.rod([x, y(1.63), 0.137], [x, y(1.75), 0.137], 0.004, 4); out.helmet = s.mesh(); }
   { const h = B('hand_r'), hx = k === 'm' ? -0.83 : -0.75, hy = k === 'm' ? 1.43 : 1.395, s = new Shape(h); s.reg = 1; s.rod([hx, hy, -0.22], [hx - 0.04, hy, 0.02], 0.017, 5); s.reg = 0; s.rod([hx - 0.04, hy, 0.02], [hx - 0.16, hy, 0.6], 0.016, 5); s.box(hx - 0.25, hy - 0.012, 0.56, hx - 0.13, hy + 0.012, 0.78); out.hurley = s.mesh();
     const f = new Shape(h); f.reg = 1; f.rod([hx + 0.08, hy, -0.06], [hx - 1.15, hy, -0.06], 0.012, 5); f.reg = 0; f.quad([hx - 0.5, hy, -0.06], [hx - 1.14, hy, -0.06], [hx - 1.1, hy + 0.05, 0.42], [hx - 0.48, hy + 0.05, 0.42]); f.quad([hx - 0.48, hy + 0.05, 0.42], [hx - 1.1, hy + 0.05, 0.42], [hx - 1.13, hy - 0.02, 0.85], [hx - 0.52, hy - 0.02, 0.85]); out.flag = f.mesh(); }
+  { const s = new Shape(0); s.rings([[1.24, 0.033, 0.033, 0.36, -0.12], [1.34, 0.042, 0.042, 0.36, -0.12]], 8); s.reg = 1; s.rings([[1.335, 0.04, 0.04, 0.36, -0.12], [1.336, 0.002, 0.002, 0.36, -0.12]], 8); out.cup = s.mesh(); }
   { const s = new Shape(0); s.box(-0.1, 1.4, 0.4, -0.02, 1.55, 0.412); s.reg = 1; s.box(-0.093, 1.41, 0.398, -0.027, 1.54, 0.4); out.phone = s.mesh(); }
   { const s = new Shape(0), side = [[-0.24, 0], [-0.22, 0.085], [-0.15, 0.145], [-0.06, 0.145], [0.01, 0.1], [0.06, 0.092], [0.12, 0.115], [0.175, 0.085], [0.195, 0.03]], body = [...side, ...side.slice(1).reverse().map(([x, h]) => [x, -h])].map(([x, h]) => [x - 0.08, 1.09 + h + x * 0.28]);
     s.plate(body, 0.15, 0.235); s.reg = 1; s.quad([0.1, 1.115, 0.246], [0.55, 1.245, 0.246], [0.54, 1.29, 0.246], [0.09, 1.165, 0.246]); s.quad([0.09, 1.165, 0.22], [0.54, 1.29, 0.22], [0.55, 1.245, 0.22], [0.1, 1.115, 0.22]); s.box(0.54, 1.235, 0.22, 0.63, 1.32, 0.245);

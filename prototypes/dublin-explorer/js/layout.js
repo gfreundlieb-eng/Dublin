@@ -63,6 +63,12 @@ export const MERRION = { id: 'merrion', name: 'Merrion Square', pts: [[190, 160]
 export const CROKE = { c: [150, -432], px: 26, pz: 42, walk: 6, chamfer: 7, gate: 6, post: 3.25, bar: 2.5 };
 export const JONES = { id: 'jones', name: "Jones's Road", pts: [[-62, -232], [-64, -268], [20, -318], [150, -330]], cw: 9, pw: 4, surf: 'asphalt', style: 'georgian' };
 
+// Dublin Bay begins at x; land = the headland of Sandycove (in reality 12 km south-east of the city; the DART goes there)
+export const BAY = { x: 360, sea: -2.4, land: [[360, 258], [400, 258], [424, 268], [440, 284], [466, 290], [474, 300], [474, 336], [466, 346], [440, 354], [424, 370], [400, 388], [360, 388]],
+  edge: { x: 474, z0: 303, z1: 328 }, steps: { x: 479.4, z: 333 }, tower: [412, 324], stall: [452.5, 340.5], tree: [452, 304] };
+export const SANDYCOVE = { id: 'sandycove', name: 'Sandycove', pts: [[380, 259], [380, 387]], cw: 7, pw: 2.5, surf: 'asphalt', style: 'render', riverSide: true };
+export const DART = [{ id: 'tara', name: 'Tara Street', pos: [150, -6], yaw: 0.2 }, { id: 'sandycove', name: 'Sandycove', pos: [389, 306], yaw: Math.PI / 2 }];
+
 // plazas / walkable areas (polygons), surf + optional grass areas
 export const PLAZAS = [
   { id: 'collegeGreen', pts: [[-80, 168], [-4, 160], [-4, 218], [-40, 226], [-80, 205]], surf: 'paving' },
@@ -110,10 +116,11 @@ export const STATIONS = [
   { id: 'patricks', pos: [-482, 494], look: [-490, 520], title: "St Patrick's Cathedral" },
   { id: 'guinness', pos: [-1090, 354.5], look: [-1090, 374], title: 'Guinness Storehouse' },
   { id: 'croke', pos: [161, -385.4], look: [150, -432], title: 'Croke Park' },
+  { id: 'fortyfoot', pos: [447, 309], look: [474, 318], title: 'The Forty Foot' },
 ];
 
-export const BOUNDS = { x0: -1200, x1: 360, z0: -520, z1: 640 };
-export const OLD_NORTH = -280; // where the city ended before Croke Park
+export const BOUNDS = { x0: -1200, x1: 560, z0: -520, z1: 640 };
+export const OLD_EAST = 360, OLD_NORTH = -280; // where the city ended before Croke Park
 // start: Smithfield Square, in front of the Generator Hostel (the class stays there)
 export const HOSTEL = { pos: [-763, -65], door: [-757, -65] };
 export const START = { pos: [-767, -30], yaw: 2.6 };

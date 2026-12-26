@@ -6,6 +6,7 @@ import * as LAY from './layout.js';
 import { buildLandmarks } from './landmarks.js';
 import { terraceHouse } from './terrace.js';
 import { buildCroke } from './croke.js';
+import { buildSeaside } from './seaside.js';
 
 export const CELL = 0.5;
 export class Grid {
@@ -101,7 +102,7 @@ export function buildWorld(r, kenney) {
     const cl = offset(riv, side * (rh + 2.5 + 4.5));
     quays.push({ id: side > 0 ? 'quayN' : 'quayS', name: side > 0 ? 'North Quays' : 'South Quays', pts: side > 0 ? cl : cl.slice().reverse(), cw: 9, pwL: 3, pwR: 2.5, surf: 'asphalt', style: 'quay', riverSide: true });
   }
-  const streets = [...LAY.STREETS.map(s => ({ ...s, pwL: s.pw, pwR: s.pw })), ...quays, { ...LAY.MERRION, pwL: LAY.MERRION.pw, pwR: LAY.MERRION.pw }, { ...LAY.JONES, pwL: LAY.JONES.pw, pwR: LAY.JONES.pw }]; const R4 = rng(1762), R5 = rng(1913); let doors = 0;
+  const streets = [...LAY.STREETS.map(s => ({ ...s, pwL: s.pw, pwR: s.pw })), ...quays, { ...LAY.MERRION, pwL: LAY.MERRION.pw, pwR: LAY.MERRION.pw }, { ...LAY.JONES, pwL: LAY.JONES.pw, pwR: LAY.JONES.pw }, { ...LAY.SANDYCOVE, pwL: LAY.SANDYCOVE.pw, pwR: LAY.SANDYCOVE.pw }]; const R4 = rng(1762), R5 = rng(1913); let doors = 0;
   W.streets = streets;
 
   // ---------- walk grid: pavements first, then carriageways ----------
@@ -146,15 +147,15 @@ export function buildWorld(r, kenney) {
   }
 
   // ---------- landmarks (register footprints before houses) ----------
-  const lm = buildLandmarks(b, g, W, kenney, R); buildCroke(b, g, W);
+  const lm = buildLandmarks(b, g, W, kenney, R); buildCroke(b, g, W); buildSeaside(b, g, W);
 
   // ---------- ground surfaces ----------
   // base under everything (with a hole for the river)
   const nearRiver = (x, z, m) => { for (const [dx, dz] of [[0, 0], [-m, -m], [m, -m], [m, m], [-m, m]]) if (pointInPoly(x + dx, z + dz, riverPoly)) return true; return false; };
-  for (let x = LAY.BOUNDS.x0; x < LAY.BOUNDS.x1; x += 16) for (let z = LAY.BOUNDS.z0; z < LAY.BOUNDS.z1; z += 16) {
+  for (let x = LAY.BOUNDS.x0; x < LAY.OLD_EAST; x += 16) for (let z = LAY.BOUNDS.z0; z < LAY.BOUNDS.z1; z += 16) {
     b.at(x + 8, z + 8);
-    if (!nearRiver(x + 8, z + 8, 11.5)) { b.poly([[x, z], [x + 16, z], [x + 16, z + 16], [x, z + 16]], -0.04, L.gravel, C('#6f6a62'), 4); continue; }
-    for (let i = 0; i < 16; i += 1) for (let j = 0; j < 16; j += 1) { const cx = x + i + 0.5, cz = z + j + 0.5; if (pointInPoly(cx, cz, riverPoly)) continue;
+    const xe = Math.min(x + 16, LAY.OLD_EAST); if (!nearRiver(x + 8, z + 8, 11.5)) { b.poly([[x, z], [xe, z], [xe, z + 16], [x, z + 16]], -0.04, L.gravel, C('#6f6a62'), 4); continue; }
+    for (let i = 0; i < 16; i += 1) for (let j = 0; j < 16; j += 1) { const cx = x + i + 0.5, cz = z + j + 0.5; if (cx > LAY.OLD_EAST || pointInPoly(cx, cz, riverPoly)) continue;
       b.poly([[x + i, z + j], [x + i + 1, z + j], [x + i + 1, z + j + 1], [x + i, z + j + 1]], -0.04, L.gravel, C('#6f6a62'), 4); }
   }
   // carriageways
@@ -214,6 +215,7 @@ export function buildWorld(r, kenney) {
   const Lw = offset(riv, rh), Rw = offset(riv, -rh);
   const wpos = [], widx = [];
   for (let i = 0; i < riv.length; i++) { wpos.push(Lw[i][0], wy, Lw[i][1], Rw[i][0], wy, Rw[i][1]); if (i) { const a = (i - 1) * 2; widx.push(a, a + 1, a + 3, a, a + 3, a + 2); } }
+  { const n = wpos.length / 3, [xa, xb, za, zb] = [LAY.OLD_EAST, 1500, -1300, 1500]; wpos.push(xa, wy, za, xb, wy, za, xb, wy, zb, xa, wy, zb); widx.push(n, n + 1, n + 2, n, n + 2, n + 3); } // Dublin Bay
   W.water = r.waterMesh(new Float32Array(wpos), new Uint32Array(widx));
   const L2w = offset(riv, rh + 0.6), R2w = offset(riv, -rh - 0.6);
   const onBridge = (x, z) => W.bridges.some(bz => pointInPoly(x, z, bz.poly));
@@ -255,7 +257,7 @@ export function buildWorld(r, kenney) {
           const pts = [A.p, B.p, [B.p[0] + inward[0] * depth, B.p[1] + inward[1] * depth], [A.p[0] + inward[0] * depth, A.p[1] + inward[1] * depth]];
           const shrink = shrinkPoly(pts, 0.35);
           if (!g.free(shrink)) continue;
-          const h = style === 'doors' ? terraceHouse(b, A.p, B.p, inward, depth, doors++, R4) : makeHouse(b, style, A.p, B.p, inward, depth, s.id === 'jones' ? R5 : R, kenney, s);
+          const h = style === 'doors' ? terraceHouse(b, A.p, B.p, inward, depth, doors++, R4) : makeHouse(b, style, A.p, B.p, inward, depth, s.id === 'jones' || s.id === 'sandycove' ? R5 : R, kenney, s);
           g.occupy(pts, h);
           houses.push({ pts, h, style }); placed = true; d += w + (style !== 'doors' && R() < 0.08 ? 3 : 0.0);
         }
@@ -271,7 +273,7 @@ export function buildWorld(r, kenney) {
       b.box((run.x0 + run.x1) / 2, z + FS / 2, w, FS, 0, h, 0, { front: { layer: L.brick, col: run.col, ur: w / 3, vr: h / 3 }, back: { layer: L.brick, col: run.col, ur: w / 3, vr: h / 3 },
         left: { layer: L.brick, col: run.col, ur: 2, vr: h / 3 }, right: { layer: L.brick, col: run.col, ur: 2, vr: h / 3 }, top: { layer: L.slate, col: C('#8a8f96'), scale: 4 } });
       g.occupy([[run.x0, z], [run.x1, z], [run.x1, z + FS], [run.x0, z + FS]], h, true); run = null; } };
-    for (let x = LAY.BOUNDS.x0; x < LAY.BOUNDS.x1; x += FS) {
+    for (let x = LAY.BOUNDS.x0; x < LAY.OLD_EAST; x += FS) {
       const cell = [[x, z], [x + FS, z], [x + FS, z + FS], [x, z + FS]];
       if (g.free(cell)) {
         if (!run) { const h = 8 + Math.floor(R() * 4) * 2; run = { x0: x, x1: x + FS, h, col: [[200, 200, 200, 255], [170, 150, 140, 255], [215, 205, 190, 255]][Math.floor(R() * 3)] }; }

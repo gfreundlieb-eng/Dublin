@@ -158,3 +158,15 @@ Roughness sits in the normal map's third channel, painted beside each texture in
 - Facts checked in two web searches: 82,300 places, bought by the GAA in 1913, named after Archbishop Croke, 21 November 1920 with 14 dead, UNESCO list 2018. Not found there and written from general knowledge: a goal is worth three points, the ball is called sliotar.
 - Known: in reality Croke Park lies much farther from O'Connell Street, and a team has 15 players. No sound.
 - Not assessed: a real tablet, motion as seen by a person, several players at once.
+
+## Iteration 11: Christmas swim at the Forty Foot
+
+`js/seaside.js` builds Dublin Bay and Sandycove, `js/swim.js` runs the swim, both without outside models. The DART connects Tara Street and Sandycove. `points_swim` in `config.js` sets the points for the first jump.
+
+- Ten minutes of swimming simulated: 97 jumps, nobody stuck, no invalid positions.
+- The player's own swim played through the game loop: run, jump, splash, swim, steps, own clothes back on, points once.
+- DART both ways, the arrow to the DART stop, and the way on foot from the stop to the info board, the tourist and the edge: fine.
+- Game logic: 12 sights, 13 tourists, 16 quiz questions, 0 errors. Smithfield, Merrion Square and Croke Park take as long to draw as in iteration 10.
+- Facts checked in two web searches: about 250 years of swimming, once only for men, hundreds of swimmers at Christmas, Joyce's six nights in the tower in 1904, Ulysses begins there, tower built against Napoleon. Not checked: the Irish name Cuas an Ghainimh.
+- Known: the headland is freely shaped, the DART is a jump and not a visible train. No sound.
+- Not assessed: a real tablet, motion as seen by a person, several players at once.

@@ -1,6 +1,7 @@
 // Dublin Explorer – main game
 import { Renderer } from './gl.js';
 import { Hurling } from './hurling.js';
+import { Swim } from './swim.js';
 import { m4, frustumPlanes, boxVisible, clamp, rng } from './math.js';
 import { buildTextures } from './textures.js';
 import { buildNormals } from './relief.js';
@@ -19,7 +20,7 @@ const tune = new Proxy({}, { get: (_, k) => window.CONFIG[k].value }); // live v
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SAVE_KEY = 'dublinExplorer.v1';
-const ORDER = ['hapenny', 'templebar', 'trinity', 'kells', 'oconnell', 'gpo', 'spire', 'castle', 'patricks', 'guinness', 'croke'];
+const ORDER = ['hapenny', 'templebar', 'trinity', 'kells', 'oconnell', 'gpo', 'spire', 'castle', 'patricks', 'guinness', 'croke', 'fortyfoot'];
 
 // ---------------------------------------------------------------- look options
 const SKINS = ['#f3d1b8', '#e8b896', '#d49a6a', '#b07447', '#8d5a3b', '#5a3825'];
@@ -50,7 +51,7 @@ function boot(start) { const h = window.claude?.hot; if (h?.ready) h.ready(d => 
 
 // ---------------------------------------------------------------- renderer & world
 const cv = $('view');
-let r, W, models = {}, player, crowd, multi, match, tourists = [], statues = [], mapImg = null, grid;
+let r, W, models = {}, player, crowd, multi, match, swim, dip = null, tourists = [], statues = [], mapImg = null, grid;
 const jump = { vy: 0, air: false, landT: 0, t: 0 };
 let quality = { scale: Math.min(window.devicePixelRatio || 1, 1.5), shadows: true, far: 380 };
 const proj = m4.create(), viewM = m4.create();
@@ -123,7 +124,7 @@ function makePeople() {
   }
   // everybody else: walkers, groups, buskers, tour groups, people on benches
   crowd = new Crowd({ W, grid, models, randomLook, R: rng(4242) }).build(); setCrowdQuality();
-  match = new Hurling({ r, crowd, models, grid, tune });
+  match = new Hurling({ r, crowd, models, grid, tune }); swim = new Swim({ r, crowd, models, grid });
 }
 
 // ---------------------------------------------------------------- input
@@ -230,7 +231,7 @@ function frame(now) {
       if (d < 90) c.update(dt); }
     for (const c of statues) c.far = Math.hypot(c.pos[0] - player.pos[0], c.pos[2] - player.pos[2]);
     multi.publish(dt, mode === 'game', S.name, S.look, player); multi.update(dt, player.pos[0], player.pos[2]);
-    match.update(dt, player); crowd.update(dt, player, multi.remote.size ? [...tourists, ...multi.chars] : tourists, inView);
+    match.update(dt, player); swim.update(dt, player); crowd.update(dt, player, multi.remote.size ? [...tourists, ...multi.chars] : tourists, inView);
     updateCamera(dt);
     render();
     if (capture) { capture = false; finishPhoto(); }
@@ -239,17 +240,31 @@ function frame(now) {
     fpsAcc += dt; fpsN++; fpsCheck += dt;
     if (fpsCheck > 4) { const fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; fpsCheck = 0;
       if (fps < 22 && quality.scale > 0.75) { quality.scale = Math.max(0.75, quality.scale - 0.35); resize(); if (quality.scale <= 1) { quality.shadows = false; } setCrowdQuality(); } }
-    if (mode === 'game' && (Math.round(elapsed * 2) % 10 === 0)) { S.pos = [...player.pos]; S.yaw = player.yaw; }
+    if (mode === 'game' && !dip && (Math.round(elapsed * 2) % 10 === 0)) { S.pos = [...player.pos]; S.yaw = player.yaw; }
   }
 }
 const angDiff = (a, b) => { let d = a - b; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
 function tryJump() {
-  if (mode !== 'game' || !$('modal').classList.contains('hide') || jump.air || jump.landT > 0.12) return;
+  if (dip || mode !== 'game' || !$('modal').classList.contains('hide') || jump.air || jump.landT > 0.12) return;
   jump.air = true; jump.vy = tune.jump_speed; jump.t = 0; jump.landT = 0;
   player.play('jumpStart', 0.06, true); player.speedMul = 1.2;
 }
 const peopleBlock = (nx, nz) => crowd.blocking(nx, nz, player.pos[0], player.pos[2], 0.5) || tourists.some(t => { const d = Math.hypot(t.pos[0] - nx, t.pos[2] - nz); return d < 0.5 && d < t.far; });
+/** Take the DART to the other stop. */
+function ride(from) {
+  const to = W.dart.find(s => s.id !== from), [x, z] = grid.nearestWalkable(to.pos[0] + Math.sin(to.yaw) * 1.6, to.pos[1] + Math.cos(to.yaw) * 1.6, 12); Object.assign(player, { pos: [x, grid.ground(x, z), z] }); player.yaw = to.yaw; cam.yaw = player.yaw + Math.PI; cam.ty = null; cam.curDist = 0;
+  crowd.prime(x, z); S.pos = [...player.pos]; save(); toast(`🚆 You took the DART to ${to.name}.`, 3200);
+}
+/** The player joins the Christmas swim, in a swimsuit and a Santa hat. */
+function takeDip() {
+  if (dip) return; dip = { look: player.look }; player.look = { ...player.look, top: 'tee', topCol: '#b3262e', pattern: 0, bottom: 'shorts', bottomCol: '#1f3a6b', shoeCol: player.look.skin, hat: 'santa' }; player.applyLook(); player.far = 0; player.uid = 1; $('act').classList.add('hide');
+  player.st = { phase: 'run', z: clamp(player.pos[2], LAY.BAY.edge.z0 + 2, LAY.BAY.edge.z1 - 3) }; swim.cheer = 5;
+}
+function endDip() { player.look = dip.look; player.applyLook(); player.speedMul = 1; player.play('idle'); swim.wet.delete(player); dip = null;
+  if (!S.swam) { S.swam = true; addPoints(tune.points_swim); toast(`🎅 Brrr! You did the Christmas swim! +${tune.points_swim} points`, 4200); } else toast('🎅 Brrr! Now you need a hot tea.', 3200); }
 function updatePlayer(dt) {
+  if (dip) { if (player.st.phase === 'air' || player.st.phase === 'under') { const k = Math.min(1, dt * 2.6); let a = 2.05 - cam.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); cam.yaw += a * k; cam.pitch += (0.22 - cam.pitch) * k; } // swing round to the sea, so the rocks and the people are in view
+    if (swim.dip(player, Math.min(dt, 0.05))) endDip(); return; }
   let ix = joy.x, iy = joy.y;
   if (keys.KeyW || keys.ArrowUp) iy -= 1; if (keys.KeyS || keys.ArrowDown) iy += 1; if (keys.KeyA || keys.ArrowLeft) ix -= 1; if (keys.KeyD || keys.ArrowRight) ix += 1;
   let m = Math.hypot(ix, iy); if (m > 1) { ix /= m; iy /= m; m = 1; }
@@ -291,11 +306,11 @@ function updateCamera(dt) {
     const sx = bottomPanel ? 0 : ((pr.right + innerWidth) / 2 - innerWidth / 2) * k;
     const sy = bottomPanel ? (innerHeight / 2 - pr.top / 2) * k : 0;
     cam.pos = pos; cam.tgt = [p[0] - rx * sx, p[1] + 0.95 - sy, p[2] - rz * sx]; return; }
-  cam.ty = cam.ty == null ? p[1] : cam.ty + (p[1] - cam.ty) * Math.min(1, dt * 6);
+  const eye = dip ? Math.max(p[1], -2.9) : p[1]; cam.ty = cam.ty == null ? eye : cam.ty + (eye - cam.ty) * Math.min(1, dt * 6);
   const tgt = [p[0], cam.ty + 1.55, p[2]];
   const cp = Math.cos(cam.pitch), dir = [Math.sin(cam.yaw) * cp, Math.sin(cam.pitch), Math.cos(cam.yaw) * cp];
   let d = cam.dist;
-  for (let s = 0.6; s < cam.dist; s += 0.35) { const x = tgt[0] + dir[0] * s, y = tgt[1] + dir[1] * s, z = tgt[2] + dir[2] * s; if (grid.tallAt(x, z) > y - 0.2 || (!grid.walkable(x, z) && y < 2.2 && grid.ground(x, z) > -1)) { d = Math.max(1.2, s - 0.4); break; } }
+  if (!dip) for (let s = 0.6; s < cam.dist; s += 0.35) { const x = tgt[0] + dir[0] * s, y = tgt[1] + dir[1] * s, z = tgt[2] + dir[2] * s; if (grid.tallAt(x, z) > y - 0.2 || (!grid.walkable(x, z) && y < 2.2 && grid.ground(x, z) > -1)) { d = Math.max(1.2, s - 0.4); break; } }
   cam.curDist = cam.curDist ? cam.curDist + (d - cam.curDist) * Math.min(1, dt * (d < cam.curDist ? 14 : 3)) : d;
   const cd = cam.curDist; cam.tgt = tgt; cam.pos = [tgt[0] + dir[0] * cd, Math.max(tgt[1] - 1.2, tgt[1] + dir[1] * cd), tgt[2] + dir[2] * cd];
 }
@@ -335,7 +350,7 @@ function render() {
   r.beginMain(w, h); r.drawSky(); r.useStatic(false);
   const far = quality.far + 70;
   for (const m of W.meshes) { const cx = (m.min[0] + m.max[0]) / 2, cz = (m.min[2] + m.max[2]) / 2; if (Math.hypot(cx - cam.pos[0], cz - cam.pos[2]) > far + 45) continue; if (boxVisible(pl, m.min, m.max)) r.drawMesh(m); }
-  match.draw(r); r.drawWater(W.water);
+  match.draw(r); swim.draw(r); r.drawWater(W.water);
   for (const c of chars) c.draw(r, false, c.lod);
   if (dusk && tune.rain > 0) eve.drawRain(tune.rain * (quality.shadows ? 1 : 0.5));
 }
@@ -364,21 +379,24 @@ function updateAction() {
   let best = null, bd = 1e9;
   for (const st of W.stations) { const d = Math.hypot(st.pos[0] - player.pos[0], st.pos[1] - player.pos[2]); if (d < 4 && d < bd) { bd = d; best = { kind: 'sight', id: st.id }; } }
   for (const t of tourists) { if (t.far < 3.4 && t.far < bd && !S.helped[t.tour.id]) { bd = t.far; best = { kind: 'tourist', t }; } }
+  for (const s of W.dart) { const d = Math.hypot(s.pos[0] - player.pos[0], s.pos[1] - player.pos[2]); if (d < 3.2 && d < bd) { bd = d; best = { kind: 'dart', s }; } }
+  { const e = LAY.BAY.edge; if (!best && player.pos[0] > e.x - 3.2 && player.pos[2] > e.z0 && player.pos[2] < e.z1) best = { kind: 'swim' }; if (dip) best = null; }
   nearAct = best; const a = $('act');
   if (!best) { a.classList.add('hide'); return; }
   a.classList.remove('hide');
-  const txt = best.kind === 'sight' ? `📖 Read: ${SIGHTS[best.id].title}` : `💬 Talk to ${best.t.tour.name}`;
+  const txt = best.kind === 'dart' ? `🚆 Take the DART to ${W.dart.find(s => s !== best.s).name}` : best.kind === 'swim' ? '🎅 Jump into the sea!' : best.kind === 'sight' ? `📖 Read: ${SIGHTS[best.id].title}` : `💬 Talk to ${best.t.tour.name}`;
   if (a.textContent !== txt) a.textContent = txt;
 }
-function doAction() { if (!nearAct) return; if (nearAct.kind === 'sight') openSight(nearAct.id); else openTourist(nearAct.t); }
+function doAction() { if (!nearAct) return; if (nearAct.kind === 'dart') ride(nearAct.s.id); else if (nearAct.kind === 'swim') takeDip(); else if (nearAct.kind === 'sight') openSight(nearAct.id); else openTourist(nearAct.t); }
 function updateTarget() {
   const el = $('target'); if (!S.target) { el.classList.add('hide'); return; }
-  const st = W.stations.find(s => s.id === S.target); if (!st) { el.classList.add('hide'); return; }
+  const goal = W.stations.find(s => s.id === S.target); if (!goal) { el.classList.add('hide'); return; }
+  const bay = x => x > LAY.OLD_EAST, train = bay(goal.pos[0]) !== bay(player.pos[0]), st = train ? W.dart.find(s => bay(s.pos[0]) === bay(player.pos[0])) : goal; // the way to the other side is by DART
   el.classList.remove('hide');
   const dx = st.pos[0] - player.pos[0], dz = st.pos[1] - player.pos[2]; const d = Math.hypot(dx, dz);
   const ang = Math.atan2(dx, dz) - (cam.yaw + Math.PI); $('tArr').style.transform = `rotate(${(-ang * 180 / Math.PI).toFixed(0)}deg)`;
-  const txt = `${SIGHTS[st.id].title} · ${Math.round(d / LAY.SCALE)} m`; if ($('tTxt').textContent !== txt) $('tTxt').textContent = txt;
-  if (d < 6) { S.target = null; save(); toast(`You have arrived at ${SIGHTS[st.id].title}!`); }
+  const txt = `${train ? `🚆 DART to ${SIGHTS[goal.id].title}` : SIGHTS[st.id].title} · ${Math.round(d / LAY.SCALE)} m`; if ($('tTxt').textContent !== txt) $('tTxt').textContent = txt;
+  if (!train && d < 6) { S.target = null; save(); toast(`You have arrived at ${SIGHTS[st.id].title}!`); }
 }
 
 // ---------------------------------------------------------------- modals
@@ -458,14 +476,14 @@ function drawMap(cvs) {
   const b = cvs.getBoundingClientRect(); const dpr = Math.min(2, devicePixelRatio || 1); cvs.width = b.width * dpr; cvs.height = b.height * dpr;
   const g = cvs.getContext('2d'); const M = mapImg;
   // crop to interesting area
-  const vx0 = -1255, vx1 = 290, vz0 = -520, vz1 = 590; const sc = Math.min(cvs.width / (vx1 - vx0), cvs.height / (vz1 - vz0));
+  const vx0 = -1255, vx1 = 560, vz0 = -520, vz1 = 590; const sc = Math.min(cvs.width / (vx1 - vx0), cvs.height / (vz1 - vz0));
   const ox = (cvs.width - (vx1 - vx0) * sc) / 2, oz = (cvs.height - (vz1 - vz0) * sc) / 2;
   const tx = x => ox + (x - vx0) * sc, tz = z => oz + (z - vz0) * sc;
   cvs._inv = (u, v) => [vx0 + (u * cvs.width - ox) / sc, vz0 + (v * cvs.height - oz) / sc];
   g.fillStyle = '#d6cdbc'; g.fillRect(0, 0, cvs.width, cvs.height); g.imageSmoothingEnabled = true;
   g.drawImage(M.c, tx(M.x0), tz(M.z0), M.nx * M.sx * sc, M.nz * M.sx * sc);
   g.font = `800 ${Math.round(12 * dpr)}px Nunito, sans-serif`; g.fillStyle = '#5b6e86'; g.textAlign = 'center'; g.fillText('River Liffey', tx(-420), tz(80));
-  g.fillStyle = '#6b6457'; g.fillText("O'Connell St", tx(-80), tz(-110)); g.fillText('Merrion Sq', tx(180), tz(420)); g.fillText('Dame St', tx(-190), tz(232)); g.fillText('Smithfield', tx(-770), tz(-185)); g.fillText("Thomas St", tx(-800), tz(270)); g.fillText("James's St", tx(-1120), tz(276));
+  g.fillStyle = '#6b6457'; g.fillText("O'Connell St", tx(-80), tz(-110)); g.fillText('Dublin Bay', tx(455), tz(120)); g.fillText('Sandycove', tx(455), tz(430)); { const [a, c] = W.dart.map(s => s.pos); g.save(); g.setLineDash([6 * dpr, 5 * dpr]); g.strokeStyle = '#1e7a3c'; g.lineWidth = 3 * dpr; g.beginPath(); g.moveTo(tx(a[0]), tz(a[1])); g.quadraticCurveTo(tx(330), tz(80), tx(c[0]), tz(c[1])); g.stroke(); g.restore(); for (const q of [a, c]) { g.fillStyle = '#1e7a3c'; g.fillRect(tx(q[0]) - 17 * dpr, tz(q[1]) - 8 * dpr, 34 * dpr, 16 * dpr); g.fillStyle = '#fff'; g.fillText('DART', tx(q[0]), tz(q[1]) + 4 * dpr); } g.fillStyle = '#6b6457'; } g.fillText('Merrion Sq', tx(180), tz(420)); g.fillText('Dame St', tx(-190), tz(232)); g.fillText('Smithfield', tx(-770), tz(-185)); g.fillText("Thomas St", tx(-800), tz(270)); g.fillText("James's St", tx(-1120), tz(276));
   { const hx = tx(LAY.HOSTEL.door[0]), hz = tz(LAY.HOSTEL.door[1]); g.fillStyle = '#5e35b1'; g.fillRect(hx - 9 * dpr, hz - 9 * dpr, 18 * dpr, 18 * dpr); g.strokeStyle = '#fff'; g.lineWidth = 2 * dpr; g.strokeRect(hx - 9 * dpr, hz - 9 * dpr, 18 * dpr, 18 * dpr);
     g.fillStyle = '#fff'; g.font = `900 ${Math.round(12 * dpr)}px Nunito, sans-serif`; g.fillText('H', hx, hz + 4 * dpr); g.font = `800 ${Math.round(12 * dpr)}px Nunito, sans-serif`; g.lineWidth = 4 * dpr; g.strokeStyle = '#fbf8f0'; g.strokeText('Generator Hostel', hx + 52 * dpr, hz + 4 * dpr); g.fillStyle = '#1d2421'; g.fillText('Generator Hostel', hx + 52 * dpr, hz + 4 * dpr); }
   for (const st of W.stations) { const x = tx(st.pos[0]), y = tz(st.pos[1]); const v = S.visited[st.id];
@@ -473,7 +491,7 @@ function drawMap(cvs) {
     g.fillStyle = v ? '#fff' : '#2a2005'; g.font = `900 ${Math.round(15 * dpr)}px Georgia, serif`; g.fillText(v ? '✓' : 'i', x, y + 5 * dpr);
     const below = st.id === 'templebar' || st.id === 'kells' || st.id === 'gpo'; const ty = below ? y + 27 * dpr : y - 17 * dpr;
     const label = SIGHTS[st.id].title.replace(' (General Post Office)', ''); g.font = `800 ${Math.round(12 * dpr)}px Nunito, sans-serif`;
-    g.lineWidth = 4 * dpr; g.strokeStyle = '#fbf8f0'; g.strokeText(label, x, ty); g.fillStyle = '#1d2421'; g.fillText(label, x, ty); }
+    g.lineWidth = 4 * dpr; g.strokeStyle = '#fbf8f0'; const lx = Math.min(x, cvs.width - g.measureText(label).width / 2 - 4 * dpr); g.strokeText(label, lx, ty); g.fillStyle = '#1d2421'; g.fillText(label, lx, ty); }
   for (const t of tourists) { if (S.helped[t.tour.id]) continue; g.beginPath(); g.arc(tx(t.pos[0]), tz(t.pos[2]), 6 * dpr, 0, 7); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#0b5d3b'; g.lineWidth = 2 * dpr; g.stroke(); }
   const px = tx(player.pos[0]), pz = tz(player.pos[2]); g.save(); g.translate(px, pz); g.rotate(-player.yaw + Math.PI);
   g.beginPath(); g.moveTo(0, -12 * dpr); g.lineTo(8 * dpr, 9 * dpr); g.lineTo(-8 * dpr, 9 * dpr); g.closePath(); g.fillStyle = '#c62828'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2 * dpr; g.stroke(); g.restore();
@@ -606,5 +624,5 @@ function openCert(photoIdx) {
 }
 
 addEventListener('pagehide', () => { if (player && mode === 'game') { S.pos = [...player.pos]; S.yaw = player.yaw; } try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } });
-window.__dbg = { get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, jump, tryJump, get mode() { return mode; } };
+window.__dbg = { get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, ride, takeDip, get dip() { return dip; }, jump, tryJump, get mode() { return mode; } };
 boot(main);

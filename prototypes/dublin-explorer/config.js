@@ -22,12 +22,13 @@ window.CONFIG = {
   lamp_glow: { value: 1, min: 0, max: 2, step: 0.1 }, // brightness of street lamps and shop windows on their surroundings
   ps2_look: { value: 1, min: 0, max: 1.5, step: 0.1 }, // faceted people, quieter clothes and film grain in the evening
   match_speed: { value: 1, min: 0, max: 2, step: 0.1 }, // how fast the hurling match in Croke Park is played, 0 = it stands still
-  final_tasks_sights: { value: 6, min: 0, max: 11, step: 1 }, // sights found before quiz and postcard open
+  final_tasks_sights: { value: 6, min: 0, max: 12, step: 1 }, // sights found before quiz and postcard open
   points_sight: { value: 20, min: 0, max: 100, step: 5 }, // first visit to a sight
   points_check_first: { value: 10, min: 0, max: 50, step: 1 }, // quick check, right at the first try
   points_check_later: { value: 5, min: 0, max: 50, step: 1 }, // quick check, right later
   points_tourist_first: { value: 15, min: 0, max: 50, step: 1 }, // tourist helped at the first try
   points_tourist_later: { value: 5, min: 0, max: 50, step: 1 }, // tourist helped later
+  points_swim: { value: 10, min: 0, max: 50, step: 1 }, // first jump into the sea at the Forty Foot
   points_quiz: { value: 10, min: 0, max: 50, step: 1 }, // each right quiz answer above the best score so far
   points_postcard: { value: 30, min: 0, max: 100, step: 5 }, // postcard finished
 };

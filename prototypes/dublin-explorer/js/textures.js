@@ -5,9 +5,9 @@ export const S = 512;
 export const L = {
   white: 0, kenney: 1, brickBay: 2, brickBay2: 3, renderBay: 4, shop: 5, door: 6, pub: 7, granite: 8, portland: 9, classicBay: 10,
   slate: 11, cobble: 12, paving: 13, asphalt: 14, grass: 15, brick: 16, gothic: 17, signs: 18, rubble: 19, copper: 20, wood: 21, gravel: 22, info: 23,
-  leaves: 24, railing: 25, flowers: 26, bunting: 27, signs2: 28, autumn: 29, fallen: 30, fans: 31, croke: 32,
+  leaves: 24, railing: 25, flowers: 26, bunting: 27, signs2: 28, autumn: 29, fallen: 30, fans: 31, croke: 32, sea: 33,
 };
-const N = 33;
+const N = 34;
 
 function cv() { const c = document.createElement('canvas'); c.width = c.height = S; return c; }
 function finish(colorC, maskC) { // mask: white where tinted
@@ -304,6 +304,13 @@ export function buildTextures(kenneyImg) {
     g.fillStyle = '#10141c'; g.fillRect(0, 256, S, 128); say('HURLING', 256, 280, '800 24px Arial, sans-serif', '#d6b453'); say('DUBLIN', 128, 332, '900 50px Arial, sans-serif', '#8fd0f7'); say('GALWAY', 384, 332, '900 50px Arial, sans-serif', '#f08aa0'); say('v', 256, 332, '700 36px Arial, sans-serif', '#ffffff');
     g.fillStyle = '#6fb7e6'; g.fillRect(0, 384, 256, 128); g.fillStyle = '#7a1f35'; g.fillRect(256, 384, 256, 128); say('UP THE', 128, 424, '900 48px Arial, sans-serif', '#1b2a55'); say('DUBS!', 128, 474, '900 54px Arial, sans-serif', '#1b2a55'); say('GALWAY', 384, 424, '900 48px Arial, sans-serif', '#ffffff'); say('ABÚ!', 384, 474, '900 54px Arial, sans-serif', '#ffffff');
     layers[L.croke] = c; }
+  // Forty Foot: name on the wall, DART, tea stall, tower
+  { const c = cv(), g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; const say = (t, y, font, col) => { g.font = font; g.fillStyle = col; g.fillText(t, 256, y); };
+    g.fillStyle = '#e9e6dc'; g.fillRect(0, 0, S, 128); say('FORTY FOOT', 48, '900 72px Arial, sans-serif', '#1d2a44'); say('BATHING PLACE', 102, '700 32px Arial, sans-serif', '#1d2a44');
+    g.fillStyle = '#1e7a3c'; g.fillRect(0, 128, S, 128); say('DART', 194, '900 100px Arial, sans-serif', '#ffffff');
+    g.fillStyle = '#b3262e'; g.fillRect(0, 256, S, 128); say('HOT TEA', 300, '900 62px Georgia, serif', '#fff4dc'); say('Nollaig shona! Happy Christmas!', 354, '700 28px Georgia, serif', '#fff4dc');
+    g.fillStyle = '#2c3640'; g.fillRect(0, 384, S, 128); say('JAMES JOYCE TOWER', 432, '700 44px Georgia, serif', '#e8d9a8'); say('& MUSEUM', 482, '700 30px Georgia, serif', '#e8d9a8');
+    layers[L.sea] = c; }
   if (layers.length !== N) console.warn('layers', layers.length);
   return layers;
 }

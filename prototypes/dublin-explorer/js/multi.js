@@ -40,7 +40,7 @@ export class Multi {
         this.remote.set(p.peer, r);
       }
       r.name = cleanName(s.n);
-      r.tx = num(s.x, B.x0, B.x1); r.tz = num(s.z, B.z0, B.z1); r.ty = num(s.y, -2, 60); r.tr = num(s.r, -10, 10);
+      r.tx = num(s.x, B.x0, B.x1); r.tz = num(s.z, B.z0, B.z1); r.ty = num(s.y, -6, 60); r.tr = num(s.r, -10, 10);
       r.anim = ANIM[s.a] || 'idle'; r.sm = num(s.m, 0, 3, 1);
       if (r.fresh) { r.ch.pos = [r.tx, r.ty, r.tz]; r.ch.yaw = r.tr; r.fresh = false; }
       seen.add(p.peer);
