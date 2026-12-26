@@ -1,0 +1,154 @@
+// Learning content (English, level A2+/B1 for class 9). Facts checked against official/encyclopaedic sources (Dec 2026).
+// Words in [[double brackets]] get a German help popup.
+export const SIGHTS = {
+  hapenny: {
+    title: "Ha'penny Bridge", irish: 'Droichead na Life', icon: '🌉',
+    text: [
+      "This white [[footbridge]] crosses the River Liffey. It opened in May 1816, so it is more than 200 years old. It is made of [[cast iron]], and the iron parts were cast in Shropshire, England.",
+      "Its first name was Wellington Bridge. Today its official name is Liffey Bridge, but everybody calls it the Ha'penny Bridge. Why? People had to pay a [[toll]] of half a penny – a “ha'penny” – to cross it. The toll was stopped in 1919.",
+      "It is Dublin's oldest bridge for [[pedestrians]] over the Liffey. In 2012 the city took away lots of “love locks” from it because they could damage the bridge.",
+    ],
+    facts: ["The Ha'penny Bridge opened in 1816.", "People paid a toll of half a penny to cross it until 1919.", "It is made of cast iron from England."],
+    check: { q: 'Why is it called the Ha\'penny Bridge?', a: ['Because people had to pay half a penny to cross it.', 'Because it is only half as long as other bridges.', 'Because it cost half a million pounds.'], correct: 0 },
+  },
+  templebar: {
+    title: 'Temple Bar', irish: 'Barra an Teampaill', icon: '🎻',
+    text: [
+      "Temple Bar is an area on the south bank of the River Liffey. It is famous for its narrow [[cobbled]] streets, pubs, galleries, restaurants and live music. People call it Dublin's [[cultural quarter]].",
+      "The name probably comes from Sir William Temple. He built a house and gardens here in the early 1600s.",
+      "The most famous pub is “The Temple Bar” with its bright red front and lots of flowers. A pub has been here since about 1840. Be careful: “Temple Bar” is the name of the area AND of the pub!",
+    ],
+    facts: ['Temple Bar is called Dublin\'s cultural quarter.', 'The name probably comes from Sir William Temple (early 1600s).', 'The red “Temple Bar” pub dates from about 1840.'],
+    check: { q: 'Where does the name Temple Bar probably come from?', a: ['From a church called St Temple.', 'From Sir William Temple, who had a house and gardens here.', 'From a famous Irish singer.'], correct: 1 },
+  },
+  trinity: {
+    title: 'Trinity College', irish: 'Coláiste na Tríonóide', icon: '🎓',
+    text: [
+      "Trinity College is Ireland's oldest university. Queen Elizabeth I [[founded]] it in 1592. It was [[modelled on]] the universities of Oxford and Cambridge in England.",
+      "The main entrance is the Front Gate on College Green. Behind it you find Front Square with its bell tower, the Campanile.",
+      "Many famous people studied here, for example the writers Oscar Wilde and Samuel Beckett. Today thousands of students from all over the world study at Trinity.",
+    ],
+    facts: ['Trinity College is Ireland\'s oldest university.', 'Queen Elizabeth I founded it in 1592.', 'Oscar Wilde and Samuel Beckett studied here.'],
+    check: { q: 'Who founded Trinity College?', a: ['Saint Patrick', 'Queen Elizabeth I', 'Daniel O\'Connell'], correct: 1 },
+  },
+  kells: {
+    title: 'The Book of Kells', irish: 'Leabhar Cheanannais', icon: '📜',
+    text: [
+      "The Book of Kells is one of Ireland's greatest treasures. [[Monks]] made it around the year 800, so it is more than 1,200 years old. It contains the four [[Gospels]] of the Bible in Latin.",
+      "Nobody knows exactly where it was made: maybe on the Scottish island of Iona, maybe in Kells in Ireland, or partly in both places. It has 680 pages made of [[calfskin]].",
+      "Since 1661 the book has been at Trinity College. You can see it in the Old Library, but only two pages at a time – and no photos are allowed! The Long Room of the library is 65 metres long and holds 200,000 of the library's oldest books.",
+    ],
+    facts: ['Monks made the Book of Kells around the year 800.', 'It contains the four Gospels in Latin.', 'It has been at Trinity College since 1661.'],
+    check: { q: 'What is the Book of Kells?', a: ['A modern guidebook about Dublin.', 'A very old book with the four Gospels in Latin.', 'A book of Irish songs from 1916.'], correct: 1 },
+  },
+  oconnell: {
+    title: "O'Connell Street", irish: 'Sráid Uí Chonaill', icon: '🗽',
+    text: [
+      "O'Connell Street is Dublin's main street. Until 1924 it was called Sackville Street. Then it was [[renamed]] after Daniel O'Connell.",
+      "Daniel O'Connell was an Irish [[nationalist]] leader in the 19th century. People called him “the Liberator”. His big [[monument]] stands at the south end of the street, near the river. It was [[unveiled]] in 1882.",
+      "In the same year the bridge next to the statue got its new name: O'Connell Bridge. People say it is the only traffic bridge in Europe that is wider than it is long!",
+    ],
+    facts: ["O'Connell Street was called Sackville Street until 1924.", "It is named after Daniel O'Connell, “the Liberator”.", "O'Connell Bridge is wider than it is long."],
+    check: { q: "What was the old name of O'Connell Street?", a: ['Sackville Street', 'Grafton Street', 'Liffey Street'], correct: 0 },
+  },
+  gpo: {
+    title: 'The GPO (General Post Office)', irish: 'Ard-Oifig an Phoist', icon: '📮',
+    text: [
+      "The General Post Office (GPO) opened on 6 January 1818. The architect was Francis Johnston. It has a big [[portico]] with six [[columns]]. On top you can see three statues: Hibernia, Fidelity and Mercury.",
+      "The GPO is very important in Irish history. During the Easter [[Rising]] of 1916, rebels led by Patrick Pearse and James Connolly took over the building on 24 April 1916. It became the [[headquarters]] of the Rising, and Pearse read the Proclamation of the Irish Republic outside.",
+      "The Rising failed, but it helped Ireland on its way to independence. Look closely: you can still see [[bullet marks]] on the columns!",
+    ],
+    facts: ['The GPO opened in 1818.', 'It was the headquarters of the Easter Rising in 1916.', 'You can still see bullet marks on its columns.'],
+    check: { q: 'What happened at the GPO in 1916?', a: ['The first Irish stamp was printed.', 'It was the headquarters of the Easter Rising.', 'It was turned into a museum about the Spire.'], correct: 1 },
+  },
+  spire: {
+    title: 'The Spire', irish: 'An Túr Solais', icon: '📍',
+    text: [
+      "The Spire is a huge [[stainless steel]] needle in the middle of O'Connell Street. It is 120 metres tall! It is 3 metres wide at the bottom and only 15 centimetres wide at the top.",
+      "Its official name is the Monument of Light. It was finished on 21 January 2003.",
+      "Before the Spire, Nelson's Pillar stood here – a stone column with a statue of the British admiral Horatio Nelson. In 1966 a bomb destroyed it. For many years the place was empty. Today the Spire is a great place to meet friends: “See you at the Spire!”",
+    ],
+    facts: ['The Spire is 120 metres tall and made of stainless steel.', 'It was finished in 2003.', "It stands where Nelson's Pillar stood until 1966."],
+    check: { q: 'How tall is the Spire?', a: ['12 metres', '120 metres', '1,200 metres'], correct: 1 },
+  },
+  castle: {
+    title: 'Dublin Castle', irish: 'Caisleán Bhaile Átha Cliath', icon: '🏰',
+    text: [
+      "In 1204 King John of England ordered the building of Dublin Castle. From 1204 until 1922 it was the [[seat]] of English, and later British, rule in Ireland.",
+      "The castle was built next to a dark pool, called “Dubh Linn” (black pool) in Irish. That is where the name Dublin comes from! Today the Dubhlinn Gardens remind us of it.",
+      "On 16 January 1922 the last British Viceroy [[handed over]] the castle to Michael Collins and the new Irish government. Today the castle is used for state events, and every new President of Ireland is [[inaugurated]] here.",
+    ],
+    facts: ['King John of England ordered the castle in 1204.', 'The name Dublin comes from “Dubh Linn” – black pool.', 'The castle was handed over to Michael Collins in 1922.'],
+    check: { q: 'What does “Dubh Linn” mean?', a: ['Green island', 'Black pool', 'Old castle'], correct: 1 },
+  },
+  patricks: {
+    title: "St Patrick's Cathedral", irish: 'Ard-Eaglais Naomh Pádraig', icon: '⛪',
+    text: [
+      "St Patrick's Cathedral was founded in 1191. It is the largest church in Ireland and has a 43-metre [[spire]]. It is named after Saint Patrick, the [[patron saint]] of Ireland.",
+      "Jonathan Swift, the author of “Gulliver's Travels”, was the [[dean]] of the cathedral from 1713 to 1745. He is buried here.",
+      "The famous cathedral choir was founded in 1432. And the English expression “to chance your arm” (= to take a risk) comes from an old [[feud]] inside this church.",
+    ],
+    facts: ["St Patrick's was founded in 1191 – it is Ireland's largest church.", "Jonathan Swift, author of “Gulliver's Travels”, was its dean.", 'The expression “to chance your arm” comes from here.'],
+    check: { q: "Who was the dean of St Patrick's Cathedral?", a: ['Oscar Wilde', 'Jonathan Swift', 'Michael Collins'], correct: 1 },
+  },
+  // sources: Wikipedia (Guinness Storehouse; St. James's Gate Brewery), ireland.com (Tourism Ireland)
+  guinness: {
+    title: 'Guinness Storehouse', icon: '🏭',
+    text: [
+      "The Guinness Storehouse is part of the St James's Gate [[brewery]] in the west of the city centre. A brewery is a factory where beer is made. Guinness is a very dark beer, a [[stout]].",
+      "In 1759 Arthur Guinness signed a [[lease]] for an old, unused brewery here. The lease was for 9,000 years, and the [[rent]] was only £45 a year! Many years later the company bought the land, so the lease is not needed any more.",
+      "The Storehouse building was built between 1902 and 1904 for [[fermentation]] – the step in brewing when yeast is added. It was the first building in Ireland with many floors and a [[steel frame]].",
+      "In 2000 it opened as a museum about the history of Guinness. Its seven floors stand around a glass [[atrium]] in the shape of a giant pint glass. On top is the round Gravity Bar with a 360° view of Dublin. More than a million people visit every year.",
+    ],
+    facts: ['Arthur Guinness signed a 9,000-year lease in 1759 (rent: £45 a year).', 'The building (1902–1904) was the first multi-storey steel-framed building in Ireland.', 'Since 2000 it has been a museum with seven floors around a pint-glass atrium.'],
+    check: { q: "How long was Arthur Guinness's lease?", a: ['99 years', '900 years', '9,000 years'], correct: 2 },
+  },
+};
+
+export const GLOSSARY = {
+  'footbridge': 'Fußgängerbrücke', 'cast iron': 'Gusseisen', 'toll': 'Gebühr (Brückenzoll)', 'pedestrians': 'Fußgänger',
+  'cobbled': 'mit Kopfsteinpflaster', 'cultural quarter': 'Kulturviertel', 'founded': 'gegründet', 'modelled on': 'nach dem Vorbild von',
+  'Monks': 'Mönche', 'Gospels': 'Evangelien', 'calfskin': 'Kalbsleder (Pergament)', 'renamed': 'umbenannt', 'nationalist': 'Nationalist (Freiheitskämpfer)',
+  'monument': 'Denkmal', 'unveiled': 'enthüllt', 'portico': 'Säulenvorhalle', 'columns': 'Säulen', 'Rising': 'Aufstand', 'headquarters': 'Hauptquartier',
+  'bullet marks': 'Einschusslöcher', 'stainless steel': 'Edelstahl', 'seat': 'Sitz (Regierungssitz)', 'handed over': 'übergeben', 'inaugurated': 'feierlich ins Amt eingeführt',
+  'spire': 'Turmspitze', 'patron saint': 'Schutzpatron', 'dean': 'Dekan (Leiter der Kathedrale)', 'feud': 'Fehde, Streit',
+  'brewery': 'Brauerei', 'stout': 'Stout (dunkles Bier)', 'lease': 'Pachtvertrag', 'rent': 'Miete, Pacht', 'fermentation': 'Gärung', 'steel frame': 'Stahlskelett', 'atrium': 'Lichthof (Atrium)',
+};
+
+// Tourists: each one stands near a station and asks about ANOTHER place
+export const TOURISTS = [
+  { id: 't1', name: 'Maria', from: 'Spain', at: 'trinity', about: 'kells', look: 'f', q: "Hi! I'd love to see a really old book. Where can I find it?", a: ['Go to the Old Library at Trinity College – the Book of Kells is there.', 'It is in the GPO. They keep it in the post office.', 'You can buy it in a pub in Temple Bar.'], correct: 0, thanks: 'Brilliant, thank you! I\'ll go there right now.' },
+  { id: 't2', name: 'Tom', from: 'Canada', at: 'spire', about: 'gpo', look: 'm', q: 'Excuse me, why are there little holes in the columns of that big building?', a: ['They are from an earthquake in 2003.', 'They are bullet marks from the Easter Rising in 1916.', 'The builders forgot to finish the columns.'], correct: 1, thanks: 'Wow, that\'s real history! Thanks a lot.' },
+  { id: 't3', name: 'Yuki', from: 'Japan', at: 'templebar', about: 'hapenny', look: 'f', q: 'Why is the white bridge called the Ha\'penny Bridge?', a: ['Because it is only half finished.', 'Because people had to pay half a penny to cross it.', 'Because it was built by a man called Ha\'penny.'], correct: 1, thanks: 'Ah, I understand now. Thank you so much!' },
+  { id: 't4', name: 'Lena', from: 'Germany', at: 'oconnell', about: 'spire', look: 'f', q: 'What is that tall silver needle up the street?', a: ["It's a radio tower from 1966.", "It's the Spire. It's 120 metres tall and made of stainless steel.", "It's a statue of Admiral Nelson."], correct: 1, thanks: 'Super, danke! I mean… thank you!' },
+  { id: 't5', name: 'Ahmed', from: 'Egypt', at: 'patricks', about: 'castle', look: 'm', q: 'Do you know where the name “Dublin” comes from?', a: ['From an Irish king called Dublin.', 'From “Dubh Linn”, the black pool next to Dublin Castle.', 'From a river called the Dublin.'], correct: 1, thanks: 'A black pool! What a cool story. Thanks!' },
+  { id: 't6', name: 'Grace', from: 'the USA', at: 'kells', about: 'patricks', look: 'f', q: 'My teacher says the author of “Gulliver\'s Travels” is buried in Dublin. Where?', a: ["In St Patrick's Cathedral – Jonathan Swift was the dean there.", 'Under the Spire on O\'Connell Street.', 'In the garden of Trinity College.'], correct: 0, thanks: 'Awesome, I\'ll visit his grave. Thank you!' },
+  { id: 't7', name: 'Paolo', from: 'Italy', at: 'castle', about: 'oconnell', look: 'm', q: "Was O'Connell Street always called O'Connell Street?", a: ['Yes, since 1592.', 'No, until 1924 it was called Sackville Street.', 'No, it was called Temple Bar before.'], correct: 1, thanks: 'Grazie! I mean… thanks!' },
+  { id: 't8', name: 'Chloé', from: 'France', at: 'gpo', about: 'trinity', look: 'f', q: 'Which famous writers studied at Trinity College?', a: ['Oscar Wilde and Samuel Beckett.', 'William Shakespeare and Charles Dickens.', 'J. K. Rowling and Roald Dahl.'], correct: 0, thanks: 'Merci! I love Oscar Wilde.' },
+  { id: 't10', name: 'Aoife', from: 'Galway', at: 'guinness', about: 'kells', look: 'f', q: 'Is the Book of Kells older than this brewery?', a: ['No, it was made in 1904.', 'Yes! Monks made it around the year 800 – almost 1,000 years before 1759.', 'No, they are both from 1759.'], correct: 1, thanks: 'Around 800? Amazing! Thanks a million.' },
+  { id: 't11', name: 'Mateo', from: 'Mexico', pos: [-771, -38], about: 'guinness', look: 'm', q: "Hi! I want to visit the Guinness Storehouse. Do you know how long Arthur Guinness's lease was?", a: ['It was for 9,000 years.', 'It was for 19 years.', 'There was no lease – he got the brewery for free.'], correct: 0, thanks: '9,000 years?! Gracias – I mean, thank you!' },
+  { id: 't9', name: 'Sipho', from: 'South Africa', at: 'hapenny', about: 'templebar', look: 'm', q: 'Is “Temple Bar” a pub or an area of the city?', a: ['Only a pub.', 'Only a street with offices.', 'Both! It is an area, and there is also a famous red pub with that name.'], correct: 2, thanks: 'Both! Ha, that explains a lot. Cheers!' },
+];
+
+export const QUIZ = [
+  { q: 'When did the Ha\'penny Bridge open?', a: ['1592', '1816', '1916', '2003'], c: 1, s: 'hapenny' },
+  { q: 'Which area is called Dublin\'s “cultural quarter”?', a: ['Temple Bar', 'College Green', 'Henry Street', 'Dame Street'], c: 0, s: 'templebar' },
+  { q: 'Trinity College is…', a: ['Ireland\'s newest university.', 'Ireland\'s oldest university.', 'a museum for cars.', 'a church.'], c: 1, s: 'trinity' },
+  { q: 'Around which year did monks make the Book of Kells?', a: ['around 300', 'around 800', 'around 1204', 'around 1661'], c: 1, s: 'kells' },
+  { q: 'In which language is the Book of Kells written?', a: ['Irish', 'English', 'Latin', 'Greek'], c: 2, s: 'kells' },
+  { q: "O'Connell Street got its name in…", a: ['1818', '1882', '1924', '1966'], c: 2, s: 'oconnell' },
+  { q: 'People called Daniel O\'Connell…', a: ['“the Liberator”.', '“the Builder”.', '“the King of Dublin”.', '“the Monk”.'], c: 0, s: 'oconnell' },
+  { q: 'What was the GPO in 1916?', a: ['A hospital', 'The headquarters of the Easter Rising', 'A railway station', 'A university'], c: 1, s: 'gpo' },
+  { q: 'The Spire is made of…', a: ['wood', 'glass', 'stainless steel', 'stone'], c: 2, s: 'spire' },
+  { q: "What stood where the Spire is today?", a: ["Nelson's Pillar", 'A big church', 'A post office', 'A bridge'], c: 0, s: 'spire' },
+  { q: 'Who ordered the building of Dublin Castle in 1204?', a: ['Queen Elizabeth I', 'King John of England', 'Saint Patrick', 'Michael Collins'], c: 1, s: 'castle' },
+  { q: "St Patrick's Cathedral is…", a: ['the smallest church in Dublin.', 'the largest church in Ireland.', 'a modern church from 2003.', 'part of Dublin Castle.'], c: 1, s: 'patricks' },
+  { q: 'In which year did Arthur Guinness sign his lease at St James\'s Gate?', a: ['1592', '1759', '1904', '2000'], c: 1, s: 'guinness' },
+  { q: 'The Guinness Storehouse building was the first one in Ireland…', a: ['with a glass roof.', 'with many floors and a steel frame.', 'with electric light.', 'with a lift.'], c: 1, s: 'guinness' },
+];
+
+export const POSTCARD = {
+  task: 'Write a postcard (60–100 words) to a friend or your family at home. Tell them about your day in Dublin.',
+  phrases: ['Hi …! / Dear …,', 'Greetings from Dublin!', 'Today I visited …', 'First, I went to … Then I …', 'I saw …', 'Did you know that …?', 'My favourite place was … because …', 'It was amazing / interesting / really cool.', 'Tomorrow I want to …', 'Wish you were here!', 'See you soon, / Love, / Best wishes,'],
+  pastVerbs: ['visited', 'went', 'saw', 'walked', 'crossed', 'learned', 'learnt', 'was', 'were', 'took', 'found', 'had', 'ate', 'met', 'helped', 'bought', 'heard', 'read', 'liked', 'loved', 'enjoyed', 'looked', 'talked', 'climbed', 'stood', 'watched', 'listened', 'explored', 'discovered', 'did', 'made', 'got', 'spent'],
+};

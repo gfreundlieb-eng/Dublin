@@ -1,0 +1,582 @@
+// Dublin Explorer – main game
+import { Renderer } from './gl.js';
+import { m4, frustumPlanes, boxVisible, clamp, rng } from './math.js';
+import { buildTextures } from './textures.js';
+import { buildWorld, offset } from './world.js';
+import { loadImage, loadKenney } from './assets.js';
+import { CharModel, Character, HAIRS } from './character.js';
+import { Crowd } from './crowd.js';
+import { Multi } from './multi.js';
+import * as LAY from './layout.js';
+import { SIGHTS, GLOSSARY, TOURISTS, QUIZ, POSTCARD } from './content.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const SAVE_KEY = 'dublinExplorer.v1';
+const ORDER = ['hapenny', 'templebar', 'trinity', 'kells', 'oconnell', 'gpo', 'spire', 'castle', 'patricks', 'guinness'];
+
+// ---------------------------------------------------------------- look options
+const SKINS = ['#f3d1b8', '#e8b896', '#d49a6a', '#b07447', '#8d5a3b', '#5a3825'];
+const HAIRCOLS = ['#1d1410', '#4a2f1d', '#7a4a26', '#b0442a', '#d9b26a', '#efe0b0', '#8a8a8a', '#2f6bd8', '#d81b60'];
+const TOPCOLS = ['#0b5d3b', '#c62828', '#1565c0', '#f9a825', '#6a1b9a', '#ef6c00', '#f2f2f2', '#263238', '#00897b', '#ec407a'];
+const BOTCOLS = ['#2f4a7a', '#1f2a44', '#263238', '#6d4c41', '#9e9e9e', '#558b2f', '#e0d6c0', '#000000'];
+const SHOECOLS = ['#f2f2f2', '#212121', '#c62828', '#1565c0', '#8d6e63', '#f9a825'];
+const HAIRNAMES = { parted: 'Side parting', buzz: 'Short', long: 'Long', buns: 'Buns', buzzf: 'Very short', none: 'No hair' };
+const PATTERNS = ['Plain', 'Stripes', 'Ireland', 'Zip'];
+// compact look for the shared world (indices into the option lists; unknown values fall back to the first option)
+const ix = (arr, v) => Math.max(0, arr.indexOf(v));
+function encodeLook(L) { const b = L.body === 'm' ? 'm' : 'f'; return [b === 'm' ? 0 : 1, ix(SKINS, L.skin), ix(HAIRS[b], L.hair), ix(HAIRCOLS, L.hairCol), L.beard ? 1 : 0, L.top === 'tee' ? 0 : 1, ix(TOPCOLS, L.topCol), L.pattern | 0, L.bottom === 'shorts' ? 1 : 0, ix(BOTCOLS, L.bottomCol), ix(SHOECOLS, L.shoeCol)]; }
+function decodeLook(k) {
+  const at = (i, arr) => { const v = k[i]; return Number.isInteger(v) && v >= 0 && v < arr.length ? arr[v] : arr[0]; };
+  const body = k[0] === 0 ? 'm' : 'f'; const pattern = Number.isInteger(k[7]) && k[7] >= 0 && k[7] <= 3 ? k[7] : 0;
+  return { body, skin: at(1, SKINS), hair: at(2, HAIRS[body]), hairCol: at(3, HAIRCOLS), beard: body === 'm' && k[4] === 1, top: k[5] === 0 ? 'tee' : 'long', topCol: at(6, TOPCOLS), pattern, patCol: pattern === 3 ? '#f2f2f2' : '#ffffff', bottom: k[8] === 1 ? 'shorts' : 'trousers', bottomCol: at(9, BOTCOLS), shoeCol: at(10, SHOECOLS) };
+}
+const DEFAULT_LOOK = { body: 'f', skin: SKINS[1], hair: 'long', hairCol: HAIRCOLS[1], beard: false, top: 'long', topCol: TOPCOLS[0], pattern: 0, patCol: '#ffffff', bottom: 'trousers', bottomCol: BOTCOLS[0], shoeCol: SHOECOLS[0] };
+
+// ---------------------------------------------------------------- state
+let S = { v: 1, name: '', look: { ...DEFAULT_LOOK }, started: false, visited: {}, checks: {}, helped: {}, points: 0, quiz: null, postcard: '', finished: false, target: null, pos: null, yaw: null };
+const photos = [];
+function loadSaved() { try { const t = localStorage.getItem(SAVE_KEY); if (t) { const o = JSON.parse(t); if (o && o.v === 1) S = { ...S, ...o, look: { ...DEFAULT_LOOK, ...o.look } }; } } catch (e) { } }
+let saveT = 0;
+function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }, 300); }
+function boot(start) { const h = window.claude?.hot; if (h?.ready) h.ready(d => start(d)); else start(h?.data ?? {}); }
+
+// ---------------------------------------------------------------- renderer & world
+const cv = $('view');
+let r, W, models = {}, player, crowd, multi, tourists = [], statues = [], mapImg = null, grid;
+const jump = { vy: 0, air: false, landT: 0, t: 0 };
+let quality = { scale: Math.min(window.devicePixelRatio || 1, 1.5), shadows: true, far: 380 };
+const proj = m4.create(), viewM = m4.create();
+const cam = { yaw: Math.PI, pitch: 0.28, dist: 5.6, pos: [0, 5, 10], tgt: [0, 1.5, 0], creator: false };
+let mode = 'load';
+
+async function main(hot) {
+  loadSaved(); if (hot && hot.S) S = { ...S, ...hot.S };
+  try { r = new Renderer(cv, { shadowSize: 2048 }); }
+  catch (e) { $('loadMsg').innerHTML = '<b>Sorry – this device cannot show 3D graphics (WebGL 2 is missing).</b><br>Please try a newer browser or another tablet.'; return; }
+  resize(); addEventListener('resize', resize);
+  let got = 0; const total = 4.72e6; const onBytes = n => { got += n; $('loadBar').style.width = Math.min(92, got / total * 92) + '%'; };
+  try {
+    $('loadMsg').textContent = 'Loading people and buildings…';
+    const [kimg, kenney, mM, mF] = await Promise.all([loadImage('assets/kenney_colormap.png'), loadKenney('assets', onBytes), CharModel.load(r, 'assets', 'm', onBytes), CharModel.load(r, 'assets', 'f', onBytes)]);
+    models = { m: mM, f: mF };
+    $('loadMsg').textContent = 'Painting the houses…'; await frameYield();
+    r.textureArray(buildTextures(kimg), 512);
+    $('loadMsg').textContent = 'Building Dublin…'; await frameYield();
+    W = buildWorld(r, kenney); grid = W.grid;
+    r.env.fog = [130, quality.far];
+    $('loadBar').style.width = '100%';
+  } catch (e) { console.error(e); $('loadMsg').textContent = 'Loading failed: ' + e.message + ' – please reload the page.'; return; }
+  makePeople(); buildMapImage();
+  player = new Character(models[S.look.body], S.look); player.play('idle', 0.01);
+  if (S.pos && grid.canStand(S.pos[0], S.pos[2])) { player.pos = [...S.pos]; player.yaw = S.yaw ?? 0; }
+  else { player.pos = [LAY.START.pos[0], 0, LAY.START.pos[1]]; player.yaw = LAY.START.yaw; }
+  player.pos[1] = grid.ground(player.pos[0], player.pos[2]);
+  crowd.prime(player.pos[0], player.pos[2]);
+  cam.yaw = player.yaw + Math.PI;
+  // shared world: lights up only where the live room is available
+  multi = new Multi({ models, encodeLook, decodeLook, bounds: LAY.BOUNDS });
+  multi.onChange(n => { $('onl').hidden = n < 2; $('sOnl').textContent = n; });
+  multi.start().catch(() => {});
+  setupInput(); setupHUD();
+  $('load').classList.add('hide');
+  if (S.started) startGame(); else openCreator();
+  window.claude?.hot?.snapshot?.(() => ({ S }));
+  requestAnimationFrame(frame);
+}
+const frameYield = () => new Promise(res => requestAnimationFrame(() => setTimeout(res, 0)));
+function resize() {
+  const s = quality.scale; cv.width = Math.round(innerWidth * s); cv.height = Math.round(innerHeight * s);
+}
+
+// ---------------------------------------------------------------- people
+function randomLook(R, body) {
+  const pick = a => a[Math.floor(R() * a.length)];
+  const hairs = HAIRS[body].filter(h => h !== 'none' || R() < 0.3);
+  return { body, skin: pick(SKINS), hair: pick(hairs), hairCol: pick(HAIRCOLS.slice(0, 7)), beard: body === 'm' && R() < 0.3, top: R() < 0.5 ? 'tee' : 'long', topCol: pick(TOPCOLS), pattern: R() < 0.2 ? 1 : 0, patCol: '#ffffff', bottom: R() < 0.85 ? 'trousers' : 'shorts', bottomCol: pick(BOTCOLS), shoeCol: pick(SHOECOLS) };
+}
+function makePeople() {
+  const R = rng(2027);
+  // statues
+  for (const st of W.statues) {
+    const c = st.mat === 'bronze' ? '#636849' : '#d6d0c1';
+    const ch = new Character(models[st.kind], { body: st.kind, skin: c, hair: st.kind === 'm' ? 'parted' : 'long', hairCol: c, top: 'long', topCol: c, pattern: 0, bottom: 'trousers', bottomCol: c, shoeCol: c });
+    ch.pos = [...st.pos]; ch.yaw = st.yaw; ch.scale = st.scale; ch.play(st.clip, 0.01); ch.a = ch.b || ch.a; ch.b = null; ch.a.t = st.t; ch.speedMul = 0; ch.update(0); ch.static = true;
+    statues.push(ch);
+  }
+  // tourists near the sights
+  for (const t of TOURISTS) {
+    const st = t.at ? W.stations.find(s => s.id === t.at) : { pos: t.pos, yaw: 0 }; const ang = st.yaw + 1.9;
+    let [x, z] = t.pos ? grid.nearestWalkable(t.pos[0], t.pos[1], 8) : grid.nearestWalkable(st.pos[0] + Math.sin(ang) * 3.6, st.pos[1] + Math.cos(ang) * 3.6, 12);
+    const ch = new Character(models[t.look], { ...randomLook(R, t.look), hair: t.look === 'f' ? (R() < 0.6 ? 'long' : 'buns') : (R() < 0.6 ? 'parted' : 'buzz'), top: R() < 0.5 ? 'long' : 'tee' });
+    ch.pos = [x, grid.ground(x, z), z]; ch.yaw = t.pos ? Math.atan2(LAY.START.pos[0] - x, LAY.START.pos[1] - z) : Math.atan2(st.pos[0] - x, st.pos[1] - z); ch.baseYaw = ch.yaw; ch.tour = t; ch.play('idle', 0.01);
+    tourists.push(ch);
+  }
+  // everybody else: walkers, groups, buskers, tour groups, people on benches
+  crowd = new Crowd({ W, grid, models, randomLook, R: rng(4242) }).build(); setCrowdQuality();
+}
+
+// ---------------------------------------------------------------- input
+const keys = {}; const joy = { x: 0, y: 0, id: null }; let running = false; let drag = null; const pointers = new Map(); let pinch0 = 0, dist0 = 0;
+function setupInput() {
+  addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return; keys[e.code] = true;
+    if (mode === 'game' && $('modal').classList.contains('hide')) { if (e.code === 'KeyE' || e.code === 'Enter') doAction(); if (e.code === 'Space') { e.preventDefault(); tryJump(); } if (e.code === 'KeyM') openMap(); if (e.code === 'KeyN') openNotebook(); }
+    if (e.code === 'Escape') closeModal(); });
+  addEventListener('keyup', e => { keys[e.code] = false; });
+  const J = $('joy'), K = $('knob');
+  const setJ = (e) => { const b = J.getBoundingClientRect(); let dx = e.clientX - (b.left + b.width / 2), dy = e.clientY - (b.top + b.height / 2); const m = Math.hypot(dx, dy), max = b.width / 2 - 10;
+    if (m > max) { dx *= max / m; dy *= max / m; } joy.x = dx / max; joy.y = dy / max; K.style.transform = `translate(${dx}px,${dy}px)`; };
+  J.addEventListener('pointerdown', e => { joy.id = e.pointerId; J.setPointerCapture(e.pointerId); setJ(e); e.preventDefault(); });
+  J.addEventListener('pointermove', e => { if (e.pointerId === joy.id) setJ(e); });
+  const endJ = e => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; K.style.transform = ''; };
+  J.addEventListener('pointerup', endJ); J.addEventListener('pointercancel', endJ);
+  $('run').addEventListener('click', () => { running = !running; $('run').setAttribute('aria-pressed', running); });
+  cv.addEventListener('pointerdown', e => { pointers.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId);
+    if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); dist0 = cam.dist; drag = null; } else drag = { x: e.clientX, y: e.clientY }; });
+  cv.addEventListener('pointermove', e => { if (!pointers.has(e.pointerId)) return; pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pointers.size === 2) { const [a, b] = [...pointers.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch0 > 0) cam.dist = clamp(dist0 * pinch0 / d, 2.5, 11); return; }
+    if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag = { x: e.clientX, y: e.clientY }; if (mode === 'creator') { player.yaw += dx * 0.012; return; } cam.yaw -= dx * 0.008; cam.pitch = clamp(cam.pitch + dy * 0.005, -0.05, 1.25); } });
+  const endP = e => { pointers.delete(e.pointerId); if (pointers.size < 2) pinch0 = 0; if (!pointers.size) drag = null; };
+  cv.addEventListener('pointerup', endP); cv.addEventListener('pointercancel', endP);
+  cv.addEventListener('wheel', e => { cam.dist = clamp(cam.dist + e.deltaY * 0.01, 2.5, 11); e.preventDefault(); }, { passive: false });
+  $('act').addEventListener('click', doAction);
+  $('jump').addEventListener('pointerdown', e => { e.preventDefault(); tryJump(); });
+}
+
+// ---------------------------------------------------------------- creator
+function openCreator() {
+  mode = 'creator'; cam.creator = true; $('creator').classList.remove('hide'); $('rotBtns').classList.remove('hide'); $('hud').classList.add('hide');
+  $('nameIn').value = S.name || ''; renderOpts();
+  $('rotL').onclick = () => { player.yaw += 0.6; }; $('rotR').onclick = () => { player.yaw -= 0.6; };
+  $('startBtn').onclick = () => { S.name = ($('nameIn').value || '').trim().slice(0, 20) || 'Explorer'; S.started = true; save(); startGame(true); };
+}
+function renderOpts() {
+  const L = S.look; const o = $('opts');
+  const chips = (key, vals, names) => `<div class="chips">${vals.map((v, i) => `<button class="chip" data-k="${key}" data-v="${esc(v)}" aria-pressed="${L[key] === v}">${esc(names ? names[i] : v)}</button>`).join('')}</div>`;
+  const sw = (key, vals) => `<div class="chips">${vals.map(v => `<button class="sw" data-k="${key}" data-v="${v}" style="background:${v}" aria-label="${v}" aria-pressed="${L[key] === v}"></button>`).join('')}</div>`;
+  o.innerHTML = `
+    <div class="row"><b>Body</b>${chips('body', ['f', 'm'], ['Body A', 'Body B'])}</div>
+    <div class="row"><b>Skin colour</b>${sw('skin', SKINS)}</div>
+    <div class="row"><b>Hair</b>${chips('hair', HAIRS[L.body], HAIRS[L.body].map(h => HAIRNAMES[h]))}</div>
+    <div class="row"><b>Hair colour</b>${sw('hairCol', HAIRCOLS)}</div>
+    ${L.body === 'm' ? `<div class="row"><b>Beard</b>${chips('beard', ['no', 'yes'], ['No beard', 'Beard'])}</div>` : ''}
+    <div class="row"><b>Top</b>${chips('top', ['tee', 'long'], ['T-shirt', 'Long sleeves'])}</div>
+    <div class="row"><b>Top colour</b>${sw('topCol', TOPCOLS)}</div>
+    <div class="row"><b>Pattern</b>${chips('pattern', ['0', '1', '2', '3'], PATTERNS)}</div>
+    <div class="row"><b>Trousers</b>${chips('bottom', ['trousers', 'shorts'], ['Long trousers', 'Shorts'])}</div>
+    <div class="row"><b>Trousers colour</b>${sw('bottomCol', BOTCOLS)}</div>
+    <div class="row"><b>Shoes</b>${sw('shoeCol', SHOECOLS)}</div>`;
+  // pressed state for non-string values
+  o.querySelectorAll('[data-k=beard]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === 'yes') === !!L.beard));
+  o.querySelectorAll('[data-k=pattern]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === (L.pattern | 0)));
+  o.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+    const k = b.dataset.k; let v = b.dataset.v;
+    if (k === 'beard') v = v === 'yes'; if (k === 'pattern') v = +v;
+    S.look[k] = v;
+    if (k === 'body') { if (!HAIRS[v].includes(S.look.hair)) S.look.hair = HAIRS[v][0]; if (v === 'f') S.look.beard = false; }
+    if (k === 'pattern') S.look.patCol = v === 3 ? '#f2f2f2' : '#ffffff';
+    applyPlayerLook(); renderOpts(); save();
+  });
+}
+function applyPlayerLook() {
+  const L = S.look;
+  if (player.m !== models[L.body]) { const np = new Character(models[L.body], L); np.pos = player.pos; np.yaw = player.yaw; np.play('idle', 0.01); player = np; }
+  else { player.look = { ...L }; player.applyLook(); }
+}
+function startGame(first) {
+  mode = 'game'; cam.creator = false; $('creator').classList.add('hide'); $('rotBtns').classList.add('hide'); $('hud').classList.remove('hide');
+  cam.yaw = player.yaw + Math.PI; cam.dist = 5.6; cam.pitch = 0.28; updateStats();
+  if (first) setTimeout(() => openHelp(true), 300);
+}
+
+// ---------------------------------------------------------------- HUD
+function setupHUD() {
+  $('bMap').onclick = openMap; $('bNote').onclick = openNotebook; $('bPhoto').onclick = takePhoto; $('bQuiz').onclick = openFinal; $('bMenu').onclick = openMenu;
+  $('tX').onclick = () => { S.target = null; save(); };
+  $('modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal') closeModal(); });
+}
+function updateStats() {
+  const v = ORDER.filter(k => S.visited[k]).length, t = Object.keys(S.helped).filter(k => S.helped[k]).length;
+  $('sSights').textContent = v + '/' + ORDER.length; $('sTour').textContent = t + '/' + TOURISTS.length; $('sPts').textContent = S.points;
+  $('bQuiz').classList.toggle('hide', v < 6);
+}
+let toastT = 0;
+function toast(msg, ms = 2600) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
+function addPoints(n) { S.points += n; updateStats(); save(); }
+
+// ---------------------------------------------------------------- loop
+let last = performance.now(), fpsAcc = 0, fpsN = 0, fpsCheck = 0, nearAct = null, capture = false, elapsed = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; elapsed += dt; r.time = elapsed;
+  if (mode === 'game' || mode === 'creator') {
+    if (mode === 'game' && $('modal').classList.contains('hide')) updatePlayer(dt);
+    else { player.play('idle'); if (jump.air || jump.landT > 0) { jump.air = false; jump.landT = 0; player.pos[1] = grid.ground(player.pos[0], player.pos[2]); } }
+    player.update(dt);
+    for (const c of tourists) { const d = Math.hypot(c.pos[0] - player.pos[0], c.pos[2] - player.pos[2]); c.far = d;
+      if (d < 7) { c.play(S.helped[c.tour.id] ? 'idle' : 'talk'); const ty = Math.atan2(player.pos[0] - c.pos[0], player.pos[2] - c.pos[2]); c.yaw += angDiff(ty, c.yaw) * Math.min(1, dt * 4); } else c.play('idle');
+      if (d < 90) c.update(dt); }
+    for (const c of statues) c.far = Math.hypot(c.pos[0] - player.pos[0], c.pos[2] - player.pos[2]);
+    multi.publish(dt, mode === 'game', S.name, S.look, player); multi.update(dt, player.pos[0], player.pos[2]);
+    crowd.update(dt, player, multi.remote.size ? [...tourists, ...multi.chars] : tourists, inView);
+    updateCamera(dt);
+    render();
+    if (capture) { capture = false; finishPhoto(); }
+    if (mode === 'game') { updateMarkers(); updateAction(); updateTarget(); }
+    // adaptive quality
+    fpsAcc += dt; fpsN++; fpsCheck += dt;
+    if (fpsCheck > 4) { const fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; fpsCheck = 0;
+      if (fps < 22 && quality.scale > 0.75) { quality.scale = Math.max(0.75, quality.scale - 0.35); resize(); if (quality.scale <= 1) { quality.shadows = false; } setCrowdQuality(); } }
+    if (mode === 'game' && (Math.round(elapsed * 2) % 10 === 0)) { S.pos = [...player.pos]; S.yaw = player.yaw; }
+  }
+}
+const angDiff = (a, b) => { let d = a - b; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
+function tryJump() {
+  if (mode !== 'game' || !$('modal').classList.contains('hide') || jump.air || jump.landT > 0.12) return;
+  jump.air = true; jump.vy = 4.1; jump.t = 0; jump.landT = 0;
+  player.play('jumpStart', 0.06, true); player.speedMul = 1.2;
+}
+const peopleBlock = (nx, nz) => crowd.blocking(nx, nz, player.pos[0], player.pos[2], 0.5) || tourists.some(t => { const d = Math.hypot(t.pos[0] - nx, t.pos[2] - nz); return d < 0.5 && d < t.far; });
+function updatePlayer(dt) {
+  let ix = joy.x, iy = joy.y;
+  if (keys.KeyW || keys.ArrowUp) iy -= 1; if (keys.KeyS || keys.ArrowDown) iy += 1; if (keys.KeyA || keys.ArrowLeft) ix -= 1; if (keys.KeyD || keys.ArrowRight) ix += 1;
+  let m = Math.hypot(ix, iy); if (m > 1) { ix /= m; iy /= m; m = 1; }
+  const run = running || keys.ShiftLeft || keys.ShiftRight || (joy.id !== null && m > 0.97);
+  const moving = m > 0.12;
+  if (moving) {
+    const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw); const rx = -fz, rz = fx;
+    const mx = fx * -iy + rx * ix, mz = fz * -iy + rz * ix; const ml = Math.hypot(mx, mz) || 1;
+    const speed = (run ? 5.2 : 2.1) * Math.min(1, m * 1.2) * (jump.landT > 0.25 ? 0.5 : 1); const step = speed * dt;
+    const nx = player.pos[0] + mx / ml * step, nz = player.pos[2] + mz / ml * step;
+    const ok = (x, z) => grid.canStand(x, z) && !peopleBlock(x, z);
+    if (ok(nx, nz)) { player.pos[0] = nx; player.pos[2] = nz; }
+    else if (ok(nx, player.pos[2])) player.pos[0] = nx;
+    else if (ok(player.pos[0], nz)) player.pos[2] = nz;
+    const ty = Math.atan2(mx, mz); player.yaw += angDiff(ty, player.yaw) * Math.min(1, dt * (jump.air ? 4 : 10));
+    if (!jump.air && jump.landT <= 0.2) { player.play(run ? 'jog' : 'walk', jump.landT > 0 ? 0.15 : 0.25); player.speedMul = run ? speed / 4.6 : speed / 1.75; }
+  } else if (!jump.air && jump.landT <= 0) { player.play('idle'); player.speedMul = 1; }
+  // vertical: jumping and following the ground
+  const gy = grid.ground(player.pos[0], player.pos[2]);
+  if (jump.air) {
+    jump.t += dt; jump.vy -= 12 * dt; player.pos[1] += jump.vy * dt;
+    if (jump.t > 0.3) { player.play('jumpLoop', 0.22); player.speedMul = 1; }
+    if (jump.vy < 0 && player.pos[1] <= gy) {
+      player.pos[1] = gy; jump.air = false; jump.landT = moving ? 0.3 : 0.6;
+      player.play('jumpLand', 0.07, true, 0.08); player.speedMul = 1.5;
+    }
+  } else {
+    if (jump.landT > 0) { jump.landT -= dt; if (jump.landT <= 0 && !moving) { player.play('idle', 0.3); player.speedMul = 1; } }
+    player.pos[1] += (gy - player.pos[1]) * Math.min(1, dt * 12);
+  }
+}
+function updateCamera(dt) {
+  const p = player.pos;
+  if (cam.creator) {
+    const pr = $('creator').getBoundingClientRect(); const bottomPanel = pr.top > 20;
+    const d = bottomPanel ? 4.4 : (innerWidth < innerHeight ? 4.6 : 3.6); const yaw = player.yaw + 0.35;
+    const pos = [p[0] + Math.sin(yaw) * d, p[1] + 1.3, p[2] + Math.cos(yaw) * d]; const fx = p[0] - pos[0], fz = p[2] - pos[2], fl = Math.hypot(fx, fz) || 1; const rx = -fz / fl, rz = fx / fl;
+    const k = 2 * d * Math.tan(0.475) / innerHeight; // world units per CSS pixel at the character
+    const sx = bottomPanel ? 0 : ((pr.right + innerWidth) / 2 - innerWidth / 2) * k;
+    const sy = bottomPanel ? (innerHeight / 2 - pr.top / 2) * k : 0;
+    cam.pos = pos; cam.tgt = [p[0] - rx * sx, p[1] + 0.95 - sy, p[2] - rz * sx]; return; }
+  cam.ty = cam.ty == null ? p[1] : cam.ty + (p[1] - cam.ty) * Math.min(1, dt * 6);
+  const tgt = [p[0], cam.ty + 1.55, p[2]];
+  const cp = Math.cos(cam.pitch), dir = [Math.sin(cam.yaw) * cp, Math.sin(cam.pitch), Math.cos(cam.yaw) * cp];
+  let d = cam.dist;
+  for (let s = 0.6; s < cam.dist; s += 0.35) { const x = tgt[0] + dir[0] * s, y = tgt[1] + dir[1] * s, z = tgt[2] + dir[2] * s; if (grid.tallAt(x, z) > y - 0.2 || (!grid.walkable(x, z) && y < 2.2 && grid.ground(x, z) > -1)) { d = Math.max(1.2, s - 0.4); break; } }
+  cam.curDist = cam.curDist ? cam.curDist + (d - cam.curDist) * Math.min(1, dt * (d < cam.curDist ? 14 : 3)) : d;
+  const cd = cam.curDist; cam.tgt = tgt; cam.pos = [tgt[0] + dir[0] * cd, Math.max(tgt[1] - 1.2, tgt[1] + dir[1] * cd), tgt[2] + dir[2] * cd];
+}
+let planes = null;
+const inView = (c) => { if (!planes) return true; const s = c.scale || 1; return boxVisible(planes, [c.pos[0] - s, c.pos[1], c.pos[2] - s], [c.pos[0] + s, c.pos[1] + 2 * s, c.pos[2] + s]); };
+function setCrowdQuality() { crowd.maxDraw = quality.shadows ? 40 : 22; crowd.lodDist = quality.shadows ? 15 : 9; }
+function render() {
+  const w = cv.width, h = cv.height;
+  m4.perspective(proj, 0.95, w / h, 0.2, quality.far + 120); m4.lookAt(viewM, cam.pos, cam.tgt, [0, 1, 0]);
+  m4.mul(r.vp, proj, viewM); m4.invert(r.invVP, r.vp); r.cam = cam.pos;
+  const pl = frustumPlanes(r.vp); planes = pl;
+  const p = player.pos; const lodD = crowd.lodDist;
+  const fixed = [...tourists, ...statues, ...multi.chars].filter(c => c.far <= 75 && inView(c)); for (const c of fixed) c.lod = c.far > lodD;
+  const chars = [player, ...fixed, ...crowd.drawList]; player.lod = false;
+  r.shadowOn = quality.shadows ? 1 : 0;
+  if (quality.shadows) {
+    r.updateShadow([p[0], p[1], p[2]], 45);
+    r.beginShadow(); r.useStatic(true);
+    for (const m of W.meshes) { const cx = (m.min[0] + m.max[0]) / 2, cz = (m.min[2] + m.max[2]) / 2; if (Math.abs(cx - p[0]) < 110 && Math.abs(cz - p[2]) < 110) r.drawMesh(m); }
+    let n = 0; for (const c of chars) if (c === player || (c.far < 32 && n++ < 14)) c.draw(r, true, c.lod);
+    r.endShadow();
+  }
+  r.beginMain(w, h); r.drawSky(); r.useStatic(false);
+  const far = quality.far + 70;
+  for (const m of W.meshes) { const cx = (m.min[0] + m.max[0]) / 2, cz = (m.min[2] + m.max[2]) / 2; if (Math.hypot(cx - cam.pos[0], cz - cam.pos[2]) > far + 45) continue; if (boxVisible(pl, m.min, m.max)) r.drawMesh(m); }
+  r.drawWater(W.water);
+  for (const c of chars) c.draw(r, false, c.lod);
+}
+
+// ---------------------------------------------------------------- markers, actions, target
+const markEls = new Map();
+function project(x, y, z) { const v = r.vp; const cw = v[3] * x + v[7] * y + v[11] * z + v[15]; if (cw <= 0.1) return null;
+  const nx = (v[0] * x + v[4] * y + v[8] * z + v[12]) / cw, ny = (v[1] * x + v[5] * y + v[9] * z + v[13]) / cw; if (Math.abs(nx) > 1.15 || Math.abs(ny) > 1.2) return null;
+  return [(nx * 0.5 + 0.5) * innerWidth, (1 - (ny * 0.5 + 0.5)) * innerHeight]; }
+function updateMarkers() {
+  const box = $('marks'); const want = [];
+  for (const st of W.stations) { const d = Math.hypot(st.pos[0] - player.pos[0], st.pos[1] - player.pos[2]); if (d > 220) continue;
+    want.push({ key: 's' + st.id, x: st.pos[0], y: 3.4, z: st.pos[1], cls: S.visited[st.id] ? 'mk done' : 'mk', icon: S.visited[st.id] ? '✓' : 'i', label: d < 60 ? SIGHTS[st.id].title : '', d }); }
+  for (const t of tourists) { if (S.helped[t.tour.id] || t.far > 45) continue; want.push({ key: 't' + t.tour.id, x: t.pos[0], y: t.pos[1] + 2.25, z: t.pos[2], cls: 'mk q', icon: '?', label: t.far < 14 ? t.tour.name : '', d: t.far }); }
+  for (const m of multi.tags()) if (m.ch.far < 45) want.push({ key: 'p' + m.peer, x: m.ch.pos[0], y: m.ch.pos[1] + 2.0, z: m.ch.pos[2], cls: 'mp', text: m.name, d: m.ch.far });
+  for (const b of crowd.bubbles) want.push({ key: 'b' + b.ch.uid, x: b.ch.pos[0], y: b.ch.pos[1] + 2.05 * (b.ch.scale || 1), z: b.ch.pos[2], cls: 'bub', text: b.text, d: b.ch.far });
+  const seen = new Set();
+  for (const w of want) { const pt = project(w.x, w.y, w.z); if (!pt) continue; seen.add(w.key);
+    let el = markEls.get(w.key); if (!el) { el = document.createElement('div'); box.appendChild(el); markEls.set(w.key, el); }
+    const html = w.cls === 'bub' || w.cls === 'mp' ? esc(w.text) : `<b><em>${w.icon}</em></b>${esc(w.label)}`; if (el._h !== html) { el.innerHTML = html; el._h = html; } el.className = w.cls;
+    el.style.left = pt[0] + 'px'; el.style.top = pt[1] + 'px'; el.style.opacity = w.d > 150 ? 0.6 : 1; el.style.zIndex = Math.round(1000 - w.d); }
+  for (const [k, el] of markEls) if (!seen.has(k)) { el.remove(); markEls.delete(k); }
+}
+function updateAction() {
+  let best = null, bd = 1e9;
+  for (const st of W.stations) { const d = Math.hypot(st.pos[0] - player.pos[0], st.pos[1] - player.pos[2]); if (d < 4 && d < bd) { bd = d; best = { kind: 'sight', id: st.id }; } }
+  for (const t of tourists) { if (t.far < 3.4 && t.far < bd && !S.helped[t.tour.id]) { bd = t.far; best = { kind: 'tourist', t }; } }
+  nearAct = best; const a = $('act');
+  if (!best) { a.classList.add('hide'); return; }
+  a.classList.remove('hide');
+  const txt = best.kind === 'sight' ? `📖 Read: ${SIGHTS[best.id].title}` : `💬 Talk to ${best.t.tour.name}`;
+  if (a.textContent !== txt) a.textContent = txt;
+}
+function doAction() { if (!nearAct) return; if (nearAct.kind === 'sight') openSight(nearAct.id); else openTourist(nearAct.t); }
+function updateTarget() {
+  const el = $('target'); if (!S.target) { el.classList.add('hide'); return; }
+  const st = W.stations.find(s => s.id === S.target); if (!st) { el.classList.add('hide'); return; }
+  el.classList.remove('hide');
+  const dx = st.pos[0] - player.pos[0], dz = st.pos[1] - player.pos[2]; const d = Math.hypot(dx, dz);
+  const ang = Math.atan2(dx, dz) - (cam.yaw + Math.PI); $('tArr').style.transform = `rotate(${(-ang * 180 / Math.PI).toFixed(0)}deg)`;
+  const txt = `${SIGHTS[st.id].title} · ${Math.round(d / LAY.SCALE)} m`; if ($('tTxt').textContent !== txt) $('tTxt').textContent = txt;
+  if (d < 6) { S.target = null; save(); toast(`You have arrived at ${SIGHTS[st.id].title}!`); }
+}
+
+// ---------------------------------------------------------------- modals
+function openModal(html, onOpen) { $('card').innerHTML = html; $('modal').classList.remove('hide'); $('card').scrollTop = 0; joy.x = joy.y = 0; $('knob').style.transform = '';
+  $('card').querySelectorAll('[data-close]').forEach(b => b.onclick = closeModal); onOpen && onOpen($('card')); setTimeout(() => $('card').querySelector('button,input,textarea')?.focus({ preventScroll: true }), 50); }
+function closeModal() { if ($('modal').classList.contains('hide')) return; $('modal').classList.add('hide'); $('card').innerHTML = ''; hideTip(); }
+const head = (icon, title, sub) => `<header><div class="ic">${icon}</div><div><h2>${esc(title)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</div><button class="x" data-close aria-label="Close">✕</button></header>`;
+function gloss(p) { return esc(p).replace(/\[\[(.+?)\]\]/g, (m, w) => `<button class="gl" data-w="${w}">${w}</button>`); }
+let tipEl = null;
+function showTip(btn) { hideTip(); const w = btn.dataset.w; const de = GLOSSARY[w] || GLOSSARY[w.toLowerCase()]; if (!de) return; tipEl = document.createElement('div'); tipEl.className = 'tip'; tipEl.textContent = `${w} = ${de}`; document.body.appendChild(tipEl);
+  const b = btn.getBoundingClientRect(); tipEl.style.left = Math.min(innerWidth - 270, Math.max(8, b.left)) + 'px'; tipEl.style.top = (b.top - 44) + 'px'; setTimeout(hideTip, 3500); }
+function hideTip() { if (tipEl) { tipEl.remove(); tipEl = null; } }
+
+function openSight(id) {
+  const s = SIGHTS[id]; const first = !S.visited[id];
+  if (first) { S.visited[id] = true; addPoints(20); if (S.target === id) S.target = null; save(); }
+  const ch = s.check; const done = S.checks[id];
+  openModal(`${head(s.icon, s.title, s.irish ? 'Irish: ' + s.irish : '')}<div class="body">
+    ${first ? '<div class="stamp">✓ New sight discovered! +20 points</div>' : ''}
+    ${s.text.map(p => `<p>${gloss(p)}</p>`).join('')}
+    <p class="small">Tip: tap the <span class="gl" style="pointer-events:none">green words</span> to see the German meaning.</p>
+    <div class="facts"><b>📒 Saved in your notebook</b><ul>${s.facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul></div>
+    <div class="q"><h3>Quick check: ${esc(ch.q)}</h3><div class="ans">${ch.a.map((a, i) => `<button data-i="${i}">${esc(a)}</button>`).join('')}</div><div class="fb" aria-live="polite"></div></div>
+    <div class="btnrow"><button class="btn" data-close>Continue exploring</button></div></div>`, c => {
+    c.querySelectorAll('.gl[data-w]').forEach(b => b.onclick = () => showTip(b));
+    const fb = c.querySelector('.fb'); let tries = 0;
+    if (done) { c.querySelectorAll('.ans button')[ch.correct].classList.add('ok'); fb.textContent = '✓ You already answered this correctly.'; }
+    c.querySelectorAll('.ans button').forEach(b => b.onclick = () => {
+      if (S.checks[id]) return; const i = +b.dataset.i; tries++;
+      if (i === ch.correct) { b.classList.add('ok'); S.checks[id] = true; const pts = tries === 1 ? 10 : 5; addPoints(pts); fb.textContent = `✓ Correct! +${pts} points`; save(); }
+      else { b.classList.add('no'); fb.textContent = '✗ Not quite – read the text again and try once more.'; }
+    });
+  });
+  updateStats();
+}
+function openTourist(ch) {
+  const t = ch.tour; const s = SIGHTS[t.about];
+  openModal(`${head('🧳', `${t.name} from ${t.from}`, 'A tourist needs your help')}<div class="body">
+    <div class="tour"><div class="av">${t.look === 'f' ? '👩' : '👨'}</div><div class="bubble">“${esc(t.q)}”</div></div>
+    <div class="q"><h3>Choose the best answer:</h3><div class="ans">${t.a.map((a, i) => `<button data-i="${i}">${esc(a)}</button>`).join('')}</div><div class="fb" aria-live="polite"></div></div>
+    ${!S.visited[t.about] ? `<p class="small">Not sure? The answer is at <b>${esc(s.title)}</b>. You can visit it first and come back.</p>` : ''}
+    <div class="btnrow"><button class="btn sec" data-close>Close</button>${!S.visited[t.about] ? `<button class="btn" id="goThere">Show me the way to ${esc(s.title)}</button>` : ''}</div></div>`, c => {
+    const fb = c.querySelector('.fb'); let tries = 0;
+    c.querySelector('#goThere')?.addEventListener('click', () => { S.target = t.about; save(); closeModal(); });
+    c.querySelectorAll('.ans button').forEach(b => b.onclick = () => {
+      if (S.helped[t.id]) return; const i = +b.dataset.i; tries++;
+      if (i === t.correct) { b.classList.add('ok'); S.helped[t.id] = true; const pts = tries === 1 ? 15 : 5; addPoints(pts); fb.innerHTML = `✓ ${esc(t.name)}: “${esc(t.thanks)}” <br>+${pts} points`; save();
+        const left = TOURISTS.filter(x => !S.helped[x.id]).length; setTimeout(() => toast(left ? `${left} tourist${left > 1 ? 's' : ''} still need${left > 1 ? '' : 's'} help.` : 'You helped all the tourists! 🎉'), 600); }
+      else { b.classList.add('no'); fb.textContent = `✗ ${t.name} looks confused. Try another answer.`; }
+    });
+  });
+}
+function openMap() {
+  openModal(`${head('🗺️', 'Map of Dublin', 'Tap a sight to set it as your destination')}<div class="body">
+    <div id="mapWrap"><canvas id="mapCv"></canvas></div>
+    <div class="legend"><span>🟪 H = your hostel</span><span>🟡 Sight to discover</span><span>🟢 Visited</span><span>⚪ Tourist with a question</span><span>🔺 You</span></div>
+    <div class="slist">${ORDER.map(id => `<button data-s="${id}" class="${S.visited[id] ? 'v' : ''} ${S.target === id ? 'sel' : ''}">${SIGHTS[id].icon} ${esc(SIGHTS[id].title)}${S.visited[id] ? ' ✓' : ''}</button>`).join('')}</div>
+    <p class="small">The map is not to scale: in the game, distances are shorter than in the real city.</p></div>`, c => {
+    const cvs = c.querySelector('#mapCv'); drawMap(cvs);
+    const pick = id => { S.target = S.target === id ? null : id; save(); closeModal(); if (S.target) toast(`Destination: ${SIGHTS[id].title}. Follow the arrow!`); };
+    c.querySelectorAll('[data-s]').forEach(b => b.onclick = () => pick(b.dataset.s));
+    cvs.onclick = e => { const b = cvs.getBoundingClientRect(); const [x, z] = cvs._inv((e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height);
+      let best = null, bd = 30; for (const st of W.stations) { const d = Math.hypot(st.pos[0] - x, st.pos[1] - z); if (d < bd) { bd = d; best = st.id; } } if (best) pick(best); };
+  });
+}
+function buildMapImage() {
+  const g = grid; const step = 2; const nx = Math.floor(g.nx / step * 0.5) * 2, nz = Math.floor(g.nz / step * 0.5) * 2;
+  const c = document.createElement('canvas'); c.width = nx; c.height = nz; const ctx = c.getContext('2d'); const img = ctx.createImageData(nx, nz); const d = img.data;
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const k = (j * step) * g.nx + i * step; let col;
+    if (g.h[k] <= -200) col = [92, 140, 170]; else if (g.walk[k]) col = g.h[k] === 1 ? [232, 226, 210] : [250, 248, 242]; else if (g.occ[k]) col = [196, 182, 160]; else col = [214, 205, 188];
+    const o = (j * nx + i) * 4; d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0); mapImg = { c, x0: g.x0, z0: g.z0, sx: 0.5 * step, nx, nz };
+}
+function drawMap(cvs) {
+  const b = cvs.getBoundingClientRect(); const dpr = Math.min(2, devicePixelRatio || 1); cvs.width = b.width * dpr; cvs.height = b.height * dpr;
+  const g = cvs.getContext('2d'); const M = mapImg;
+  // crop to interesting area
+  const vx0 = -1255, vx1 = 220, vz0 = -250, vz1 = 590; const sc = Math.min(cvs.width / (vx1 - vx0), cvs.height / (vz1 - vz0));
+  const ox = (cvs.width - (vx1 - vx0) * sc) / 2, oz = (cvs.height - (vz1 - vz0) * sc) / 2;
+  const tx = x => ox + (x - vx0) * sc, tz = z => oz + (z - vz0) * sc;
+  cvs._inv = (u, v) => [vx0 + (u * cvs.width - ox) / sc, vz0 + (v * cvs.height - oz) / sc];
+  g.fillStyle = '#d6cdbc'; g.fillRect(0, 0, cvs.width, cvs.height); g.imageSmoothingEnabled = true;
+  g.drawImage(M.c, tx(M.x0), tz(M.z0), M.nx * M.sx * sc, M.nz * M.sx * sc);
+  g.font = `800 ${Math.round(12 * dpr)}px Nunito, sans-serif`; g.fillStyle = '#5b6e86'; g.textAlign = 'center'; g.fillText('River Liffey', tx(-420), tz(80));
+  g.fillStyle = '#6b6457'; g.fillText("O'Connell St", tx(-80), tz(-110)); g.fillText('Dame St', tx(-190), tz(232)); g.fillText('Smithfield', tx(-770), tz(-185)); g.fillText("Thomas St", tx(-800), tz(270)); g.fillText("James's St", tx(-1120), tz(276));
+  { const hx = tx(LAY.HOSTEL.door[0]), hz = tz(LAY.HOSTEL.door[1]); g.fillStyle = '#5e35b1'; g.fillRect(hx - 9 * dpr, hz - 9 * dpr, 18 * dpr, 18 * dpr); g.strokeStyle = '#fff'; g.lineWidth = 2 * dpr; g.strokeRect(hx - 9 * dpr, hz - 9 * dpr, 18 * dpr, 18 * dpr);
+    g.fillStyle = '#fff'; g.font = `900 ${Math.round(12 * dpr)}px Nunito, sans-serif`; g.fillText('H', hx, hz + 4 * dpr); g.font = `800 ${Math.round(12 * dpr)}px Nunito, sans-serif`; g.lineWidth = 4 * dpr; g.strokeStyle = '#fbf8f0'; g.strokeText('Generator Hostel', hx + 52 * dpr, hz + 4 * dpr); g.fillStyle = '#1d2421'; g.fillText('Generator Hostel', hx + 52 * dpr, hz + 4 * dpr); }
+  for (const st of W.stations) { const x = tx(st.pos[0]), y = tz(st.pos[1]); const v = S.visited[st.id];
+    g.beginPath(); g.arc(x, y, 12 * dpr, 0, 7); g.fillStyle = v ? '#2e9d62' : '#e3b23c'; g.fill(); g.lineWidth = 3 * dpr; g.strokeStyle = S.target === st.id ? '#c62828' : '#fff'; g.stroke();
+    g.fillStyle = v ? '#fff' : '#2a2005'; g.font = `900 ${Math.round(15 * dpr)}px Georgia, serif`; g.fillText(v ? '✓' : 'i', x, y + 5 * dpr);
+    const below = st.id === 'templebar' || st.id === 'kells' || st.id === 'gpo'; const ty = below ? y + 27 * dpr : y - 17 * dpr;
+    const label = SIGHTS[st.id].title.replace(' (General Post Office)', ''); g.font = `800 ${Math.round(12 * dpr)}px Nunito, sans-serif`;
+    g.lineWidth = 4 * dpr; g.strokeStyle = '#fbf8f0'; g.strokeText(label, x, ty); g.fillStyle = '#1d2421'; g.fillText(label, x, ty); }
+  for (const t of tourists) { if (S.helped[t.tour.id]) continue; g.beginPath(); g.arc(tx(t.pos[0]), tz(t.pos[2]), 6 * dpr, 0, 7); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#0b5d3b'; g.lineWidth = 2 * dpr; g.stroke(); }
+  const px = tx(player.pos[0]), pz = tz(player.pos[2]); g.save(); g.translate(px, pz); g.rotate(-player.yaw + Math.PI);
+  g.beginPath(); g.moveTo(0, -12 * dpr); g.lineTo(8 * dpr, 9 * dpr); g.lineTo(-8 * dpr, 9 * dpr); g.closePath(); g.fillStyle = '#c62828'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2 * dpr; g.stroke(); g.restore();
+}
+function openNotebook() {
+  const v = ORDER.filter(k => S.visited[k]).length;
+  openModal(`${head('📒', `${S.name || 'Explorer'}'s notebook`, `${v} of ${ORDER.length} sights discovered`)}<div class="body">
+    <div class="prog"><i style="width:${v / ORDER.length * 100}%"></i></div>
+    ${ORDER.map(id => { const s = SIGHTS[id]; return S.visited[id] ? `<div class="note"><h3>${s.icon} ${esc(s.title)}</h3><ul>${s.facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul></div>` : `<div class="note lock"><h3>🔒 ${esc(s.title)}</h3><p class="small" style="margin:0">Find the info board to unlock these notes.</p></div>`; }).join('')}
+    <div class="btnrow"><button class="btn" data-close>Close</button></div></div>`);
+}
+function openHelp(first) {
+  openModal(`${head('🧭', first ? `Welcome to Dublin, ${S.name}!` : 'How to play')}<div class="body">
+    <p>You start at the <b>Generator Hostel</b> on Smithfield Square – that's where your class is staying.</p>
+    <p><b>Your mission:</b> Explore Dublin and find the <b>${ORDER.length} sights</b>. At each sight there is a green <b>info board</b> (look for the yellow pins). Read the text and answer the quick check.</p>
+    <p><b>Tourists</b> with a white <b>?</b> need your help. Talk to them and answer their questions in English.</p>
+    <p>When you have found 6 sights, the <b>⭐ Final tasks</b> open: a quiz and a postcard for your friends at home.</p>
+    <div class="facts"><b>Controls</b><ul><li>Move: joystick bottom left (or W A S D / arrow keys)</li><li>Look around: drag on the screen · zoom with two fingers</li><li>RUN button: walk faster</li><li>JUMP button (or space bar): jump</li><li>🗺️ Map: choose a destination – an arrow shows you the way</li><li>📷 Take photos for your postcard</li></ul></div>
+    <div class="btnrow"><button class="btn" data-close>${first ? "Let's go!" : 'OK'}</button></div></div>`);
+}
+function openMenu() {
+  openModal(`${head('☰', 'Menu')}<div class="body"><div class="btnrow" style="flex-direction:column;align-items:stretch">
+    <button class="btn" id="mHelp">🧭 How to play</button>
+    <button class="btn" id="mLook">👕 Change my character</button>
+    <button class="btn sec" id="mGfx">🖥️ Graphics: ${quality.shadows ? 'beautiful' : 'fast'} (tap to switch)</button>
+    <button class="btn sec" id="mCredits">ℹ️ About this game</button>
+    <button class="btn sec" id="mReset">↺ Start again (delete progress)</button>
+    <button class="btn sec" data-close>Back to the game</button></div></div>`, c => {
+    c.querySelector('#mHelp').onclick = () => openHelp(false);
+    c.querySelector('#mLook').onclick = () => { closeModal(); $('hud').classList.add('hide'); openCreator(); };
+    c.querySelector('#mGfx').onclick = () => { quality.shadows = !quality.shadows; quality.scale = quality.shadows ? Math.min(devicePixelRatio || 1, 1.5) : 1; resize(); setCrowdQuality(); openMenu(); };
+    c.querySelector('#mCredits').onclick = openCredits;
+    c.querySelector('#mReset').onclick = () => openModal(`${head('↺', 'Start again?')}<div class="body"><p>All your sights, points, quiz answers and your postcard will be deleted.</p><div class="btnrow"><button class="btn sec" data-close>No, keep my progress</button><button class="btn" id="yes" style="background:#c62828">Yes, delete everything</button></div></div>`, c2 => {
+      c2.querySelector('#yes').onclick = () => { const name = S.name, look = S.look; S = { v: 1, name, look, started: true, visited: {}, checks: {}, helped: {}, points: 0, quiz: null, postcard: '', finished: false, target: null, pos: null, yaw: null };
+        player.pos = [LAY.START.pos[0], 0, LAY.START.pos[1]]; player.yaw = LAY.START.yaw; cam.yaw = player.yaw + Math.PI; save(); updateStats(); closeModal(); toast('New game – good luck!'); }; });
+  });
+}
+function openCredits() {
+  openModal(`${head('ℹ️', 'About Dublin Explorer')}<div class="body">
+    <p>A learning game about the centre of Dublin, Ireland. The map is based on real coordinates, but distances are about 60% of the real ones so that you don't have to walk so long. The buildings are simplified.</p>
+    <p><b>3D models (CC0, free to use):</b> characters and animations by Quaternius (quaternius.com) – Universal Base Characters and Universal Animation Library; modern shop buildings by Kenney (kenney.nl) – City Kit (Commercial). Everything else, including the landmarks and textures, was made in code for this game.</p>
+    <p>Facts were checked with Trinity College Dublin, Dublin Castle, the Irish government (gov.ie), Visit Dublin, Discover Ireland and Wikipedia (December 2026).</p>
+    <div class="btnrow"><button class="btn" data-close>Close</button></div></div>`);
+}
+
+// ---------------------------------------------------------------- photos
+function takePhoto() { capture = true; }
+function finishPhoto() {
+  try {
+    const src = cv.toDataURL('image/jpeg', 0.85); const img = new Image();
+    img.onload = () => { const w = 900, h = Math.round(w * cv.height / cv.width); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
+      photos.push(c.toDataURL('image/jpeg', 0.8)); if (photos.length > 8) photos.shift(); toast(`📷 Photo saved (${photos.length}). You can use it for your postcard!`); };
+    img.src = src;
+    const f = $('flash'); f.style.transition = 'none'; f.style.opacity = 0.85; requestAnimationFrame(() => { f.style.transition = 'opacity .45s'; f.style.opacity = 0; });
+  } catch (e) { toast('Sorry, the photo did not work on this device.'); }
+}
+
+// ---------------------------------------------------------------- final tasks
+function openFinal() {
+  const v = ORDER.filter(k => S.visited[k]).length, t = Object.keys(S.helped).length;
+  openModal(`${head('⭐', 'Final tasks', 'Show what you know')}<div class="body">
+    <div class="note"><h3>1 · Help the tourists (${t}/${TOURISTS.length})</h3><p class="small" style="margin:0">Find the tourists with a white ? in the city and answer their questions.</p></div>
+    <div class="note"><h3>2 · Dublin quiz ${S.quiz ? `– ${S.quiz.score}/${QUIZ.length} ✓` : ''}</h3><p class="small" style="margin:0 0 8px">${QUIZ.length} questions about the sights. ${v < ORDER.length ? `Tip: you have found ${v} of ${ORDER.length} sights – the quiz asks about all of them.` : ''}</p><button class="btn" id="fQuiz">${S.quiz ? 'Do the quiz again' : 'Start the quiz'}</button></div>
+    <div class="note ${S.quiz ? '' : 'lock'}"><h3>3 · Write a postcard ${S.finished ? '✓' : ''}</h3><p class="small" style="margin:0 0 8px">${S.quiz ? 'Write to a friend about your day in Dublin.' : 'Do the quiz first.'}</p>${S.quiz ? '<button class="btn" id="fPost">Write the postcard</button>' : ''}</div>
+    ${S.finished ? '<button class="btn" id="fCert" style="margin-top:6px">🏅 Show my certificate</button>' : ''}
+    <div class="btnrow"><button class="btn sec" data-close>Back to the city</button></div></div>`, c => {
+    c.querySelector('#fQuiz').onclick = () => startQuiz();
+    c.querySelector('#fPost')?.addEventListener('click', openPostcard);
+    c.querySelector('#fCert')?.addEventListener('click', openCert);
+  });
+}
+function startQuiz() {
+  const order = QUIZ.map((q, i) => i); let i = 0, score = 0;
+  const show = () => {
+    const q = QUIZ[order[i]];
+    openModal(`${head('❓', `Question ${i + 1} of ${QUIZ.length}`, `Score: ${score}`)}<div class="body"><div class="prog"><i style="width:${i / QUIZ.length * 100}%"></i></div>
+      <div class="q"><h3 style="font-size:21px">${esc(q.q)}</h3><div class="ans">${q.a.map((a, k) => `<button data-i="${k}">${esc(a)}</button>`).join('')}</div><div class="fb" aria-live="polite"></div></div>
+      <div class="btnrow"><button class="btn hide" id="next">${i + 1 < QUIZ.length ? 'Next question ➜' : 'See my result'}</button></div></div>`, c => {
+      let answered = false;
+      c.querySelectorAll('.ans button').forEach(b => b.onclick = () => { if (answered) return; answered = true; const k = +b.dataset.i;
+        if (k === q.c) { b.classList.add('ok'); score++; c.querySelector('.fb').textContent = '✓ Correct!'; } else { b.classList.add('no'); c.querySelectorAll('.ans button')[q.c].classList.add('ok'); c.querySelector('.fb').textContent = `✗ The right answer is: ${q.a[q.c]}`; }
+        c.querySelector('#next').classList.remove('hide'); c.querySelector('#next').focus(); });
+      c.querySelector('#next').onclick = () => { i++; if (i < QUIZ.length) show(); else done(); };
+    });
+  };
+  const done = () => {
+    const before = S.quiz?.score || 0; const gain = Math.max(0, score - before) * 10; if (gain) addPoints(gain);
+    S.quiz = { score: Math.max(score, before) }; save(); updateStats();
+    openModal(`${head('🏆', 'Quiz finished!')}<div class="body" style="text-align:center"><p style="font-size:22px;max-width:none">You got <b>${score} of ${QUIZ.length}</b> questions right.</p>
+      <p style="max-width:none">${score >= 10 ? 'Excellent – you really know Dublin! 🌟' : score >= 7 ? 'Well done! 👍' : 'Good try! Read your notebook and try again.'}</p>
+      ${gain ? `<div class="stamp">+${gain} points</div>` : ''}<div class="btnrow" style="justify-content:center"><button class="btn" id="toPost">Now write your postcard ✉️</button><button class="btn sec" data-close>Back to the city</button></div></div>`, c => c.querySelector('#toPost').onclick = openPostcard);
+  };
+  show();
+}
+function openPostcard() {
+  let sel = photos.length - 1;
+  openModal(`${head('✉️', 'Your postcard from Dublin')}<div class="body"><p>${esc(POSTCARD.task)}</p>
+    <div class="pc"><div><div class="pcFront" id="pcF"><span>Greetings from Dublin!</span></div>
+      ${photos.length ? `<div class="thumbs">${photos.map((p, k) => `<button data-k="${k}" style="background-image:url(${p})" aria-label="Photo ${k + 1}" aria-pressed="${k === sel}"></button>`).join('')}</div>` : '<p class="small">📷 Take photos in the city with the camera button – they appear here.</p>'}
+      <ul class="chk" id="chk"></ul></div>
+      <div><textarea id="pcT" placeholder="Hi …! Greetings from Dublin! Today I visited …">${esc(S.postcard || '')}</textarea>
+      <div class="small" id="wc"></div><b class="small">Useful phrases (tap to add):</b><div class="phr">${POSTCARD.phrases.map(p => `<button>${esc(p)}</button>`).join('')}</div></div></div>
+    <div class="btnrow"><button class="btn sec" id="cp">📋 Copy text</button><button class="btn" id="fin">I'm finished ✓</button><button class="btn sec" data-close>Close</button></div></div>`, c => {
+    const ta = c.querySelector('#pcT'); const F = c.querySelector('#pcF');
+    const setF = () => { F.style.backgroundImage = photos[sel] ? `url(${photos[sel]})` : 'linear-gradient(135deg,#0b5d3b,#169b62 50%,#e3b23c)'; }; setF();
+    c.querySelectorAll('.thumbs button').forEach(b => b.onclick = () => { sel = +b.dataset.k; c.querySelectorAll('.thumbs button').forEach(x => x.setAttribute('aria-pressed', x === b)); setF(); });
+    const check = () => { const t = ta.value; S.postcard = t; save();
+      const words = (t.match(/[A-Za-zÀ-ÿ'’]+/g) || []).length; const low = t.toLowerCase();
+      const places = ORDER.filter(id => { const ti = SIGHTS[id].title.toLowerCase().replace(/^the /, '').split(' (')[0]; return low.includes(ti) || (id === 'kells' && low.includes('kells')) || (id === 'gpo' && (low.includes('gpo') || low.includes('post office'))) || (id === 'hapenny' && /ha.?penny/.test(low)) || (id === 'patricks' && /patrick/.test(low)) || (id === 'castle' && low.includes('castle')) || (id === 'trinity' && low.includes('trinity')) || (id === 'spire' && low.includes('spire')) || (id === 'oconnell' && low.includes('connell')) || (id === 'templebar' && low.includes('temple bar')) || (id === 'guinness' && (low.includes('guinness') || low.includes('storehouse'))); }).length;
+      const past = POSTCARD.pastVerbs.filter(v => new RegExp('\\b' + v + '\\b', 'i').test(t)).length;
+      const items = [[words >= 60, `60–100 words (${words})`], [/^\s*(hi|hello|dear|hey)\b/i.test(t), 'Greeting (Hi … / Dear …)'], [places >= 3, `At least 3 sights (${places})`], [past >= 3, `Past simple verbs (${past})`], [/because|favourite|favorite|amazing|interesting|liked|loved|best/i.test(t), 'Your opinion'], [/(see you|love|best wishes|bye|wish you were here|cheers)/i.test(t), 'Ending (See you soon, …)']];
+      c.querySelector('#chk').innerHTML = items.map(([ok, l]) => `<li class="${ok ? 'y' : ''}">${ok ? '✓' : '○'} ${esc(l)}</li>`).join('');
+      c.querySelector('#wc').textContent = `${words} words`; return items.every(x => x[0]); };
+    ta.addEventListener('input', check); check();
+    c.querySelectorAll('.phr button').forEach(b => b.onclick = () => { const p = b.textContent.replace(/…/g, ''); const s = ta.selectionStart ?? ta.value.length; ta.value = ta.value.slice(0, s) + (s && !/\s$/.test(ta.value.slice(0, s)) ? ' ' : '') + p + ta.value.slice(ta.selectionEnd ?? s); ta.focus(); check(); });
+    c.querySelector('#cp').onclick = async () => { try { await navigator.clipboard.writeText(ta.value); toast('Text copied!'); } catch (e) { ta.select(); toast('Select the text and copy it.'); } };
+    c.querySelector('#fin').onclick = () => { const ok = check(); if (!ok && !c.querySelector('#fin')._warned) { c.querySelector('#fin')._warned = true; c.querySelector('#wc').textContent = 'Some points on the checklist are still missing. Tap “I\'m finished” again if you want to finish anyway.'; return; }
+      if (!S.finished) addPoints(30); S.finished = true; save(); openCert(sel); };
+  });
+}
+function openCert(photoIdx) {
+  const v = ORDER.filter(k => S.visited[k]).length, t = Object.keys(S.helped).length, q = S.quiz?.score ?? 0; const words = (S.postcard.match(/[A-Za-zÀ-ÿ'’]+/g) || []).length;
+  const ph = photos[photoIdx ?? photos.length - 1];
+  openModal(`${head('🏅', 'Certificate', 'Show this to your teacher')}<div class="body cert">
+    <p class="small" style="max-width:none">This is to certify that</p><div class="big2">${esc(S.name || 'Explorer')}</div><h3>is a Dublin Explorer!</h3>
+    <div class="grid3"><div><b>${v}/${ORDER.length}</b>sights</div><div><b>${t}/${TOURISTS.length}</b>tourists helped</div><div><b>${q}/${QUIZ.length}</b>quiz</div><div><b>${S.points}</b>points</div></div>
+    ${ph ? `<div class="pcFront" style="background-image:url(${ph});max-width:420px;margin:0 auto 12px"><span>Greetings from Dublin!</span></div>` : ''}
+    <div class="facts" style="text-align:left"><b>My postcard (${words} words)</b><p style="white-space:pre-wrap;margin:0">${esc(S.postcard || '–')}</p></div>
+    <div class="btnrow" style="justify-content:center"><button class="btn" data-close>Back to the city</button></div></div>`);
+}
+
+addEventListener('pagehide', () => { if (player && mode === 'game') { S.pos = [...player.pos]; S.yaw = player.yaw; } try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } });
+window.__dbg = { get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, jump, tryJump, get mode() { return mode; } };
+boot(main);

@@ -1,0 +1,109 @@
+// Map of central Dublin, compressed to 60% of the real distances.
+// Coordinates: x = east, z = south (metres in the game). Origin = O'Connell Bridge (53.3473 N, 6.2591 W).
+export const SCALE = 0.6;
+export function geo(lat, lon) { return [(lon + 6.2591) * 66460 * SCALE, -(lat - 53.3473) * 111230 * SCALE]; }
+
+// verified coordinates (Wikipedia / official sources)
+export const P = {
+  oconnellBridge: [0, 0],
+  spire: geo(53.34972, -6.26028),
+  gpo: geo(53.349334, -6.261075),
+  hapenny: geo(53.3461, -6.2630),
+  templeBarPub: geo(53.3454, -6.2641),
+  oldLibrary: geo(53.34394, -6.25752),
+  castle: geo(53.3429, -6.2675),
+  patricks: geo(53.33944, -6.27139),
+  generator: geo(53.348275, -6.277925), // Generator Dublin, Smithfield Square
+  storehouse: geo(53.341874, -6.286709), // Guinness Storehouse
+};
+
+// west of Grattan Bridge the course follows the bridges' coordinates: Father Mathew (53.3455 N, 6.2757 W), Mellows (53.3464 N, 6.2805 W), Rory O'More (53.3467 N, 6.284 W)
+export const RIVER = { width: 28, depth: 3.2, pts: [[-1210, 10], [-1100, 22], [-993, 34], [-853, 54], [-760, 86], [-662, 114], [-530, 120], [-450, 110], [-380, 97], [-330, 92], [-240, 86], P.hapenny, [-75, 41], [0, 0], [90, -30], [200, -40], [360, -44]] };
+
+// streets: cw = carriageway width, pw = pavement width each side, surf = carriageway surface
+export const STREETS = [
+  { id: 'oconnell', name: "O'Connell Street", pts: [[0, -18], P.spire, [-62, -232]], cw: 24, pw: 6, median: 5, surf: 'asphalt', style: 'kenney', trees: true },
+  { id: 'henry', name: 'Henry Street', pts: [[-36, -186], [-210, -192]], cw: 11, pw: 0, surf: 'paving', style: 'kenney' },
+  { id: 'earl', name: 'North Earl Street', pts: [[-50, -178], [130, -190]], cw: 10, pw: 0, surf: 'paving', style: 'kenney' },
+  { id: 'abbey', name: 'Abbey Street', pts: [[-230, -78], [-26, -73], [150, -86]], cw: 10, pw: 3, surf: 'asphalt', style: 'mixed' },
+  { id: 'liffeySt', name: 'Liffey Street', pts: [[-150, 50], [-162, -192]], cw: 7, pw: 2, surf: 'asphalt', style: 'georgian' },
+  { id: 'capel', name: 'Capel Street', pts: [[-336, 72], [-344, -80]], cw: 9, pw: 3, surf: 'asphalt', style: 'georgian' },
+  { id: 'westmoreland', name: 'Westmoreland Street', pts: [[2, 20], [-6, 168]], cw: 16, pw: 5, surf: 'asphalt', style: 'stone' },
+  { id: 'dolier', name: "D'Olier Street", pts: [[22, 22], [48, 158]], cw: 11, pw: 4, surf: 'asphalt', style: 'georgian' },
+  { id: 'college', name: 'College Street', pts: [[-6, 166], [190, 160]], cw: 12, pw: 4, surf: 'asphalt', style: 'stone', southNone: true },
+  { id: 'grafton', name: 'Grafton Street', pts: [[-22, 222], [-36, 340]], cw: 12, pw: 0, surf: 'paving', style: 'georgian' },
+  { id: 'dame', name: 'Dame Street', pts: [[-60, 196], [-200, 220], [-322, 250]], cw: 16, pw: 5, surf: 'asphalt', style: 'stone' },
+  { id: 'fleet', name: 'Fleet Street', pts: [[-6, 120], [-104, 116]], cw: 7, pw: 0, surf: 'cobble', style: 'render' },
+  { id: 'templebar', name: 'Temple Bar', pts: [[-104, 116], [-200, 120], [-332, 126]], cw: 7, pw: 0, surf: 'cobble', style: 'render', bunting: true },
+  { id: 'templeLane', name: 'Temple Lane South', pts: [[-189.5, 120], [-189.5, 150]], cw: 4, pw: 0, surf: 'cobble', style: 'render' },
+  { id: 'merchants', name: "Merchant's Arch", pts: [[-149, 99], [-151, 118]], cw: 4.5, pw: 0, surf: 'cobble', style: 'none' },
+  { id: 'parliament', name: 'Parliament Street', pts: [[-332, 108], [-325, 252]], cw: 11, pw: 3, surf: 'asphalt', style: 'georgian' },
+  { id: 'castleSt', name: 'Castle Street', pts: [[-322, 254], [-412, 262]], cw: 8, pw: 2.5, surf: 'asphalt', style: 'georgian' },
+  { id: 'werburgh', name: 'Werburgh Street', pts: [[-398, 262], [-418, 430]], cw: 8, pw: 2.5, surf: 'asphalt', style: 'georgian' },
+  { id: 'bride', name: 'Bride Road', pts: [[-418, 430], [-440, 444]], cw: 8, pw: 2.5, surf: 'asphalt', style: 'georgian' },
+  { id: 'patrickSt', name: 'Patrick Street', pts: [[-412, 262], [-548, 300], [-556, 600]], cw: 12, pw: 3, surf: 'asphalt', style: 'georgian' },
+  // west: Smithfield (Generator Hostel) and the Guinness brewery at St James's Gate
+  { id: 'smithfieldSq', name: 'Smithfield Square', pts: [[-770, -172], [-770, 22]], cw: 26, pw: 0, surf: 'cobble', style: 'render' }, // 335 m x 43 m in reality
+  { id: 'smithLink', name: 'Smithfield', pts: [[-770, 22], [-770, 62]], cw: 12, pw: 0, surf: 'cobble', style: 'render' },
+  { id: 'churchSt', name: 'Church Street', pts: [[-656, 95], [-650, -175]], cw: 9, pw: 2.5, surf: 'asphalt', style: 'georgian' },
+  { id: 'queenSt', name: 'Queen Street', pts: [[-852, 33], [-846, -175]], cw: 9, pw: 2.5, surf: 'asphalt', style: 'georgian' },
+  { id: 'bridgeSt', name: 'Bridge Street', pts: [[-662, 135], [-658, 278]], cw: 9, pw: 2.5, surf: 'asphalt', style: 'render' },
+  { id: 'bridgefoot', name: 'Bridgefoot Street', pts: [[-855, 75], [-876, 278]], cw: 9, pw: 2.5, surf: 'asphalt', style: 'georgian' },
+  { id: 'highSt', name: 'High Street', pts: [[-548, 300], [-660, 284]], cw: 12, pw: 3, surf: 'asphalt', style: 'georgian' },
+  { id: 'thomasSt', name: 'Thomas Street', pts: [[-660, 284], [-866, 283], [-993, 285]], cw: 13, pw: 4, surf: 'asphalt', style: 'mixed' },
+  { id: 'jamesSt', name: "James's Street", pts: [[-993, 285], [-1185, 290]], cw: 13, pw: 3.5, surf: 'asphalt', style: 'georgian' },
+  { id: 'craneSt', name: 'Crane Street', pts: [[-1072, 288], [-1072, 344]], cw: 8, pw: 2.5, surf: 'asphalt', style: 'georgian' },
+  { id: 'marketSt', name: 'Market Street', pts: [[-1040, 344], [-1150, 344]], cw: 9, pw: 3, surf: 'asphalt', style: 'georgian' },
+];
+
+// plazas / walkable areas (polygons), surf + optional grass areas
+export const PLAZAS = [
+  { id: 'collegeGreen', pts: [[-80, 168], [-4, 160], [-4, 218], [-40, 226], [-80, 205]], surf: 'paving' },
+  { id: 'templeBarSq', pts: [[-165, 121], [-135, 120], [-135, 140], [-165, 141]], surf: 'cobble' },
+  { id: 'trinityFront', pts: [[8, 168], [96, 168], [96, 214], [8, 214]], surf: 'cobble' },
+  { id: 'trinityLib', pts: [[96, 168], [160, 168], [160, 244], [96, 244]], surf: 'paving' },
+  { id: 'trinityFellows', pts: [[8, 214], [96, 214], [96, 244], [8, 244]], surf: 'paving' },
+  { id: 'trinityGate', pts: [[-6, 182], [9, 182], [9, 193], [-6, 193]], surf: 'cobble' },
+  { id: 'upperYard', pts: [[-366, 274], [-302, 274], [-302, 316], [-366, 316]], surf: 'cobble' },
+  { id: 'castleGate', pts: [[-330, 248], [-318, 248], [-318, 276], [-330, 276]], surf: 'cobble' },
+  { id: 'castleLower', pts: [[-302, 300], [-276, 300], [-276, 360], [-330, 360], [-330, 316], [-302, 316]], surf: 'paving' },
+  { id: 'patricksPark', pts: [[-520, 448], [-440, 440], [-436, 500], [-520, 500]], surf: 'grass' },
+  { id: 'patricksClose', pts: [[-548, 500], [-436, 500], [-436, 508], [-548, 508]], surf: 'paving' },
+  { id: 'patricksWest', pts: [[-552, 500], [-536, 500], [-536, 560], [-552, 560]], surf: 'paving' },
+  { id: 'patricksSouth', pts: [[-548, 552], [-436, 552], [-436, 562], [-548, 562]], surf: 'paving' },
+  { id: 'patricksEast', pts: [[-452, 500], [-436, 500], [-436, 562], [-452, 562]], surf: 'paving' },
+  { id: 'storehouseYard', pts: [[-1130, 351], [-1060, 351], [-1060, 358], [-1130, 358]], surf: 'paving' },
+];
+export const GARDENS = [ // grass ellipses inside plazas (not blocking)
+  { c: [-300, 338], r: 17 },
+  { c: [52, 236], r: 0 },
+];
+
+// bridges across the Liffey: centre, half-length (across river), half-width, kind
+export const BRIDGES = [
+  { id: 'oconnellBridge', c: [0, 0], len: 22, w: 21, kind: 'stone' },
+  { id: 'hapenny', c: P.hapenny, len: 23, w: 1.9, kind: 'hapenny' },
+  { id: 'grattan', c: [-332, 92], len: 22, w: 8, kind: 'stone' },
+  { id: 'millennium', c: [-246, 86], len: 22, w: 2.2, kind: 'modern' },
+  { id: 'fatherMathew', c: [-662, 114], len: 22, w: 6, kind: 'stone' },
+  { id: 'mellows', c: [-853, 54], len: 22, w: 5, kind: 'stone' },
+];
+
+// sights (info boards). pos = where the board stands; look = point to face
+export const STATIONS = [
+  { id: 'hapenny', pos: [-140, 103], look: P.hapenny, title: "Ha'penny Bridge" },
+  { id: 'templebar', pos: [-188, 118], look: [-199, 128], title: 'Temple Bar' },
+  { id: 'trinity', pos: [-22, 196], look: [0, 187], title: 'Trinity College' },
+  { id: 'kells', pos: [30, 211], look: [40, 224], title: 'The Book of Kells' },
+  { id: 'oconnell', pos: [-14, -32], look: [-3, -38], title: "O'Connell Street" },
+  { id: 'gpo', pos: [-48, -128], look: [-80, -138], title: 'The GPO' },
+  { id: 'spire', pos: [-40, -152], look: P.spire, title: 'The Spire' },
+  { id: 'castle', pos: [-322, 296], look: [-335, 286], title: 'Dublin Castle' },
+  { id: 'patricks', pos: [-482, 494], look: [-490, 520], title: "St Patrick's Cathedral" },
+  { id: 'guinness', pos: [-1090, 354.5], look: [-1090, 374], title: 'Guinness Storehouse' },
+];
+
+export const BOUNDS = { x0: -1200, x1: 360, z0: -280, z1: 640 };
+// start: Smithfield Square, in front of the Generator Hostel (the class stays there)
+export const HOSTEL = { pos: [-763, -65], door: [-757, -65] };
+export const START = { pos: [-767, -30], yaw: 2.6 };
