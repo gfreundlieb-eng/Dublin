@@ -94,7 +94,8 @@ canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
 #run[aria-pressed=true]{background:var(--g2)}
 #jump{position:absolute;right:24px;bottom:26px;width:80px;height:80px;border-radius:50%;background:#0c241acc;color:#fff;font-weight:900;font-size:14px;pointer-events:auto;box-shadow:0 4px 14px #0005;touch-action:none}
 #jump:active{background:var(--g2);transform:scale(.95)}
-@media (max-width:600px){#act{right:16px;bottom:186px}}
+#ridePr{position:absolute;right:120px;bottom:112px;min-height:54px;padding:0 20px;border-radius:27px;background:#fff;color:var(--g);font-weight:900;font-size:17px;pointer-events:auto;box-shadow:0 4px 14px #0005}
+@media (max-width:600px){#ridePr{right:16px;bottom:264px}#act{right:16px;bottom:186px}}
 .mp{position:absolute;transform:translate(-50%,-100%);background:#5e35b1e6;color:#fff;padding:3px 10px;border-radius:10px;font-weight:800;font-size:13px;white-space:nowrap;pointer-events:none;box-shadow:0 2px 6px #0005}
 #onl[hidden]{display:none}
 .bub{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#16261d;padding:6px 12px;border-radius:14px;font-weight:800;font-size:14px;white-space:nowrap;box-shadow:0 3px 10px #0004;pointer-events:none}
@@ -127,6 +128,7 @@ canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
   <div id="joy" aria-label="Move"><i id="knob"></i></div>
   <button id="run" aria-pressed="false">RUN</button>
   <button id="jump" aria-label="Jump">JUMP</button>
+  <button id="ridePr" class="hide">🔤 Practise words</button>
   <button id="act" class="hide"></button>
   <div id="toast" role="status"></div>
 </div>
@@ -191,6 +193,11 @@ textarea{width:100%;min-height:210px;border-radius:12px;border:2px solid var(--l
 .grid3 div{background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px}
 .grid3 b{display:block;font-size:30px;font-weight:900;color:var(--g)}
 .small{font-size:14px;color:#5b6660}
+.wd{color:var(--g)}.gap{color:var(--red);letter-spacing:1px}.de{font-weight:700;color:#4a554f}
+@media (min-width:560px){.ans.two{display:grid;grid-template-columns:1fr 1fr}}
+@media (max-height:480px){.card header{padding:8px 18px}.card header .ic{font-size:26px}.card header .x{width:40px;height:40px}.card .body{padding:12px 18px 16px}.bubble{padding:8px 14px;font-size:17px}.fb{min-height:0}.btnrow{margin-top:12px}}
+.wr{display:flex;gap:10px;flex-wrap:wrap}.wr input{flex:1 1 200px;height:50px;border-radius:14px;border:2px solid var(--line);padding:0 14px;font:inherit;font-size:19px;font-weight:800;background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text}.wr input.ok{border-color:#2e9d62;background:#e4f5ea}.wr input.no{border-color:var(--red);background:#fdeaea}
+.wl{width:100%;border-collapse:collapse;font-size:16px}.wl td{padding:7px 8px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}.wl .st{color:#2e9d62;letter-spacing:2px;white-space:nowrap;text-align:right;padding-right:0}
 </style>
 <div id="modal" class="hide" role="dialog" aria-modal="true"><div class="card" id="card"></div></div>
 

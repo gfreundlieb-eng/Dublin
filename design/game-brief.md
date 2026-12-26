@@ -70,6 +70,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Drei Routen für je eine Schulstunde: fünf Orte, Quiz, Schreibaufgabe, Ergebnis für die Lehrkraft
 - [x] Weiche, moderne Grafik statt Retro-Look: glatte Kleidung, runde Formen, kein Bildrauschen
 - [x] Häuser mit Tiefe: zurückgesetzte Fenster und Türen, Fensterbänke, Ladenschilder; runde Lichterketten
+- [x] Vokabeltrainer mit den Wörtern aus den Texten: verstehen, auswählen, schreiben; auch in der Luas
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

@@ -307,3 +307,14 @@ Asked for: yes to "deeper windows and doors, round off the tram passengers and t
 - The user measured Speed 53 on a phone with iteration 23.
 - Checks: mission 13 correct, music route, menus, places reachable, people entering shops and boarding trams, tram ride: 0 errors. Picture time 1558/1194/1037 ms against 1459/1016/972 before (one run each, computed without a graphics chip).
 - Not assessed: a real tablet. With "Graphics: fast" the windows stay flat. Landmarks have deep windows but no sills. Passengers in cars and buses are unchanged.
+
+## Iteration 25: word trainer
+
+Asked for: yes to "word trainer first, then two levels of difficulty".
+
+- `js/words.js`: the green words of the found sights and the Dublin words of the mission, 71 in all, each in the sentence where the player met it. Three steps: understand it (four German meanings), choose it (gap), write it (gap, one spelling mistake gets a second try). Right = one step up, wrong = one step back and again at the end of the round. Known words return after some rounds.
+- Six words a round (`words_round`), 2 points for a new step (`points_word`), never twice for the same step.
+- Found in the notebook, on the Luas (the tram waits), after the mission and on the result of a route. The progress is saved.
+- Found on the way: a dialog moved the focus to its close button after a moment, so a quick Enter could close it (fixed). On low screens the head of all dialogs is smaller now.
+- Checks: 20 steps of a played test on 780x360 and 390x844, castle route: errors none.
+- Not assessed: typing on the keyboard of a real tablet; whether six words are the right number for a class.

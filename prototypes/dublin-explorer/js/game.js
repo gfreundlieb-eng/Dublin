@@ -21,6 +21,7 @@ import { Crowd } from './crowd.js';
 import { Multi } from './multi.js';
 import { Voice } from './voice.js';
 import { MISSION, DUBLIN } from './story.js';
+import { Words, ALL as LEARN } from './words.js';
 import * as LAY from './layout.js';
 import { SIGHTS, GLOSSARY, TOURISTS, QUIZ, POSTCARD } from './content.js';
 
@@ -216,7 +217,7 @@ function startGame(first) {
 
 // ---------------------------------------------------------------- HUD
 function setupHUD() {
-  $('bMap').onclick = openMap; $('bNote').onclick = openNotebook; $('bPhoto').onclick = takePhoto; $('bQuiz').onclick = openFinal; $('bMenu').onclick = openMenu;
+  $('bMap').onclick = openMap; $('bNote').onclick = openNotebook; $('bPhoto').onclick = takePhoto; $('bQuiz').onclick = openFinal; $('bMenu').onclick = openMenu; $('ridePr').onclick = () => words.start();
   const showSound = () => { $('bSound').textContent = sound.on ? '🔊' : '🔇'; $('bSound').setAttribute('aria-pressed', sound.on); }; $('bSound').onclick = () => { sound.set('on', !sound.on); showSound(); toast(sound.on ? 'Sound on' : 'Sound off', 1400); }; showSound();
   $('tX').onclick = () => { if (routes.ready() && !S.target) return routes.list(); S.target = null; save(); }; $('tTxt').onclick = () => { if (routes.ready() && !S.target) routes.quiz(); };
   $('modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal') closeModal(); });
@@ -439,10 +440,10 @@ function updateAction() {
   for (const s of luas.rider ? [] : W.dart) { const d = Math.hypot(s.pos[0] - player.pos[0], s.pos[1] - player.pos[2]); if (d < 3.2 && d < bd) { bd = d; best = { kind: 'dart', s }; } }
   { const e = LAY.BAY.edge; if (!best && player.pos[0] > e.x - 3.2 && player.pos[2] > e.z0 && player.pos[2] < e.z1) best = { kind: 'swim' }; if (dip) best = null; }
   nearAct = best; const a = $('act');
-  if (!best) { a.classList.add('hide'); return; }
+  if (!best) { a.classList.add('hide'); $('ridePr').classList.add('hide'); return; }
   a.classList.remove('hide');
   const txt = best.kind === 'luas' ? '🚊 Take the Luas' : best.kind === 'off' ? `⏭ Go straight to ${STOPS[luas.rider.to].name}` : best.kind === 'talk' ? `💬 Talk to ${MISSION.steps[best.c.step].who}` : best.kind === 'dart' ? `🚆 Take the DART to ${W.dart.find(s => s !== best.s).name}` : best.kind === 'swim' ? '🎅 Jump into the sea!' : best.kind === 'sight' ? `📖 Read: ${SIGHTS[best.id].title}` : `💬 Talk to ${best.t.tour.name}`;
-  if (a.textContent !== txt) a.textContent = txt;
+  if (a.textContent !== txt) a.textContent = txt; $('ridePr').classList.toggle('hide', best.kind !== 'off' || !words.met().length);
 }
 function doAction() { if (!nearAct) return; if (nearAct.kind === 'luas') openLuas(nearAct.s.stop); else if (nearAct.kind === 'off') getOff(); else if (nearAct.kind === 'talk') openTalk(nearAct.c.step); else if (nearAct.kind === 'dart') ride(nearAct.s.id); else if (nearAct.kind === 'swim') takeDip(); else if (nearAct.kind === 'sight') openSight(nearAct.id); else openTourist(nearAct.t); }
 function updateTarget() {
@@ -458,7 +459,7 @@ function updateTarget() {
 
 // ---------------------------------------------------------------- modals
 function openModal(html, onOpen) { voice.stop(); $('card').innerHTML = html; $('modal').classList.remove('hide'); $('card').scrollTop = 0; joy.x = joy.y = 0; $('knob').style.transform = '';
-  $('card').querySelectorAll('[data-close]').forEach(b => b.onclick = closeModal); onOpen && onOpen($('card')); setTimeout(() => $('card').querySelector('button,input,textarea')?.focus({ preventScroll: true }), 50); }
+  $('card').querySelectorAll('[data-close]').forEach(b => b.onclick = closeModal); onOpen && onOpen($('card')); setTimeout(() => { if (!$('card').contains(document.activeElement)) $('card').querySelector('button,input,textarea')?.focus({ preventScroll: true }); }, 50); } // never away from a field somebody already uses
 function closeModal() { if ($('modal').classList.contains('hide')) return; $('modal').classList.add('hide'); $('card').innerHTML = ''; hideTip(); voice.stop(); }
 const head = (icon, title, sub) => `<header><div class="ic">${icon}</div><div><h2>${esc(title)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</div><button class="x" data-close aria-label="Close">✕</button></header>`;
 function gloss(p) { return esc(p).replace(/\[\[(.+?)\]\]/g, (m, w) => `<button class="gl" data-w="${w}">${w}</button>`); }
@@ -480,7 +481,7 @@ function openSight(id) {
   openModal(`${head(s.icon, s.title, s.irish ? 'Irish: ' + s.irish : '')}<div class="body">
     ${first ? `<div class="stamp">✓ New sight discovered! +${tune.points_sight} points</div>` : ''}
     ${sayRow()}${s.text.map(p => `<p>${gloss(p)}</p>`).join('')}
-    <p class="small">Tip: tap the <span class="gl" style="pointer-events:none">green words</span> to see the German meaning.</p>
+    <p class="small">Tip: tap the <span class="gl" style="pointer-events:none">green words</span> to see the German meaning. You can practise them in your notebook.</p>
     <div class="facts"><b>📒 Saved in your notebook</b><ul>${s.facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul></div>
     <div class="q"><h3>Quick check: ${esc(ch.q)}</h3><div class="ans">${answers(ch.a, ch.q)}</div><div class="fb" aria-live="polite"></div></div>
     <div class="btnrow"><button class="btn" id="sGo" data-close>Continue exploring</button></div></div>`, c => {
@@ -500,7 +501,8 @@ function goTo(id) {
   if (luas.rider) getOff(); const st = W.stations.find(s => s.id === id), dx = st.pos[0] - st.look[0], dz = st.pos[1] - st.look[1], l = Math.hypot(dx, dz) || 1, [x, z] = [4.5, 3.5, 2.5].map(k => grid.nearestWalkable(st.pos[0] + dx / l * k, st.pos[1] + dz / l * k, 6)).find(p => !(grid.ground(st.pos[0], st.pos[1]) >= 0.08 && grid.ground(p[0], p[1]) < 0.08) && crowd.clearLine(p[0], p[1], st.pos[0] + (p[0] - st.pos[0]) * 0.35, st.pos[1] + (p[1] - st.pos[1]) * 0.35)) || grid.nearestWalkable(st.pos[0] + dx / l * 3, st.pos[1] + dz / l * 3, 6);
   player.pos[0] = x; player.pos[2] = z; player.pos[1] = grid.ground(x, z); player.yaw = Math.atan2(st.pos[0] - x, st.pos[1] - z); cam.yaw = player.yaw + Math.PI; cam.ty = null; cam.curDist = 0; crowd.prime(x, z); S.pos = [...player.pos];
 }
-const routes = new Routes({ S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), closeModal: () => closeModal(), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), addPoints: n => addPoints(n), save: () => save(), toast: (m, t) => toast(m, t), go: id => goTo(id) });
+const words = new Words({ S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), addPoints: n => addPoints(n), save: () => save(), toast: (m, t) => toast(m, t), canSpeak: () => canSpeak(), say: t => voice.say(t) });
+const routes = new Routes({ practise: l => words.start(l), S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), closeModal: () => closeModal(), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), addPoints: n => addPoints(n), save: () => save(), toast: (m, t) => toast(m, t), go: id => goTo(id) });
 /** The mission: which step is next, who is there, where to go. */
 const stepNow = () => S.mission || 0, onStage = c => c.step < 3 && MISSION.steps[c.step].who === 'Sophie' ? stepNow() < 4 : c.step === 4 ? stepNow() >= 4 : true;
 const missionGoal = () => { const c = cast[stepNow()]; return c && { id: 'mission', pos: [c.pos[0], c.pos[2]] }; }, goalName = g => g.id === 'mission' ? `${MISSION.icon} ${MISSION.steps[stepNow()].who}` : SIGHTS[g.id].title;
@@ -529,7 +531,7 @@ function openTalk(i, k = 0) {
   });
 }
 function missionDone() {
-  openModal(`${head(MISSION.icon, 'Mission complete!', MISSION.title)}<div class="body"><div class="stamp">🎉 +${tune.points_mission} points</div><p>Sophie has got her backpack back. You ordered food, asked for help, understood directions and talked to the police – all in English!</p><div class="facts"><b>🍀 Your Dublin English</b><ul>${wordList()}</ul></div><div class="btnrow"><button class="btn" data-close>Continue exploring</button></div></div>`);
+  openModal(`${head(MISSION.icon, 'Mission complete!', MISSION.title)}<div class="body"><div class="stamp">🎉 +${tune.points_mission} points</div><p>Sophie has got her backpack back. You ordered food, asked for help, understood directions and talked to the police – all in English!</p><div class="facts"><b>🍀 Your Dublin English</b><ul>${wordList()}</ul></div><div class="btnrow"><button class="btn" data-close>Continue exploring</button><button class="btn sec" id="dPr">🔤 Practise these words</button></div></div>`, c => c.querySelector('#dPr').onclick = () => words.start(Object.keys(DUBLIN)));
 }
 const wordList = () => Object.keys(DUBLIN).filter(w => S.words?.[w]).map(w => `<li><b style="display:inline;color:inherit;font-size:inherit">${esc(w)}</b> = ${esc(DUBLIN[w])}</li>`).join('');
 const missionNote = () => { const i = stepNow(), done = i >= MISSION.steps.length, words = wordList(); return `<div class="note"><h3>${MISSION.icon} Mission: ${MISSION.title} ${done ? '✓' : `(${i}/${MISSION.steps.length})`}</h3><p class="small" style="margin:0 0 8px">${done ? "Sophie has got her backpack back. Well done!" : esc(MISSION.steps[i].goal)}</p>${done ? '' : '<button class="btn sec" id="mGo">Show me the way</button>'}</div>${words ? `<div class="note"><h3>🍀 Dublin English</h3><ul>${words}</ul></div>` : ''}`; };
@@ -603,8 +605,8 @@ function openNotebook() {
   const v = ORDER.filter(k => S.visited[k]).length;
   openModal(`${head('📒', `${S.name || 'Explorer'}'s notebook`, `${v} of ${ORDER.length} sights discovered`)}<div class="body">
     <div class="prog"><i style="width:${v / ORDER.length * 100}%"></i></div>
-    ${missionNote()}${ORDER.map(id => { const s = SIGHTS[id]; return S.visited[id] ? `<div class="note"><h3>${s.icon} ${esc(s.title)}</h3><ul>${s.facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul></div>` : `<div class="note lock"><h3>🔒 ${esc(s.title)}</h3><p class="small" style="margin:0">Find the info board to unlock these notes.</p></div>`; }).join('')}
-    <div class="btnrow"><button class="btn" data-close>Close</button></div></div>`, c => c.querySelector('#mGo')?.addEventListener('click', () => { S.target = 'mission'; save(); closeModal(); }));
+    ${words.note()}${missionNote()}${ORDER.map(id => { const s = SIGHTS[id]; return S.visited[id] ? `<div class="note"><h3>${s.icon} ${esc(s.title)}</h3><ul>${s.facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul></div>` : `<div class="note lock"><h3>🔒 ${esc(s.title)}</h3><p class="small" style="margin:0">Find the info board to unlock these notes.</p></div>`; }).join('')}
+    <div class="btnrow"><button class="btn" data-close>Close</button></div></div>`, c => { words.bind(c); c.querySelector('#mGo')?.addEventListener('click', () => { S.target = 'mission'; save(); closeModal(); }); });
 }
 function openHelp(first) {
   openModal(`${head('🧭', first ? `Welcome to Dublin, ${S.name}!` : 'How to play')}<div class="body">
@@ -613,6 +615,7 @@ function openHelp(first) {
     <p><b>${MISSION.icon} Mission:</b> Sophie from your class is standing near you, with a red <b>!</b> over her head. She has lost her backpack. Talk to her and help her to find it.</p>
     <p><b>🧭 Routes:</b> Is there only one lesson? Take a route with five places, a short quiz and a text. You find the routes in the ☰ menu, too.</p>
     <p><b>🚊 Luas:</b> The tram takes you from O'Connell Street to St Stephen's Green. Look for the purple signs.</p>
+    <p><b>🔤 Words:</b> The green words of every sight go into your word list. Practise them in your 📒 notebook or on the Luas.</p>
     <p><b>Tourists</b> with a white <b>?</b> need your help. Talk to them and answer their questions in English.</p>
     <p>When you have found ${tune.final_tasks_sights} sights, the <b>⭐ Final tasks</b> open: a quiz and a postcard for your friends at home.</p>
     <div class="facts"><b>Controls</b><ul><li>Move: joystick bottom left (or W A S D / arrow keys)</li><li>Look around: drag on the screen · zoom with two fingers</li><li>RUN button: walk faster</li><li>JUMP button (or space bar): jump</li><li>🗺️ Map: choose a destination – an arrow shows you the way</li><li>📷 Take photos for your postcard</li><li>🔊 Switch the sound on or off (music: ☰ Menu)</li></ul></div>
@@ -735,5 +738,5 @@ function openCert(photoIdx) {
 }
 
 addEventListener('pagehide', () => { if (player && mode === 'game') { S.pos = [...player.pos]; S.yaw = player.yaw; } try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } });
-window.__dbg = { get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, get life() { return life; }, get routes() { return routes; }, ride, takeDip, get dip() { return dip; }, sound, get ducks() { return ducks; }, get luas() { return luas; }, openLuas, voice, openTalk, cast, jump, tryJump, get mode() { return mode; } };
+window.__dbg = { words, LEARN, get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, get life() { return life; }, get routes() { return routes; }, ride, takeDip, get dip() { return dip; }, sound, get ducks() { return ducks; }, get luas() { return luas; }, openLuas, voice, openTalk, cast, jump, tryJump, get mode() { return mode; } };
 boot(main);

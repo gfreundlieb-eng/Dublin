@@ -4,6 +4,7 @@
 // Three routes, each made for one lesson: five places, a short quiz about them, a few sentences to write, and a result to show.
 // Together the routes lead to all fifteen sights.
 import { SIGHTS, QUIZ, GLOSSARY, POSTCARD } from './content.js';
+import { ALL } from './words.js';
 
 const has = (t, re) => (t.match(re) || []).length;
 const past = t => new Set((t.toLowerCase().match(/[a-z]+/g) || []).filter(w => POSTCARD.pastVerbs.includes(w) || /^(began|died|left|opened|started|happened|stopped|built|came|became|called|gave|paid|survived)$/.test(w))).size;
@@ -71,12 +72,12 @@ export class Routes {
   }
   finish() { const S = this.ui.S(), s = this.now, again = S.routes?.[s.id]; (S.routes = S.routes || {})[s.id] = { first: s.first, score: s.score, of: s.of, text: s.text, min: Math.max(1, Math.round(s.time / 60)) }; S.route = null; S.target = null; if (!again) this.ui.addPoints(this.ui.tune.points_route); this.ui.save(); this.ui.sound.play('found', 0.6); this.result(s.id); }
   result(id) {
-    const { openModal, head, esc, S } = this.ui, q = byId(id), r = S().routes[id], left = ROUTES.filter(x => !S().routes[x.id]), vocab = [...new Set(q.places.flatMap(p => [...SIGHTS[p].text.join(' ').matchAll(/\[\[(.+?)\]\]/g)].map(m => m[1])))].filter(w => GLOSSARY[w] || GLOSSARY[w.toLowerCase()]), every = Math.max(1, vocab.length / 10), ten = vocab.filter((_, i) => Math.floor(i / every) !== Math.floor((i - 1) / every)).slice(0, 10);
+    const { openModal, head, esc, S } = this.ui, q = byId(id), r = S().routes[id], left = ROUTES.filter(x => !S().routes[x.id]), vocab = ALL.filter(x => x.from?.some(p => q.places.includes(p))).map(x => x.w), every = Math.max(1, vocab.length / 10), ten = vocab.filter((_, i) => Math.floor(i / every) !== Math.floor((i - 1) / every)).slice(0, 10);
     openModal(`${head('🏅', 'Route finished!', 'Show this to your teacher')}<div class="body cert"><div class="big2">${esc(S().name || 'Explorer')}</div><h3>${q.icon} ${esc(q.title)}</h3>
       <div class="grid3"><div><b>${q.places.length}/${q.places.length}</b>places</div><div><b>${r.first}/${q.places.length}</b>right at once</div><div><b>${r.score}/${r.of}</b>quiz</div><div><b>${r.min}</b>minute${r.min === 1 ? '' : 's'}</div></div>
       <div class="facts" style="text-align:left"><b>My text (${words(r.text || '')} words)</b><p style="white-space:pre-wrap;margin:0">${esc(r.text || '–')}</p></div>
       <div class="facts" style="text-align:left"><b>Ten words to remember</b><ul>${ten.map(w => `<li>${esc(w)} = ${esc(GLOSSARY[w] || GLOSSARY[w.toLowerCase()])}</li>`).join('')}</ul></div>
-      <div class="btnrow" style="justify-content:center"><button class="btn" data-close>Back to the city</button>${left.length ? '<button class="btn sec" id="rMore">🧭 The other routes</button>' : ''}</div></div>`, c => c.querySelector('#rMore')?.addEventListener('click', () => this.list()));
+      <div class="btnrow" style="justify-content:center"><button class="btn" data-close>Back to the city</button><button class="btn sec" id="rPr">🔤 Practise these words</button>${left.length ? '<button class="btn sec" id="rMore">🧭 The other routes</button>' : ''}</div></div>`, c => { c.querySelector('#rPr').onclick = () => this.ui.practise(ten); c.querySelector('#rMore')?.addEventListener('click', () => this.list()); });
   }
 }
 const KEYS = { famine: ['famine'], oconnell: ['connell'], gpo: ['gpo', 'post office'], spire: ['spire'], croke: ['croke'], hapenny: ['penny'], templebar: ['temple bar'], molly: ['molly'], trinity: ['trinity'], kells: ['kells'], guinness: ['guinness', 'storehouse'], patricks: ['patrick'], castle: ['castle'], green: ['green', 'park'], fortyfoot: ['forty foot'] };

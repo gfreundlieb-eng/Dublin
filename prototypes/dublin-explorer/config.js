@@ -43,6 +43,8 @@ window.CONFIG = {
   points_tourist_later: { value: 5, min: 0, max: 50, step: 1 }, // tourist helped later
   points_talk_first: { value: 5, min: 0, max: 50, step: 1 }, // mission: right answer at the first try
   points_talk_later: { value: 2, min: 0, max: 50, step: 1 }, // mission: right answer later
+  words_round: { value: 6, min: 3, max: 15, step: 1 }, // word trainer: words in one round
+  points_word: { value: 2, min: 0, max: 20, step: 1 }, // word trainer: a word reaches a new step for the first time
   points_mission: { value: 50, min: 0, max: 200, step: 5 }, // mission finished
   points_route: { value: 30, min: 0, max: 100, step: 5 }, // a finished route for one lesson
   points_tram: { value: 5, min: 0, max: 50, step: 1 }, // first ride on the Luas
