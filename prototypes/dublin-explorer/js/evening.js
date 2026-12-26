@@ -90,16 +90,17 @@ precision mediump float; in float vA; uniform vec3 uCol; out vec4 o; void main()
 /** The mirrored picture for the wet ground, the rain, and the choice of lights; r is the Renderer. */
 export class Evening {
   constructor(r) {
-    this.r = r; const gl = r.gl; this.rain = r.prog(RAIN_VS, RAIN_FS); this.fb = gl.createFramebuffer(); this.depth = gl.createRenderbuffer(); this.tex = null; this.w = this.h = 0;
-    this.lamps = new Float32Array(LAMPS * 4); this.set = [0, 0, 0, 0]; this.glow = 0; this.mood = 0; this.mirrorOn = false; this.drawing = false; this.vp = m4.create(); this.inv = m4.create(); this.resize(1, 1);
+    this.r = r; const gl = r.gl; this.rain = r.prog(RAIN_VS, RAIN_FS); this.slots = [null, null]; this.waterOn = 0; this.waterY = -2.4; this.clip = 0.16;
+    this.lamps = new Float32Array(LAMPS * 4); this.set = [0, 0, 0, 0]; this.glow = 0; this.mood = 0; this.mirrorOn = false; this.drawing = false; this.vp = m4.create(); this.inv = m4.create(); this.target(0, 1, 1);
   }
-  resize(w, h) {
-    if (w === this.w && h === this.h) return; this.w = w; this.h = h; const gl = this.r.gl; if (this.tex) gl.deleteTexture(this.tex);
-    this.tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
+  /** The picture of a mirror: slot 0 = the wet ground, 1 = the water. */
+  target(slot, w, h) {
+    const gl = this.r.gl, s = this.slots[slot] = this.slots[slot] || { fb: gl.createFramebuffer(), depth: gl.createRenderbuffer(), tex: null }; if (w === s.w && h === s.h) return s; s.w = w; s.h = h; if (s.tex) gl.deleteTexture(s.tex);
+    s.tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, s.tex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-    gl.bindRenderbuffer(gl.RENDERBUFFER, this.depth); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.tex, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.depth);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, s.depth); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, s.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, s.tex, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, s.depth);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); return s;
   }
   /** Take the lights nearest to a place; the farthest ones fade, so that none switches on suddenly. all = [x, y, z, strength]. */
   pick(all, x, z) {
@@ -109,16 +110,16 @@ export class Evening {
   }
   uniforms(u) {
     const gl = this.r.gl; gl.uniform4f(u.uEve, ...this.set.slice(0, 3), this.r.time); gl.uniform4fv(u.uLamp, this.lamps); gl.uniform1f(u.uLampGlow, this.glow);
-    if (u.uMirror) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, this.drawing ? this.r.ao.tex[2] : this.tex); gl.uniform1i(u.uMirror, 6); gl.uniform3f(u.uMirrorSet, 1 / this.r.canvas.width, 1 / this.r.canvas.height, this.mirrorOn && !this.drawing ? 1 + this.mood : 0); }
-    if (u.uClipY) gl.uniform1f(u.uClipY, this.drawing ? 0.16 : -1000); // the ground itself (up to 15 cm high) must not hide what it mirrors
+    if (u.uMirror && !u.uFoam) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, this.drawing ? this.r.ao.tex[2] : this.slots[0].tex); gl.uniform1i(u.uMirror, 6); gl.uniform3f(u.uMirrorSet, 1 / this.r.canvas.width, 1 / this.r.canvas.height, this.mirrorOn && !this.drawing ? 1 + this.mood : 0); }
+    if (u.uClipY) gl.uniform1f(u.uClipY, this.drawing ? this.clip : -1000); // the ground itself (up to 15 cm high) must not hide what it mirrors
   }
-  /** Draw the street upside down, as the wet ground shows it. draw(planes) draws the scene. */
-  mirror(w, h, draw) {
-    const r = this.r, gl = r.gl, y = 0.06; this.resize(Math.max(1, Math.round(w / 2.5)), Math.max(1, Math.round(h / 2.5)));
+  /** Draw the street upside down, as the wet ground or (water = true) the river shows it. draw(planes) draws the scene. */
+  mirror(w, h, draw, water = false) {
+    const r = this.r, gl = r.gl, y = water ? this.waterY : 0.06, k = water ? 2.8 : 2.5, to = this.target(water ? 1 : 0, Math.max(1, Math.round(w / k)), Math.max(1, Math.round(h / k))); this.clip = water ? y + 0.03 : 0.16;
     const flip = m4.create(); flip[5] = -1; flip[13] = 2 * y; m4.mul(this.vp, r.vp, flip); m4.invert(this.inv, this.vp);
     const old = { vp: r.vp, invVP: r.invVP, cam: r.cam, shadowOn: r.shadowOn, aoStrength: r.aoStrength, haze: r.haze, film: r.film, dirt: r.dirt, gloss: r.gloss, relief: r.relief, wet: this.set[1] };
     Object.assign(r, { vp: this.vp, invVP: this.inv, cam: [r.cam[0], 2 * y - r.cam[1], r.cam[2]], shadowOn: 0, aoStrength: 0, haze: 0, film: [0, 1, 0], dirt: [0, 0], gloss: 0, relief: 0 }); this.set[1] = 0; this.drawing = true;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.frontFace(gl.CW); r.beginMain(this.w, this.h); r.drawSky(); draw(frustumPlanes(this.vp));
+    gl.bindFramebuffer(gl.FRAMEBUFFER, to.fb); gl.frontFace(gl.CW); r.beginMain(to.w, to.h); r.drawSky(); draw(frustumPlanes(this.vp));
     gl.frontFace(gl.CCW); gl.bindFramebuffer(gl.FRAMEBUFFER, null); this.set[1] = old.wet; delete old.wet; Object.assign(r, old); this.drawing = false;
   }
   drawRain(amount) {

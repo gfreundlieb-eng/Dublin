@@ -8,6 +8,9 @@ import { FILM } from './film.js';
 import { WEAR } from './wear.js';
 import { Glow } from './glow.js';
 import { NOISE, PUDDLE } from './noise.js';
+import { MotionBlur } from './blur.js';
+import { Particles } from './particles.js';
+import { DEEP } from './skin.js';
 import { PHOTO, PhotoSky } from './sky.js';
 import { Evening, EVENING, DUSK_SKY, WET } from './evening.js';
 
@@ -84,6 +87,7 @@ float roomLight(vec2 uv){ vec2 f = fract(uv); float y = 1.0 - f.y, x = uv.x * 9.
   return (0.62 + 0.55 * smoothstep(0.1, 0.75, y)) * (1.0 - 0.5 * who) * (0.86 + 0.28 * dice(vec3(floor(uv.x * 2.0), floor(uv.y), 2.0))); }
 float dice2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(dice(vec3(i, 0.0)), dice(vec3(i + vec2(1, 0), 0.0)), f.x), mix(dice(vec3(i + vec2(0, 1), 0.0)), dice(vec3(i + 1.0, 0.0)), f.x), f.y); }
 ${WEAR}
+${DEEP}
 ${PUDDLE}
 ${WET}
 ${RECESS}
@@ -113,12 +117,12 @@ out vec4 o;
 void main(){
   vec3 px = dFdx(vW), py = dFdy(vW); vec2 ux = dFdx(vUV), uy = dFdy(vUV);
   if (vW.y < uClipY) discard; vec2 st = vUV; int l = int(vL + 0.5); vec3 side = vec3(0.0); float open = 1.0, deep = 0.0;
-  if (uRecess > 0.0 && l > 1 && l < 11 && uClipY < -1.0 && !(l == 5 && vC.g > 0.99)) { // windows and doors lie behind the wall
+  if (uRecess > 0.0 && l > 1 && l < 11 && uClipY < -100.0 && !(l == 5 && vC.g > 0.99)) { // windows and doors lie behind the wall
     vec3 m = normalize(vN), a = cross(py, m), b = cross(m, px); float det = dot(px, a);
     if (abs(det) > 1e-12) open = recess(l, st, abs(ux) + abs(uy), m, (a * ux.x + b * uy.x) / det, (a * ux.y + b * uy.y) / det, normalize(vW - uCam), uSun, length(vW - uCam), side, deep); }
   vec4 tx = texture(uTex, vec3(vUV, vL)); if (deep > 0.0) tx = textureGrad(uTex, vec3(st, vL), ux, uy); bool inner = dot(side, side) > 0.0;
   vec3 base;
-  float edge = 1.0; if (vL >= ${CUT_LAYER}.0) { edge = clamp((tx.a - 0.5) / max(fwidth(tx.a), 0.02) + 0.5, 0.0, 1.0); if (uClipY > -1.0 ? tx.a < 0.5 : edge < 0.04) discard; // leaves and railings end softly (alpha to coverage)
+  float edge = 1.0; if (vL >= ${CUT_LAYER}.0) { edge = clamp((tx.a - 0.5) / max(fwidth(tx.a), 0.02) + 0.5, 0.0, 1.0); if (uClipY > -100.0 ? tx.a < 0.5 : edge < 0.04) discard; // leaves and railings end softly (alpha to coverage)
     base = tx.rgb * vC.rgb; }
   else base = mix(tx.rgb, tx.rgb * vC.rgb, clamp((1.0 - tx.a) * 2.0, 0.0, 1.0));
   if (inner) base = ${REVEAL};
@@ -139,11 +143,12 @@ void main(){
   float sh = uShadowOn > 0.5 ? shadowAt(vSh) : 1.0;
   sh *= open; base *= 1.0 - (inner ? 0.35 : 0.22) * smoothstep(0.0, 0.25, deep); // less sky gets in
   vec3 c = vL >= ${CUT_LAYER}.0 && vC.a < 0.01 ? base * 1.15 : light(base, n, vW, sh, 1.0 - vC.a); // coloured glass inside houses shines by itself
+  if (vL >= ${CUT_LAYER}.0 && vC.a >= 0.01) c += leafDeep(base, n, vW, sh) * (1.0 - smoothstep(uFog.x, uFog.y, length(vW - uCam)));
   if (rough >= 0.0 && uGloss > 0.0 && wet <= 0.0) { vec4 g = mirror(n, rough, sh); float clear = 1.0 - smoothstep(uFog.x, uFog.y, length(vW - uCam)); c = c * (1.0 - g.a * clear) + g.rgb * clear; }
   if (uEve.x > 0.0) { float clear = 1.0 - smoothstep(uFog.x, uFog.y * 1.6, length(vW - uCam)); // light carries farther through the mist
     c = mix(c, vec3(1.0, 0.66, 0.27) * (0.62 + 0.9 * dot(tx.rgb, vec3(0.3, 0.59, 0.11))) * max(lit, 0.6) * (lit > 1.5 || vL == 1.0 ? 1.0 : roomLight(st)), min(lit, 1.0) * clear * 0.94);
     if (wet > 0.0) c = wetGround(c, n, wet, clear); }
-  o = vec4(film(haze(c, normalize(vW - uCam), 1.0 / gl_FragCoord.w) + (uEve.x > 0.0 && uClipY < -1.0 ? lampHalos(uCam, normalize(vW - uCam), length(vW - uCam)) : vec3(0.0))), edge);
+  o = vec4(film(haze(c, normalize(vW - uCam), 1.0 / gl_FragCoord.w) + (uEve.x > 0.0 && uClipY < -100.0 ? lampHalos(uCam, normalize(vW - uCam), length(vW - uCam)) : vec3(0.0))), edge);
 }`;
 
 const SKIN_VS = `#version 300 es
@@ -178,6 +183,7 @@ float cloth(int k, vec2 q, float near, out float bulge) {
   return v;
 }
 ${COMMON}
+${DEEP}
 out vec4 o;
 void main(){
   vec4 t = texture(uTex, vUV); if (vW.y < uClipY) discard;
@@ -212,12 +218,14 @@ void main(){
     base *= 0.94 + 0.06 * n;
   }
   spec += shine; vec3 n = normalize(vN); if (uMode >= 3 ? dot(n, normalize(uCam - vW)) < -0.25 : !gl_FrontFacing) n = -n; // some folded facets of the clothes turn the other way
+  if (uMode == 3 && n.y < -0.3) n = normalize(vec3(n.xz + normalize(uCam - vW).xz * 0.5, -0.3).xzy); // the fold under the arm is not a black hole: light comes back from the body
   if (uEve.x > 0.0 && uMode >= 3) base = mix(vec3(dot(base, vec3(0.3, 0.59, 0.11))), base, 0.76) * 0.88; // clothes are a little quieter in the evening
   if (uEve.x * uEve.z > 0.0) { float k = min(uEve.z, 1.5); // retro look, off by default: flat facets
     vec3 e = cross(dFdx(vW), dFdy(vW)); float el = length(e); if (el > 0.0) { e /= el; if (dot(e, n) < 0.0) e = -e; n = normalize(mix(n, e, min(1.0, (uMode == 3 ? 0.42 : 0.2) * k))); } }
   n = normalize(n + bulgeY); float sh = uShadowOn > 0.5 ? shadowAt(vSh) : 1.0;
   vec3 c = light(base, n, vW, 0.35 + 0.65 * sh, spec);
-  if (uEve.x > 0.0) { vec3 v = normalize(uCam - vW); c += base * vec3(0.34, 0.3, 0.3) * max(0.0, dot(n, v)) + WARM * 0.16 * pow(1.0 - max(0.0, dot(n, v)), 3.0) * step(uClipY, -1.0); } // people stay readable: a little light from the camera, a warm edge
+  if (uMode == 1) { float ax = abs(vObj.x), thin = vR == 0 && uMood.w > 0.0 ? max(smoothstep(0.068, 0.082, ax) * smoothstep(0.03, 0.0, vObj.z), 0.5 * smoothstep(0.095, 0.112, vObj.z)) : vR == 0 ? 0.0 : 0.45 * smoothstep(0.7, 0.8, ax); c += skinDeep(base, n, vW, sh, thin) * (1.0 - smoothstep(uFog.x, uFog.y, length(vW - uCam))); }
+  if (uEve.x > 0.0) { vec3 v = normalize(uCam - vW); c += base * vec3(0.34, 0.3, 0.3) * max(0.0, dot(n, v)) + WARM * 0.16 * pow(1.0 - max(0.0, dot(n, v)), 3.0) * step(uClipY, -100.0); } // people stay readable: a little light from the camera, a warm edge
   c += vec3(1.0, 0.85, 0.3) * uHighlight * (0.5 + 0.5 * (1.0 - abs(dot(n, normalize(uCam - vW)))));
   o = vec4(film(haze(c, normalize(vW - uCam), 1.0 / gl_FragCoord.w) + (uEve.x > 0.0 ? lampHalos(uCam, normalize(vW - uCam), length(vW - uCam)) : vec3(0.0))), 1.0);
 }`;
@@ -260,7 +268,7 @@ vec3 livingSky(vec3 d, vec3 old){
   float y = max(d.y, 0.0), dusk = uEve.x; vec3 c = photoSky(d, 0.0); if (dusk > 0.0) { float glare = smoothstep(0.55, 0.95, dot(c, vec3(0.333))); c = mix(c, old * mix(vec3(1.0), vec3(1.02, 0.97, 0.9), glare), 0.4 + 0.6 * glare); } // the painted sunset keeps its gold where the photograph would be white
    float t = uTime * 0.006;
   if (uNoise.x > 0.0 && y > 0.0) { vec2 uv = d.xz / (y + 0.14) * vec2(1.1, 1.5); float a = bent(uv + t * 1.6, t * 2.0), b = fbm(uv * 1.0 + t * 1.6 + normalize(uSun.xz) * 0.28 + 1.0);
-    float thick = smoothstep(mix(0.6, 0.5, dusk), 0.86, a) * smoothstep(0.02, 0.2, y) * min(1.0, uNoise.x) * mix(0.55, 0.8, dusk), lit = clamp(0.5 + (a - b) * 1.6, 0.0, 1.0);
+    float thick = smoothstep(mix(0.68, 0.5, dusk), 0.88, a) * smoothstep(0.02, 0.2, y) * min(1.0, uNoise.x) * mix(0.55, 0.8, dusk), lit = clamp(0.5 + (a - b) * 1.6, 0.0, 1.0);
     vec3 cloud = mix(mix(vec3(0.70, 0.74, 0.8), vec3(1.0, 0.99, 0.97), lit), mix(uFogCol * vec3(0.72, 0.68, 0.9), uSkyHor * vec3(1.0, 0.95, 0.95), lit * (0.35 + 0.65 * exp(-y * 2.2))), dusk); c = mix(c, cloud, thick); }
   float s = max(dot(d, uSun), 0.0); return c + vec3(1.0, 0.9, 0.7) * (1.0 - dusk) * pow(s, 420.0) * 1.6;
 }
@@ -291,6 +299,7 @@ ${COMMON}
 out vec4 o;
 ${LAND}
 uniform vec4 uFoam[12]; // x, z, radius, strength
+uniform sampler2D uMirror; uniform vec4 uMirrorSet; // what lies above the water, upside down: size of a pixel (x, y), how much, height of the mirror
 float h2(vec2 p){ p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
 float swell(vec2 p){ return vn(p * vec2(0.16, 0.07) + vec2(uTime * 0.22, 0.0)) * 1.4 + vn(p * vec2(0.45, 0.27) + vec2(uTime * 0.5, uTime * 0.1)) * 0.5; }
@@ -316,14 +325,17 @@ void main(){
   float fr = pow(1.0 - max(dot(n, v), 0.0), 3.0);
   vec3 r = reflect(-v, n);
   vec3 sky = uSkySet.x > 0.0 ? photoSky(r, 2.0) : mix(uSkyHor, uSkyTop, clamp(r.y, 0.0, 1.0));
+  float hold = 0.0; if (uMirrorSet.z > 0.0) { hold = uMirrorSet.z * (1.0 - smoothstep(0.25, 0.5, abs(vW.y - uMirrorSet.w)));
+    vec2 at = gl_FragCoord.xy * uMirrorSet.xy, sway = n.xz * vec2(0.30, 0.55) * (1.0 - 0.75 * smoothstep(4.0, 70.0, length(vW - uCam))); vec3 m = vec3(0.0);
+    for (int i = 0; i < 4; i++) m += texture(uMirror, clamp(at + sway * (0.7 + 0.2 * float(i)) + vec2(0.0, (float(i) - 1.5) * 0.005), 0.002, 0.998)).rgb * 0.25; sky = mix(sky, m, hold); }
   vec3 deep = vec3(0.10, 0.17, 0.15);
   float sh = uShadowOn > 0.5 ? shadowAt(vSh) : 1.0;
-  vec3 c = mix(deep * (0.6 + 0.4 * sh), sky, 0.25 + 0.6 * fr);
+  vec3 c = mix(deep * (0.6 + 0.4 * sh), sky, 0.25 + 0.6 * fr + 0.12 * hold);
   vec3 hh = normalize(v + uSun); c += uSunCol * pow(max(dot(n, hh), 0.0), 120.0) * 1.2 * sh;
-  if (uEve.x > 0.0) c = mix(vec3(0.05, 0.05, 0.09), mix(uFogCol * 1.1, uSkyHor, 0.3 + 0.4 * max(0.0, dot(-v.xz, uSun.xz))), 0.12 + 0.6 * fr) + lampStreaks(vW, normalize(n * vec3(0.55, 1.0, 0.55)), v, 0.01);
+  if (uEve.x > 0.0) c = mix(vec3(0.05, 0.05, 0.09), mix(uFogCol * 1.1, uSkyHor, 0.3 + 0.4 * max(0.0, dot(-v.xz, uSun.xz))), 0.12 + 0.6 * fr); if (uEve.x > 0.0) c = mix(c, sky * vec3(0.92, 0.9, 0.98), hold * (0.38 + 0.5 * fr)); if (uEve.x > 0.0) c = c + lampStreaks(vW, normalize(n * vec3(0.55, 1.0, 0.55)), v, 0.01);
   float d = length(vW - uCam);
   if (vW.x > 360.0) c = bay(c, d);
-  if (lake) c = mix(c, uEve.x > 0.0 ? vec3(0.055, 0.12, 0.15) : vec3(0.13, 0.27, 0.27), 0.62 - 0.3 * fr); // blue-green, with trees around it
+  if (lake) c = mix(c, uEve.x > 0.0 ? vec3(0.055, 0.12, 0.15) : vec3(0.13, 0.27, 0.27), (0.62 - 0.3 * fr) * (1.0 - 0.55 * hold)); // blue-green, with trees around it
   o = vec4(film(haze(mix(c, uFogCol, smoothstep(uFog.x, uFog.y, d)), -v, 1.0 / gl_FragCoord.w)), 1.0);
 }`;
 
@@ -340,7 +352,7 @@ export class Renderer {
     this.identity = m4.create();
     this.vp = m4.create(); this.invVP = m4.create(); this.lightVP = m4.create();
     this.shadowSize = opts.shadowSize || 2048;
-    this.initShadow(); this.ao = new Occlusion(this); this.aoStrength = 0; this.shafts = new Shafts(this); this.haze = 0; this.film = [0, 1, 0]; this.dirt = [0, 0]; /* js/wear.js: how much, runs of water */ this.evening = new Evening(this); this.bloom = new Glow(this); this.photo = new PhotoSky(this); this.noise = 0; this.depthVP = this.lightVP; // depthVP: whose view a depth pass draws
+    this.initShadow(); this.ao = new Occlusion(this); this.aoStrength = 0; this.shafts = new Shafts(this); this.haze = 0; this.film = [0, 1, 0]; this.dirt = [0, 0]; /* js/wear.js: how much, runs of water */ this.evening = new Evening(this); this.bloom = new Glow(this); this.photo = new PhotoSky(this); this.noise = 0; this.deep = 0; this.grade = [0, 0, 0, 1, 1, 1, 1, 1, 0]; this.bits = new Particles(this); this.smear = new MotionBlur(this); this.depthVP = this.lightVP; // depthVP: whose view a depth pass draws
     this.emptyVAO = gl.createVertexArray();
     this.env = { sun: [0.45, 0.78, 0.43], sunCol: [1.02, 0.95, 0.84], sky: [0.56, 0.62, 0.72], ground: [0.36, 0.34, 0.3],
       fogCol: [0.74, 0.78, 0.83], fog: [140, 420], skyTop: [0.33, 0.52, 0.8], skyHor: [0.78, 0.84, 0.9] };
@@ -446,7 +458,7 @@ export class Renderer {
   }
   setAir(u) { // the light shafts and the tone mapping, for every shader that draws to the screen
     const gl = this.gl, c = this.env.sunCol, k = this.haze; gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.shafts.tex[1]); gl.uniform1i(u.uRays, 5);
-    gl.uniform4f(u.uRayCol, c[0] * k * 0.95, c[1] * k * 0.85, c[2] * k * 0.68, Math.min(0.6, k * 0.15)); gl.uniform2fv(u.uRaySize, this.ao.scale || [1, 1]); gl.uniform3fv(u.uFilm, this.film); this.evening.uniforms(u); this.photo.uniforms(u); if (u.uNoise) gl.uniform2f(u.uNoise, this.noise, this.time);
+    gl.uniform4f(u.uRayCol, c[0] * k * 0.95, c[1] * k * 0.85, c[2] * k * 0.68, Math.min(0.6, k * 0.15)); gl.uniform2fv(u.uRaySize, this.ao.scale || [1, 1]); gl.uniform3fv(u.uFilm, this.film); this.evening.uniforms(u); this.photo.uniforms(u); if (u.uGrade) gl.uniform3fv(u.uGrade, this.grade); if (u.uDeepLight) gl.uniform1f(u.uDeepLight, this.deep); if (u.uNoise) gl.uniform2f(u.uNoise, this.noise, this.time);
   }
   updateShadow(center, radius) {
     const e = this.env, d = 160; const s = e.sun;
@@ -495,6 +507,7 @@ export class Renderer {
   }
   drawWater(m) {
     const gl = this.gl, pr = this.progs.water; gl.useProgram(pr.p); this.setEnv(pr); if (this.foam) gl.uniform4fv(pr.u.uFoam, this.foam);
+    { const e = this.evening, on = e.waterOn && e.slots[1]; gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, on ? e.slots[1].tex : this.photo.empty); gl.uniform1i(pr.u.uMirror, 6); gl.uniform4f(pr.u.uMirrorSet, 1 / this.canvas.width, 1 / this.canvas.height, on ? e.waterOn : 0, e.waterY); }
     gl.uniform1f(pr.u.uTime, this.time); gl.uniform3fv(pr.u.uSkyTop, this.env.skyTop); gl.uniform3fv(pr.u.uSkyHor, this.env.skyHor);
     gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_INT, 0);
   }

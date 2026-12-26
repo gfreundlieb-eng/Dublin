@@ -453,3 +453,9 @@ Checked: visible geometry compared with the walking grid on 25 cm squares: 372 m
 Asked: procedural noise, HDRI sky (first two of a list of seven).
 Changed: `js/sky.js` two photographed skies with their full range of light, day and dusk; behind the houses, in glass and water, and as the colour of the light from each direction. `js/noise.js` layers of bent noise: drifting clouds, banks of mist, puddles with ragged edges. Tuning: photo_sky, noise_detail. Also: the rings of raindrops had been behind a comment and never showed; they do now.
 Checked: the same eight places before and after, day and evening; the sunset first burned out to white and was brought back to gold.
+
+## Iteration 40: reflections on water, skin, particles, motion blur, colour grade
+
+Asked: PLANAR REFLECTION, SUBSURFACE SCATTERING, PARTICLES, MOTION BLUR, COLOR GRADE
+Changed: Water mirrors houses and bridges (js/evening.js, evidence/it40-mirror-lake.png); warm light through skin and leaves (js/skin.js); breath, smoke, steam, leaves, splashes, dust, sparks (js/particles.js); motion blur with a sharp player (js/blur.js); colour grade per place (js/grade.js); the dark holes under the arms of jumpers are gone; knobs water_mirror, skin_depth, particles, motion_blur, colour_grade
+Checked: runtest, in32 in both formats, miss, three routes, map, tram, chat, pub without errors; also without the sky file and with both weaker graphics levels; about 0 to 30 percent more work per picture in the software renderer, not measured on a phone

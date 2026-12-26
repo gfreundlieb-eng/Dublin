@@ -33,6 +33,11 @@ window.CONFIG = {
   dark_edges: { value: 0.6, min: 0, max: 1.5, step: 0.1 }, // evening: how dark the edges of the picture get, 0 = off; only with Graphics: beautiful
   photo_sky: { value: 1, min: 0, max: 1, step: 0.1 }, // photographed sky (HDRI): seen behind the houses, in glass and water, and in the colour of the light, 0 = painted; only with Graphics: beautiful
   noise_detail: { value: 1, min: 0, max: 1.5, step: 0.1 }, // drifting clouds, banks of mist and puddles with ragged edges, 0 = without; only with Graphics: beautiful
+  water_mirror: { value: 1, min: 0, max: 1, step: 0.1 }, // how clearly the Liffey, the bay and the lake mirror houses, bridges and people, 0 = only the sky; only with Graphics: beautiful
+  skin_depth: { value: 1, min: 0, max: 2, step: 0.1 }, // light that goes into skin and leaves and comes out again (subsurface scattering), 0 = off; only with Graphics: beautiful
+  particles: { value: 1, min: 0, max: 2, step: 0.1 }, // breath, chimney smoke, steam, falling leaves, splashes, dust and sparks, 0 = none; only with Graphics: beautiful
+  motion_blur: { value: 0.7, min: 0, max: 1.5, step: 0.1 }, // how much the picture smears when the camera turns or rushes along, 0 = off; only with Graphics: beautiful
+  colour_grade: { value: 1, min: 0, max: 1.5, step: 0.1 }, // colours of shadows and lights as in a film, each place with its own mood, 0 = off; only with Graphics: beautiful
   evening: { value: 1, min: 0, max: 1, step: 1 }, // 1 = rainy evening, 0 = the sunny day as before
   rain: { value: 1, min: 0, max: 3, step: 0.1 }, // how much rain falls in the evening
   wet_ground: { value: 1, min: 0, max: 1.5, step: 0.1 }, // how much streets and pavements mirror in the evening

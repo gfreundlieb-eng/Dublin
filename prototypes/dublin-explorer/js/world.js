@@ -107,7 +107,7 @@ const SURF_SCALE = { asphalt: 4, cobble: 2, paving: 3, grass: 4 };
 
 export function buildWorld(r, kenney) {
   const b = new Builder(); const g = new Grid(LAY.BOUNDS); const R = rng(1592);
-  const W = { grid: g, stations: [], spots: [], paths: [], statues: [], flags: [], lamps: [], benches: [] };
+  const W = { grid: g, stations: [], spots: [], paths: [], statues: [], flags: [], lamps: [], benches: [], smoke: CHIMNEYS, steam: [] };
   const carriage = []; // polygons of carriageways (for clipping pavements)
 
   // ---------- river & quays ----------
@@ -396,6 +396,7 @@ function gable(b, cx, cz, w, d, y, rise, yaw, layer, col) {
 const RENDERS = ['#e3c16f', '#c75b39', '#6d9dc5', '#8fbf9f', '#d98fa0', '#f2e3c6', '#b5a3d1', '#e07a5f', '#81b29a', '#f4a261'];
 const SHOPS = ['#1b4332', '#7f1d1d', '#1e3a5f', '#3f3f46', '#78350f', '#14532d', '#831843', '#0f172a'];
 export const SHOP_DOORS = []; // where people go in and out
+const CHIMNEYS = []; // the tops of those that smoke
 // A,B on the facade line (left to right seen from street), inward = into the block
 function makeHouse(b, style, A, B, inward, depth, R, kenney, street) {
   const w = Math.hypot(B[0] - A[0], B[1] - A[1]); const dir = norm(B[0] - A[0], B[1] - A[1]);
@@ -446,7 +447,8 @@ function makeHouse(b, style, A, B, inward, depth, R, kenney, street) {
   const fx = (A[0] + B[0]) / 2 + inward[0] * -0.15, fz = (A[1] + B[1]) / 2 + inward[1] * -0.15;
   b.block(fx, fz, w, 0.35, H - 0.3, H + 0.15, yaw, L.portland, C('#d8d0bf'));
   // chimney stacks on Georgian houses
-  if (style !== 'stone' && R() < 0.7) { const lx = (R() - 0.5) * w * 0.6; b.block(cx + lx * c, cz - lx * s, 1.2, 0.8, H, H + 3.1, yaw, L.brick, WHITE); for (const e of [-0.32, 0.32]) b.cyl(cx + (lx + e) * c, cz - (lx + e) * s, H + 3.1, H + 3.6, 0.15, 0.12, 6, L.white, C('#a85c3e')); }
+  if (style !== 'stone' && R() < 0.7) { const lx = (R() - 0.5) * w * 0.6; if (H > 0 && Math.round(Math.abs(cx * 7 + cz * 3)) % 3 === 0) CHIMNEYS.push([cx + lx * c, H + 3.7, cz - lx * s]); // every third one smokes
+    b.block(cx + lx * c, cz - lx * s, 1.2, 0.8, H, H + 3.1, yaw, L.brick, WHITE); for (const e of [-0.32, 0.32]) b.cyl(cx + (lx + e) * c, cz - (lx + e) * s, H + 3.1, H + 3.6, 0.15, 0.12, 6, L.white, C('#a85c3e')); }
   // hanging flower baskets in Temple Bar
   if (street.id === 'templebar' || street.id === 'fleet') {
     for (let k = 0; k < 2; k++) { const lx = (k ? 0.3 : -0.3) * w; const px = (A[0] + B[0]) / 2 + dir[0] * lx - inward[0] * 0.8, pz = (A[1] + B[1]) / 2 + dir[1] * lx - inward[1] * 0.8;

@@ -85,6 +85,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Running: natural shoulders, straight back, arms that swing from the shoulder (iteration 37)
 - [x] Keine unsichtbaren Wände mehr: Höfe, Gassen und Lücken, die offen aussehen, sind begehbar, in der Stadt und in den Häusern (iteration 38)
 - [x] Himmel aus echten Aufnahmen (HDRI), Wolken, Nebelschwaden und Pfützen aus berechnetem Rauschen (iteration 39)
+- [x] Wasser spiegelt, Haut und Blätter lassen Licht durch, Partikel in der Luft, Bewegungsunschärfe, Farbkorrektur je Ort (iteration 40)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

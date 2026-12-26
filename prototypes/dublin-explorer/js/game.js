@@ -19,6 +19,7 @@ import { loadImage, loadKenney } from './assets.js';
 import { CharModel, Character, HAIRS } from './character.js';
 import { Crowd } from './crowd.js';
 import { Multi } from './multi.js';
+import { gradeFor } from './grade.js';
 import { openGaps, openUp } from './solid.js';
 import { GAPS } from './gaps.js';
 import { Voice } from './voice.js';
@@ -127,6 +128,7 @@ function randomLook(R, body) {
 }
 function makePeople() {
   const R = rng(2027);
+  W.steam.push(...W.stalls.filter((s, i) => i % 2 === 0).map(s => [s.seller[0] + Math.sin(s.yaw) * 0.7, 1.25, s.seller[2] + Math.cos(s.yaw) * 0.7])); if (W.chips) { const p = W.chips.P(-1, 0, 0.7); W.steam.push([p[0], 1.35, p[2]]); }
   // statues
   for (const st of W.statues) {
     const c = st.col || (st.mat === 'bronze' ? '#636849' : '#d6d0c1');
@@ -269,8 +271,8 @@ function frame(now) {
     multi.publish(dt, mode === 'game', S.name, S.look, player); multi.update(dt, player.pos[0], player.pos[2]);
     match.update(dt, player); swim.update(dt, player); traffic.update(dt, player); if ($('modal').classList.contains('hide') || !luas.rider) luas.update(dt, player); ducks.update(dt, player); life.update(dt, player); crowd.lean = tune.body_lean; crowd.update(dt, player, multi.remote.size ? [...tourists, ...multi.chars] : tourists, inView);
     }
-    updateCamera(dt);
-    sound.update(dt, { room: inside.room, tune: inside.tune, mode, player, crowd, traffic, luas, match, swim, ducks, W, yaw: cam.yaw, dip: !!dip, air: jump.air, fast: player.cur.clip === 'jog' ? player.runAt / player.speedMul * 14 / 30 : 0, reading: !$('modal').classList.contains('hide') });
+    updateCamera(dt); r.bits.update(dt, { amount: quality.shadows ? tune.particles : 0, room: inside.room, grid, cam: cam.pos, look: cam.yaw, player, people: [player, ...tourists, ...cast.filter(onStage), ...talkers, ...crowd.drawList], cold: tune.evening > 0, rain: tune.evening > 0 ? tune.rain : 0, wet: tune.evening > 0 && tune.wet_ground > 0, speed: Math.hypot(move.x, move.z), air: jump.air, smoke: W.smoke, steam: W.steam, park: inPark, env: r.env });
+    r.lastDt = dt; sound.update(dt, { room: inside.room, tune: inside.tune, mode, player, crowd, traffic, luas, match, swim, ducks, W, yaw: cam.yaw, dip: !!dip, air: jump.air, fast: player.cur.clip === 'jog' ? player.runAt / player.speedMul * 14 / 30 : 0, reading: !$('modal').classList.contains('hide') });
     render();
     if (capture) { capture = false; finishPhoto(); }
     if (mode === 'game') { updateMarkers(); updateAction(); updateTarget(); }
@@ -409,6 +411,15 @@ function updateCamera(dt) {
 let planes = null;
 const inView = (c) => { if (!planes) return true; const s = c.scale || 1; return boxVisible(planes, [c.pos[0] - s, c.pos[1], c.pos[2] - s], [c.pos[0] + s, c.pos[1] + 2 * s, c.pos[2] + s]); };
 function setCrowdQuality() { crowd.maxDraw = quality.shadows ? 40 : 22; crowd.lodDist = quality.shadows ? 15 : 12; }
+const inPark = (x, z) => { const [x0, z0, x1, z1] = LAY.GREEN.park; return x > x0 && x < x1 && z > z0 && z < z1; };
+/** The height of the water that can be seen from here, or null: the lake in the park, else the river and the bay. Looked up a few times a second. */
+const water = { t: -1, y: null };
+function waterNear(p) {
+  if (r.time >= water.t && r.time - water.t < 0.3) return water.y; water.t = r.time; water.y = null; const g = W.grid, fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), [lx, lz, rx, rz] = LAY.GREEN.lake;
+  if (Math.abs(p[0] - lx) < rx + 30 && Math.abs(p[2] - lz) < rz + 34) return water.y = 0.13; if (p[0] > LAY.OLD_EAST - 60) return water.y = -2.4;
+  for (let a = -5; a <= 5 && water.y === null; a++) { const c = Math.cos(a * 0.16), s = Math.sin(a * 0.16), dx = fx * c - fz * s, dz = fz * c + fx * s; for (let d = 1; d < 56; d += 2.5) { const k = g.idx(p[0] + dx * d, p[2] + dz * d); if (k >= 0 && g.h[k] <= -200) { water.y = -2.4; break; } } }
+  return water.y;
+}
 function render() {
   const w = cv.width, h = cv.height;
   m4.perspective(proj, 0.95 * (1 + 0.13 * (mode === 'game' ? cam.fast || 0 : 0)), w / h, 0.2, quality.far + 120); m4.lookAt(viewM, cam.pos, cam.tgt, [0, 1, 0]);
@@ -423,7 +434,8 @@ function render() {
   Character.rain = dusk && tune.rain > 0 && !room;
   if (room) { r.env = room.env; eve.set = [1, 0, tune.ps2_look, 0]; eve.glow = room.glow * tune.room_light; eve.mirrorOn = false; r.film[1] *= 1.2; r.haze = 0; eve.pick(room.lights, p[0] - Math.sin(cam.yaw) * 3, p[2] - Math.cos(cam.yaw) * 3); } else
   if (dusk) { r.film[1] *= 1.25; r.haze *= 0.4; eve.pick(W.lights, cam.pos[0] - Math.sin(cam.yaw) * 9, cam.pos[2] - Math.cos(cam.yaw) * 9); }
-  r.photo.set(quality.shadows && !room ? tune.photo_sky : 0, dusk, r.env.sun); r.noise = quality.shadows && !room ? tune.noise_detail : 0;
+  r.photo.set(quality.shadows && !room ? tune.photo_sky : 0, dusk, r.env.sun); r.noise = quality.shadows && !room ? tune.noise_detail : 0; r.deep = quality.shadows ? tune.skin_depth : 0;
+  r.grade = gradeFor(room ? 'room' : cam.pos[0] > 330 ? 'sea' : inPark(cam.pos[0], cam.pos[2]) ? 'park' : dusk ? 'evening' : 'day', quality.shadows ? tune.colour_grade : 0, r.lastDt || 0.03);
   if (quality.shadows) {
     r.updateShadow([p[0], p[1], p[2]], room ? 14 : 45);
     r.beginShadow(); r.useStatic(true);
@@ -444,12 +456,17 @@ function render() {
     for (const m of W.meshes) if (Math.hypot(Math.max(m.min[0] - cam.pos[0], 0, cam.pos[0] - m.max[0]), Math.max(m.min[2] - cam.pos[2], 0, cam.pos[2] - m.max[2])) < 65 && boxVisible(seen, m.min, m.max)) r.drawMesh(m);
     traffic.draw(r, cam.pos, 65); luas.draw(r, cam.pos, 65);
     for (const c of chars) if (c === player || c.far < 14) c.draw(r, false, true); });
+  eve.waterOn = 0; if (rich && !room && tune.water_mirror > 0) { const y = waterNear(cam.pos); if (y !== null) { eve.waterOn = tune.water_mirror; eve.waterY = y; const reach = y < 0 ? 170 : 110;
+    eve.mirror(w, h, seen => { r.useStatic(false); // the river, the bay and the lake show what stands around them
+      for (const m of W.meshes) if (Math.hypot(Math.max(m.min[0] - cam.pos[0], 0, cam.pos[0] - m.max[0]), Math.max(m.min[2] - cam.pos[2], 0, cam.pos[2] - m.max[2])) < reach && m.max[1] > y && boxVisible(seen, m.min, m.max)) r.drawMesh(m);
+      traffic.draw(r, cam.pos, 60); luas.draw(r, cam.pos, 90); ducks.draw(r); for (const c of chars) if (c === player || c.far < 26) c.draw(r, false, true); }, true); } }
   r.beginMain(w, h); if (!room || room.sky) r.drawSky(); r.useStatic(false);
   const far = quality.far + 70;
   for (const m of meshes) { const cx = (m.min[0] + m.max[0]) / 2, cz = (m.min[2] + m.max[2]) / 2; if (Math.hypot(cx - cam.pos[0], cz - cam.pos[2]) > far + 45) continue; if (boxVisible(pl, m.min, m.max)) r.drawMesh(m); }
   if (!room) { traffic.draw(r, cam.pos); luas.draw(r, cam.pos); life.draw(cam.pos); match.draw(r); swim.draw(r); ducks.draw(r); r.drawWater(W.water); }
   for (const c of chars) c.draw(r, false, c.lod);
   if (dusk && tune.rain > 0 && !room) eve.drawRain(tune.rain * (quality.shadows ? 1 : 0.5));
+  r.bits.draw(); if (rich && tune.motion_blur > 0) r.smear.draw(w, h, proj, tune.motion_blur * (room ? 0.6 : 1), [p[0], p[1], p[2]], r.lastDt || 0);
   if (rich && dusk && (tune.soft_glow > 0 || tune.dark_edges > 0)) r.bloom.draw(w, h, [tune.soft_glow * (room ? 0.35 : 0.8), tune.dark_edges * 0.6, room ? 0 : tune.mist_mood]);
 }
 
