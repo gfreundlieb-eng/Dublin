@@ -95,3 +95,14 @@ Roughness sits in the normal map's third channel, painted beside each texture in
 - Known: a fine grain in wide blurs of thin things, such as the top of a lamp post's shadow. In motion it was not looked at.
 - Shadows now fade out toward the edge of the shadow map (about 40 to 45 m from the player) instead of stopping at a line.
 - Cost: 16% faster to 16% slower than `shadow_softness` 0 in software rendering, within the scatter of the runs. Not assessed on a real tablet, where the extra reads may weigh more.
+
+## Iteration 5: ambient occlusion
+
+`js/occlusion.js`: the view's depth at half size, twelve looks around each spot, a blur that stops at edges. The main shaders darken the ambient light with it, and the sun by 45% of that. First shown at strength 1, radius 0.8 m and without the sun; the user asked for more, so now 2 and 1 m, and no spot goes below 30%. `occlusion_strength` 0 skips all three passes.
+
+- Same game logic as the baseline in the stepped-clock comparison, 0 errors, no WebGL error, also after two changes of window size.
+- "Fast" mode: without the people, the picture is pixel for pixel the same as iteration 4. The people move between runs and were not compared.
+- Known: it only knows what is on screen, so a dark corner can lighten when the thing beside it leaves the picture. In motion it was not looked at.
+- Known: faint streaks on bright paving right in front of the feet, seen when enlarged.
+- The window size check was made before it was made stronger.
+- Cost: 11% faster to 36% slower than strength 0 in software rendering, within the scatter of the runs. Nearby buildings and people are drawn once more per frame. Not assessed on a real tablet.

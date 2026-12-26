@@ -1,5 +1,6 @@
 // Minimal WebGL2 renderer: static batches (texture array), skinned characters, water, sky, shadow map.
 import { m4 } from './math.js';
+import { Occlusion, AO_READ } from './occlusion.js';
 
 export const CUT_LAYER = 24; // layers >= this are alpha-cutout (foliage); below, alpha is a tint mask: 1 = keep texture colour, 0.5 = fully tinted by vertex colour
 
@@ -37,10 +38,11 @@ float shadowAt(vec4 sh){
   s += texture(uShadow, vec3(p.xy + vec2( 0.6,  0.6) * t, p.z - 0.0012));
   return s * 0.25;
 }
+${AO_READ}
 vec3 light(vec3 base, vec3 n, vec3 wp, float sh, float spec){
   float ndl = max(dot(n, uSun), 0.0);
-  vec3 amb = mix(uGround, uSky, n.y * 0.5 + 0.5);
-  vec3 col = base * (amb + uSunCol * ndl * sh);
+  float open = openness(); vec3 amb = mix(uGround, uSky, n.y * 0.5 + 0.5) * open;
+  vec3 col = base * (amb + uSunCol * ndl * sh * mix(1.0, open, 0.45));
   if (spec > 0.0) {
     vec3 v = normalize(uCam - wp); vec3 h = normalize(v + uSun);
     col += uSunCol * pow(max(dot(n, h), 0.0), 48.0) * spec * sh;
@@ -221,7 +223,7 @@ export class Renderer {
     this.identity = m4.create();
     this.vp = m4.create(); this.invVP = m4.create(); this.lightVP = m4.create();
     this.shadowSize = opts.shadowSize || 2048;
-    this.initShadow();
+    this.initShadow(); this.ao = new Occlusion(this); this.aoStrength = 0; this.depthVP = this.lightVP; // depthVP: whose view a depth pass draws
     this.emptyVAO = gl.createVertexArray();
     this.env = { sun: [0.45, 0.78, 0.43], sunCol: [1.02, 0.95, 0.84], sky: [0.56, 0.62, 0.72], ground: [0.36, 0.34, 0.3],
       fogCol: [0.74, 0.78, 0.83], fog: [140, 420], skyTop: [0.33, 0.52, 0.8], skyHor: [0.78, 0.84, 0.9] };
@@ -318,6 +320,7 @@ export class Renderer {
     if (u.uShadow) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.shadowTex); gl.uniform1i(u.uShadow, 1); }
     if (u.uShadowZ) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.shadowTex); gl.bindSampler(3, this.rawDepth); gl.uniform1i(u.uShadowZ, 3); }
     if (u.uShadowSoft) gl.uniform3f(u.uShadowSoft, this.shadowSoft * 0.045 * this.shadowSpan[1] / this.shadowSpan[0], 0.45 / this.shadowSpan[0], this.shadowSoft > 0 ? 1 : 0); // 4.5 cm of blur for each metre, at most 45 cm
+    if (u.uAo) { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.ao.tex[2]); gl.uniform1i(u.uAo, 4); gl.uniform3f(u.uAoSet, this.aoStrength, ...(this.ao.scale || [1, 1])); }
     if (u.uLightVP) gl.uniformMatrix4fv(u.uLightVP, false, this.lightVP);
     if (u.uVP) gl.uniformMatrix4fv(u.uVP, false, this.vp);
   }
@@ -334,10 +337,12 @@ export class Renderer {
     m4.mul(this.lightVP, proj, view);
   }
   beginShadow() {
+    this.depthVP = this.lightVP;
     const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowFB); gl.viewport(0, 0, this.shadowSize, this.shadowSize);
     gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); gl.disable(gl.CULL_FACE);
   }
   endShadow() { const gl = this.gl; gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
+  beginOcclusion(w, h) { this.depthVP = this.vp; this.ao.begin(w, h); }
   beginMain(w, h) {
     const gl = this.gl; gl.viewport(0, 0, w, h); gl.clearColor(...this.env.fogCol, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
@@ -354,7 +359,7 @@ export class Renderer {
     if (!depth) { this.setEnv(pr); gl.uniform4f(pr.u.uTint, 1, 1, 1, 1);
       gl.uniform1f(pr.u.uRelief, this.relief); gl.uniform1f(pr.u.uGloss, this.gloss); gl.uniform3fv(pr.u.uSkyTop, this.env.skyTop); gl.uniform3fv(pr.u.uSkyHor, this.env.skyHor); gl.uniform1fv(pr.u.uReliefIx, this.reliefIx);
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.nrmArr); gl.uniform1i(pr.u.uNrm, 2);
-    } else gl.uniformMatrix4fv(pr.u.uLightVP, false, this.lightVP);
+    } else gl.uniformMatrix4fv(pr.u.uLightVP, false, this.depthVP);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.texArr); gl.uniform1i(pr.u.uTex, 0);
     gl.uniformMatrix4fv(pr.u.uModel, false, this.identity);
     this.cur = pr; return pr;

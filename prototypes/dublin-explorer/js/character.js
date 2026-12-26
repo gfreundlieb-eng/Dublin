@@ -107,7 +107,7 @@ export class Character {
   draw(r, depth, lod = false) {
     const gl = r.gl, m = this.m, pr = depth ? r.progs.dsk : r.progs.sk;
     gl.useProgram(pr.p);
-    if (depth) gl.uniformMatrix4fv(pr.u.uLightVP, false, r.lightVP); else r.setEnv(pr);
+    if (depth) gl.uniformMatrix4fv(pr.u.uLightVP, false, r.depthVP); else r.setEnv(pr);
     gl.uniformMatrix4fv(pr.u.uBones, false, this.bones); gl.uniformMatrix4fv(pr.u.uModel, false, this.model);
     const one = ONES;
     const draw = (name, mode, tex, show) => {

@@ -2,3 +2,4 @@ iteration 1	tuning values moved into config.js; tweak panel added	errors: none	p
 iteration 2	normal maps for cobbles, bricks, stone, slate, windows and doors; relief_strength in config.js	errors: none	prototypes/dublin-explorer/evidence/iteration-2-relief.png
 iteration 3	roughness maps: glass, gloss paint, slate and worn stone mirror, plaster and brick stay matt; gloss_strength in config.js	errors: none	prototypes/dublin-explorer/evidence/iteration-3-gloss.png
 iteration 4	soft shadows that blur with distance from what casts them; shadow_softness in config.js	errors: none	prototypes/dublin-explorer/evidence/iteration-4-shadows.png
+iteration 5	ambient occlusion: corners, wall feet and the ground under people get less light, made stronger on request; occlusion_strength and occlusion_radius in config.js	errors: none	prototypes/dublin-explorer/evidence/iteration-5-occlusion.png
