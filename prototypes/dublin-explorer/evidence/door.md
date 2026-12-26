@@ -330,3 +330,16 @@ Asked for: yes to "word trainer first, then two levels of difficulty".
 - On the way: the start screen shows more on a phone held sideways.
 - Checks: every sight and the whole quiz in both levels on 780x360 and 390x844; mission, freedom route, menus, tram ride, creator: errors none.
 - Not assessed: whether the short texts are right for the user's weaker pupils.
+
+## Iteration 27: three everyday conversations
+
+Asked for: yes to "three real everyday conversations: cafe, shop, asking the way".
+
+- `js/chats.js`: Ciara (hot drinks) and Declan (Christmas gifts) take the place of the sellers at two stalls in Grafton Street, Mr Kavanagh stands in Westmoreland Street near the river. 6, 7 and 6 steps.
+- Several answers can be right, and the talk goes on with what was chosen (drink, price and change, present, colour). Wrong answers are typical German mistakes (become, map, receipt, "I will"), each with its own hint.
+- Easy: the task in German too, sentences to choose. Challenge: two sentences of each talk are built word by word; right words at the start stay.
+- Asking the way has a small map; the way fits the real streets and the ones of the game (Westmoreland Street to the end, Trinity on the left).
+- At the end: useful sentences for the notebook and the whole talk to read aloud. 20 points, once (`points_chat`).
+- Low screens show the talk and the task side by side.
+- Checks: all three talks in both levels with every wrong answer on 780x360 and 390x844; mission, music route, menus, both levels, street life: errors none.
+- Not assessed: how the voices sound on a real tablet. There is no voice in the test browser, so listening was not tested here.

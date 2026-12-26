@@ -22,6 +22,7 @@ import { Multi } from './multi.js';
 import { Voice } from './voice.js';
 import { MISSION, DUBLIN } from './story.js';
 import { Words } from './words.js';
+import { Chats, CHATS } from './chats.js';
 import { OPEN, LEVELS, levelOf, read, hidden } from './levels.js';
 import * as LAY from './layout.js';
 import { SIGHTS, GLOSSARY, TOURISTS, QUIZ, POSTCARD } from './content.js';
@@ -62,7 +63,7 @@ function boot(start) { const h = window.claude?.hot; if (h?.ready) h.ready(d => 
 
 // ---------------------------------------------------------------- renderer & world
 const cv = $('view');
-let r, W, models = {}, player, crowd, multi, match, swim, traffic, luas, ducks, dip = null, life, tourists = [], cast = [], statues = [], mapImg = null, grid;
+let r, W, models = {}, player, crowd, multi, match, swim, traffic, luas, ducks, dip = null, life, tourists = [], cast = [], talkers = [], statues = [], mapImg = null, grid;
 const move = { x: 0, z: 0, pitch: 0, roll: 0 }; // speed of the player over the ground, and how far the body leans
 const jump = { vy: 0, air: false, landT: 0, t: 0 };
 let quality = { scale: Math.min(window.devicePixelRatio || 1, 1.5), shadows: true, far: 380, rich: 2 }; // rich: 2 = all effects, 1 = without dark corners, light shafts and mirrors
@@ -140,6 +141,9 @@ function makePeople() {
   // everybody else: walkers, groups, buskers, tour groups, people on benches
   crowd = new Crowd({ W, grid, models, randomLook, R: rng(4242) }).build(); setCrowdQuality();
   match = new Hurling({ r, crowd, models, grid, tune }); swim = new Swim({ r, crowd, models, grid }); traffic = new Traffic({ r, crowd, models, grid, W, tune }); luas = new Luas({ r, crowd, grid, W, tune, traffic }); life = new StreetLife({ r, crowd, grid, W, tune, luas }); ducks = new Ducks({ r, crowd, models, grid });
+  // the people for the everyday conversations
+  const R7 = rng(1922); for (const t of CHATS) { const s = t.stall === undefined ? null : traffic.free(t.stall), [x, z] = s ? [s.seller[0], s.seller[2]] : grid.nearestWalkable(t.pos[0], t.pos[1], 6);
+    const ch = new Character(models[t.body], { ...dress(R7, t.body, 'stand'), body: t.body, beard: false, prop: null, pattern: 0, patCol: '#ffffff', bottom: 'trousers', ...t.look }); ch.pos = [x, grid.ground(x, z), z]; ch.yaw = ch.baseYaw = s ? s.yaw : -2.2; ch.chat = t; ch.goal = s ? [s.front[1][0], s.front[1][2]] : [x, z]; ch.play('idle', 0.01); talkers.push(ch); }
 }
 
 // ---------------------------------------------------------------- input
@@ -249,7 +253,7 @@ function frame(now) {
     for (const c of tourists) { const d = Math.hypot(c.pos[0] - player.pos[0], c.pos[2] - player.pos[2]); c.far = d;
       if (d < 7) { c.play(S.helped[c.tour.id] ? 'idle' : 'talk'); const ty = Math.atan2(player.pos[0] - c.pos[0], player.pos[2] - c.pos[2]); c.yaw += angDiff(ty, c.yaw) * Math.min(1, dt * 4); } else c.play('idle');
       if (d < 90) c.update(dt); }
-    for (const c of cast) { c.far = Math.hypot(c.pos[0] - player.pos[0], c.pos[2] - player.pos[2]); if (c.far > 90 || !onStage(c)) continue; c.play(c.far < 7 ? 'talk' : 'idle'); if (c.far < 7) c.yaw += angDiff(Math.atan2(player.pos[0] - c.pos[0], player.pos[2] - c.pos[2]), c.yaw) * Math.min(1, dt * 4); c.update(dt); }
+    for (const c of [...cast, ...talkers]) { c.far = Math.hypot(c.pos[0] - player.pos[0], c.pos[2] - player.pos[2]); if (c.far > 90 || !onStage(c)) continue; c.play(c.far < 7 ? 'talk' : 'idle'); if (c.far < 7) c.yaw += angDiff(Math.atan2(player.pos[0] - c.pos[0], player.pos[2] - c.pos[2]), c.yaw) * Math.min(1, dt * 4); c.update(dt); }
     for (const c of statues) c.far = Math.hypot(c.pos[0] - player.pos[0], c.pos[2] - player.pos[2]);
     multi.publish(dt, mode === 'game', S.name, S.look, player); multi.update(dt, player.pos[0], player.pos[2]);
     match.update(dt, player); swim.update(dt, player); traffic.update(dt, player); if ($('modal').classList.contains('hide') || !luas.rider) luas.update(dt, player); ducks.update(dt, player); life.update(dt, player); crowd.lean = tune.body_lean; crowd.update(dt, player, multi.remote.size ? [...tourists, ...multi.chars] : tourists, inView);
@@ -284,7 +288,7 @@ function tryJump() {
   jump.air = true; jump.vy = tune.jump_speed; jump.t = 0; jump.landT = 0;
   player.play('jumpStart', 0.06, true); player.speedMul = 1.2;
 }
-const peopleBlock = (nx, nz) => crowd.blocking(nx, nz, player.pos[0], player.pos[2], 0.5) || [...tourists, ...cast.filter(onStage)].some(t => { const d = Math.hypot(t.pos[0] - nx, t.pos[2] - nz); return d < 0.5 && d < t.far; });
+const peopleBlock = (nx, nz) => crowd.blocking(nx, nz, player.pos[0], player.pos[2], 0.5) || [...tourists, ...cast.filter(onStage), ...talkers].some(t => { const d = Math.hypot(t.pos[0] - nx, t.pos[2] - nz); return d < 0.5 && d < t.far; });
 /** Take the DART to the other stop. */
 function ride(from) {
   const to = W.dart.find(s => s.id !== from), [x, z] = grid.nearestWalkable(to.pos[0] + Math.sin(to.yaw) * 1.6, to.pos[1] + Math.cos(to.yaw) * 1.6, 12); Object.assign(player, { pos: [x, grid.ground(x, z), z] }); player.yaw = to.yaw; cam.yaw = player.yaw + Math.PI; cam.ty = null; cam.curDist = 0;
@@ -378,7 +382,7 @@ function render() {
   m4.mul(r.vp, proj, viewM); m4.invert(r.invVP, r.vp); r.cam = cam.pos;
   const pl = frustumPlanes(r.vp); planes = pl;
   const p = player.pos; const lodD = crowd.lodDist;
-  const fixed = [...tourists, ...cast.filter(onStage), ...statues, ...multi.chars].filter(c => c.far <= 75 && inView(c)); for (const c of fixed) c.lod = c.far > lodD;
+  const fixed = [...tourists, ...cast.filter(onStage), ...talkers, ...statues, ...multi.chars].filter(c => c.far <= 75 && inView(c)); for (const c of fixed) c.lod = c.far > lodD;
   const chars = [...(luas.rider ? [] : [player]), ...fixed, ...crowd.drawList]; player.lod = false;
   r.shadowOn = quality.shadows ? 1 : 0; r.relief = quality.shadows ? tune.relief_strength : 0; r.recess = quality.shadows ? tune.window_depth : 0; r.gloss = quality.shadows ? tune.gloss_strength : 0; r.shadowSoft = quality.shadows ? tune.shadow_softness : 0; const rich = quality.shadows && quality.rich > 1; r.aoStrength = rich ? tune.occlusion_strength : 0; r.haze = rich ? tune.light_shafts : 0; r.film = [quality.shadows ? tune.film_look : 0, tune.film_exposure];
   const eve = r.evening, dusk = tune.evening > 0; r.env = envFor(dayEnv, dusk);
@@ -424,6 +428,7 @@ function updateMarkers() {
     want.push({ key: 's' + st.id, x: st.pos[0], y: 3.4, z: st.pos[1], cls: S.visited[st.id] ? 'mk done' : 'mk', icon: S.visited[st.id] ? '✓' : 'i', label: d < 60 ? SIGHTS[st.id].title : '', d }); }
   for (const t of tourists) { if (S.helped[t.tour.id] || t.far > 45) continue; want.push({ key: 't' + t.tour.id, x: t.pos[0], y: t.pos[1] + 2.25, z: t.pos[2], cls: 'mk q', icon: '?', label: t.far < 14 ? t.tour.name : '', d: t.far }); }
   for (const c of cast) if (c.step === stepNow() && c.far < 160) want.push({ key: 'm' + c.step, x: c.pos[0], y: c.pos[1] + 2.25, z: c.pos[2], cls: 'mk q go', icon: '!', label: c.far < 60 ? MISSION.steps[c.step].who : '', d: c.far });
+  for (const c of talkers) if (!chats.done(c.chat.id) && c.far < 60) want.push({ key: 'c' + c.chat.id, x: c.pos[0], y: c.pos[1] + 2.25, z: c.pos[2], cls: 'mk q', icon: '💬', label: c.far < 25 ? c.chat.who : '', d: c.far });
   for (const m of multi.tags()) if (m.ch.far < 45) want.push({ key: 'p' + m.peer, x: m.ch.pos[0], y: m.ch.pos[1] + 2.0, z: m.ch.pos[2], cls: 'mp', text: m.name, d: m.ch.far });
   if (match.near) want.push({ key: 'score', x: W.score[0], y: W.score[1], z: W.score[2], cls: 'mp', text: match.text, d: 60 });
   for (const b of crowd.bubbles) want.push({ key: 'b' + b.ch.uid, x: b.ch.pos[0], y: b.ch.pos[1] + 2.05 * (b.ch.scale || 1), z: b.ch.pos[2], cls: 'bub', text: b.text, d: b.ch.far });
@@ -439,6 +444,7 @@ function updateAction() {
   for (const st of W.stations) { const d = Math.hypot(st.pos[0] - player.pos[0], st.pos[1] - player.pos[2]); if (d < 4 && d < bd) { bd = d; best = { kind: 'sight', id: st.id }; } }
   for (const t of tourists) { if (t.far < 3.4 && t.far < bd && !S.helped[t.tour.id]) { bd = t.far; best = { kind: 'tourist', t }; } }
   for (const c of cast) if (c.step === stepNow() && c.far < 3.6) { bd = 0; best = { kind: 'talk', c }; }
+  for (const c of talkers) { const d = Math.min(c.far, Math.hypot(c.goal[0] - player.pos[0], c.goal[1] - player.pos[2]) + 1); if (d < 3.4 && d < bd) { bd = d; best = { kind: 'chat', c }; } }
   for (const s of W.luas) { const d = Math.hypot(s.pos[0] - player.pos[0], s.pos[1] - player.pos[2]); if (d < 3 && d < bd) { bd = d; best = { kind: 'luas', s }; } }
   if (luas.rider) best = { kind: 'off' };
   for (const s of luas.rider ? [] : W.dart) { const d = Math.hypot(s.pos[0] - player.pos[0], s.pos[1] - player.pos[2]); if (d < 3.2 && d < bd) { bd = d; best = { kind: 'dart', s }; } }
@@ -446,19 +452,19 @@ function updateAction() {
   nearAct = best; const a = $('act');
   if (!best) { a.classList.add('hide'); $('ridePr').classList.add('hide'); return; }
   a.classList.remove('hide');
-  const txt = best.kind === 'luas' ? '🚊 Take the Luas' : best.kind === 'off' ? `⏭ Go straight to ${STOPS[luas.rider.to].name}` : best.kind === 'talk' ? `💬 Talk to ${MISSION.steps[best.c.step].who}` : best.kind === 'dart' ? `🚆 Take the DART to ${W.dart.find(s => s !== best.s).name}` : best.kind === 'swim' ? '🎅 Jump into the sea!' : best.kind === 'sight' ? `📖 Read: ${SIGHTS[best.id].title}` : `💬 Talk to ${best.t.tour.name}`;
+  const txt = best.kind === 'luas' ? '🚊 Take the Luas' : best.kind === 'off' ? `⏭ Go straight to ${STOPS[luas.rider.to].name}` : best.kind === 'chat' ? `${best.c.chat.icon} Talk to ${best.c.chat.who}` : best.kind === 'talk' ? `💬 Talk to ${MISSION.steps[best.c.step].who}` : best.kind === 'dart' ? `🚆 Take the DART to ${W.dart.find(s => s !== best.s).name}` : best.kind === 'swim' ? '🎅 Jump into the sea!' : best.kind === 'sight' ? `📖 Read: ${SIGHTS[best.id].title}` : `💬 Talk to ${best.t.tour.name}`;
   if (a.textContent !== txt) a.textContent = txt; $('ridePr').classList.toggle('hide', best.kind !== 'off' || !words.met().length);
 }
-function doAction() { if (!nearAct) return; if (nearAct.kind === 'luas') openLuas(nearAct.s.stop); else if (nearAct.kind === 'off') getOff(); else if (nearAct.kind === 'talk') openTalk(nearAct.c.step); else if (nearAct.kind === 'dart') ride(nearAct.s.id); else if (nearAct.kind === 'swim') takeDip(); else if (nearAct.kind === 'sight') openSight(nearAct.id); else openTourist(nearAct.t); }
+function doAction() { if (!nearAct) return; if (nearAct.kind === 'luas') openLuas(nearAct.s.stop); else if (nearAct.kind === 'off') getOff(); else if (nearAct.kind === 'chat') chats.start(nearAct.c.chat); else if (nearAct.kind === 'talk') openTalk(nearAct.c.step); else if (nearAct.kind === 'dart') ride(nearAct.s.id); else if (nearAct.kind === 'swim') takeDip(); else if (nearAct.kind === 'sight') openSight(nearAct.id); else openTourist(nearAct.t); }
 function updateTarget() {
   const el = $('target'); if (routes.ready() && !S.target) { el.classList.remove('hide'); $('tArr').style.transform = ''; const t = '⭐ All five places done – tap here to finish the route'; if ($('tTxt').textContent !== t) $('tTxt').textContent = t; return; } if (!S.target) { el.classList.add('hide'); return; }
-  const goal = S.target === 'mission' ? missionGoal() : W.stations.find(s => s.id === S.target); if (!goal) { el.classList.add('hide'); return; }
+  const goal = S.target === 'mission' ? missionGoal() : S.target.startsWith('chat:') ? chatGoal(S.target) : W.stations.find(s => s.id === S.target); if (!goal) { el.classList.add('hide'); return; }
   const bay = x => x > LAY.OLD_EAST, train = bay(goal.pos[0]) !== bay(player.pos[0]), st = train ? W.dart.find(s => bay(s.pos[0]) === bay(player.pos[0])) : goal; // the way to the other side is by DART
   el.classList.remove('hide');
   const dx = st.pos[0] - player.pos[0], dz = st.pos[1] - player.pos[2]; const d = Math.hypot(dx, dz);
   const ang = Math.atan2(dx, dz) - (cam.yaw + Math.PI); $('tArr').style.transform = `rotate(${(-ang * 180 / Math.PI).toFixed(0)}deg)`;
   const txt = `${routes.count(S.target)}${train ? `🚆 DART to ${goalName(goal)}` : goalName(st)} · ${Math.round(d / LAY.SCALE)} m`; if ($('tTxt').textContent !== txt) $('tTxt').textContent = txt;
-  if (!train && d < 6 && S.target !== 'mission' && S.target !== routes.next()) { S.target = null; save(); toast(`You have arrived at ${SIGHTS[st.id].title}!`); }
+  if (!train && d < 6 && S.target !== 'mission' && !S.target.startsWith('chat:') && S.target !== routes.next()) { S.target = null; save(); toast(`You have arrived at ${SIGHTS[st.id].title}!`); }
 }
 
 // ---------------------------------------------------------------- modals
@@ -519,9 +525,10 @@ function goTo(id) {
 }
 const words = new Words({ S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), addPoints: n => addPoints(n), save: () => save(), toast: (m, t) => toast(m, t), canSpeak: () => canSpeak(), say: t => voice.say(t) });
 const routes = new Routes({ practise: l => words.start(l), S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), closeModal: () => closeModal(), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k, s) => answers(l, k, s), addPoints: n => addPoints(n), save: () => save(), toast: (m, t) => toast(m, t), go: id => goTo(id) });
+const chats = new Chats({ S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), addPoints: n => addPoints(n), save: () => save(), canSpeak: () => canSpeak(), say: (t, o) => voice.say(t, o), lead: t => { S.target = t; save(); closeModal(); toast(`Follow the arrow to ${goalName(chatGoal(t))}!`); } });
 /** The mission: which step is next, who is there, where to go. */
-const stepNow = () => S.mission || 0, onStage = c => c.step < 3 && MISSION.steps[c.step].who === 'Sophie' ? stepNow() < 4 : c.step === 4 ? stepNow() >= 4 : true;
-const missionGoal = () => { const c = cast[stepNow()]; return c && { id: 'mission', pos: [c.pos[0], c.pos[2]] }; }, goalName = g => g.id === 'mission' ? `${MISSION.icon} ${MISSION.steps[stepNow()].who}` : SIGHTS[g.id].title;
+const stepNow = () => S.mission || 0, onStage = c => c.chat ? true : c.step < 3 && MISSION.steps[c.step].who === 'Sophie' ? stepNow() < 4 : c.step === 4 ? stepNow() >= 4 : true;
+const missionGoal = () => { const c = cast[stepNow()]; return c && { id: 'mission', pos: [c.pos[0], c.pos[2]] }; }, chatGoal = t => { const c = talkers.find(c => 'chat:' + c.chat.id === t); return c && { id: t, pos: c.goal, chat: c.chat }; }, goalName = g => g.chat ? `${g.chat.icon} ${g.chat.who}` : g.id === 'mission' ? `${MISSION.icon} ${MISSION.steps[stepNow()].who}` : SIGHTS[g.id].title;
 const canSpeak = () => voice.ready && sound.on;
 /** Buttons that read a text aloud. */
 const sayRow = () => canSpeak() ? '<div class="say"><button data-say="1">🔊 Listen</button><button data-say="0">🐢 Slowly</button></div>' : '';
@@ -571,7 +578,7 @@ function openTourist(ch) {
 function openMap() {
   openModal(`${head('🗺️', 'Map of Dublin', 'Tap a sight to set it as your destination')}<div class="body">
     <div id="mapWrap"><canvas id="mapCv"></canvas></div>
-    <div class="legend"><span>🟪 H = your hostel</span><span>🟡 Sight to discover</span><span>🟢 Visited</span><span>⚪ Tourist with a question</span><span>🔴 Your mission</span><span>🔺 You</span></div>
+    <div class="legend"><span>🟪 H = your hostel</span><span>🟡 Sight to discover</span><span>🟢 Visited</span><span>⚪ Tourist with a question</span><span>🔴 Your mission</span><span>🔵 Everyday talk</span><span>🔺 You</span></div>
     <div class="slist">${ORDER.map(id => `<button data-s="${id}" class="${S.visited[id] ? 'v' : ''} ${S.target === id ? 'sel' : ''}">${SIGHTS[id].icon} ${esc(SIGHTS[id].title)}${S.visited[id] ? ' ✓' : ''}</button>`).join('')}</div>
     <p class="small">The map is not to scale: in the game, distances are shorter than in the real city.</p></div>`, c => {
     const cvs = c.querySelector('#mapCv'); drawMap(cvs);
@@ -614,6 +621,7 @@ function drawMap(cvs) {
   g.strokeStyle = '#5a2d82'; g.lineWidth = 3 * dpr; g.beginPath(); PATHS[0].pts.forEach((p, i) => { if (i % 6 === 0) g[i ? 'lineTo' : 'moveTo'](tx(p[0]), tz(p[1])); }); g.stroke(); g.textAlign = 'center'; for (const [i, q] of STOPS.entries()) { const x = tx(q.at[0]), z = tz(q.at[1]); g.fillStyle = '#5a2d82'; if (i % 3) { g.beginPath(); g.arc(x, z, 4 * dpr, 0, 7); g.fill(); continue; } g.fillRect(x - 16 * dpr, z - 7 * dpr, 32 * dpr, 14 * dpr); g.fillStyle = '#fff'; g.font = `800 ${Math.round(10 * dpr)}px Nunito, sans-serif`; g.fillText('Luas', x, z + 4 * dpr); }
   { const m = missionGoal(); if (m) { g.beginPath(); g.arc(tx(m.pos[0]), tz(m.pos[1]), 9 * dpr, 0, 7); g.fillStyle = '#c62828'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2 * dpr; g.stroke(); g.fillStyle = '#fff'; g.font = `900 ${Math.round(13 * dpr)}px Nunito, sans-serif`; g.textAlign = 'center'; g.fillText('!', tx(m.pos[0]), tz(m.pos[1]) + 5 * dpr); } }
   for (const t of tourists) { if (S.helped[t.tour.id]) continue; g.beginPath(); g.arc(tx(t.pos[0]), tz(t.pos[2]), 6 * dpr, 0, 7); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#0b5d3b'; g.lineWidth = 2 * dpr; g.stroke(); }
+  for (const t of talkers) { if (chats.done(t.chat.id)) continue; g.beginPath(); g.arc(tx(t.pos[0]), tz(t.pos[2]), 7 * dpr, 0, 7); g.fillStyle = '#1e6fb8'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2 * dpr; g.stroke(); }
   const px = tx(player.pos[0]), pz = tz(player.pos[2]); g.save(); g.translate(px, pz); g.rotate(-player.yaw + Math.PI);
   g.beginPath(); g.moveTo(0, -12 * dpr); g.lineTo(8 * dpr, 9 * dpr); g.lineTo(-8 * dpr, 9 * dpr); g.closePath(); g.fillStyle = '#c62828'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2 * dpr; g.stroke(); g.restore();
 }
@@ -621,8 +629,8 @@ function openNotebook() {
   const v = ORDER.filter(k => S.visited[k]).length;
   openModal(`${head('📒', `${S.name || 'Explorer'}'s notebook`, `${v} of ${ORDER.length} sights discovered`)}<div class="body">
     <div class="prog"><i style="width:${v / ORDER.length * 100}%"></i></div>
-    ${words.note()}${missionNote()}${ORDER.map(id => { const s = SIGHTS[id]; return S.visited[id] ? `<div class="note"><h3>${s.icon} ${esc(s.title)}</h3><ul>${read(id, level()).facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul>${S.open?.[id] ? `<p class="mine"><b>💭 ${esc(OPEN[id].ask)}</b><br>${esc(S.open[id])}</p>` : ''}</div>` : `<div class="note lock"><h3>🔒 ${esc(s.title)}</h3><p class="small" style="margin:0">Find the info board to unlock these notes.</p></div>`; }).join('')}
-    <div class="btnrow"><button class="btn" data-close>Close</button></div></div>`, c => { words.bind(c); c.querySelector('#mGo')?.addEventListener('click', () => { S.target = 'mission'; save(); closeModal(); }); });
+    ${words.note()}${chats.note()}${missionNote()}${ORDER.map(id => { const s = SIGHTS[id]; return S.visited[id] ? `<div class="note"><h3>${s.icon} ${esc(s.title)}</h3><ul>${read(id, level()).facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul>${S.open?.[id] ? `<p class="mine"><b>💭 ${esc(OPEN[id].ask)}</b><br>${esc(S.open[id])}</p>` : ''}</div>` : `<div class="note lock"><h3>🔒 ${esc(s.title)}</h3><p class="small" style="margin:0">Find the info board to unlock these notes.</p></div>`; }).join('')}
+    <div class="btnrow"><button class="btn" data-close>Close</button></div></div>`, c => { words.bind(c); chats.bind(c); c.querySelector('#mGo')?.addEventListener('click', () => { S.target = 'mission'; save(); closeModal(); }); });
 }
 function openHelp(first) {
   openModal(`${head('🧭', first ? `Welcome to Dublin, ${S.name}!` : 'How to play')}<div class="body">
@@ -633,6 +641,7 @@ function openHelp(first) {
     <p><b>🚊 Luas:</b> The tram takes you from O'Connell Street to St Stephen's Green. Look for the purple signs.</p>
     <p><b>🔤 Words:</b> The green words of every sight go into your word list. Practise them in your 📒 notebook or on the Luas.</p>
     <p><b>${LEVELS[level()].icon} Level:</b> You are playing <b>${LEVELS[level()].name}</b> (${LEVELS[level()].about.toLowerCase()}). You can change it in the ☰ menu.</p>
+    <p><b>💬 Everyday English:</b> Buy a hot drink, find a present and ask the way. The three people are in your 📒 notebook.</p>
     <p><b>Tourists</b> with a white <b>?</b> need your help. Talk to them and answer their questions in English.</p>
     <p>When you have found ${tune.final_tasks_sights} sights, the <b>⭐ Final tasks</b> open: a quiz and a postcard for your friends at home.</p>
     <div class="facts"><b>Controls</b><ul><li>Move: joystick bottom left (or W A S D / arrow keys)</li><li>Look around: drag on the screen · zoom with two fingers</li><li>RUN button: walk faster</li><li>JUMP button (or space bar): jump</li><li>🗺️ Map: choose a destination – an arrow shows you the way</li><li>📷 Take photos for your postcard</li><li>🔊 Switch the sound on or off (music: ☰ Menu)</li></ul></div>
@@ -757,5 +766,5 @@ function openCert(photoIdx) {
 }
 
 addEventListener('pagehide', () => { if (player && mode === 'game') { S.pos = [...player.pos]; S.yaw = player.yaw; } try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } });
-window.__dbg = { words, get LEARN() { return words.all; }, get level() { return level(); }, get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, get life() { return life; }, get routes() { return routes; }, ride, takeDip, get dip() { return dip; }, sound, get ducks() { return ducks; }, get luas() { return luas; }, openLuas, voice, openTalk, cast, jump, tryJump, get mode() { return mode; } };
+window.__dbg = { words, chats, CHATS, talkers, get LEARN() { return words.all; }, get level() { return level(); }, get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, get life() { return life; }, get routes() { return routes; }, ride, takeDip, get dip() { return dip; }, sound, get ducks() { return ducks; }, get luas() { return luas; }, openLuas, voice, openTalk, cast, jump, tryJump, get mode() { return mode; } };
 boot(main);

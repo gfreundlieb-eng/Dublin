@@ -72,6 +72,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Häuser mit Tiefe: zurückgesetzte Fenster und Türen, Fensterbänke, Ladenschilder; runde Lichterketten
 - [x] Vokabeltrainer mit den Wörtern aus den Texten: verstehen, auswählen, schreiben; auch in der Luas
 - [x] Zwei Stufen: Easy (kurze Texte, mehr Hilfe) und Challenge (lange Texte, offene Fragen)
+- [x] Drei Alltagsgespräche: heißes Getränk bestellen, Geschenk kaufen, nach dem Weg fragen
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

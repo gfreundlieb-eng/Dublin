@@ -51,6 +51,7 @@ window.CONFIG = {
   route_sentences: { value: 5, min: 1, max: 8, step: 1 }, // Challenge: sentences in the text after a route
   postcard_words_easy: { value: 40, min: 10, max: 200, step: 5 }, // Easy: least words of the postcard
   postcard_words: { value: 60, min: 10, max: 200, step: 5 }, // Challenge: least words of the postcard
+  points_chat: { value: 20, min: 0, max: 100, step: 5 }, // an everyday conversation, once
   points_mission: { value: 50, min: 0, max: 200, step: 5 }, // mission finished
   points_route: { value: 30, min: 0, max: 100, step: 5 }, // a finished route for one lesson
   points_tram: { value: 5, min: 0, max: 50, step: 1 }, // first ride on the Luas
