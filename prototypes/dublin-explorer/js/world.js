@@ -10,6 +10,7 @@ import { buildCroke } from './croke.js';
 import { buildSeaside } from './seaside.js';
 import { buildFestive } from './festive.js';
 import { buildPubs, pubFor, kit } from './pubs.js';
+import { buildShops } from './shops.js';
 import { buildFamine } from './famine.js';
 import { solidify } from './solid.js';
 import { buildLuas } from './luas.js';
@@ -249,7 +250,7 @@ export function buildWorld(r, kenney) {
   }
 
   // ---------- houses along streets ----------
-  const houses = [], D = LAY.DAWSON, half = D.cw / 2 + D.pw, bare = new Builder(), plots = {}, onDawson = pts => { for (let d = 0, n = lengthOf(D.pts); d < n; d += 1.5) { const A = along(D.pts, d); for (const o of [-half, 0, half]) if (pointInPoly(A.p[0] + A.d[1] * o, A.p[1] - A.d[0] * o, pts)) return true; } return false; }, westSide = z => { for (let i = 1; i < D.pts.length; i++) { const [p, q] = [D.pts[i - 1], D.pts[i]]; if (z <= q[1]) return p[0] + (q[0] - p[0]) * (z - p[1]) / (q[1] - p[1]) - half - 0.25; } return 1e9; };
+  const fronts = [], houses = [], D = LAY.DAWSON, half = D.cw / 2 + D.pw, bare = new Builder(), plots = {}, onDawson = pts => { for (let d = 0, n = lengthOf(D.pts); d < n; d += 1.5) { const A = along(D.pts, d); for (const o of [-half, 0, half]) if (pointInPoly(A.p[0] + A.d[1] * o, A.p[1] - A.d[0] * o, pts)) return true; } return false; }, westSide = z => { for (let i = 1; i < D.pts.length; i++) { const [p, q] = [D.pts[i - 1], D.pts[i]]; if (z <= q[1]) return p[0] + (q[0] - p[0]) * (z - p[1]) / (q[1] - p[1]) - half - 0.25; } return 1e9; };
   for (const s of streets) {
     if (s.id === 'green') { // remember what was free before, so that the blocks elsewhere in the city keep their random numbers
       for (let z = LAY.OLD_NORTH; z < LAY.BOUNDS.z1; z += 6) for (let x = LAY.BOUNDS.x0; x < LAY.OLD_EAST; x += 6) if (x > -110 && x < 230 && z > 300 && g.free([[x, z], [x + 6, z], [x + 6, z + 6], [x, z + 6]])) early.add(x + ',' + z);
@@ -280,6 +281,7 @@ export function buildWorld(r, kenney) {
           const pub = pubFor(s.id, A.p, B.p), was = SHOP_DOORS.length; if (pub) to = bare; // a pub stands here instead, see pubs.js
           const h = style === 'doors' ? terraceHouse(to, A.p, B.p, inward, depth, doors++, s.id === 'green' ? R6 : R4) : makeHouse(to, style, A.p, B.p, inward, deep, s.id === 'jones' || s.id === 'sandycove' ? R5 : R, kenney, s);
           if (pub) { (plots[pub.id] = plots[pub.id] || []).push({ A: A.p, B: B.p, inward, depth: deep }); for (const o of SHOP_DOORS.slice(was)) o.swap = pub.id; }
+          if (!pub && to === b) fronts.push({ street: s.id, A: A.p, B: B.p, inward });
           g.occupy(pts, h);
           houses.push({ pts, h, style }); placed = true; d += w + (style !== 'doors' && R() < 0.08 ? 3 : 0.0);
         }
@@ -361,6 +363,7 @@ export function buildWorld(r, kenney) {
     const [near] = SHOP_DOORS.filter(q => !q.swap && q.n[0] > 0.7 && q.p[0] > -50 && q.p[0] < -20).sort((a, c) => Math.abs(a.p[1] - 285) - Math.abs(c.p[1] - 285)); if (near) { const yaw = Math.atan2(near.n[0], near.n[1]), [x, z] = near.p; b.at(x, z); const k = kit(b, x, z, yaw), pic = (u0, u1, y0, y1, v, a) => k.quad(u0, u1, y0, y1, v, L.decor, WHITE, [[0.754, 0.75 + a[1]], [0.996, 0.75 + a[1]], [0.996, 0.75 + a[0]], [0.754, 0.75 + a[0]]]);
       k.box(-2.4, 2.4, 2.95, 3.75, 0.02, 0.28, L.white, C('#1a1210')); pic(-1.5, 1.5, 2.98, 3.72, 0.285, [0.012, 0.115]); for (const e of [-1, 1]) { k.box(e * 1.05 - 0.12, e * 1.05 + 0.12, 0, 2.95, 0.02, 0.2, L.white, C('#1a1210')); k.lantern(e * 1.95, 2.55, 0.42, 0.8); } k.box(-2.5, 2.5, 3.75, 3.85, 0, 0.38, L.white, C('#d9ae45', 0.5)); k.light(0, 2.6, 1, 0.8);
       const at = k.P(0, 0, 1.3), [px, pz] = g.nearestWalkable(at[0], at[2], 5); W.bewleys = { pos: [px, pz], yaw }; } }
+  buildShops(b, g, W, fronts);
   W.closed = solidify(b, g); W.shops = SHOP_DOORS;
   W.meshes = b.finish(r); W.lights = b.lights; W.tris = b.tris; W.houses = houses.length; W.lm = lm;
   W.getGround = (x, z) => g.ground(x, z);

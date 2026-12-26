@@ -174,7 +174,7 @@ function setupInput() {
   const endP = e => { pointers.delete(e.pointerId); if (pointers.size < 2) pinch0 = 0; if (!pointers.size) drag = null; };
   cv.addEventListener('pointerup', endP); cv.addEventListener('pointercancel', endP);
   cv.addEventListener('wheel', e => { cam.dist = clamp(cam.dist + e.deltaY * 0.01, 2.5, 11); e.preventDefault(); }, { passive: false });
-  $('act').addEventListener('click', doAction); $('goIn').addEventListener('click', () => { if (inside.room) goOut(); else if (nearDoor) goIn(nearDoor.id); });
+  $('act').addEventListener('click', doAction); $('goIn').addEventListener('click', () => { if (inside.room) goOut(); else if (nearDoor) goIn(nearDoor.id, nearDoor); });
   $('jump').addEventListener('pointerdown', e => { e.preventDefault(); tryJump(); });
 }
 
@@ -302,12 +302,12 @@ const peopleBlock = (nx, nz) => inside.room ? inside.blocked(nx, nz, player.pos[
 const outsidePos = () => { const d = inside.door(inside.id); return [d.pos[0], W.grid.ground(d.pos[0], d.pos[1]), d.pos[1]]; };
 function place(x, y, z, yaw) { player.pos[0] = x; player.pos[1] = y; player.pos[2] = z; player.yaw = yaw; player.tilt = null; cam.yaw = yaw + Math.PI; cam.pitch = 0.22; cam.ty = null; cam.curDist = 0; move.x = move.z = 0; jump.air = false; jump.landT = 0; boogie = 0; player.play('idle', 0.01); player.speedMul = 1; }
 function dark(fn) { const f = $('fade'); f.classList.add('on'); setTimeout(() => { fn(); setTimeout(() => f.classList.remove('on'), 90); }, 60); }
-function goIn(id) { if (dip || luas.rider || mode !== 'game' || $('fade').classList.contains('on')) return; dark(() => enter(id)); }
-function enter(id) { closeModal(); const first = !S.rooms?.[id], m = inside.enter(id); grid = m.grid; place(m.start.pos[0], 0, m.start.pos[1], m.start.yaw); S.pos = outsidePos(); S.yaw = inside.door(id).yaw; save(); sound.last = null; toast(first ? `${ROOMS[id].icon} ${ROOMS[id].title}. Look around!` : `${ROOMS[id].icon} ${ROOMS[id].title}`, 2600); }
+function goIn(id, from) { if (dip || luas.rider || mode !== 'game' || $('fade').classList.contains('on')) return; dark(() => enter(id, from)); }
+function enter(id, from) { closeModal(); const first = !S.rooms?.[id], m = inside.enter(id, from); grid = m.grid; place(m.start.pos[0], 0, m.start.pos[1], m.start.yaw); S.pos = outsidePos(); S.yaw = inside.door(id).yaw; save(); sound.last = null; toast(first ? `${ROOMS[id].icon} ${inside.title()}. Look around!` : `${ROOMS[id].icon} ${inside.title()}`, 2600); }
 function goOut() { if (!inside.room || $('fade').classList.contains('on')) return; if (inside.id === 'gravity') return goIn('guinness'); dark(leave); }
 function leave() { if (!inside.room) return; const d = inside.door(inside.id), p = outsidePos(); inside.leave(); grid = W.grid; put(null); place(...p, d.yaw); crowd.prime(p[0], p[2]); S.pos = [...p]; S.yaw = d.yaw; save(); sound.last = null; for (const [k, el] of markEls) { el.remove(); markEls.delete(k); } }
 /** Something in the player's hand while in a house; null = nothing. */
-function put(prop) { if (!prop && !held) return; held = prop; player.look = { ...player.look, prop }; player.applyLook(); }
+function put(prop) { if (!prop && !held) return; held = prop; player.look = { ...player.look, prop, propCol: prop === 'bag' ? '#1f8a4c' : player.look.propCol }; player.applyLook(); }
 function joinDance(m) { boogie = 9; put(null); const r = m.ring, a = Math.atan2(player.pos[0] - r.x, player.pos[2] - r.z); player.yaw = a + Math.PI; inside.applause(); if (!S.danced) { S.danced = true; addPoints(tune.points_find); toast(`💃 You are dancing! +${tune.points_find} points`, 3200); } else toast('💃 You are dancing!', 2200); }
 /** Take the DART to the other stop. */
 function ride(from) {
@@ -447,7 +447,7 @@ function project(x, y, z) { const v = r.vp; const cw = v[3] * x + v[7] * y + v[1
 function updateMarkers() {
   const box = $('marks'); const want = [];
   if (inside.room) { want.push(...inside.marks(player.pos)); for (const b of inside.bubbles) want.push({ key: 'b' + b.ch.uid, x: b.ch.pos[0], y: b.ch.pos[1] + (b.ch.clip === 'sit' ? 1.5 : 2.05), z: b.ch.pos[2], cls: 'bub', text: b.text, d: b.ch.far }); } else {
-  for (const d of inside.doors) if (d.own) { const q = Math.hypot(d.pos[0] - player.pos[0], d.pos[1] - player.pos[2]); if (q < 36) want.push({ key: 'd' + d.id, x: d.pos[0], y: W.grid.ground(d.pos[0], d.pos[1]) + 2.4, z: d.pos[1], cls: S.rooms?.[d.id] && inside.done(d.id) ? 'mk done' : 'mk', icon: '🚪', label: q < 18 ? ROOMS[d.id].title : '', d: q }); }
+  for (const d of inside.doors) if (d.own) { const q = Math.hypot(d.pos[0] - player.pos[0], d.pos[1] - player.pos[2]); if (q < 36) want.push({ key: 'd' + d.id + (d.name || '') + Math.round(d.pos[1]), x: d.pos[0], y: W.grid.ground(d.pos[0], d.pos[1]) + 2.4, z: d.pos[1], cls: S.rooms?.[d.id] && inside.done(d.id) ? 'mk done' : 'mk', icon: '🚪', label: q < 18 ? d.name || ROOMS[d.id].title : '', d: q }); }
   for (const st of W.stations) { const d = Math.hypot(st.pos[0] - player.pos[0], st.pos[1] - player.pos[2]); if (d > 220) continue;
     want.push({ key: 's' + st.id, x: st.pos[0], y: 3.4, z: st.pos[1], cls: S.visited[st.id] ? 'mk done' : 'mk', icon: S.visited[st.id] ? '✓' : 'i', label: d < 60 ? SIGHTS[st.id].title : '', d }); }
   for (const t of tourists) { if (S.helped[t.tour.id] || t.far > 45) continue; want.push({ key: 't' + t.tour.id, x: t.pos[0], y: t.pos[1] + 2.25, z: t.pos[2], cls: 'mk q', icon: '?', label: t.far < 14 ? t.tour.name : '', d: t.far }); }
@@ -467,7 +467,7 @@ function updateMarkers() {
 }
 function updateAction() {
   let best = null, bd = 1e9; const door = $('goIn'); nearDoor = inside.room || luas.rider || dip ? null : inside.near(player.pos[0], player.pos[2]); door.classList.toggle('hide', !inside.room && !nearDoor);
-  if (inside.room || nearDoor) { const t = !inside.room ? `🚪 Go inside${nearDoor.own ? `: ${ROOMS[nearDoor.id].title}` : ''}` : inside.id === 'gravity' ? '🛗 Go down again' : '🚪 Go outside'; if (door.textContent !== t) door.textContent = t; }
+  if (inside.room || nearDoor) { const t = !inside.room ? `🚪 Go inside${nearDoor.own ? `: ${nearDoor.name || ROOMS[nearDoor.id].title}` : ''}` : inside.id === 'gravity' ? '🛗 Go down again' : '🚪 Go outside'; if (door.textContent !== t) door.textContent = t; }
   if (inside.room) { const s = boogie > 0 ? null : inside.spot(player.pos); nearAct = s && { kind: 'spot', id: s.id }; const a = $('act'); a.classList.toggle('hide', !s); $('ridePr').classList.add('hide'); if (s) { const t = inside.what(s.id); if (a.textContent !== t) a.textContent = t; } return; }
   for (const st of W.stations) { const d = Math.hypot(st.pos[0] - player.pos[0], st.pos[1] - player.pos[2]); if (d < 4 && d < bd) { bd = d; best = { kind: 'sight', id: st.id }; } }
   for (const t of tourists) { if (t.far < 3.4 && t.far < bd && !S.helped[t.tour.id]) { bd = t.far; best = { kind: 'tourist', t }; } }
@@ -616,6 +616,7 @@ function mapItems() {
   { const m = missionGoal(); if (m) add({ id: 'mission', group: 'people', first: true, x: m.pos[0], z: m.pos[1], name: MISSION.steps[stepNow()].who, info: 'Your mission', col: '#c62828', sign: '!', size: 9, go: 'mission' }); }
   for (const st of W.stations) { const v = !!S.visited[st.id]; add({ id: st.id, group: 'sights', x: st.pos[0], z: st.pos[1], name: SIGHTS[st.id].title.replace(' (General Post Office)', ''), info: v ? 'Sight, visited ✓' : 'Sight to discover', done: v, col: v ? '#2e9d62' : '#e3b23c', ink: v ? '#fff' : '#2a2005', sign: v ? '✓' : 'i', size: 11, go: st.id }); }
   for (const q of W.pubs) { const v = lore.found(q.id); add({ id: 'pub:' + q.id, group: 'pubs', x: q.pos[0], z: q.pos[2], name: LORE[q.id].title, info: v ? 'Pub, spotted ✓' : 'Famous pub', done: v, col: v ? '#2e9d62' : '#0f6b3f', sign: v ? '✓' : '☘', size: 9, go: 'pub:' + q.id }); }
+  for (const [i, q] of W.shopfronts.entries()) add({ id: 'shop' + i, group: 'shops', x: q.pos[0], z: q.pos[1], name: q.name, info: q.room ? 'Shop, you can go inside' : 'Shop', col: '#b0482c', sign: '€', size: 8 });
   for (const t of talkers) { const v = chats.done(t.chat.id); add({ id: 'chat:' + t.chat.id, group: 'people', x: t.pos[0], z: t.pos[2], name: t.chat.who, info: v ? 'Everyday talk, done ✓' : 'Everyday talk', done: v, col: v ? '#2e9d62' : '#1e6fb8', sign: v ? '✓' : '…', size: 8, go: 'chat:' + t.chat.id }); }
   for (const t of tourists) if (!S.helped[t.tour.id]) add({ id: 't' + t.tour.id, group: 'people', x: t.pos[0], z: t.pos[2], name: t.tour.name, info: 'Tourist with a question', col: '#8a5a2b', sign: '?', size: 8 });
   for (const [i, q] of STOPS.entries()) if (i % 3 === 0) add({ id: 'luas' + i, group: 'transport', x: q.at[0], z: q.at[1], name: 'Luas', info: 'Tram stop', col: '#6a3d94', sign: 'L', size: 8 }); else add({ id: 'luas' + i, group: 'transport', x: q.at[0], z: q.at[1], name: 'Luas', info: 'Tram stop', col: '#6a3d94', sign: 'L', size: 7 });
@@ -672,7 +673,7 @@ function openHelp(first) {
     <p><b>Aa Reading aids:</b> Tap <b>Aa</b> at the top of a card for larger letters or more space. When you listen, the sentence is marked.</p>
     <p><b>💬 Everyday English:</b> Buy a hot drink, find a present and ask the way. The three people are in your 📒 notebook.</p>
     <p><b>🍀 Pub spotter:</b> Nine famous pubs have a clover over the door. Read about the house and answer one question.</p>
-    <p><b>🚪 Go inside:</b> Walk to the door of a pub or a famous house and tap <b>Go inside</b>. Find the signs in the room, order something, choose a song and join the dance!</p>
+    <p><b>🚪 Go inside:</b> Walk to the door of a pub, a shop or a famous house and tap <b>Go inside</b>. Find the signs in the room, order something, choose a song and join the dance!</p>
     <p><b>Tourists</b> with a white <b>?</b> need your help. Talk to them and answer their questions in English.</p>
     <p>When you have found ${tune.final_tasks_sights} sights, the <b>⭐ Final tasks</b> open: a quiz and a postcard for your friends at home.</p>
     <div class="facts"><b>Controls</b><ul><li>Move: joystick bottom left (or W A S D / arrow keys)</li><li>Look around: drag on the screen · zoom with two fingers</li><li>RUN button: walk faster</li><li>JUMP button (or space bar): jump</li><li>🗺️ Map: choose a destination – an arrow shows you the way</li><li>📷 Take photos for your postcard</li><li>🔊 Switch the sound on or off (music: ☰ Menu)</li></ul></div>
@@ -706,7 +707,7 @@ function openCredits() {
     <p>A learning game about the centre of Dublin, Ireland. The map is based on real coordinates, but distances are about 60% of the real ones so that you don't have to walk so long. The buildings are simplified.</p>
     <p><b>3D models (CC0, free to use):</b> characters and animations by Quaternius (quaternius.com) – Universal Base Characters and Universal Animation Library; modern shop buildings by Kenney (kenney.nl) – City Kit (Commercial). Everything else, including the landmarks, textures and sounds, was made in code for this game.</p>
     <p><b>Music:</b> “Molly Malone”, “Garryowen” and “Miss McLeod's Reel” from O'Neill's Music of Ireland (1903) and the traditional carol “Deck the Halls”.</p>
-    <p><b>Inside the houses:</b> the rooms are simplified and partly invented. The pictures, the coloured glass and the pages of the Book of Kells are free drawings, not copies.</p>
+    <p><b>Inside the houses:</b> the rooms are simplified and partly invented. Shops and pubs are shown because one finds them in Dublin; the game has nothing to do with these companies. The pictures, the coloured glass and the pages of the Book of Kells are free drawings, not copies.</p>
     <p>Facts were checked with Trinity College Dublin, Dublin Castle, the Irish government (gov.ie), Visit Dublin, Discover Ireland and Wikipedia (December 2026).</p>
     <div class="btnrow"><button class="btn" data-close>Close</button></div></div>`);
 }

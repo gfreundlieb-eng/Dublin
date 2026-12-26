@@ -386,3 +386,13 @@ Asked for: yes to "three real everyday conversations: cafe, shop, asking the way
 - Also fixed: on tall phones the numbers at the top overlapped and the sign below covered two buttons.
 - Checked on 780x360 and 390x844: 18 doors reached on foot, every room and every card, lift, dance, walls, camera, map and notebook inside, reset; older tests: pubs 10 ok, conversations 16 ok, map 28 ok, mission 13, tram. Drawing time inside not above the street in the test browser (442-737 ms against 732 ms, software drawing).
 - Not checked: a real phone; how the music sounds to people.
+
+## Iteration 32: Läden
+
+- Asked: Irish gift shops here and there, Spar, Supermac's and typical shops one finds in Ireland, so that the city feels more alive.
+- New `js/shops.js` (18 shop fronts on houses that were there already, each at the house nearest to a point), `js/shopart.js` (name boards in ordinary letters, no logo copied; things to buy; all drawn by code). Five new rooms in `js/rooms.js`: gift shop, corner shop, Supermac's, Eason, Leo Burdock; 15 new finds. Shops with several doors share one room, one comes out where one went in. Map: a switch for shops.
+- At their real street: Supermac's 2 Westmoreland Street and 45-46 O'Connell Street Lower (just-eat.ie, inyourpocket.com); Carrolls 57 Upper O'Connell Street, 37 Grafton Street, Dame Street, first shop in Westmoreland Street (inyourpocket.com, discoverireland.ie, carrollsirishgifts.com); Eason O'Connell Street; Penneys, really in Mary Street, stands at the end of Henry Street because Mary Street is not in the game (primark.com, buildingsofireland.ie); Butlers Henry Street and first shop Grafton Street 1989 (butlerschocolates.com, Wikipedia; one source says cafes closed in 2025); Leo Burdock 2 Werburgh Street (leoburdock.com, dublin.ie).
+- Assumed: where the four Spar and two Centra shops stand. Invented: The Lucky Sheep, all interiors, prices, front designs.
+- Facts in the texts: Pat McDonagh, teacher, Ballinasloe 1978 (irishtimes.com, Wikipedia); Burdock since 1913, coal fire until 1991 (leoburdock.com, dublin.ie); chicken fillet roll known since Spar made it popular about 2002 (charfoodguide.com). From general knowledge, not looked up again: Aran jumper, shamrock, marked sheep, Bloomsday, "one and one".
+- Checked on 780x360 and 390x844: 33 doors on foot, in and out of all 15 shop doors at the same place, 66 finds; older tests: pubs 10 ok, map 28 ok, conversations 16 ok, mission 13, one route, tram; no page errors. Drawing time in the shops below the street (software drawing).
+- Not checked: a real phone.

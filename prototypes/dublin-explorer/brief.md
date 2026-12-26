@@ -77,6 +77,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Nine famous pubs with fronts of their own near or at their real places, with a pub spotter (iteration 29)
 - [x] Clearer city map with zoom, moving, switches and names that never overlap (iteration 30)
 - [x] Nineteen rooms to walk into: ten pubs, Long Room, Dining Hall, GPO, castle hall, cathedral, Storehouse with sky bar, cafe, hostel (iteration 31)
+- [x] Eighteen shops one finds in Ireland (Irish gifts, Spar, Centra, Supermac's, Eason, Penneys, Butlers, Burdock), five kinds to walk into, shops on the map (iteration 32)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

@@ -6,7 +6,7 @@
 /** What the map shows of the world, in metres. */
 const VIEW = { x0: -1255, x1: 560, z0: -470, z1: 590 };
 const AREAS = [['River Liffey', -480, 92, '#3f6c88'], ['Dublin Bay', 470, 110, '#3f6c88'], ['Smithfield', -770, -60], ['Temple Bar', -245, 124], ["St Stephen's Green", 40, 440, '#3d6b2c'], ['Sandycove', 392, 350], ['Merrion Square', 235, 350]];
-export const GROUPS = [['sights', '🟡 Sights'], ['pubs', '☘ Pubs'], ['people', '💬 People'], ['transport', '🚊 Transport']];
+export const GROUPS = [['sights', '🟡 Sights'], ['pubs', '☘ Pubs'], ['shops', '🛍️ Shops'], ['people', '💬 People'], ['transport', '🚊 Transport']];
 const FONT = 'Nunito, sans-serif', clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export class CityMap {
