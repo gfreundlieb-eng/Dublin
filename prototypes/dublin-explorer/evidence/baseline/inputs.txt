@@ -1,0 +1,2 @@
+start	click:text=Start_exploring
+play	KeyW:3 KeyD:1 KeyW:2 Space

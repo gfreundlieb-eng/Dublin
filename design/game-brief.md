@@ -1,0 +1,61 @@
+# Game Brief: Dublin Explorer
+
+> **Reverse-documented** from `prototypes/dublin-explorer/` (tag `baseline/dublin-explorer`), 2026-12-26.
+> Read from the code and screenshots; the record is in `evidence/door.md`.
+
+## In your words
+
+**Pitch:** Lauf mit deiner eigenen Figur durch Dublin, lies an zehn Sehenswürdigkeiten kurze englische Texte und wende das Wissen bei Touristen, im Quiz und auf einer Postkarte an. *(guessed)*
+
+**Genre:** 3D-Lernspiel zum Erkunden; Englisch A2+/B1, Klasse 9 *(inferred (strong))*
+
+**Controls:** Joystick oder WASD/Pfeiltasten; Ziehen = umsehen, zwei Finger oder Mausrad = Zoom; RUN/Shift = schneller; JUMP/Leertaste = springen; E/Enter = lesen oder sprechen; M = Karte; N = Notizbuch; Esc = schließen. *(inferred (strong))*
+
+**Question:**
+
+**Hooks:** Was man an einer Infotafel liest, braucht man danach in Gesprächen, im Quiz und auf der eigenen Postkarte. *(guessed)*
+
+**Intent:** soft or no failure *(guessed)*
+
+## Look and references
+- Look: bunte georgianische Häuser, Kopfsteinpflaster, viele Passanten, Himmel mit Wolken; Oberfläche in Grün, Gold und Creme. *(inferred (strong))*
+- References:
+- View: 3D · Camera: Verfolgerkamera hinter der Figur, frei drehbar und zoombar. *(inferred (strong))*
+
+## First minute
+Man gestaltet seine Figur und gibt einen Namen ein. Danach erklärt eine Willkommenskarte Auftrag und Steuerung. Man steht am Generator Hostel in Smithfield, wo Mateo als erster Tourist eine Frage hat, und wählt auf der Karte ein Ziel, zu dem ein Pfeil führt. *(inferred (strong))*
+
+## Challenge
+Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf es noch einmal versuchen. *(inferred (strong))*
+
+## Core loop
+- Ziel auf der Karte wählen und hinlaufen → neue Sehenswürdigkeit (+20 Punkte). *(inferred (strong))*
+- Text lesen und Kontrollfrage beantworten → Punkte und Einträge im Notizbuch. *(inferred (strong))*
+- Touristen mit dem Gelernten helfen → weitere Punkte. *(inferred (strong))*
+
+## Goal & fail state
+- Ziel: 10 Sehenswürdigkeiten finden, 11 Touristen helfen, Quiz und Postkarte schaffen; am Ende steht die Urkunde. Quiz und Postkarte öffnen sich ab 6 Sehenswürdigkeiten. *(inferred (strong))*
+- Scheitern: gibt es nicht. *(inferred (strong))*
+
+## Features
+- [x] Figur gestalten (Körper, Haut, Haare, Kleidung, Name)
+- [x] Dublin zu Fuß erkunden, mit Karte und Zielpfeil
+- [x] 10 Infotafeln mit Text, deutschen Worthilfen, Kontrollfrage und Notizbuch
+- [x] 11 Touristen mit Fragen
+- [x] Quiz mit 14 Fragen
+- [x] Fotos, Postkarte mit Checkliste und Urkunde
+- [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
+
+## Keep
+
+## Avoid
+
+## Out of scope
+
+## Build order
+1. Das Spiel, wie es übernommen wurde: alle Features oben sind gebaut.
+
+---
+**Who it's for / what they feel:** Englischklassen der Stufe 9, vor allem auf Tablets. *(inferred (strong))*
+
+**INTENT UNKNOWN:** warum diese Sehenswürdigkeiten gewählt wurden; ob die Antworten absichtlich nicht gemischt sind; warum es keinen Ton gibt.

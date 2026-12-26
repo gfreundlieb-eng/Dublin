@@ -1,0 +1,21 @@
+browser	/usr/bin/google-chrome
+time	2026-12-26 11:41:32
+render	cheap
+console	0	Access to script at 'file:///tmp/tmp.v4JhCTrNse/game/js/game.js' from origin 'null' has been blocked by CORS policy: Cross origin requests are only supported for protocol schemes: chrome, chrome-experimental-site-token-provider, chrome-extension, chrome-untrusted, data, http, https, isolated-app.
+hookless	no window.game: the game is stepped through its own loop
+ua	HeadlessChrome/159.0.0.0
+scene	0	hookless
+state	0	hookless	{}
+state	124	hookless	{}
+pressure	none	the game set no number state.margin in play
+steptime	124	0.002	0.100
+frametime	none	no frame was drawn in play
+done	124	hookless	stop	2.1	54
+measured	1280x720
+text	hookless	html	398,331,620,419	88.5	15.32	inside	Dublin
+text	hookless	html	620,331,882,419	88.5	8.96	inside	Explorer
+text	hookless	html	427,416,853,440	25.5	11.28	inside	Walk through Dublin, discover its sights – in English!
+text	hookless	html	608,493,672,513	21.0	10.10	inside	Loading…
+screen	124	hookless	2ac1892c	drawn
+uncaught	0
+shot	/home/user/Dublin/prototypes/dublin-explorer/evidence/baseline/start.png	326108

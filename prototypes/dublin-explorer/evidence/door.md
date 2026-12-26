@@ -1,0 +1,63 @@
+# Brought in: dublin-explorer
+
+- From: `/tmp/claude-0/s/629875037161/scratchpad/dublin-explorer` (folder), 2026-12-26
+- Baseline: the tag `baseline/dublin-explorer`, holding only the game's files as they came in
+- The original was not changed. Its history, if it had one, stays with it.
+
+| File | Bytes | SHA-256 |
+|---|---|---|
+| `assets/char_f.bin.json` | 1710545 | `e1c8d875fafb9fe0c545b8448c3bbf5a736c2116dd6f7af914a827cf96f5e052` |
+| `assets/char_f.json` | 7781 | `ba2d2d45033f5e20bb55ed8bbea33cc35091c09ff36ffecc9a135797af929f6f` |
+| `assets/char_m.bin.json` | 1706777 | `4580de8fd1d245223d1d7f509216bdfc7010f99e654690e3b45674646af500df` |
+| `assets/char_m.json` | 7545 | `90aca948beebfda60b7b3ef28a952bc26cfe6c50b4c59e27be706073a804d69b` |
+| `assets/eye.jpg` | 2626 | `2a58da155b7e085620b57d174a2e330286f4207957a934ab8448642eebbf3608` |
+| `assets/hair1.jpg` | 31083 | `e55dffc308289a7c683d456b1955d84d35d31debe609751f68334600a8636d4a` |
+| `assets/hair2.jpg` | 35974 | `c3048c0aca6827e3f31f0e69aa86661618db0bc1480213860b01d3cfe386b8ed` |
+| `assets/kenney.bin.json` | 1303968 | `153f4bb83ffcfcb4a94f834d60e22a1b358240aa9d814fb9388b96d28129dd32` |
+| `assets/kenney.json` | 4716 | `219ce264e028bfffe785a4ca9bc6e0d5e6cc7111d18de862dfda1771e5db3941` |
+| `assets/kenney_colormap.png` | 7113 | `5e9313c9f34ab2fbb9e2c69f73c60b33f7085d4955deb9d4bcdf0809143881ec` |
+| `assets/skin_f.jpg` | 51849 | `981f6b9dec1ef04659def79d4001f6fe3d5017f0f0dbaef912acd8ec0179506f` |
+| `assets/skin_m.jpg` | 54287 | `12e0a2c7b42d7f97527c3521bed2ebfa95ddeb9df018c762eff9d67c06e7d3e9` |
+| `index.html` | 16867 | `acc625962d8bc03fa3dbdf726401ad44b7148c9d052da0dba2b6a1229a2ed45d` |
+| `js/assets.js` | 2143 | `430ae40f468e30c1b6b335db80ed743d7c30d2c41e8ac85a9f84e9480bd21ed1` |
+| `js/builder.js` | 10455 | `3151100fdb64991a41295213c74517d12566e660829a3df7dccc0bf89338ca44` |
+| `js/character.js` | 8094 | `9ba5215f468da036566db9c612d8dd6c266c5a5b7c4076467c285104ce03d6ce` |
+| `js/content.js` | 18764 | `e2ff9b6dda62e4c0f72b4c07b1b6ef0ee7d3fd7240e4a9fd6ef36b854755cdfb` |
+| `js/crowd.js` | 25802 | `4accb18abe2770d8fd72bad3e7504983d9645c3eb789cbafb3046e1ba34a0f51` |
+| `js/game.js` | 53538 | `ccbe97aca3dbcf7d5c0448d60aa4036cd2d75cf4f4291d3bde57560a53e8181e` |
+| `js/gl.js` | 19250 | `3e3e0eec719b15a31db194e996979db8095cf7ae363dba2afcae1fa08a9ebf36` |
+| `js/landmarks.js` | 34492 | `3f5affce2c6bb25d67d4451843691a4ff740e9506d5680a3eff88d695e4701cd` |
+| `js/layout.js` | 8998 | `7591a604588f93529ca5801e0ed5ea4fd6a12df599c23ac8cd3204d2ee2d71fc` |
+| `js/math.js` | 6413 | `fd3bb726c6d9154cb5276f1cbed92da73d014b0f4f723806aaf3b80a26131d85` |
+| `js/multi.js` | 4991 | `49b75a949357c1c05a476d84a87f3823f18f623cfea2dd57d0250af97346b862` |
+| `js/textures.js` | 19274 | `de9605b693968879584d9a2b60e292f9d79db962d29e0f7c0de2d8d57fbd70da` |
+| `js/world.js` | 28452 | `9d5baa4e4d79c720ff6f3bc06adcbe86d056e8bebdda1855595931a6361fbcb9` |
+
+- Published source: the claude.ai artifact "Dublin Explorer" (version 1797873346-9339), downloaded file by file on 2026-12-26.
+
+## Screenshots
+
+- `evidence/baseline/`: **NOT ASSESSED.** The door's script opened the page from disk, where the browser blocks its modules. All four pictures show only the loading screen, although the script reported `drawn`. A later `--shots --check` compares only that loading screen and proves nothing about play.
+- `evidence/baseline-served/`: the untouched game played through a local web server (Chromium, software rendering, 1280x800), 0 page errors. `first`, `start`, `play-10s`, `play-30s`: click "Start exploring", then `KeyW:3 KeyD:1 KeyW:2 Space` repeated. `extra-sight` was opened through the game's `__dbg` hook, not walked to; `extra-map` with KeyM.
+
+## Read from the game
+
+Read: `index.html`, `js/game.js` (long lines partly cut), `js/content.js` (long lines partly cut), `js/multi.js`; `js/layout.js` and `js/assets.js` in part.
+
+| Feature | Where | Seen in |
+|---|---|---|
+| Character creator | `js/game.js` `openCreator`, `renderOpts` | `first.png` |
+| Walking, map, target arrow | `js/game.js` `updatePlayer`, `openMap`, `updateTarget` | `play-10s.png`, `play-30s.png`, `extra-map.png`; arrow: code only |
+| 10 info boards, glossary, check, notebook | `js/game.js` `openSight`, `openNotebook`; `js/content.js` `SIGHTS`, `GLOSSARY` | `extra-sight.png`; notebook: code only |
+| 11 tourists | `js/game.js` `openTourist`; `js/content.js` `TOURISTS` | code only |
+| Quiz, 14 questions | `js/game.js` `startQuiz`; `js/content.js` `QUIZ` | code only |
+| Photos, postcard, certificate | `js/game.js` `takePhoto`, `openPostcard`, `openCert` | code only |
+| Shared world | `js/multi.js` | code only |
+
+**Not read:** `js/gl.js`, `js/math.js`, `js/textures.js`, `js/world.js`, `js/builder.js`, `js/character.js`, `js/landmarks.js`; `js/crowd.js` apart from its constants. How it feels was not assessed.
+
+**Network:** the Nunito font from fonts.googleapis.com; the live room exists only inside a claude.ai artifact.
+
+**Tuning values** (`js/game.js`): walk 2.1, run 5.2 (`updatePlayer`); jump 4.1 (`tryJump`), gravity 12 (`updatePlayer`); points: sight 20, check 10 or 5, tourist 15 or 5, quiz 10 per right answer, postcard 30; final tasks from 6 sights (`updateStats`). `js/crowd.js:16-19`: NEAR 70, ANIM_FAR 80, KEEP 118, DRAW_FAR 75.
+
+**Counts:** `Math.random` 1, `Date.now` 0, `performance.now` 1.
