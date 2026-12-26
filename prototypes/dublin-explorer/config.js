@@ -22,6 +22,8 @@ window.CONFIG = {
   lamp_glow: { value: 1, min: 0, max: 2, step: 0.1 }, // brightness of street lamps and shop windows on their surroundings
   ps2_look: { value: 1, min: 0, max: 1.5, step: 0.1 }, // faceted people, quieter clothes and film grain in the evening
   traffic_speed: { value: 1, min: 0, max: 2, step: 0.1 }, // how fast taxis, the bus and bicycles go, 0 = they stand still
+  sound_volume: { value: 0.8, min: 0, max: 1, step: 0.05 }, // loudness of everything; the player can also switch it off
+  music_volume: { value: 0.7, min: 0, max: 1, step: 0.05 }, // loudness of the buskers, the bells in Smithfield and the title tune
   match_speed: { value: 1, min: 0, max: 2, step: 0.1 }, // how fast the hurling match in Croke Park is played, 0 = it stands still
   final_tasks_sights: { value: 6, min: 0, max: 12, step: 1 }, // sights found before quiz and postcard open
   points_sight: { value: 20, min: 0, max: 100, step: 5 }, // first visit to a sight

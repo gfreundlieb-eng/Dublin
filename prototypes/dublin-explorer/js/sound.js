@@ -1,0 +1,87 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Question: none; added to a game brought in (evidence/door.md)
+// Date: 2026-12-26
+// What is heard where: rain, city, people, buskers, vehicles, stadium and sea around the player, louder when
+// near and from the side they are on. It only watches the game (nothing in the game depends on it), uses its
+// own seeded random numbers, and starts with the first tap, as browsers demand.
+import { MAKE, RATE } from './synth.js';
+import { rng } from './math.js';
+import { BAY, CROKE, P as PLACE } from './layout.js';
+
+const KEY = 'dublinExplorer.sound', FIRST = ['tap', 'rain', 'hum', 'wet0', 'wet1', 'step0', 'step1', 'murmur', 'molly', 'land', 'found', 'right', 'wrong'];
+const MUSIC = new Set(['molly', 'garryowen', 'deck']);
+const flat = (a, x, z) => Math.hypot(a[0] - x, a[2] - z), near = (d, ref, end) => d >= end ? 0 : (1 - d / end) / (1 + (d / ref) ** 2);
+
+export class Sound {
+  constructor(tune) {
+    this.tune = tune; this.R = rng(1741); this.on = true; this.music = true; this.bufs = {}; this.jobs = []; this.loops = {}; this.ctx = null; this.walked = 0; this.foot = 0; this.gullT = 5; this.bellT = 12; this.ear = [0, 0, 0]; this.yaw = 0; this.engines = [null, null, null];
+    try { const o = JSON.parse(localStorage.getItem(KEY)); if (o) { this.on = o.on !== false; this.music = o.music !== false; } } catch (e) { }
+    const wake = () => this.wake(); for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, wake, true);
+    addEventListener('click', e => { if (e.target.closest?.('button')) this.play('tap', 0.35); }, true);
+    document.addEventListener('visibilitychange', () => { if (this.ctx) document.hidden ? this.ctx.suspend() : this.wake(); });
+  }
+  /** Start, or go on after a pause; browsers allow it only while somebody taps. */
+  wake() {
+    if (!this.on || document.hidden) return; const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+    if (!this.ctx) { try { const c = this.ctx = new A(), lim = c.createDynamicsCompressor(); lim.threshold.value = -14; lim.ratio.value = 6; lim.attack.value = 0.004; lim.connect(c.destination); this.out = c.createGain(); this.out.gain.value = 0; this.out.connect(lim); this.limiter = lim; // everything; world = what is around the player, quieter while reading
+      this.world = c.createGain(); this.world.connect(this.out); for (const n of [...FIRST, ...Object.keys(MAKE).filter(k => !FIRST.includes(k))]) this.jobs.push([n, MAKE[n]()]); } catch (e) { this.ctx = null; return; } }
+    if (this.ctx.state !== 'running') this.ctx.resume?.()?.catch?.(() => { });
+  }
+  set(what, v) { this[what] = v; try { localStorage.setItem(KEY, JSON.stringify({ on: this.on, music: this.music })); } catch (e) { } if (this.on) this.wake(); }
+  /** Calculate the sounds a little at a time. */
+  work(ms) {
+    const end = performance.now() + ms;
+    while (this.jobs.length && performance.now() < end) { const [n, g] = this.jobs[0], s = g.next(); if (!s.done) continue; const b = this.ctx.createBuffer(1, s.value.length, RATE); b.getChannelData(0).set(s.value); this.bufs[n] = b; this.jobs.shift(); }
+  }
+  /** Left or right of the camera, -1 to 1. */
+  side(x, z) { const dx = x - this.ear[0], dz = z - this.ear[2], d = Math.hypot(dx, dz); return d < 0.5 ? 0 : (dx * Math.cos(this.yaw) - dz * Math.sin(this.yaw)) / d * Math.min(0.85, d / 6); }
+  pan(to) { const c = this.ctx; if (!c.createStereoPanner) return { node: to, set() { } }; const p = c.createStereoPanner(); p.connect(to); return { node: p, set: v => p.pan.setTargetAtTime(v, c.currentTime, 0.08) , p }; }
+  /** A sound once; at = [x, z] places it in the city, end = metres to where it can no longer be heard. */
+  play(name, vol = 1, { at = null, end = 60, rate = 1, ref = 7 } = {}) {
+    const c = this.ctx, b = this.bufs[name]; if (!this.on || !c || c.state !== 'running' || !b) return false; const k = at ? near(flat(this.ear, at[0], at[1]), ref, end) : 1; if (vol * k < 0.004) return false;
+    const s = c.createBufferSource(), g = c.createGain(), p = this.pan(at ? this.world : this.out); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol * k; if (p.p && at) p.p.pan.value = this.side(at[0], at[1]); s.connect(g); g.connect(p.node); s.start(); s.onended = () => { g.disconnect(); p.p?.disconnect(); }; this.count = (this.count || 0) + 1; return true;
+  }
+  /** A sound that goes on while its loudness is above zero. */
+  hold(id, name, vol, { x = null, z = 0, rate = 1, cut = 0 } = {}) {
+    const c = this.ctx, b = this.bufs[name]; if (!b) return; if (MUSIC.has(name)) vol *= this.music ? this.tune.music_volume : 0; let l = this.loops[id];
+    if (l && l.name !== name) { this.end(l); delete this.loops[id]; l = null; }
+    if (!l) { if (vol < 0.003) return; const s = c.createBufferSource(), g = c.createGain(), p = this.pan(this.world); s.buffer = b; s.loop = true; g.gain.value = 0; if (cut) { const f = c.createBiquadFilter(); f.frequency.value = cut; s.connect(f); f.connect(g); } else s.connect(g); g.connect(p.node); s.start(0, MUSIC.has(name) ? 0 : this.R() * b.duration); l = this.loops[id] = { name, s, g, p, off: 0 }; if (p.p) p.p.pan.value = x === null ? 0 : this.side(x, z); }
+    l.vol = vol; l.g.gain.setTargetAtTime(vol, c.currentTime, 0.25); l.s.playbackRate.setTargetAtTime(rate, c.currentTime, 0.12); if (x !== null) l.p.set(this.side(x, z));
+    l.off = vol < 0.003 ? l.off + this.dt : 0; if (l.off > 1.5) { this.end(l); delete this.loops[id]; }
+  }
+  end(l) { const t = this.ctx.currentTime; l.g.gain.setTargetAtTime(0, t, 0.08); l.s.stop(t + 0.5); l.s.onended = () => { l.g.disconnect(); l.p.p?.disconnect(); }; }
+
+  /** Once per picture. w: everything the game knows (see game.js). */
+  update(dt, w) {
+    const c = this.ctx; if (!c || c.state !== 'running') return; this.dt = dt; this.work(w.mode === 'game' && !w.reading ? 3 : 9);
+    const T = this.tune, now = c.currentTime; this.out.gain.setTargetAtTime(this.on ? T.sound_volume : 0, now, 0.1); if (!this.on) { if (!this.offT) this.offT = now; if (now - this.offT > 0.6) c.suspend(); return; } this.offT = 0;
+    const p = w.player.pos, x = p[0], z = p[2], bay = x > 330, R = this.R, creator = w.mode === 'creator'; this.ear = p; this.yaw = w.yaw; this.world.gain.setTargetAtTime(w.reading ? 0.3 : 1, now, 0.3);
+    if (creator) { for (const id of Object.keys(this.loops)) if (id !== 'title') this.hold(id, this.loops[id].name, 0); this.hold('title', 'molly', 0.35); return; } this.hold('title', 'molly', 0);
+    // all around
+    const rainy = T.evening > 0 ? T.rain : 0; this.hold('rain', 'rain', Math.min(0.4, rainy * 0.17)); this.hold('hum', 'hum', bay ? 0.05 : 0.22);
+    let folk = 0, fx = 0, fz = 0; for (const q of w.crowd.near) { if (q.ride) continue; const k = 1 / (1 + (q.far / 5) ** 2); folk += k; fx += q.pos[0] * k; fz += q.pos[2] * k; } this.hold('folk', 'murmur', Math.min(0.24, folk * 0.032), folk > 0 ? { x: fx / folk, z: fz / folk } : {});
+    { const d = Math.hypot(x - BAY.edge.x, z - Math.max(BAY.edge.z0 - 25, Math.min(BAY.edge.z1 + 25, z))); this.hold('sea', 'sea', near(d, 28, 120) * 0.8, { x: BAY.edge.x + 6, z }); }
+    // places
+    w.crowd.groups.filter(g => g.type === 'busker').forEach((g, i) => this.hold('busker' + i, i ? 'garryowen' : 'molly', near(g.lead.far, 13, 52) * 0.9, { x: g.lead.pos[0], z: g.lead.pos[2] }));
+    { const t = w.W.trees[1]; if (t) this.hold('deck', 'deck', near(flat(p, t[0], t[1]), 14, 70) * 0.5, { x: t[0], z: t[1] }); }
+    { const [a, b] = PLACE.templeBarPub; this.hold('pub', 'murmur', near(flat(p, a, b), 15, 45) * 0.6, { x: a, z: b, rate: 1.06, cut: 900 }); }
+    this.bellT -= dt; if (this.bellT <= 0) { this.bellT = 9 + (this.strokes = ((this.strokes ?? 0) + 1) % 4 ? 0 : 40) - 5.5; this.play('church', 0.8, { at: PLACE.patricks, end: 190, ref: 45 }); }
+    this.gullT -= dt; if (this.gullT <= 0) { this.gullT = (bay || Math.abs(z - 55) < 60 ? 6 : 14) + R() * 12; const a = R() * 6.283, d = 12 + R() * 22; this.play('gull', 0.4, { at: [x + Math.sin(a) * d, z + Math.cos(a) * d], end: 90, ref: 22, rate: 0.88 + R() * 0.26 }); }
+    // the player's feet
+    if (w.air && !this.air) this.play('step1', 0.4); if (!w.air && this.air) this.play('land', 0.55); this.air = w.air;
+    const s = this.last ? Math.min(1, flat(this.last, x, z)) : 0; this.last = [x, 0, z]; if (!w.air && !w.dip && s > 0) { this.walked += s; if (this.walked > (w.fast ? 1.25 : 0.78)) { this.walked = 0; this.foot ^= 1; const wet = rainy > 0 && T.wet_ground > 0; this.play((wet ? 'wet' : 'step') + this.foot, w.fast ? 0.34 : 0.22, { rate: 0.94 + R() * 0.12 }); } }
+    // vehicles: the three nearest
+    const cars = w.traffic.cars.filter(q => !q.rider).map(q => [flat(q.pos, x, z), q]).filter(q => q[0] < 55).sort((a, b) => a[0] - b[0]).slice(0, 3).map(q => q[1]);
+    this.engines = this.engines.map(e => cars.includes(e) ? e : null); for (const q of cars) if (!this.engines.includes(q)) this.engines[this.engines.indexOf(null)] = q;
+    this.engines.forEach((q, i) => { const id = 'engine' + i, at = q ? { x: q.pos[0], z: q.pos[2] } : {}, k = q ? near(flat(q.pos, x, z), 11, 60) : 0; if (!q) { if (this.loops[id]) this.hold(id, 'engine', 0); if (this.loops['t' + id]) this.hold('t' + id, 'tyres', 0); return; }
+      this.hold(id, 'engine', k * 0.55, { ...at, rate: (q.kind === 'bus' ? 0.72 : 1) * (0.62 + q.v * 0.085) }); this.hold('t' + id, 'tyres', k * Math.min(1, q.v / 6) * (rainy > 0 ? 0.6 : 0.25), { ...at, rate: 0.8 + q.v * 0.04 }); });
+    for (const q of w.traffic.cars) if (q.rider) { if (q.said > 8.5 && !q.rung) { q.rung = true; this.play('bikebell', 0.5, { at: [q.pos[0], q.pos[2]], end: 40 }); } else if (q.said < 1) q.rung = false; }
+    // Croke Park
+    const m = w.match, [cx, cz] = CROKE.c, d = flat(p, cx, cz); this.hold('stadium', 'stadium', m.near ? near(d, 55, 150) * 0.75 : 0, { x: cx, z: cz });
+    if (m.near) { const by = m.ball.by, sum = m.goals[0] * 100 + m.goals[1] * 100 + m.points[0] + m.points[1], at = [cx, cz]; if (this.by && !by && m.wait <= 0) this.play('clack', 0.7, { at: [cx + m.ball.p[0], cz + m.ball.p[2]], end: 90, ref: 16 }); this.by = by;
+      if (this.sum !== undefined && sum > this.sum) this.play('cheer', 0.95, { at, end: 170, ref: 60 }); else if (m.wait > 0 && !(this.wait > 0) && sum === this.sum) this.play('groan', 0.7, { at, end: 150, ref: 50 }); this.sum = sum; this.wait = m.wait; } else { this.sum = undefined; this.by = null; this.wait = 0; }
+    // the Christmas swim
+    for (const q of w.swim.splashes) if (!q.heard) { q.heard = true; this.play('splash', 0.85, { at: [q.x, q.z], end: 80, ref: 12, rate: 0.92 + R() * 0.16 }); }
+    if (w.dip && !this.wasDip) this.play('cheer', 0.4, { at: [BAY.edge.x - 5, 316], end: 60, ref: 15, rate: 1.12 }); this.wasDip = w.dip;
+  }
+}

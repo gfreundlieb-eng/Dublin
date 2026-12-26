@@ -3,6 +3,7 @@ import { Renderer } from './gl.js';
 import { Hurling } from './hurling.js';
 import { Swim } from './swim.js';
 import { Traffic } from './traffic.js';
+import { Sound } from './sound.js';
 import { m4, frustumPlanes, boxVisible, clamp, rng } from './math.js';
 import { buildTextures } from './textures.js';
 import { buildNormals } from './relief.js';
@@ -18,6 +19,7 @@ import * as LAY from './layout.js';
 import { SIGHTS, GLOSSARY, TOURISTS, QUIZ, POSTCARD } from './content.js';
 
 const tune = new Proxy({}, { get: (_, k) => window.CONFIG[k].value }); // live values from config.js
+const sound = new Sound(tune);
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SAVE_KEY = 'dublinExplorer.v1';
@@ -205,6 +207,7 @@ function startGame(first) {
 // ---------------------------------------------------------------- HUD
 function setupHUD() {
   $('bMap').onclick = openMap; $('bNote').onclick = openNotebook; $('bPhoto').onclick = takePhoto; $('bQuiz').onclick = openFinal; $('bMenu').onclick = openMenu;
+  const showSound = () => { $('bSound').textContent = sound.on ? '🔊' : '🔇'; $('bSound').setAttribute('aria-pressed', sound.on); }; $('bSound').onclick = () => { sound.set('on', !sound.on); showSound(); toast(sound.on ? 'Sound on' : 'Sound off', 1400); }; showSound();
   $('tX').onclick = () => { S.target = null; save(); };
   $('modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal') closeModal(); });
 }
@@ -234,6 +237,7 @@ function frame(now) {
     multi.publish(dt, mode === 'game', S.name, S.look, player); multi.update(dt, player.pos[0], player.pos[2]);
     match.update(dt, player); swim.update(dt, player); traffic.update(dt, player); crowd.update(dt, player, multi.remote.size ? [...tourists, ...multi.chars] : tourists, inView);
     updateCamera(dt);
+    sound.update(dt, { mode, player, crowd, traffic, match, swim, W, yaw: cam.yaw, dip: !!dip, air: jump.air, fast: player.cur.clip === 'jog', reading: !$('modal').classList.contains('hide') });
     render();
     if (capture) { capture = false; finishPhoto(); }
     if (mode === 'game') { updateMarkers(); updateAction(); updateTarget(); }
@@ -254,7 +258,7 @@ const peopleBlock = (nx, nz) => crowd.blocking(nx, nz, player.pos[0], player.pos
 /** Take the DART to the other stop. */
 function ride(from) {
   const to = W.dart.find(s => s.id !== from), [x, z] = grid.nearestWalkable(to.pos[0] + Math.sin(to.yaw) * 1.6, to.pos[1] + Math.cos(to.yaw) * 1.6, 12); Object.assign(player, { pos: [x, grid.ground(x, z), z] }); player.yaw = to.yaw; cam.yaw = player.yaw + Math.PI; cam.ty = null; cam.curDist = 0;
-  crowd.prime(x, z); S.pos = [...player.pos]; save(); toast(`🚆 You took the DART to ${to.name}.`, 3200);
+  crowd.prime(x, z); S.pos = [...player.pos]; save(); sound.play('train', 0.8); toast(`🚆 You took the DART to ${to.name}.`, 3200);
 }
 /** The player joins the Christmas swim, in a swimsuit and a Santa hat. */
 function takeDip() {
@@ -262,7 +266,7 @@ function takeDip() {
   player.st = { phase: 'run', z: clamp(player.pos[2], LAY.BAY.edge.z0 + 2, LAY.BAY.edge.z1 - 3) }; swim.cheer = 5;
 }
 function endDip() { player.look = dip.look; player.applyLook(); player.speedMul = 1; player.play('idle'); swim.wet.delete(player); dip = null;
-  if (!S.swam) { S.swam = true; addPoints(tune.points_swim); toast(`🎅 Brrr! You did the Christmas swim! +${tune.points_swim} points`, 4200); } else toast('🎅 Brrr! Now you need a hot tea.', 3200); }
+  if (!S.swam) { S.swam = true; addPoints(tune.points_swim); sound.play('found', 0.6); toast(`🎅 Brrr! You did the Christmas swim! +${tune.points_swim} points`, 4200); } else toast('🎅 Brrr! Now you need a hot tea.', 3200); }
 function updatePlayer(dt) {
   if (dip) { if (player.st.phase === 'air' || player.st.phase === 'under') { const k = Math.min(1, dt * 2.6); let a = 2.05 - cam.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); cam.yaw += a * k; cam.pitch += (0.22 - cam.pitch) * k; } // swing round to the sea, so the rocks and the people are in view
     if (swim.dip(player, Math.min(dt, 0.05))) endDip(); return; }
@@ -416,7 +420,7 @@ function hideTip() { if (tipEl) { tipEl.remove(); tipEl = null; } }
 
 function openSight(id) {
   const s = SIGHTS[id]; const first = !S.visited[id];
-  if (first) { S.visited[id] = true; addPoints(tune.points_sight); if (S.target === id) S.target = null; save(); }
+  if (first) { sound.play('found', 0.6); S.visited[id] = true; addPoints(tune.points_sight); if (S.target === id) S.target = null; save(); }
   const ch = s.check; const done = S.checks[id];
   openModal(`${head(s.icon, s.title, s.irish ? 'Irish: ' + s.irish : '')}<div class="body">
     ${first ? `<div class="stamp">✓ New sight discovered! +${tune.points_sight} points</div>` : ''}
@@ -430,8 +434,8 @@ function openSight(id) {
     if (done) { c.querySelectorAll('.ans button')[ch.correct].classList.add('ok'); fb.textContent = '✓ You already answered this correctly.'; }
     c.querySelectorAll('.ans button').forEach(b => b.onclick = () => {
       if (S.checks[id]) return; const i = +b.dataset.i; tries++;
-      if (i === ch.correct) { b.classList.add('ok'); S.checks[id] = true; const pts = tries === 1 ? tune.points_check_first : tune.points_check_later; addPoints(pts); fb.textContent = `✓ Correct! +${pts} points`; save(); }
-      else { b.classList.add('no'); fb.textContent = '✗ Not quite – read the text again and try once more.'; }
+      if (i === ch.correct) { sound.play('right', 0.6); b.classList.add('ok'); S.checks[id] = true; const pts = tries === 1 ? tune.points_check_first : tune.points_check_later; addPoints(pts); fb.textContent = `✓ Correct! +${pts} points`; save(); }
+      else { sound.play('wrong', 0.6); b.classList.add('no'); fb.textContent = '✗ Not quite – read the text again and try once more.'; }
     });
   });
   updateStats();
@@ -447,9 +451,9 @@ function openTourist(ch) {
     c.querySelector('#goThere')?.addEventListener('click', () => { S.target = t.about; save(); closeModal(); });
     c.querySelectorAll('.ans button').forEach(b => b.onclick = () => {
       if (S.helped[t.id]) return; const i = +b.dataset.i; tries++;
-      if (i === t.correct) { b.classList.add('ok'); S.helped[t.id] = true; const pts = tries === 1 ? tune.points_tourist_first : tune.points_tourist_later; addPoints(pts); fb.innerHTML = `✓ ${esc(t.name)}: “${esc(t.thanks)}” <br>+${pts} points`; save();
+      if (i === t.correct) { sound.play('right', 0.6); b.classList.add('ok'); S.helped[t.id] = true; const pts = tries === 1 ? tune.points_tourist_first : tune.points_tourist_later; addPoints(pts); fb.innerHTML = `✓ ${esc(t.name)}: “${esc(t.thanks)}” <br>+${pts} points`; save();
         const left = TOURISTS.filter(x => !S.helped[x.id]).length; setTimeout(() => toast(left ? `${left} tourist${left > 1 ? 's' : ''} still need${left > 1 ? '' : 's'} help.` : 'You helped all the tourists! 🎉'), 600); }
-      else { b.classList.add('no'); fb.textContent = `✗ ${t.name} looks confused. Try another answer.`; }
+      else { sound.play('wrong', 0.6); b.classList.add('no'); fb.textContent = `✗ ${t.name} looks confused. Try another answer.`; }
     });
   });
 }
@@ -513,7 +517,7 @@ function openHelp(first) {
     <p><b>Your mission:</b> Explore Dublin and find the <b>${ORDER.length} sights</b>. At each sight there is a green <b>info board</b> (look for the yellow pins). Read the text and answer the quick check.</p>
     <p><b>Tourists</b> with a white <b>?</b> need your help. Talk to them and answer their questions in English.</p>
     <p>When you have found ${tune.final_tasks_sights} sights, the <b>⭐ Final tasks</b> open: a quiz and a postcard for your friends at home.</p>
-    <div class="facts"><b>Controls</b><ul><li>Move: joystick bottom left (or W A S D / arrow keys)</li><li>Look around: drag on the screen · zoom with two fingers</li><li>RUN button: walk faster</li><li>JUMP button (or space bar): jump</li><li>🗺️ Map: choose a destination – an arrow shows you the way</li><li>📷 Take photos for your postcard</li></ul></div>
+    <div class="facts"><b>Controls</b><ul><li>Move: joystick bottom left (or W A S D / arrow keys)</li><li>Look around: drag on the screen · zoom with two fingers</li><li>RUN button: walk faster</li><li>JUMP button (or space bar): jump</li><li>🗺️ Map: choose a destination – an arrow shows you the way</li><li>📷 Take photos for your postcard</li><li>🔊 Switch the sound on or off (music: ☰ Menu)</li></ul></div>
     <div class="btnrow"><button class="btn" data-close>${first ? "Let's go!" : 'OK'}</button></div></div>`);
 }
 function openMenu() {
@@ -521,12 +525,14 @@ function openMenu() {
     <button class="btn" id="mHelp">🧭 How to play</button>
     <button class="btn" id="mLook">👕 Change my character</button>
     <button class="btn sec" id="mGfx">🖥️ Graphics: ${quality.shadows ? 'beautiful' : 'fast'} (tap to switch)</button>
+    <button class="btn sec" id="mMusic">🎵 Music: ${sound.music ? 'on' : 'off'} (tap to switch)</button>
     <button class="btn sec" id="mCredits">ℹ️ About this game</button>
     <button class="btn sec" id="mReset">↺ Start again (delete progress)</button>
     <button class="btn sec" data-close>Back to the game</button></div></div>`, c => {
     c.querySelector('#mHelp').onclick = () => openHelp(false);
     c.querySelector('#mLook').onclick = () => { closeModal(); $('hud').classList.add('hide'); openCreator(); };
     c.querySelector('#mGfx').onclick = () => { quality.shadows = !quality.shadows; quality.scale = quality.shadows ? Math.min(devicePixelRatio || 1, 1.5) : 1; resize(); setCrowdQuality(); openMenu(); };
+    c.querySelector('#mMusic').onclick = () => { sound.set('music', !sound.music); openMenu(); };
     c.querySelector('#mCredits').onclick = openCredits;
     c.querySelector('#mReset').onclick = () => openModal(`${head('↺', 'Start again?')}<div class="body"><p>All your sights, points, quiz answers and your postcard will be deleted.</p><div class="btnrow"><button class="btn sec" data-close>No, keep my progress</button><button class="btn" id="yes" style="background:#c62828">Yes, delete everything</button></div></div>`, c2 => {
       c2.querySelector('#yes').onclick = () => { const name = S.name, look = S.look; S = { v: 1, name, look, started: true, visited: {}, checks: {}, helped: {}, points: 0, quiz: null, postcard: '', finished: false, target: null, pos: null, yaw: null };
@@ -536,13 +542,14 @@ function openMenu() {
 function openCredits() {
   openModal(`${head('ℹ️', 'About Dublin Explorer')}<div class="body">
     <p>A learning game about the centre of Dublin, Ireland. The map is based on real coordinates, but distances are about 60% of the real ones so that you don't have to walk so long. The buildings are simplified.</p>
-    <p><b>3D models (CC0, free to use):</b> characters and animations by Quaternius (quaternius.com) – Universal Base Characters and Universal Animation Library; modern shop buildings by Kenney (kenney.nl) – City Kit (Commercial). Everything else, including the landmarks and textures, was made in code for this game.</p>
+    <p><b>3D models (CC0, free to use):</b> characters and animations by Quaternius (quaternius.com) – Universal Base Characters and Universal Animation Library; modern shop buildings by Kenney (kenney.nl) – City Kit (Commercial). Everything else, including the landmarks, textures and sounds, was made in code for this game.</p>
+    <p><b>Music:</b> “Molly Malone” and “Garryowen” from O'Neill's Music of Ireland (1903) and the traditional carol “Deck the Halls”.</p>
     <p>Facts were checked with Trinity College Dublin, Dublin Castle, the Irish government (gov.ie), Visit Dublin, Discover Ireland and Wikipedia (December 2026).</p>
     <div class="btnrow"><button class="btn" data-close>Close</button></div></div>`);
 }
 
 // ---------------------------------------------------------------- photos
-function takePhoto() { capture = true; }
+function takePhoto() { sound.play('shutter', 0.6); capture = true; }
 function finishPhoto() {
   try {
     const src = cv.toDataURL('image/jpeg', 0.85); const img = new Image();
@@ -576,7 +583,7 @@ function startQuiz() {
       <div class="btnrow"><button class="btn hide" id="next">${i + 1 < QUIZ.length ? 'Next question ➜' : 'See my result'}</button></div></div>`, c => {
       let answered = false;
       c.querySelectorAll('.ans button').forEach(b => b.onclick = () => { if (answered) return; answered = true; const k = +b.dataset.i;
-        if (k === q.c) { b.classList.add('ok'); score++; c.querySelector('.fb').textContent = '✓ Correct!'; } else { b.classList.add('no'); c.querySelectorAll('.ans button')[q.c].classList.add('ok'); c.querySelector('.fb').textContent = `✗ The right answer is: ${q.a[q.c]}`; }
+        if (k === q.c) { sound.play('right', 0.6); b.classList.add('ok'); score++; c.querySelector('.fb').textContent = '✓ Correct!'; } else { sound.play('wrong', 0.6); b.classList.add('no'); c.querySelectorAll('.ans button')[q.c].classList.add('ok'); c.querySelector('.fb').textContent = `✗ The right answer is: ${q.a[q.c]}`; }
         c.querySelector('#next').classList.remove('hide'); c.querySelector('#next').focus(); });
       c.querySelector('#next').onclick = () => { i++; if (i < QUIZ.length) show(); else done(); };
     });
@@ -628,5 +635,5 @@ function openCert(photoIdx) {
 }
 
 addEventListener('pagehide', () => { if (player && mode === 'game') { S.pos = [...player.pos]; S.yaw = player.yaw; } try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } });
-window.__dbg = { get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, ride, takeDip, get dip() { return dip; }, jump, tryJump, get mode() { return mode; } };
+window.__dbg = { get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, ride, takeDip, get dip() { return dip; }, sound, jump, tryJump, get mode() { return mode; } };
 boot(main);
