@@ -318,3 +318,15 @@ Asked for: yes to "word trainer first, then two levels of difficulty".
 - Found on the way: a dialog moved the focus to its close button after a moment, so a quick Enter could close it (fixed). On low screens the head of all dialogs is smaller now.
 - Checks: 20 steps of a played test on 780x360 and 390x844, castle route: errors none.
 - Not assessed: typing on the keyboard of a real tablet; whether six words are the right number for a class.
+
+## Iteration 26: two levels, Easy and Challenge
+
+Asked for: yes to "word trainer first, then two levels of difficulty".
+
+- `js/levels.js`: 15 short texts for Easy (40 to 80 words; Challenge keeps the long ones, 73 to 180) and 15 open questions for Challenge. The short texts and examples say only what the checked texts say.
+- Easy: German words under the text; after a wrong answer the right paragraph turns yellow; three answers in a quiz, not four; the text of the mission is shown at once; 3 sentences after a route, 40 words on the postcard.
+- Challenge: an open question at every sight with two ways to start; from 10 words on it is saved in the notebook (5 points, once) next to an example to compare. The game does not judge the answer. 5 sentences after a route, 60 words on the postcard.
+- The level is chosen on the start screen (Easy is set), changed in the menu, kept by "Start again". A saved game from before goes on with the long texts. The word trainer asks only about words of the level's texts (56 or 71).
+- On the way: the start screen shows more on a phone held sideways.
+- Checks: every sight and the whole quiz in both levels on 780x360 and 390x844; mission, freedom route, menus, tram ride, creator: errors none.
+- Not assessed: whether the short texts are right for the user's weaker pupils.

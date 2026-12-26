@@ -222,7 +222,7 @@ export const QUIZ = [
 ];
 
 export const POSTCARD = {
-  task: 'Write a postcard (60–100 words) to a friend or your family at home. Tell them about your day in Dublin.',
+  task: 'Write a postcard to a friend or your family at home. Tell them about your day in Dublin.',
   phrases: ['Hi …! / Dear …,', 'Greetings from Dublin!', 'Today I visited …', 'First, I went to … Then I …', 'I saw …', 'Did you know that …?', 'My favourite place was … because …', 'It was amazing / interesting / really cool.', 'Tomorrow I want to …', 'Wish you were here!', 'See you soon, / Love, / Best wishes,'],
   pastVerbs: ['visited', 'went', 'saw', 'walked', 'crossed', 'learned', 'learnt', 'was', 'were', 'took', 'found', 'had', 'ate', 'met', 'helped', 'bought', 'heard', 'read', 'liked', 'loved', 'enjoyed', 'looked', 'talked', 'climbed', 'stood', 'watched', 'listened', 'explored', 'discovered', 'did', 'made', 'got', 'spent'],
 };

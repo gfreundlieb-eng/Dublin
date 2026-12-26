@@ -61,6 +61,7 @@ canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
 .big:active{transform:translateY(2px);box-shadow:0 2px 0 #b58717}
 .rot{position:fixed;right:18px;bottom:18px;z-index:21;display:flex;gap:8px}
 .rot button{width:54px;height:54px;border-radius:50%;background:#000a;color:#fff;font-size:24px}
+@media (max-height:480px) and (orientation:landscape){#creator header{padding:8px 18px}#creator header h2{font-size:21px}#creator header p{display:none}#creator footer{flex-direction:row;align-items:flex-end;padding:8px 14px 10px}#creator footer label{flex:1 1 90px;min-width:0}#creator footer .big{flex:none;width:auto;font-size:16px;padding:0 14px;min-height:48px;height:48px}}
 @media (max-width:700px) and (orientation:portrait){#creator{top:auto;height:58%;width:100%}.rot{top:14px;bottom:auto}}
 </style>
 <section id="creator" class="hide" aria-label="Create your character">
@@ -197,6 +198,9 @@ textarea{width:100%;min-height:210px;border-radius:12px;border:2px solid var(--l
 @media (min-width:560px){.ans.two{display:grid;grid-template-columns:1fr 1fr}}
 @media (max-height:480px){.card header{padding:8px 18px}.card header .ic{font-size:26px}.card header .x{width:40px;height:40px}.card .body{padding:12px 18px 16px}.bubble{padding:8px 14px;font-size:17px}.fb{min-height:0}.btnrow{margin-top:12px}}
 .wr{display:flex;gap:10px;flex-wrap:wrap}.wr input{flex:1 1 200px;height:50px;border-radius:14px;border:2px solid var(--line);padding:0 14px;font:inherit;font-size:19px;font-weight:800;background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text}.wr input.ok{border-color:#2e9d62;background:#e4f5ea}.wr input.no{border-color:var(--red);background:#fdeaea}
+.txt p{border-radius:12px}.txt p.look{background:#fdeeb9;box-shadow:0 0 0 8px #fdeeb9}
+#open textarea{width:100%;min-height:90px;margin:8px 0;border-radius:14px;border:2px solid var(--line);padding:10px 14px;font:inherit;font-size:17px;background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text}.mine{margin:8px 0 0;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.lvl .chip{flex:1 1 140px;min-height:58px;padding:6px 12px;text-align:left}.lvl small{display:block;font-weight:600;font-size:13px}
 .wl{width:100%;border-collapse:collapse;font-size:16px}.wl td{padding:7px 8px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}.wl .st{color:#2e9d62;letter-spacing:2px;white-space:nowrap;text-align:right;padding-right:0}
 </style>
 <div id="modal" class="hide" role="dialog" aria-modal="true"><div class="card" id="card"></div></div>

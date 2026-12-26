@@ -21,7 +21,8 @@ import { Crowd } from './crowd.js';
 import { Multi } from './multi.js';
 import { Voice } from './voice.js';
 import { MISSION, DUBLIN } from './story.js';
-import { Words, ALL as LEARN } from './words.js';
+import { Words } from './words.js';
+import { OPEN, LEVELS, levelOf, read, hidden } from './levels.js';
 import * as LAY from './layout.js';
 import { SIGHTS, GLOSSARY, TOURISTS, QUIZ, POSTCARD } from './content.js';
 
@@ -169,9 +170,10 @@ function setupInput() {
 }
 
 // ---------------------------------------------------------------- creator
+const level = () => levelOf(S);
 function openCreator() {
   mode = 'creator'; cam.creator = true; $('creator').classList.remove('hide'); $('rotBtns').classList.remove('hide'); $('hud').classList.add('hide');
-  $('nameIn').value = S.name || ''; renderOpts();
+  $('nameIn').value = S.name || ''; S.level = level(); renderOpts();
   $('rotL').onclick = () => { player.yaw += 0.6; }; $('rotR').onclick = () => { player.yaw -= 0.6; };
   $('startBtn').onclick = () => { S.name = ($('nameIn').value || '').trim().slice(0, 20) || 'Explorer'; S.started = true; save(); startGame(true); };
 }
@@ -180,6 +182,7 @@ function renderOpts() {
   const chips = (key, vals, names) => `<div class="chips">${vals.map((v, i) => `<button class="chip" data-k="${key}" data-v="${esc(v)}" aria-pressed="${L[key] === v}">${esc(names ? names[i] : v)}</button>`).join('')}</div>`;
   const sw = (key, vals) => `<div class="chips">${vals.map(v => `<button class="sw" data-k="${key}" data-v="${v}" style="background:${v}" aria-label="${v}" aria-pressed="${L[key] === v}"></button>`).join('')}</div>`;
   o.innerHTML = `
+    <div class="row lvl"><b>Level (you can change it later)</b><div class="chips">${Object.entries(LEVELS).map(([k, l]) => `<button class="chip" data-l="${k}" aria-pressed="${S.level === k}">${l.icon} ${l.name}<small>${l.about}</small></button>`).join('')}</div></div>
     <div class="row"><b>Body</b>${chips('body', ['f', 'm'], ['Body A', 'Body B'])}</div>
     <div class="row"><b>Skin colour</b>${sw('skin', SKINS)}</div>
     <div class="row"><b>Hair</b>${chips('hair', HAIRS[L.body], HAIRS[L.body].map(h => HAIRNAMES[h]))}</div>
@@ -192,6 +195,7 @@ function renderOpts() {
     <div class="row"><b>Trousers</b>${chips('bottom', ['trousers', 'shorts'], ['Long trousers', 'Shorts'])}</div>
     <div class="row"><b>Trousers colour</b>${sw('bottomCol', BOTCOLS)}</div>
     <div class="row"><b>Shoes</b>${sw('shoeCol', SHOECOLS)}</div>`;
+  o.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { S.level = b.dataset.l; renderOpts(); save(); });
   // pressed state for non-string values
   o.querySelectorAll('[data-k=beard]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === 'yes') === !!L.beard));
   o.querySelectorAll('[data-k=pattern]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === (L.pattern | 0)));
@@ -469,21 +473,22 @@ function showTip(btn) { hideTip(); const w = btn.dataset.w; const de = GLOSSARY[
 function hideTip() { if (tipEl) { tipEl.remove(); tipEl = null; } }
 
 /** Answers in another order for each player (same order each time they look), as buttons that keep the number they have in content.js. */
-function answers(list, key) {
+function answers(list, key, skip = []) {
   let h = 2166136261; for (const c of key + '|' + (S.name || '')) h = Math.imul(h ^ c.codePointAt(0), 16777619); const R = rng((h ^ h >>> 15) >>> 0), o = list.map((a, i) => i); for (let i = 0; i < 4; i++) R();
   for (let i = o.length - 1; i > 0; i--) { const k = Math.floor(R() * (i + 1)); [o[i], o[k]] = [o[k], o[i]]; }
-  return o.map(i => `<button data-i="${i}">${esc(list[i])}</button>`).join('');
+  return o.filter(i => !skip.includes(i)).map(i => `<button data-i="${i}">${esc(list[i])}</button>`).join('');
 }
 function openSight(id) {
-  const s = SIGHTS[id]; const first = !S.visited[id];
+  const easy = level() === 'easy', s = { ...SIGHTS[id], ...read(id, level()) }, op = OPEN[id]; const first = !S.visited[id];
   if (first) { sound.play('found', 0.6); S.visited[id] = true; addPoints(tune.points_sight); if (S.target === id && routes.next() !== id) S.target = null; save(); }
   const ch = s.check; const done = S.checks[id];
   openModal(`${head(s.icon, s.title, s.irish ? 'Irish: ' + s.irish : '')}<div class="body">
     ${first ? `<div class="stamp">✓ New sight discovered! +${tune.points_sight} points</div>` : ''}
-    ${sayRow()}${s.text.map(p => `<p>${gloss(p)}</p>`).join('')}
-    <p class="small">Tip: tap the <span class="gl" style="pointer-events:none">green words</span> to see the German meaning. You can practise them in your notebook.</p>
+    ${sayRow()}<div class="txt">${s.text.map(p => `<p>${gloss(p)}</p>`).join('')}</div>
+    ${easy ? `<div class="facts help"><b>🔤 Words</b><ul>${wordsIn(s.text).map(w => `<li>${esc(w)} = ${esc(german(w))}</li>`).join('')}</ul></div>` : '<p class="small">Tip: tap the <span class="gl" style="pointer-events:none">green words</span> to see the German meaning. You can practise them in your notebook.</p>'}
     <div class="facts"><b>📒 Saved in your notebook</b><ul>${s.facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul></div>
     <div class="q"><h3>Quick check: ${esc(ch.q)}</h3><div class="ans">${answers(ch.a, ch.q)}</div><div class="fb" aria-live="polite"></div></div>
+    ${easy ? '' : `<div class="q" id="open"><h3>💭 Your answer: ${esc(op.ask)}</h3><div class="phr">${op.start.map(p => `<button>${esc(p)}</button>`).join('')}</div><textarea id="oT" maxlength="600" aria-label="Your answer" placeholder="One or two sentences …">${esc(S.open?.[id] || '')}</textarea><button class="btn sec" id="oGo">Save my answer</button><div class="fb" id="oF" aria-live="polite"></div></div>`}
     <div class="btnrow"><button class="btn" id="sGo" data-close>Continue exploring</button></div></div>`, c => {
     bindSay(c, s.text.join(' '), 'f'); c.querySelectorAll('.gl[data-w]').forEach(b => b.onclick = () => showTip(b));
     const fb = c.querySelector('.fb'); let tries = 0;
@@ -491,10 +496,21 @@ function openSight(id) {
     c.querySelectorAll('.ans button').forEach(b => b.onclick = () => {
       if (S.checks[id]) return; const i = +b.dataset.i; tries++;
       if (i === ch.correct) { sound.play('right', 0.6); b.classList.add('ok'); S.checks[id] = true; const pts = tries === 1 ? tune.points_check_first : tune.points_check_later; addPoints(pts); fb.textContent = `✓ Correct! +${pts} points`; save(); routes.check(id, tries); routes.button(c.querySelector('#sGo'), id); }
-      else { sound.play('wrong', 0.6); b.classList.add('no'); fb.textContent = '✗ Not quite – read the text again and try once more.'; }
+      else { sound.play('wrong', 0.6); b.classList.add('no'); fb.textContent = easy ? '✗ Not quite. The answer is in the yellow part of the text. Try once more.' : '✗ Not quite – read the text again and try once more.'; if (easy) c.querySelectorAll('.txt p')[s.hint].classList.add('look'); }
     });
+    if (!easy) bindOpen(c, id);
   });
   updateStats();
+}
+/** The green words of a text, each once. */
+const wordsIn = text => [...new Set(text.join(' ').match(/\[\[.+?\]\]/g))].map(w => w.slice(2, -2)), german = w => GLOSSARY[w] || GLOSSARY[w.toLowerCase()] || DUBLIN[w] || '';
+/** The open question: an answer is kept for the notebook, and an example is there to compare. The game does not judge it. */
+function bindOpen(c, id) {
+  const op = OPEN[id], ta = c.querySelector('#oT'), f = c.querySelector('#oF'), example = () => { f.innerHTML = `✓ Saved in your notebook. Compare it with this example:<br><span style="font-weight:600">“${esc(op.ex)}”</span>`; };
+  c.querySelectorAll('#open .phr button').forEach(b => b.onclick = () => { ta.value += (ta.value && !/\s$/.test(ta.value) ? ' ' : '') + b.textContent.replace(/\s*…\s*$/, ' '); ta.focus(); });
+  if (S.open?.[id]) example();
+  c.querySelector('#oGo').onclick = () => { const n = (ta.value.match(/[A-Za-zÀ-ÿ'’]+/g) || []).length; if (n < tune.open_words) { f.textContent = `Write a little more: at least ${tune.open_words} words (now ${n}).`; return; }
+    const first = !S.open?.[id]; (S.open = S.open || {})[id] = ta.value.trim(); if (first) { addPoints(tune.points_open); sound.play('right', 0.6); toast(`💭 +${tune.points_open} points for your own answer`); } save(); example(); };
 }
 /** Puts the player a few steps in front of an info board, looking at it. */
 function goTo(id) {
@@ -502,7 +518,7 @@ function goTo(id) {
   player.pos[0] = x; player.pos[2] = z; player.pos[1] = grid.ground(x, z); player.yaw = Math.atan2(st.pos[0] - x, st.pos[1] - z); cam.yaw = player.yaw + Math.PI; cam.ty = null; cam.curDist = 0; crowd.prime(x, z); S.pos = [...player.pos];
 }
 const words = new Words({ S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), addPoints: n => addPoints(n), save: () => save(), toast: (m, t) => toast(m, t), canSpeak: () => canSpeak(), say: t => voice.say(t) });
-const routes = new Routes({ practise: l => words.start(l), S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), closeModal: () => closeModal(), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), addPoints: n => addPoints(n), save: () => save(), toast: (m, t) => toast(m, t), go: id => goTo(id) });
+const routes = new Routes({ practise: l => words.start(l), S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), closeModal: () => closeModal(), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k, s) => answers(l, k, s), addPoints: n => addPoints(n), save: () => save(), toast: (m, t) => toast(m, t), go: id => goTo(id) });
 /** The mission: which step is next, who is there, where to go. */
 const stepNow = () => S.mission || 0, onStage = c => c.step < 3 && MISSION.steps[c.step].who === 'Sophie' ? stepNow() < 4 : c.step === 4 ? stepNow() >= 4 : true;
 const missionGoal = () => { const c = cast[stepNow()]; return c && { id: 'mission', pos: [c.pos[0], c.pos[2]] }; }, goalName = g => g.id === 'mission' ? `${MISSION.icon} ${MISSION.steps[stepNow()].who}` : SIGHTS[g.id].title;
@@ -511,10 +527,10 @@ const canSpeak = () => voice.ready && sound.on;
 const sayRow = () => canSpeak() ? '<div class="say"><button data-say="1">🔊 Listen</button><button data-say="0">🐢 Slowly</button></div>' : '';
 const bindSay = (c, text, body) => c.querySelectorAll('[data-say]').forEach(b => b.onclick = () => voice.say(text, { body, slow: b.dataset.say === '0' }));
 function openTalk(i, k = 0) {
-  const s = MISSION.steps[i], t = s.talk[k], listen = canSpeak();
+  const s = MISSION.steps[i], t = s.talk[k], listen = canSpeak(), veil = listen && level() !== 'easy';
   openModal(`${head('💬', s.who, `${MISSION.title} · ${s.sub}`)}<div class="body"><div class="prog"><i style="width:${k / s.talk.length * 100}%"></i></div>
-    <div class="tour"><div class="av">${s.body === 'f' ? '👩' : '👮'}</div><div class="bubble ${listen ? 'veil' : ''}"><span>“${gloss(t.say)}”</span></div></div>
-    ${listen ? '<div class="say"><button data-say="1">🔊 Listen again</button><button data-say="0">🐢 Slowly</button><button id="show">👁 Show the text</button></div>' : `<p class="small">${sound.on ? 'There is no English voice on this device, so please read.' : 'The sound is off, so please read. Switch it on with 🔇 if you want to listen.'}</p>`}
+    <div class="tour"><div class="av">${s.body === 'f' ? '👩' : '👮'}</div><div class="bubble ${veil ? 'veil' : ''}"><span>“${gloss(t.say)}”</span></div></div>
+    ${listen ? `<div class="say"><button data-say="1">🔊 Listen again</button><button data-say="0">🐢 Slowly</button>${veil ? '<button id="show">👁 Show the text</button>' : ''}</div>` : `<p class="small">${sound.on ? 'There is no English voice on this device, so please read.' : 'The sound is off, so please read. Switch it on with 🔇 if you want to listen.'}</p>`}
     <div class="q"><h3>${esc(t.ask)}</h3><div class="ans">${answers(t.a, t.say)}</div><div class="fb" aria-live="polite"></div></div>
     <div class="btnrow"><button class="btn hide" id="next">${k + 1 < s.talk.length ? 'Go on ➜' : i + 1 < MISSION.steps.length ? 'Go to the next place ➜' : 'Finish ➜'}</button><button class="btn sec" data-close>Later</button></div></div>`, c => {
     const show = () => c.querySelector('.bubble').classList.remove('veil'), fb = c.querySelector('.fb'); let tries = 0, right = false;
@@ -605,7 +621,7 @@ function openNotebook() {
   const v = ORDER.filter(k => S.visited[k]).length;
   openModal(`${head('📒', `${S.name || 'Explorer'}'s notebook`, `${v} of ${ORDER.length} sights discovered`)}<div class="body">
     <div class="prog"><i style="width:${v / ORDER.length * 100}%"></i></div>
-    ${words.note()}${missionNote()}${ORDER.map(id => { const s = SIGHTS[id]; return S.visited[id] ? `<div class="note"><h3>${s.icon} ${esc(s.title)}</h3><ul>${s.facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul></div>` : `<div class="note lock"><h3>🔒 ${esc(s.title)}</h3><p class="small" style="margin:0">Find the info board to unlock these notes.</p></div>`; }).join('')}
+    ${words.note()}${missionNote()}${ORDER.map(id => { const s = SIGHTS[id]; return S.visited[id] ? `<div class="note"><h3>${s.icon} ${esc(s.title)}</h3><ul>${read(id, level()).facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul>${S.open?.[id] ? `<p class="mine"><b>💭 ${esc(OPEN[id].ask)}</b><br>${esc(S.open[id])}</p>` : ''}</div>` : `<div class="note lock"><h3>🔒 ${esc(s.title)}</h3><p class="small" style="margin:0">Find the info board to unlock these notes.</p></div>`; }).join('')}
     <div class="btnrow"><button class="btn" data-close>Close</button></div></div>`, c => { words.bind(c); c.querySelector('#mGo')?.addEventListener('click', () => { S.target = 'mission'; save(); closeModal(); }); });
 }
 function openHelp(first) {
@@ -616,6 +632,7 @@ function openHelp(first) {
     <p><b>🧭 Routes:</b> Is there only one lesson? Take a route with five places, a short quiz and a text. You find the routes in the ☰ menu, too.</p>
     <p><b>🚊 Luas:</b> The tram takes you from O'Connell Street to St Stephen's Green. Look for the purple signs.</p>
     <p><b>🔤 Words:</b> The green words of every sight go into your word list. Practise them in your 📒 notebook or on the Luas.</p>
+    <p><b>${LEVELS[level()].icon} Level:</b> You are playing <b>${LEVELS[level()].name}</b> (${LEVELS[level()].about.toLowerCase()}). You can change it in the ☰ menu.</p>
     <p><b>Tourists</b> with a white <b>?</b> need your help. Talk to them and answer their questions in English.</p>
     <p>When you have found ${tune.final_tasks_sights} sights, the <b>⭐ Final tasks</b> open: a quiz and a postcard for your friends at home.</p>
     <div class="facts"><b>Controls</b><ul><li>Move: joystick bottom left (or W A S D / arrow keys)</li><li>Look around: drag on the screen · zoom with two fingers</li><li>RUN button: walk faster</li><li>JUMP button (or space bar): jump</li><li>🗺️ Map: choose a destination – an arrow shows you the way</li><li>📷 Take photos for your postcard</li><li>🔊 Switch the sound on or off (music: ☰ Menu)</li></ul></div>
@@ -626,6 +643,7 @@ function openMenu() {
     <button class="btn" id="mRoute">🧭 Routes for one lesson</button>
     <button class="btn" id="mHelp">❓ How to play</button>
     <button class="btn" id="mLook">👕 Change my character</button>
+    <button class="btn sec" id="mLevel">${LEVELS[level()].icon} Level: ${LEVELS[level()].name} – ${LEVELS[level()].about.toLowerCase()} (tap to switch)</button>
     <button class="btn sec" id="mGfx">🖥️ Graphics: ${quality.shadows ? 'beautiful' : 'fast'} (tap to switch)</button>
     <button class="btn sec" id="mMusic">🎵 Music: ${sound.music ? 'on' : 'off'} (tap to switch)</button>
     <button class="btn sec" id="mCredits">ℹ️ About this game</button>
@@ -634,11 +652,12 @@ function openMenu() {
     c.querySelector('#mRoute').onclick = () => { if (dip) { closeModal(); toast('Get out of the water first!'); } else routes.list(); };
     c.querySelector('#mHelp').onclick = () => openHelp(false);
     c.querySelector('#mLook').onclick = () => { closeModal(); $('hud').classList.add('hide'); openCreator(); };
+    c.querySelector('#mLevel').onclick = () => { S.level = level() === 'easy' ? 'challenge' : 'easy'; save(); openMenu(); };
     c.querySelector('#mGfx').onclick = () => { quality.shadows = !quality.shadows; quality.rich = 2; tried = false; good = 0; quality.scale = quality.shadows ? Math.min(devicePixelRatio || 1, 1.5) : Math.min(devicePixelRatio || 1, 1.2); resize(); setCrowdQuality(); openMenu(); };
     c.querySelector('#mMusic').onclick = () => { sound.set('music', !sound.music); openMenu(); };
     c.querySelector('#mCredits').onclick = openCredits;
     c.querySelector('#mReset').onclick = () => openModal(`${head('↺', 'Start again?')}<div class="body"><p>All your sights, points, quiz answers and your postcard will be deleted.</p><div class="btnrow"><button class="btn sec" data-close>No, keep my progress</button><button class="btn" id="yes" style="background:#c62828">Yes, delete everything</button></div></div>`, c2 => {
-      c2.querySelector('#yes').onclick = () => { const name = S.name, look = S.look; S = { v: 1, name, look, started: true, visited: {}, checks: {}, helped: {}, points: 0, quiz: null, postcard: '', finished: false, target: 'mission', pos: null, yaw: null };
+      c2.querySelector('#yes').onclick = () => { const name = S.name, look = S.look, lv = level(); S = { v: 1, name, look, level: lv, started: true, visited: {}, checks: {}, helped: {}, points: 0, quiz: null, postcard: '', finished: false, target: 'mission', pos: null, yaw: null };
         player.pos = [LAY.START.pos[0], 0, LAY.START.pos[1]]; player.yaw = LAY.START.yaw; cam.yaw = player.yaw + Math.PI; save(); updateStats(); closeModal(); toast('New game – good luck!'); }; });
   });
 }
@@ -682,7 +701,7 @@ function startQuiz() {
   const show = () => {
     const q = QUIZ[order[i]];
     openModal(`${head('❓', `Question ${i + 1} of ${QUIZ.length}`, `Score: ${score}`)}<div class="body"><div class="prog"><i style="width:${i / QUIZ.length * 100}%"></i></div>
-      <div class="q"><h3 style="font-size:21px">${esc(q.q)}</h3><div class="ans">${answers(q.a, q.q + S.tries)}</div><div class="fb" aria-live="polite"></div></div>
+      <div class="q"><h3 style="font-size:21px">${esc(q.q)}</h3><div class="ans">${answers(q.a, q.q + S.tries, hidden(q, level()))}</div><div class="fb" aria-live="polite"></div></div>
       <div class="btnrow"><button class="btn hide" id="next">${i + 1 < QUIZ.length ? 'Next question ➜' : 'See my result'}</button></div></div>`, c => {
       let answered = false;
       c.querySelectorAll('.ans button').forEach(b => b.onclick = () => { if (answered) return; answered = true; const k = +b.dataset.i;
@@ -701,8 +720,8 @@ function startQuiz() {
   show();
 }
 function openPostcard() {
-  let sel = photos.length - 1;
-  openModal(`${head('✉️', 'Your postcard from Dublin')}<div class="body"><p>${esc(POSTCARD.task)}</p>
+  let sel = photos.length - 1; const least = level() === 'easy' ? tune.postcard_words_easy : tune.postcard_words;
+  openModal(`${head('✉️', 'Your postcard from Dublin')}<div class="body"><p>${esc(POSTCARD.task)} Write at least ${least} words.</p>
     <div class="pc"><div><div class="pcFront" id="pcF"><span>Greetings from Dublin!</span></div>
       ${photos.length ? `<div class="thumbs">${photos.map((p, k) => `<button data-k="${k}" style="background-image:url(${p})" aria-label="Photo ${k + 1}" aria-pressed="${k === sel}"></button>`).join('')}</div>` : '<p class="small">📷 Take photos in the city with the camera button – they appear here.</p>'}
       <ul class="chk" id="chk"></ul></div>
@@ -716,7 +735,7 @@ function openPostcard() {
       const words = (t.match(/[A-Za-zÀ-ÿ'’]+/g) || []).length; const low = t.toLowerCase();
       const places = ORDER.filter(id => { const ti = SIGHTS[id].title.toLowerCase().replace(/^the /, '').split(' (')[0]; return low.includes(ti) || (id === 'kells' && low.includes('kells')) || (id === 'gpo' && (low.includes('gpo') || low.includes('post office'))) || (id === 'hapenny' && /ha.?penny/.test(low)) || (id === 'patricks' && /patrick/.test(low)) || (id === 'castle' && low.includes('castle')) || (id === 'trinity' && low.includes('trinity')) || (id === 'spire' && low.includes('spire')) || (id === 'oconnell' && low.includes('connell')) || (id === 'templebar' && low.includes('temple bar')) || (id === 'guinness' && (low.includes('guinness') || low.includes('storehouse'))); }).length;
       const past = POSTCARD.pastVerbs.filter(v => new RegExp('\\b' + v + '\\b', 'i').test(t)).length;
-      const items = [[words >= 60, `60–100 words (${words})`], [/^\s*(hi|hello|dear|hey)\b/i.test(t), 'Greeting (Hi … / Dear …)'], [places >= 3, `At least 3 sights (${places})`], [past >= 3, `Past simple verbs (${past})`], [/because|favourite|favorite|amazing|interesting|liked|loved|best/i.test(t), 'Your opinion'], [/(see you|love|best wishes|bye|wish you were here|cheers)/i.test(t), 'Ending (See you soon, …)']];
+      const items = [[words >= least, `At least ${least} words (${words})`], [/^\s*(hi|hello|dear|hey)\b/i.test(t), 'Greeting (Hi … / Dear …)'], [places >= 3, `At least 3 sights (${places})`], [past >= 3, `Past simple verbs (${past})`], [/because|favourite|favorite|amazing|interesting|liked|loved|best/i.test(t), 'Your opinion'], [/(see you|love|best wishes|bye|wish you were here|cheers)/i.test(t), 'Ending (See you soon, …)']];
       c.querySelector('#chk').innerHTML = items.map(([ok, l]) => `<li class="${ok ? 'y' : ''}">${ok ? '✓' : '○'} ${esc(l)}</li>`).join('');
       c.querySelector('#wc').textContent = `${words} words`; return items.every(x => x[0]); };
     ta.addEventListener('input', check); check();
@@ -738,5 +757,5 @@ function openCert(photoIdx) {
 }
 
 addEventListener('pagehide', () => { if (player && mode === 'game') { S.pos = [...player.pos]; S.yaw = player.yaw; } try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } });
-window.__dbg = { words, LEARN, get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, get life() { return life; }, get routes() { return routes; }, ride, takeDip, get dip() { return dip; }, sound, get ducks() { return ducks; }, get luas() { return luas; }, openLuas, voice, openTalk, cast, jump, tryJump, get mode() { return mode; } };
+window.__dbg = { words, get LEARN() { return words.all; }, get level() { return level(); }, get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, get life() { return life; }, get routes() { return routes; }, ride, takeDip, get dip() { return dip; }, sound, get ducks() { return ducks; }, get luas() { return luas; }, openLuas, voice, openTalk, cast, jump, tryJump, get mode() { return mode; } };
 boot(main);

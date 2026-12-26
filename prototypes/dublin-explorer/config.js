@@ -45,6 +45,12 @@ window.CONFIG = {
   points_talk_later: { value: 2, min: 0, max: 50, step: 1 }, // mission: right answer later
   words_round: { value: 6, min: 3, max: 15, step: 1 }, // word trainer: words in one round
   points_word: { value: 2, min: 0, max: 20, step: 1 }, // word trainer: a word reaches a new step for the first time
+  points_open: { value: 5, min: 0, max: 50, step: 5 }, // Challenge: an answer to the open question of a sight, once
+  open_words: { value: 10, min: 3, max: 60, step: 1 }, // Challenge: words such an answer needs
+  route_sentences_easy: { value: 3, min: 1, max: 8, step: 1 }, // Easy: sentences in the text after a route
+  route_sentences: { value: 5, min: 1, max: 8, step: 1 }, // Challenge: sentences in the text after a route
+  postcard_words_easy: { value: 40, min: 10, max: 200, step: 5 }, // Easy: least words of the postcard
+  postcard_words: { value: 60, min: 10, max: 200, step: 5 }, // Challenge: least words of the postcard
   points_mission: { value: 50, min: 0, max: 200, step: 5 }, // mission finished
   points_route: { value: 30, min: 0, max: 100, step: 5 }, // a finished route for one lesson
   points_tram: { value: 5, min: 0, max: 50, step: 1 }, // first ride on the Luas

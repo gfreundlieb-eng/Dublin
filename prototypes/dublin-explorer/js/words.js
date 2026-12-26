@@ -7,6 +7,7 @@
 import { SIGHTS, GLOSSARY } from './content.js';
 import { MISSION, DUBLIN } from './story.js';
 import { rng } from './math.js';
+import { read, levelOf } from './levels.js';
 
 /** Words that are too special to learn at this level, or the same in German; their help in the texts stays. */
 const SKIP = new Set(['Fusiliers', 'portico', 'atrium', 'calfskin', 'fermentation', 'steel frame', 'stout', 'nationalist', 'hurley', 'Martello tower', 'patrons', 'bronze', 'hunger', 'hurling']);
@@ -24,13 +25,14 @@ function around(text, w) {
   for (const s of text.split(/(?<=[.!?])\s+(?=[A-Z“\[])/)) { let i = s.indexOf(`[[${w}]]`), n = w.length + 4; if (i < 0) { i = plain(s).toLowerCase().indexOf(w.toLowerCase()); if (i < 0) continue; const p = plain(s); return [p.slice(0, i), p.slice(i, i + w.length), p.slice(i + w.length)]; } return [plain(s.slice(0, i)), w, plain(s.slice(i + n))]; }
   return null;
 }
-/** Every word that can be learned: { w, de, from (sight, or null for the mission), parts (sentence) }. */
-export const ALL = (() => {
+/** Every word that can be learned in a level: { w, de, from (sight, or null for the mission), parts (sentence) }. */
+const collect = level => {
   const out = new Map();
-  for (const [id, s] of Object.entries(SIGHTS)) for (const t of s.text) for (const m of t.matchAll(/\[\[(.+?)\]\]/g)) { const w = m[1]; if (!out.has(w) && !SKIP.has(w) && german(w)) out.set(w, { w, de: german(w), from: [id], parts: around(t, w) }); else out.get(w)?.from.push(id); }
+  for (const id of Object.keys(SIGHTS)) for (const t of read(id, level).text) for (const m of t.matchAll(/\[\[(.+?)\]\]/g)) { const w = m[1]; if (!out.has(w) && !SKIP.has(w) && german(w)) out.set(w, { w, de: german(w), from: [id], parts: around(t, w) }); else out.get(w)?.from.push(id); }
   for (const w of Object.keys(DUBLIN)) for (const st of MISSION.steps) for (const t of [...st.talk.map(x => x.say), st.then]) { if (out.has(w)) break; const parts = around(t, w); if (parts) out.set(w, { w, de: DUBLIN[w], from: null, parts }); }
   return [...out.values()];
-})();
+};
+export const ALL = { easy: collect('easy'), challenge: collect('challenge') };
 /** How far two spellings are apart: 0 = same, 1 = one letter wrong, missing, too many or swapped, 2 = more. */
 export function apart(a, b) {
   if (a === b) return 0; if (Math.abs(a.length - b.length) > 1) return 2; let i = 0; while (i < a.length && a[i] === b[i]) i++; let j = 0; while (j < Math.min(a.length, b.length) - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
@@ -41,20 +43,22 @@ export class Words {
   /** ui: the helpers of game.js; ui.S() = the saved game. */
   constructor(ui) { this.ui = ui; }
   get store() { const S = this.ui.S(); return S.vocab || (S.vocab = { round: 0, box: {} }); }
+  /** The words of the level; the steps a word has reached count in both levels. */
+  get all() { return ALL[levelOf(this.ui.S())]; }
   /** Words the player has met. */
-  met() { const S = this.ui.S(); return ALL.filter(x => x.from ? x.from.some(id => S.visited[id]) : S.words?.[x.w]); }
+  met() { const S = this.ui.S(); return this.all.filter(x => x.from ? x.from.some(id => S.visited[id]) : S.words?.[x.w]); }
   step(w) { return this.store.box[w]?.[0] || 0; }
   due() { const v = this.store; return this.met().filter(x => (v.box[x.w]?.[1] || 0) <= v.round); }
   known() { return this.met().filter(x => this.step(x.w) >= KNOWN).length; }
   /** The words of the next round: those that are due, started ones before new ones; only = these words first. */
   pick(n, only) {
     const v = this.store, R = rng(7001 + v.round * 31), mix = l => l.map(x => [R(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-    if (only) return mix(ALL.filter(x => only.includes(x.w))).slice(0, n);
+    if (only) return mix(this.all.filter(x => only.includes(x.w))).slice(0, n);
     const due = mix(this.due()), rank = x => { const b = v.box[x.w]; return b ? (b[0] >= KNOWN ? 1 : 0) : 0.5; }, list = due.sort((a, b) => rank(a) - rank(b)).slice(0, n);
     return list.length < n ? [...list, ...mix(this.met().filter(x => !list.includes(x))).sort((a, b) => v.box[a.w][1] - v.box[b.w][1]).slice(0, n - list.length)] : list; // nothing due: those that come next
   }
   /** Three wrong answers that fit in form but not in meaning. */
-  others(x) { const R = rng([...x.w].reduce((s, c) => s * 31 + c.charCodeAt(0) >>> 0, this.store.round + 5)), l = ALL.filter(y => y.w !== x.w && !near(x.w, y.w) && y.de !== x.de && !around(plain(x.parts.join('')), y.w)), k = kind(x.w), met = new Set(this.met().map(y => y.w)); return l.map(y => [(kind(y.w) === k ? 0 : 2) + (met.has(y.w) ? 0 : 0.5) + R(), y]).sort((a, b) => a[0] - b[0]).slice(0, 3).map(y => y[1]); }
+  others(x) { const R = rng([...x.w].reduce((s, c) => s * 31 + c.charCodeAt(0) >>> 0, this.store.round + 5)), l = this.all.filter(y => y.w !== x.w && !near(x.w, y.w) && y.de !== x.de && !around(plain(x.parts.join('')), y.w)), k = kind(x.w), met = new Set(this.met().map(y => y.w)); return l.map(y => [(kind(y.w) === k ? 0 : 2) + (met.has(y.w) ? 0 : 0.5) + R(), y]).sort((a, b) => a[0] - b[0]).slice(0, 3).map(y => y[1]); }
 
   // ---------------------------------------------------------------- a round
   start(only) {

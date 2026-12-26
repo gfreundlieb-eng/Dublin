@@ -5,6 +5,7 @@
 // Together the routes lead to all fifteen sights.
 import { SIGHTS, QUIZ, GLOSSARY, POSTCARD } from './content.js';
 import { ALL } from './words.js';
+import { levelOf, hidden } from './levels.js';
 
 const has = (t, re) => (t.match(re) || []).length;
 const past = t => new Set((t.toLowerCase().match(/[a-z]+/g) || []).filter(w => POSTCARD.pastVerbs.includes(w) || /^(began|died|left|opened|started|happened|stopped|built|came|became|called|gave|paid|survived)$/.test(w))).size;
@@ -53,8 +54,8 @@ export class Routes {
   start(id) { const S = this.ui.S(), q = byId(id); S.route = { id, done: {}, first: 0, time: 0 }; S.target = q.places[0]; this.ui.go(q.places[0]); this.ui.save(); this.ui.toast(`${q.icon} ${q.title}: place 1 is ${short(q.places[0])}. Read the green board!`, 5000); }
   resume() { const n = this.next(); if (!n) return this.quiz(); this.ui.S().target = n; this.ui.save(); this.ui.toast(`Next place: ${short(n)}. Follow the arrow!`); }
   quiz() {
-    if (!this.ready()) return; const { openModal, head, esc, answers, sound } = this.ui, q = this.plan, s = this.now, list = QUIZ.filter(x => q.places.includes(x.s)); if (s.score !== undefined) return this.write(); let i = 0, score = 0;
-    const show = () => { const x = list[i]; openModal(`${head(q.icon, `Question ${i + 1} of ${list.length}`, q.title)}<div class="body"><div class="prog"><i style="width:${i / list.length * 100}%"></i></div><div class="q"><h3 style="font-size:21px">${esc(x.q)}</h3><div class="ans">${answers(x.a, x.q + q.id)}</div><div class="fb" aria-live="polite"></div></div><div class="btnrow"><button class="btn hide" id="next">${i + 1 < list.length ? 'Next question ➜' : 'Go on ➜'}</button></div></div>`, c => {
+    if (!this.ready()) return; const { S, openModal, head, esc, answers, sound } = this.ui, q = this.plan, s = this.now, list = QUIZ.filter(x => q.places.includes(x.s)); if (s.score !== undefined) return this.write(); let i = 0, score = 0;
+    const show = () => { const x = list[i]; openModal(`${head(q.icon, `Question ${i + 1} of ${list.length}`, q.title)}<div class="body"><div class="prog"><i style="width:${i / list.length * 100}%"></i></div><div class="q"><h3 style="font-size:21px">${esc(x.q)}</h3><div class="ans">${answers(x.a, x.q + q.id, hidden(x, levelOf(S())))}</div><div class="fb" aria-live="polite"></div></div><div class="btnrow"><button class="btn hide" id="next">${i + 1 < list.length ? 'Next question ➜' : 'Go on ➜'}</button></div></div>`, c => {
       let over = false; const n = c.querySelector('#next'), fb = c.querySelector('.fb');
       c.querySelectorAll('.ans button').forEach(b => b.onclick = () => { if (over) return; over = true; const ok = +b.dataset.i === x.c; sound.play(ok ? 'right' : 'wrong', 0.6); b.classList.add(ok ? 'ok' : 'no'); if (ok) { score++; fb.textContent = '✓ Correct!'; } else { c.querySelector(`.ans button[data-i="${x.c}"]`).classList.add('ok'); fb.textContent = `✗ The right answer is: ${x.a[x.c]}`; } n.classList.remove('hide'); n.focus(); });
       n.onclick = () => { if (++i < list.length) return show(); s.score = score; s.of = list.length; this.ui.save(); this.write(); };
@@ -62,9 +63,9 @@ export class Routes {
     show();
   }
   write() {
-    const { openModal, head, esc, S } = this.ui, q = this.plan, s = this.now; if (!s) return;
-    openModal(`${head('✏️', 'Now write', `${q.title} · quiz: ${s.score} of ${s.of}`)}<div class="body"><p>${esc(q.task)}</p><textarea id="rT" placeholder="${esc(q.phrases[0])}">${esc(s.text || '')}</textarea><b class="small">Useful phrases (tap to add):</b><div class="phr">${q.phrases.map(p => `<button>${esc(p)}</button>`).join('')}</div><ul class="chk" id="rC"></ul><div class="btnrow"><button class="btn" id="rF">I'm finished ✓</button><button class="btn sec" data-close>Later</button></div><p class="small" id="rW" aria-live="polite"></p></div>`, c => {
-      const ta = c.querySelector('#rT'), check = () => { const t = s.text = ta.value, low = t.toLowerCase(); this.ui.save(); const places = q.places.filter(p => (KEYS[p] || []).some(k => low.includes(k))).length, l = [[sentences(t) >= 4, `Four sentences (${sentences(t)})`], [places >= 2, `Two places from your route (${places})`], ...q.list(t)]; c.querySelector('#rC').innerHTML = l.map(([ok, x]) => `<li class="${ok ? 'y' : ''}">${ok ? '✓' : '○'} ${esc(x)}</li>`).join(''); return l.every(x => x[0]); };
+    const { openModal, head, esc, S } = this.ui, q = this.plan, s = this.now, easy = levelOf(S()) === 'easy', need = easy ? this.ui.tune.route_sentences_easy : this.ui.tune.route_sentences; if (!s) return; const NUM = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
+    openModal(`${head('✏️', 'Now write', `${q.title} · quiz: ${s.score} of ${s.of}`)}<div class="body"><p>${esc(q.task.replace('four', NUM[need]))}</p><textarea id="rT" placeholder="${esc(q.phrases[0])}">${esc(s.text || '')}</textarea><b class="small">Useful phrases (tap to add):</b><div class="phr">${q.phrases.map(p => `<button>${esc(p)}</button>`).join('')}</div><ul class="chk" id="rC"></ul><div class="btnrow"><button class="btn" id="rF">I'm finished ✓</button><button class="btn sec" data-close>Later</button></div><p class="small" id="rW" aria-live="polite"></p></div>`, c => {
+      const ta = c.querySelector('#rT'), check = () => { const t = s.text = ta.value, low = t.toLowerCase(); this.ui.save(); const places = q.places.filter(p => (KEYS[p] || []).some(k => low.includes(k))).length, l = [[sentences(t) >= need, `${need} sentences (${sentences(t)})`], [places >= 2, `Two places from your route (${places})`], ...q.list(t)]; c.querySelector('#rC').innerHTML = l.map(([ok, x]) => `<li class="${ok ? 'y' : ''}">${ok ? '✓' : '○'} ${esc(x)}</li>`).join(''); return l.every(x => x[0]); };
       let warned = false; ta.addEventListener('input', () => { warned = false; c.querySelector('#rW').textContent = ''; check(); }); check();
       c.querySelectorAll('.phr button').forEach(b => b.onclick = () => { const v = ta.value; ta.value = v + (v && !/\s$/.test(v) ? ' ' : '') + b.textContent.replace(/\s*…\s*$/, ' ').replace(/^…\s*/, ''); ta.focus(); check(); });
       c.querySelector('#rF').onclick = () => { if (!check() && !warned) { warned = true; c.querySelector('#rW').textContent = 'Some points on the list are still missing. Tap “I\'m finished” again if you want to finish anyway.'; return; } this.finish(); };
@@ -72,7 +73,7 @@ export class Routes {
   }
   finish() { const S = this.ui.S(), s = this.now, again = S.routes?.[s.id]; (S.routes = S.routes || {})[s.id] = { first: s.first, score: s.score, of: s.of, text: s.text, min: Math.max(1, Math.round(s.time / 60)) }; S.route = null; S.target = null; if (!again) this.ui.addPoints(this.ui.tune.points_route); this.ui.save(); this.ui.sound.play('found', 0.6); this.result(s.id); }
   result(id) {
-    const { openModal, head, esc, S } = this.ui, q = byId(id), r = S().routes[id], left = ROUTES.filter(x => !S().routes[x.id]), vocab = ALL.filter(x => x.from?.some(p => q.places.includes(p))).map(x => x.w), every = Math.max(1, vocab.length / 10), ten = vocab.filter((_, i) => Math.floor(i / every) !== Math.floor((i - 1) / every)).slice(0, 10);
+    const { openModal, head, esc, S } = this.ui, q = byId(id), r = S().routes[id], left = ROUTES.filter(x => !S().routes[x.id]), vocab = ALL[levelOf(S())].filter(x => x.from?.some(p => q.places.includes(p))).map(x => x.w), every = Math.max(1, vocab.length / 10), ten = vocab.filter((_, i) => Math.floor(i / every) !== Math.floor((i - 1) / every)).slice(0, 10);
     openModal(`${head('🏅', 'Route finished!', 'Show this to your teacher')}<div class="body cert"><div class="big2">${esc(S().name || 'Explorer')}</div><h3>${q.icon} ${esc(q.title)}</h3>
       <div class="grid3"><div><b>${q.places.length}/${q.places.length}</b>places</div><div><b>${r.first}/${q.places.length}</b>right at once</div><div><b>${r.score}/${r.of}</b>quiz</div><div><b>${r.min}</b>minute${r.min === 1 ? '' : 's'}</div></div>
       <div class="facts" style="text-align:left"><b>My text (${words(r.text || '')} words)</b><p style="white-space:pre-wrap;margin:0">${esc(r.text || '–')}</p></div>
