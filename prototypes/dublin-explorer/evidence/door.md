@@ -433,3 +433,10 @@ Asked for: yes to "three real everyday conversations: cafe, shop, asking the way
 - A mistake found and mended on the way: the run wrote its speed into `pace`, which hurlers use for their top speed, so the match stood still; it is `runAt` now.
 - Checked: five hats and six kinds of hair on both bodies from the front, side and back; the match and the swim run; 16 checks of the rooms, map, route, chats, tram, mission; no page errors. Loading takes about half a second longer on the test computer.
 - Not checked: a real phone.
+
+## Iteration 37: Schultern beim Rennen
+
+- Asked: speed is good, but the shoulders look very strange; more natural.
+- Found: in `js/run.js` the step that carries the new pose over to the skin of the body stood behind a comment sign. The arms followed the new pose, the body kept the stooped one of the old clip, and the sleeves were torn into points at the shoulders.
+- Now back, shoulders, arms and head are calculated together, from the pose the body was made in: shoulders turn against the legs, hang loose, arms swing from the shoulder, elbows bent, the head stays calm; more lean in a sprint.
+- Checked: both bodies in six moments of a stride from behind, the side and the front; speed, braking and walls as before; the match; 16 checks of the rooms; no page errors.

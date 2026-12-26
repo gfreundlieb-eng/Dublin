@@ -41,6 +41,23 @@ function turned(W, b, from, a, w, pos) {
   for (let j = 0; j < 3; j++) W[i + 12 + j] += (pos[j] - W[i + 12 + j]) * w;
 }
 
+const spin = (axis, a) => { const q = [0, 0, 0, Math.cos(a / 2)]; q[axis] = Math.sin(a / 2); return m4.fromRT(m4.create(), q, [0, 0, 0]); }, times = (...l) => l.reduce((a, b) => m4.mul(m4.create(), a, b));
+/** Back, shoulders, arms and head. Everything starts from the pose the body was made in (arms straight out to the sides), so that sleeves and shoulders do not twist. */
+function upper(ch, m, W, t, k, w) {
+  const B = m.asMade ||= m.meta.bones.map((_, b) => Float32Array.from(m4.invert(m4.create(), m.ibm.subarray(b * 16, b * 16 + 16)))), id = m.trunk ||= ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', 'clavicle_l', 'clavicle_r'].map(m.bone);
+  const add = (p, R, from, to, f = 1) => { const v = [0, 1, 2].map(i => (B[to][12 + i] - B[from][12 + i]) * f); return [0, 1, 2].map(i => p[i] + R[i] * v[0] + R[4 + i] * v[1] + R[8 + i] * v[2]); };
+  const put = (b, R, pos) => { m4.mul(OUT, R, B[b]); const i = b * 16; for (let c = 0; c < 12; c += 4) { let l = 0; for (let n = 0; n < 3; n++) { const v = W[i + c + n] = W[i + c + n] * (1 - w) + OUT[c + n] * w; l += v * v; } l = Math.sqrt(l) || 1; for (let n = 0; n < 3; n++) W[i + c + n] /= l; } for (let n = 0; n < 3; n++) W[i + 12 + n] += (pos[n] - W[i + 12 + n]) * w; };
+  const [pel, s1, s2, s3, neck, head, cl, cr] = id, swing = p => Math.cos((p + 0.5 - 0.68 + 0.02 * k) * Math.PI * 2), qr = swing(t + 0.5), yaw = (0.15 + 0.07 * k) * qr, lean = 0.1 + 0.16 * k;
+  const back = [[s1, 0.3, 0.55], [s2, 0.65, 0.8], [s3, 1, 1]]; let P = [0, 1, 2].map(i => W[pel * 16 + 12 + i] + [0, 1, 2].reduce((v, c) => v + W[pel * 16 + c * 4 + i] * ch.local[s1 * 16 + 12 + c], 0)), R = null, last = 0;
+  for (const [b, y, l] of back) { if (R) P = add(P, R, last, b); R = times(spin(1, yaw * y), spin(0, lean * l)); put(b, R, P); last = b; }
+  const N = add(P, R, s3, neck), RN = times(spin(1, yaw * 0.45), spin(0, lean * 0.75)); put(neck, RN, N); put(head, times(spin(1, yaw * 0.12), spin(0, 0.03)), add(N, RN, neck, head));
+  for (const s of ['l', 'r']) { // arms swing from the shoulder against the legs; elbows bent, hands between hip and chest
+    const side = s === 'r' ? -1 : 1, q = s === 'r' ? qr : swing(t), c = s === 'r' ? cr : cl, [a, e, h] = m.arms[s], up = (-14 + (27 + 13 * k) * q) * D + lean, bend = (88 + (9 + 9 * k) * q) * D, inn = side * (0.16 + 0.2 * Math.max(0, q));
+    const RC = times(R, spin(1, -side * 0.1 * q), spin(2, -side * 0.14)), C = add(P, R, s3, c), A = add(C, RC, c, a, m.narrow[a]), out = spin(2, -side * (Math.PI / 2 - 0.17)), RA = times(R, spin(0, -up), spin(1, -inn * 0.4), out), E = add(A, RA, a, e), RL = times(R, spin(0, -up), spin(1, -inn), spin(0, -bend), out);
+    put(c, RC, C); put(a, RA, A); put(e, RL, E); put(h, RL, add(E, RL, e, h));
+  }
+}
+
 /** Change the pose of a Character that plays the jog clip. w = how much of it (0..1), v = metres per second. */
 export function runPose(ch, v, w) {
   const k = effort(v), wide = Math.max(0.55, Math.min(1, 0.28 + 0.144 * v)); // joggers take smaller steps
@@ -51,19 +68,12 @@ export function runPose(ch, v, w) {
   const stand = p => { const [a, b, c] = leg(p, k, wide); return Math.cos(a) * l1 + Math.cos(b - a) * l2 + lift(G.r, c); };
   const half = (t % 0.5 + 0.5) % 0.5; let hip; if (half < off) hip = stand(half); else { const u = (half - off) / (0.5 - off), s = u * u * (3 - 2 * u); hip = stand(off) * (1 - s) + stand(0) * s + u * (1 - u) * 4 * (0.02 + 0.012 * k); }
   const P = m.pelvis, dy = (hip - (W[m.legs.r[0] * 16 + 13] + W[m.legs.l[0] * 16 + 13]) / 2) * w; for (let b = 0; b < m.nb; b++) W[b * 16 + 13] += dy;
-  // the upper body leans into the run, the head looks ahead
-  const tilt = (root, a) => { const key = 'kids' + root, kids = m[key] ||= m.meta.bones.map((_, b) => { let q = b; while (q >= 0 && q !== root) q = m.parents[q]; return q === root; }), o = at(root), c = Math.cos(a), s = Math.sin(a); m4.fromRT(ROT, [Math.sin(a / 2), 0, 0, Math.cos(a / 2)], [0, 0, 0]);
-    for (let b = 0; b < m.nb; b++) { if (!kids[b]) continue; const M = W.subarray(b * 16, b * 16 + 16), y = M[13] - o[1], z = M[14] - o[2], x = M[12]; M[12] = M[13] = M[14] = 0; m4.mul(OUT, ROT, M); M.set(OUT); M[12] = x; M[13] = o[1] + y * c - z * s; M[14] = o[2] + y * s + z * c; } };
-  tilt(m.bone('spine_01'), (0.13 * k - 0.27) * w); tilt(m.bone('neck_01'), -(0.02 + 0.07 * k) * w); tilt(m.bone('Head'), -0.12 * w); // the clip stoops, so it is first set upright for (let b = 0; b < m.nb; b++) ch.skin(b);
+  upper(ch, m, W, t, k, w); for (let b = 0; b < m.nb; b++) ch.skin(b);
   for (const s of ['l', 'r']) {
     const side = s === 'r' ? -1 : 1, p = t + (s === 'r' ? 0.5 : 0), [a, b, c] = leg(p, k, wide), H = at(m.legs[s][0]), F = at(m.legs[s][2]), g = G[s], ground = p - Math.floor(p) < off;
     const to = [side * 0.055, H[1] - Math.cos(a) * l1 - Math.cos(b - a) * l2, H[2] + Math.sin(a) * l1 - Math.sin(b - a) * l2]; if (ground) to[1] = lift(g, c); // no floating, no sinking
     ch.reach(m.legs[s], to.map((v, i) => F[i] + (v - F[i]) * w), [side * 0.08, 0.1, 1]);
     const foot = m.legs[s][2], A = at(foot), co = Math.cos(c), si = Math.sin(c), ball = [A[0] + g.to[0], A[1] + g.to[1] * co - g.to[2] * si, A[2] + g.to[1] * si + g.to[2] * co];
     turned(W, foot, g.foot, c, w, A); turned(W, m.bone('ball_' + s), g.ball, ground && c > 0 ? 0 : c * 0.8, w, ball); ch.skin(foot); ch.skin(m.bone('ball_' + s));
-    // arms swing against the legs, elbows bent, hands from the hip to the chin
-    const arm = m.arms[s], S = at(arm[0]), E = at(arm[1]), N = at(arm[2]), u1 = far(S, E), u2 = far(E, N), q = Math.cos((p + 0.5 - 0.68 + 0.02 * k) * Math.PI * 2), up = (-20 + (30 + 24 * k) * q) * D, bend = (92 + (10 + 10 * k) * q) * D, out = side * (0.24 - 0.05 * q), inn = -side * (0.1 + 0.14 * Math.max(0, q));
-    const el = [S[0] + out * u1, S[1] - Math.cos(up) * u1 * 0.97, S[2] + Math.sin(up) * u1 * 0.97], hand = [el[0] + inn * u2, el[1] - Math.cos(up + bend) * u2 * 0.97, el[2] + Math.sin(up + bend) * u2 * 0.97];
-    ch.reach(arm, hand.map((v, i) => N[i] + (v - N[i]) * w), [el[0] - S[0], el[1] - S[1], el[2] - S[2]]);
   }
 }
