@@ -19,6 +19,8 @@ import { loadImage, loadKenney } from './assets.js';
 import { CharModel, Character, HAIRS } from './character.js';
 import { Crowd } from './crowd.js';
 import { Multi } from './multi.js';
+import { openGaps, openUp } from './solid.js';
+import { GAPS } from './gaps.js';
 import { Voice } from './voice.js';
 import { LORE, PubLore } from './publore.js';
 import { dress as aid, bindAids, split, mark } from './reading.js';
@@ -94,7 +96,7 @@ async function main(hot) {
     r.env.fog = [130, quality.far]; dayEnv = r.env;
     $('loadBar').style.width = '100%';
   } catch (e) { console.error(e); $('loadMsg').textContent = 'Loading failed: ' + e.message + ' – please reload the page.'; return; }
-  makePeople(); buildMapImage(); inside.setDoors(W, LAY);
+  makePeople(); buildMapImage(); W.opened = openUp(grid, LAY.OLD_EAST); openGaps(grid, GAPS); inside.setDoors(W, LAY);
   player = new Character(models[S.look.body], S.look); player.play('idle', 0.01);
   if (S.pos && grid.canStand(S.pos[0], S.pos[2])) { player.pos = [...S.pos]; player.yaw = S.yaw ?? 0; }
   else { player.pos = [LAY.START.pos[0], 0, LAY.START.pos[1]]; player.yaw = LAY.START.yaw; }
@@ -303,7 +305,7 @@ const outsidePos = () => { const d = inside.door(inside.id); return [d.pos[0], W
 function place(x, y, z, yaw) { player.pos[0] = x; player.pos[1] = y; player.pos[2] = z; player.yaw = yaw; player.tilt = null; cam.yaw = yaw + Math.PI; cam.pitch = 0.22; cam.ty = null; cam.curDist = 0; move.x = move.z = 0; jump.air = false; jump.landT = 0; boogie = 0; player.play('idle', 0.01); player.speedMul = 1; }
 function dark(fn) { const f = $('fade'); f.classList.add('on'); setTimeout(() => { fn(); setTimeout(() => f.classList.remove('on'), 90); }, 60); }
 function goIn(id, from) { if (dip || luas.rider || mode !== 'game' || $('fade').classList.contains('on')) return; dark(() => enter(id, from)); }
-function enter(id, from) { closeModal(); const first = !S.rooms?.[id], m = inside.enter(id, from); grid = m.grid; place(m.start.pos[0], 0, m.start.pos[1], m.start.yaw); S.pos = outsidePos(); S.yaw = inside.door(id).yaw; save(); sound.last = null; toast(first ? `${ROOMS[id].icon} ${inside.title()}. Look around!` : `${ROOMS[id].icon} ${inside.title()}`, 2600); }
+function enter(id, from) { closeModal(); const first = !S.rooms?.[id], m = inside.enter(id, from); grid = m.grid; { const [x, z] = grid.nearestWalkable(m.start.pos[0], m.start.pos[1], 4); place(x, 0, z, m.start.yaw); } S.pos = outsidePos(); S.yaw = inside.door(id).yaw; save(); sound.last = null; toast(first ? `${ROOMS[id].icon} ${inside.title()}. Look around!` : `${ROOMS[id].icon} ${inside.title()}`, 2600); }
 function goOut() { if (!inside.room || $('fade').classList.contains('on')) return; if (inside.id === 'gravity') return goIn('guinness'); dark(leave); }
 function leave() { if (!inside.room) return; const d = inside.door(inside.id), p = outsidePos(); inside.leave(); grid = W.grid; put(null); place(...p, d.yaw); crowd.prime(p[0], p[2]); S.pos = [...p]; S.yaw = d.yaw; save(); sound.last = null; for (const [k, el] of markEls) { el.remove(); markEls.delete(k); } }
 /** Something in the player's hand while in a house; null = nothing. */

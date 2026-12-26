@@ -83,6 +83,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Mood of the PlayCanvas test in the game: pink mist, soft glow, stronger mirrors, darker edges (iteration 35)
 - [x] Figures: hats that fit the head, hair that fits under them, slimmer shoes; joggers, hurlers and swimmers run properly (iteration 36)
 - [x] Running: natural shoulders, straight back, arms that swing from the shoulder (iteration 37)
+- [x] Keine unsichtbaren Wände mehr: Höfe, Gassen und Lücken, die offen aussehen, sind begehbar, in der Stadt und in den Häusern (iteration 38)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

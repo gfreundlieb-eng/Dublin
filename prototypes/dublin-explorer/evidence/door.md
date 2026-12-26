@@ -440,3 +440,10 @@ Asked for: yes to "three real everyday conversations: cafe, shop, asking the way
 - Found: in `js/run.js` the step that carries the new pose over to the skin of the body stood behind a comment sign. The arms followed the new pose, the body kept the stooped one of the old clip, and the sleeves were torn into points at the shoulders.
 - Now back, shoulders, arms and head are calculated together, from the pose the body was made in: shoulders turn against the legs, hang loose, arms swing from the shoulder, elbows bent, the head stays calm; more lean in a sprint.
 - Checked: both bodies in six moments of a stride from behind, the side and the front; speed, braking and walls as before; the match; 16 checks of the rooms; no page errors.
+
+## Iteration 38: no more invisible walls
+
+Asked: check everything for bugs; in some places that look open one cannot walk through.
+Found: only streets and squares had been declared walkable, all ground beside them was closed. 279 places, about 33,500 m2 of visible free ground. Also: the arcade of the Old Library, the paving round Croke Park and free corners of L-shaped houses were closed; feet sank 33 cm into the steps of the GPO; in the Dining Hall one arrived in the middle of a group of people and could not move; one could walk through the kitchen counters of the two chip shops; a corner of the burger restaurant was shut off by the queue.
+Changed: free ground beside the streets is opened when the city is built (`js/solid.js`), gaps of 0.7 m and more between houses are measured ways (`js/gaps.js`), the other places one by one.
+Checked: visible geometry compared with the walking grid on 25 cm squares: 372 m2 left, of it 125 m2 flower beds, the rest slits and bushes. The same comparison for all rooms: only stages, the altar and similar stay closed, every spot can be reached. 17,900 random runs in the city: never inside a wall, nobody trapped. Picture: before (red = closed) and after.

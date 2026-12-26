@@ -52,6 +52,7 @@ export function buildLandmarks(b, g, W, kenney, R) {
     // portico
     const pw = 24, pd = 5; const pc = P(0, depth / 2 + pd / 2);
     b.block(pc[0], pc[1], pw + 1, pd + 1, 0, 0.45, yaw, L.granite, GRAN); // steps/podium
+    g.fillPoly(rectPts(pc[0], pc[1], pw + 1, pd + 1, yaw), k => { if (g.walk[k]) g.h[k] = 45; }); // one stands on the steps, not in them
     columnRow(b, P, [-10, -6, -2, 2, 6, 10], depth / 2 + pd - 0.8, 0.45, 12.6, 0.65, STONE);
     b.block(...P(0, depth / 2 + pd / 2), pw, pd, 12.6, 14.4, yaw, L.portland, STONE); // entablature
     b.prism(...P(0, depth / 2 + pd / 2), pw, pd, 14.4, 17.6, yaw, L.portland, STONE, L.slate, C('#9aa0a6'));
@@ -169,7 +170,7 @@ export function buildLandmarks(b, g, W, kenney, R) {
       const PL = frame(cxl, czl, yawL); b.box(cxl, czl, w, d, 4.8, 5.2, yawL, { bottom: { layer: L.portland, col: STONE } });
       const xs = []; for (let k = -w / 2 + 2; k <= w / 2 - 2; k += 4) xs.push(k); columnRow(b, PL, xs, d / 2 - 0.6, 0.13, 5.0, 0.35, STONE);
       b.block(...PL(0, d / 2 + 0.2), w + 0.6, 0.6, 19, 19.8, yawL, L.portland, STONE);
-      occupy(rectPts(cxl, czl, w, d, yawL), 20);
+      occupy(rectPts(cxl, czl, w, d, yawL), 20); g.loosen(rectPts(cxl, czl, w, d, yawL)); // the arches on the ground floor are open
       out.library = [x0, lz]; }
     // east & south ranges of the campus
     range(100, 244, 170, 262, 13); range(4, 244, 34, 262, 13); range(160, 166.5, 180, 244, 14);
@@ -233,7 +234,7 @@ export function buildLandmarks(b, g, W, kenney, R) {
       for (const [dx, dz] of [[-5.5, -5.5], [5.5, -5.5], [-5.5, 5.5], [5.5, 5.5]]) b.block(x + dx, z + dz, 1.5, 1.5, 30, 32, 0, L.rubble, stoneC);
       b.pyramid(x, z, 10, 10, 30, 43, 0, L.slate, C('#7c8187'));
       for (const [ang] of [[0], [Math.PI / 2], [Math.PI], [-Math.PI / 2]]) { const P = frame(x, z, ang); const p0 = P(-1.2, 6.05), p1 = P(1.2, 6.05); b.quad([p0[0], 22, p0[1]], [p1[0], 22, p1[1]], [p1[0], 27, p1[1]], [p0[0], 27, p0[1]], [[0, 1], [1, 1], [1, 0], [0, 0]], L.white, C('#2d2d2d')); } }
-    occupy([[nx0 - 1, nz0 - 1.5], [nx1, nz0 - 1.5], [nx1, nz1 + 1.5], [nx0 - 1, nz1 + 1.5]], 26);
+    for (const f of ['occupy', 'loosen']) g[f]([[nx0 - 1, nz0 - 1.5], [nx1, nz0 - 1.5], [nx1, nz1 + 1.5], [nx0 - 1, nz1 + 1.5]], 26);
     occupy([[-505, 506], [-489, 506], [-489, 546], [-505, 546]], 21);
     occupy([[-540, czn - 6], [-528, czn - 6], [-528, czn + 6], [-540, czn + 6]], 43);
     // park paths

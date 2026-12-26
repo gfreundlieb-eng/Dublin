@@ -21,6 +21,7 @@ export function buildCroke(b, g, W) {
   const inner = [...east, ...west, ...hill.slice(1, 3)];
   for (const [line, d] of [[east, 27], [west, 27], [hill, 20]]) g.occupy([...line, ...offset(line, d).reverse()], 0, true);
   for (const [line, d, h] of [[east, 23, 24], [west, 23, 24], [hill, 14, 10]]) g.occupy([...line, ...offset(line, d).reverse()], h, true);
+  for (const [line, d0, d1] of [[east, 23.1, 27.5], [west, 23.1, 27.5], [hill, 14.1, 20.5]]) g.loosen([...offset(line, d0), ...offset(line, d1).reverse()]); // one can walk round the stadium
   const pitch = [at(-px, -pz), at(px, -pz), at(px, pz), at(-px, pz)], way = [at(-gate, az - 0.5), at(gate, az - 0.5), at(gate, az + 27), at(-gate, az + 27)];
   for (const p of [inner, way]) g.fillPoly(p, k => { g.walk[k] = 1; g.occ[k] = 0; g.h[k] = 10; g.tall[k] = 0; });
   g.fillPoly(pitch, k => { g.walk[k] = 0; g.occ[k] = 1; g.h[k] = -101; }); // -101: closed for walkers, but the camera may look across; green on the map

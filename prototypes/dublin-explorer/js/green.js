@@ -127,7 +127,7 @@ export function lakeWater(pos, idx) {
 /** A house front in front of a bare wall on the square: shops below, windows above. x0 to x1 from left to right as seen from the north is from high x to low x. */
 export function front(b, x0, x1, z, H, yaw, n, R, deep = 0.6) {
   const w = x1 - x0, cx = (x0 + x1) / 2, c = Math.cos(yaw), s = Math.sin(yaw), P = (u, y, v) => [cx + u * c + v * s, y, z - u * s + v * c], N = [s, 0, c], bay = w / n, shop = 4.2, fl = Math.round((H - shop) / 3.4), fh = (H - shop) / fl, layer = R() < 0.5 ? L.brickBay : L.brickBay2; b.at(cx, z);
-  const m = P(0, 0, -deep / 2); b.box(m[0], m[2], w, deep, 0, H, yaw, { front: null, back: null, left: { layer: L.brick, col: WHITE }, right: { layer: L.brick, col: WHITE }, top: { layer: L.portland, col: STONE } });
+  const m = P(0, 0, -deep / 2); b.box(m[0], m[2], w, deep, 0, H, yaw, { front: null, back: { layer, col: WHITE, ur: n, vr: fl + 1 }, left: { layer: L.brick, col: WHITE }, right: { layer: L.brick, col: WHITE }, top: { layer: L.portland, col: STONE } });
   for (let i = 0; i < n; i++) { const u = -w / 2 + i * bay, k = Math.floor(R() * 9), face = (y0, y1, l, col) => b.quad(P(u, y0, 0), P(u + bay, y0, 0), P(u + bay, y1, 0), P(u, y1, 0), [[k, 1], [k + 1, 1], [k + 1, 0], [k, 0]], l, col, N); face(0, shop, L.shop, C(['#1f4a30', '#7a1f35', '#1b2a55', '#3a2416'][(i >> 1) % 4])); for (let f = 0; f < fl; f++) face(shop + f * fh, shop + (f + 1) * fh, layer, WHITE); }
   const q = P(0, 0, 0.1); b.block(q[0], q[2], w, 0.3, H - 0.3, H + 0.15, yaw, L.portland, C('#d8d0bf')); b.lights.push([...P(-w / 4, 3.4, 1.2), 0.4], [...P(w / 4, 3.4, 1.2), 0.4]);
 }

@@ -22,7 +22,7 @@ export class Grid {
   constructor(b) {
     this.x0 = b.x0; this.z0 = b.z0; this.nx = Math.ceil((b.x1 - b.x0) / CELL); this.nz = Math.ceil((b.z1 - b.z0) / CELL);
     const n = this.nx * this.nz;
-    this.walk = new Uint8Array(n); this.h = new Int16Array(n); this.occ = new Uint8Array(n); this.tall = new Uint8Array(n);
+    this.walk = new Uint8Array(n); this.h = new Int16Array(n); this.occ = new Uint8Array(n); this.tall = new Uint8Array(n); this.loose = new Uint8Array(n);
   }
   idx(x, z) { const i = Math.floor((x - this.x0) / CELL), j = Math.floor((z - this.z0) / CELL); return i < 0 || j < 0 || i >= this.nx || j >= this.nz ? -1 : j * this.nx + i; }
   fillPoly(pts, fn) {
@@ -54,6 +54,8 @@ export class Grid {
   }
   ground(x, z) { const i = this.idx(x, z); return i < 0 ? 0 : this.h[i] / 100; }
   tallAt(x, z) { const i = this.idx(x, z); return i < 0 ? 0 : this.tall[i]; }
+  /** The plot is larger than what stands on it: what looks free there may be opened (solid.js). */
+  loosen(pts) { this.fillPoly(pts, i => { this.loose[i] = 1; }); }
   // area is free for a building: not walkable, not occupied
   free(pts) { let ok = true; this.fillPoly(pts, i => { if (this.walk[i] || this.occ[i]) ok = false; }); return ok; }
   occupy(pts, height = 10, block = true) { this.fillPoly(pts, i => { this.occ[i] = 1; if (block) this.walk[i] = 0; this.tall[i] = Math.max(this.tall[i], Math.min(255, height)); }); }
@@ -282,7 +284,7 @@ export function buildWorld(r, kenney) {
           const h = style === 'doors' ? terraceHouse(to, A.p, B.p, inward, depth, doors++, s.id === 'green' ? R6 : R4) : makeHouse(to, style, A.p, B.p, inward, deep, s.id === 'jones' || s.id === 'sandycove' ? R5 : R, kenney, s);
           if (pub) { (plots[pub.id] = plots[pub.id] || []).push({ A: A.p, B: B.p, inward, depth: deep }); for (const o of SHOP_DOORS.slice(was)) o.swap = pub.id; }
           if (!pub && to === b) fronts.push({ street: s.id, A: A.p, B: B.p, inward });
-          g.occupy(pts, h);
+          g.occupy(pts, h); if (style === 'kenney' && !pub) g.loosen(pts);
           houses.push({ pts, h, style }); placed = true; d += w + (style !== 'doors' && R() < 0.08 ? 3 : 0.0);
         }
         if (!placed) d += 2;
