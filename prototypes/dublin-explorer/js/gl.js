@@ -224,7 +224,7 @@ void main(){
     vec3 e = cross(dFdx(vW), dFdy(vW)); float el = length(e); if (el > 0.0) { e /= el; if (dot(e, n) < 0.0) e = -e; n = normalize(mix(n, e, min(1.0, (uMode == 3 ? 0.42 : 0.2) * k))); } }
   n = normalize(n + bulgeY); float sh = uShadowOn > 0.5 ? shadowAt(vSh) : 1.0;
   vec3 c = light(base, n, vW, 0.35 + 0.65 * sh, spec);
-  if (uMode == 1) { float ax = abs(vObj.x), thin = vR == 0 && uMood.w > 0.0 ? max(smoothstep(0.068, 0.082, ax) * smoothstep(0.03, 0.0, vObj.z), 0.5 * smoothstep(0.095, 0.112, vObj.z)) : vR == 0 ? 0.0 : 0.45 * smoothstep(0.7, 0.8, ax); c += skinDeep(base, n, vW, sh, thin) * (1.0 - smoothstep(uFog.x, uFog.y, length(vW - uCam))); }
+  if (uMode == 1) { float ax = abs(vObj.x), thin = vR == 0 && uMood.w > 0.0 ? max(smoothstep(0.068, 0.082, ax) * smoothstep(0.03, 0.0, vObj.z), 0.5 * smoothstep(0.095, 0.112, vObj.z)) : vR == 0 ? 0.0 : 0.25 * smoothstep(0.7, 0.8, ax); c += skinDeep(base, n, vW, sh, thin) * (1.0 - smoothstep(uFog.x, uFog.y, length(vW - uCam))); }
   if (uEve.x > 0.0) { vec3 v = normalize(uCam - vW); c += base * vec3(0.34, 0.3, 0.3) * max(0.0, dot(n, v)) + WARM * 0.16 * pow(1.0 - max(0.0, dot(n, v)), 3.0) * step(uClipY, -100.0); } // people stay readable: a little light from the camera, a warm edge
   c += vec3(1.0, 0.85, 0.3) * uHighlight * (0.5 + 0.5 * (1.0 - abs(dot(n, normalize(uCam - vW)))));
   o = vec4(film(haze(c, normalize(vW - uCam), 1.0 / gl_FragCoord.w) + (uEve.x > 0.0 ? lampHalos(uCam, normalize(vW - uCam), length(vW - uCam)) : vec3(0.0))), 1.0);
@@ -249,7 +249,7 @@ precision mediump float; out vec4 o; void main(){ o = vec4(1.0); }`;
 const SKY_VS = `#version 300 es
 const vec2 P[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
 uniform mat4 uInvVP; out vec3 vDir;
-void main(){ vec2 p = P[gl_VertexID]; vec4 a = uInvVP * vec4(p, 1.0, 1.0); vec4 b = uInvVP * vec4(p, -1.0, 1.0); vDir = a.xyz / a.w - b.xyz / b.w; gl_Position = vec4(p, 0.9999, 1.0); }`;
+void main(){ vec2 p = P[gl_VertexID]; vec4 a = uInvVP * vec4(p, 1.0, 1.0); vec4 b = uInvVP * vec4(p, -1.0, 1.0); vDir = a.xyz / a.w - b.xyz / b.w; gl_Position = vec4(p, 1.0, 1.0); }`; // behind everything: drawn last, only where nothing stands
 const SKY_FS = `#version 300 es
 precision highp float; in vec3 vDir; uniform vec3 uSun, uSkyTop, uSkyHor, uFogCol; uniform float uTime; out vec4 o;
 ${PACK}

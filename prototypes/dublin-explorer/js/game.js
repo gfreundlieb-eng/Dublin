@@ -64,7 +64,7 @@ const DEFAULT_LOOK = { hat: 'none', body: 'f', skin: SKINS[1], hair: 'long', hai
 // ---------------------------------------------------------------- state
 let S = { v: 1, name: '', look: { ...DEFAULT_LOOK }, started: false, visited: {}, checks: {}, helped: {}, points: 0, quiz: null, postcard: '', finished: false, target: null, pos: null, yaw: null };
 const photos = [];
-function loadSaved() { try { const t = localStorage.getItem(SAVE_KEY); if (t) { const o = JSON.parse(t); if (o && o.v === 1) S = { ...S, ...o, look: { ...DEFAULT_LOOK, ...o.look } }; } } catch (e) { } }
+function loadSaved() { try { const t = localStorage.getItem(SAVE_KEY); if (t) { const o = JSON.parse(t); if (o && o.v === 1) { S = { ...S, ...o, look: { ...DEFAULT_LOOK, ...o.look } }; if (GFX[S.gfx]) setGraphics(S.gfx); } } } catch (e) { } }
 let saveT = 0;
 function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }, 300); }
 function boot(start) { const h = window.claude?.hot; if (h?.ready) h.ready(d => start(d)); else start(h?.data ?? {}); }
@@ -277,16 +277,25 @@ function frame(now) {
     if (capture) { capture = false; finishPhoto(); }
     if (mode === 'game') { updateMarkers(); updateAction(); updateTarget(); }
     // adaptive quality
-    fpsAcc += real; fpsN++; fpsCheck += dt;
+    fpsAcc += real; fpsN++; fpsCheck += real;
     if (fpsCheck > 4) { const fps = speed = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; fpsCheck = 0;
       adapt(fps); }
     if (mode === 'game' && !dip && !luas.rider && !inside.room && (Math.round(elapsed * 2) % 10 === 0)) { S.pos = [...player.pos]; S.yaw = player.yaw; }
   }
 }
 let good = 0, tried = false;
+/** What one can choose in the menu. A choice stays as it is; only 'auto' changes the effects by itself. */
+const GFX = { auto: 'automatic', beautiful: 'beautiful', medium: 'medium', fast: 'fast' };
+function setGraphics(kind) {
+  S.gfx = kind; tried = false; good = 0; const most = devicePixelRatio || 1;
+  quality.shadows = kind !== 'fast'; quality.rich = kind === 'medium' ? 1 : 2; quality.scale = Math.min(most, kind === 'fast' ? 1.2 : 1.5);
+}
 /** Too slow: first the costly effects go, then a little sharpness, then the shadows; the picture never gets coarser than the screen's own size. Very fast: full sharpness. */
 function adapt(fps) {
-  const most = Math.min(devicePixelRatio || 1, 2); good = fps > 55 ? good + 1 : 0;
+  const most = Math.min(devicePixelRatio || 1, 2);
+  if (S.gfx && S.gfx !== 'auto') { if (fps < 20 && quality.scale > 1) { quality.scale = Math.max(1, quality.scale - 0.25); resize(); } return; } // chosen by hand: all effects stay, at most the picture gets a little softer
+  if (fps < 13 && quality.shadows && quality.rich > 1) { quality.rich = 1; quality.scale = Math.min(quality.scale, 1.2); resize(); return; } // much too slow: two steps at once
+  good = fps > 55 ? good + 1 : 0;
   if (fps < 24 && quality.scale > 1.5) { quality.scale = 1.5; tried = true; }
   else if (fps < 24 && quality.shadows && quality.rich > 1) quality.rich = 1;
   else if (fps < 22 && quality.scale > 1.2) quality.scale = 1.2;
@@ -426,6 +435,7 @@ function render() {
   m4.mul(r.vp, proj, viewM); m4.invert(r.invVP, r.vp); r.cam = cam.pos;
   const pl = frustumPlanes(r.vp); planes = pl;
   const p = player.pos; const lodD = crowd.lodDist, room = inside.room, meshes = room ? room.meshes : W.meshes, solid = room ? room.solid : W.meshes;
+  for (const m of meshes) m.off = Math.hypot(Math.max(m.min[0] - cam.pos[0], 0, cam.pos[0] - m.max[0]), Math.max(m.min[2] - cam.pos[2], 0, cam.pos[2] - m.max[2])); const near = [...meshes].sort((a, b) => a.off - b.off); // the nearest first: what they hide costs almost nothing
   const fixed = room ? room.people.filter(c => inView(c)) : [...tourists, ...cast.filter(onStage), ...talkers, ...statues, ...multi.chars].filter(c => c.far <= 75 && inView(c)); for (const c of fixed) c.lod = c.far > lodD;
   const chars = [...(luas.rider ? [] : [player]), ...fixed, ...(room ? [] : crowd.drawList)]; player.lod = false;
   r.shadowOn = quality.shadows ? 1 : 0; r.relief = quality.shadows ? tune.relief_strength : 0; r.recess = quality.shadows ? tune.window_depth : 0; r.gloss = quality.shadows ? tune.gloss_strength : 0; r.shadowSoft = quality.shadows ? tune.shadow_softness : 0; const rich = quality.shadows && quality.rich > 1; r.aoStrength = rich ? tune.occlusion_strength : 0; r.haze = rich ? tune.light_shafts : 0; r.film = [quality.shadows ? tune.film_look : 0, tune.film_exposure, quality.shadows ? tune.photo_look : 0]; r.dirt = quality.shadows ? (inside.room ? [tune.wear * 0.35, 0] : [tune.wear, 1]) : [0, 0];
@@ -453,18 +463,19 @@ function render() {
     if (r.haze > 0) r.shafts.run(proj, quality.far + 120);
   }
   if (eve.mirrorOn) eve.mirror(w, h, seen => { r.useStatic(false);
-    for (const m of W.meshes) if (Math.hypot(Math.max(m.min[0] - cam.pos[0], 0, cam.pos[0] - m.max[0]), Math.max(m.min[2] - cam.pos[2], 0, cam.pos[2] - m.max[2])) < 65 && boxVisible(seen, m.min, m.max)) r.drawMesh(m);
+    for (const m of near) if (Math.hypot(Math.max(m.min[0] - cam.pos[0], 0, cam.pos[0] - m.max[0]), Math.max(m.min[2] - cam.pos[2], 0, cam.pos[2] - m.max[2])) < 65 && boxVisible(seen, m.min, m.max)) r.drawMesh(m);
     traffic.draw(r, cam.pos, 65); luas.draw(r, cam.pos, 65);
     for (const c of chars) if (c === player || c.far < 14) c.draw(r, false, true); });
   eve.waterOn = 0; if (rich && !room && tune.water_mirror > 0) { const y = waterNear(cam.pos); if (y !== null) { eve.waterOn = tune.water_mirror; eve.waterY = y; const reach = y < 0 ? 170 : 110;
     eve.mirror(w, h, seen => { r.useStatic(false); // the river, the bay and the lake show what stands around them
-      for (const m of W.meshes) if (Math.hypot(Math.max(m.min[0] - cam.pos[0], 0, cam.pos[0] - m.max[0]), Math.max(m.min[2] - cam.pos[2], 0, cam.pos[2] - m.max[2])) < reach && m.max[1] > y && boxVisible(seen, m.min, m.max)) r.drawMesh(m);
+      for (const m of near) if (Math.hypot(Math.max(m.min[0] - cam.pos[0], 0, cam.pos[0] - m.max[0]), Math.max(m.min[2] - cam.pos[2], 0, cam.pos[2] - m.max[2])) < reach && m.max[1] > y && boxVisible(seen, m.min, m.max)) r.drawMesh(m);
       traffic.draw(r, cam.pos, 60); luas.draw(r, cam.pos, 90); ducks.draw(r); for (const c of chars) if (c === player || c.far < 26) c.draw(r, false, true); }, true); } }
-  r.beginMain(w, h); if (!room || room.sky) r.drawSky(); r.useStatic(false);
+  r.beginMain(w, h); r.useStatic(false);
   const far = quality.far + 70;
-  for (const m of meshes) { const cx = (m.min[0] + m.max[0]) / 2, cz = (m.min[2] + m.max[2]) / 2; if (Math.hypot(cx - cam.pos[0], cz - cam.pos[2]) > far + 45) continue; if (boxVisible(pl, m.min, m.max)) r.drawMesh(m); }
+  for (const m of near) { const cx = (m.min[0] + m.max[0]) / 2, cz = (m.min[2] + m.max[2]) / 2; if (Math.hypot(cx - cam.pos[0], cz - cam.pos[2]) > far + 45) continue; if (boxVisible(pl, m.min, m.max)) r.drawMesh(m); }
   if (!room) { traffic.draw(r, cam.pos); luas.draw(r, cam.pos); life.draw(cam.pos); match.draw(r); swim.draw(r); ducks.draw(r); r.drawWater(W.water); }
   for (const c of chars) c.draw(r, false, c.lod);
+  if (!room || room.sky) r.drawSky();
   if (dusk && tune.rain > 0 && !room) eve.drawRain(tune.rain * (quality.shadows ? 1 : 0.5));
   r.bits.draw(); if (rich && tune.motion_blur > 0) r.smear.draw(w, h, proj, tune.motion_blur * (room ? 0.6 : 1), [p[0], p[1], p[2]], r.lastDt || 0);
   if (rich && dusk && (tune.soft_glow > 0 || tune.dark_edges > 0)) r.bloom.draw(w, h, [tune.soft_glow * (room ? 0.35 : 0.8), tune.dark_edges * 0.6, room ? 0 : tune.mist_mood]);
@@ -716,7 +727,7 @@ function openMenu() {
     <button class="btn" id="mHelp">❓ How to play</button>
     <button class="btn" id="mLook">👕 Change my character</button>
     <button class="btn sec" id="mLevel">${LEVELS[level()].icon} Level: ${LEVELS[level()].name} – ${LEVELS[level()].about.toLowerCase()} (tap to switch)</button>
-    <button class="btn sec" id="mGfx">🖥️ Graphics: ${quality.shadows ? 'beautiful' : 'fast'} (tap to switch)</button>
+    <button class="btn sec" id="mGfx">🖥️ Graphics: ${GFX[S.gfx] || GFX.auto}${(S.gfx || 'auto') === 'auto' ? ` – now ${!quality.shadows ? 'fast' : quality.rich > 1 ? 'beautiful' : 'medium'}` : ''} (tap to switch)</button>
     <button class="btn sec" id="mMusic">🎵 Music: ${sound.music ? 'on' : 'off'} (tap to switch)</button>
     <button class="btn sec" id="mCredits">ℹ️ About this game</button>
     <button class="btn sec" id="mReset">↺ Start again (delete progress)</button>
@@ -725,7 +736,7 @@ function openMenu() {
     c.querySelector('#mHelp').onclick = () => openHelp(false);
     c.querySelector('#mLook').onclick = () => { closeModal(); leave(); $('hud').classList.add('hide'); openCreator(); };
     c.querySelector('#mLevel').onclick = () => { S.level = level() === 'easy' ? 'challenge' : 'easy'; save(); openMenu(); };
-    c.querySelector('#mGfx').onclick = () => { quality.shadows = !quality.shadows; quality.rich = 2; tried = false; good = 0; quality.scale = quality.shadows ? Math.min(devicePixelRatio || 1, 1.5) : Math.min(devicePixelRatio || 1, 1.2); resize(); setCrowdQuality(); openMenu(); };
+    c.querySelector('#mGfx').onclick = () => { const all = Object.keys(GFX); setGraphics(all[(all.indexOf(S.gfx || 'auto') + 1) % all.length]); fpsAcc = fpsN = fpsCheck = 0; speed = 0; save(); resize(); setCrowdQuality(); openMenu(); };
     c.querySelector('#mMusic').onclick = () => { sound.set('music', !sound.music); openMenu(); };
     c.querySelector('#mCredits').onclick = openCredits;
     c.querySelector('#mReset').onclick = () => openModal(`${head('↺', 'Start again?')}<div class="body"><p>All your sights, points, quiz answers and your postcard will be deleted.</p><div class="btnrow"><button class="btn sec" data-close>No, keep my progress</button><button class="btn" id="yes" style="background:#c62828">Yes, delete everything</button></div></div>`, c2 => {

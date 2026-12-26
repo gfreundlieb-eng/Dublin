@@ -13,7 +13,8 @@ import { buildPubs, pubFor, kit } from './pubs.js';
 import { buildShops } from './shops.js';
 import { buildFamine } from './famine.js';
 import { solidify } from './solid.js';
-import { buildLuas } from './luas.js';
+import { buildLuas, layRails } from './luas.js';
+import { measureGround } from './feet.js';
 import { front } from './green.js';
 import { buildGreen, buildMolly, markGreen, lakeWater, WALKS, LANE } from './green.js';
 
@@ -22,7 +23,7 @@ export class Grid {
   constructor(b) {
     this.x0 = b.x0; this.z0 = b.z0; this.nx = Math.ceil((b.x1 - b.x0) / CELL); this.nz = Math.ceil((b.z1 - b.z0) / CELL);
     const n = this.nx * this.nz;
-    this.walk = new Uint8Array(n); this.h = new Int16Array(n); this.occ = new Uint8Array(n); this.tall = new Uint8Array(n); this.loose = new Uint8Array(n);
+    this.walk = new Uint8Array(n); this.h = new Int16Array(n); this.occ = new Uint8Array(n); this.tall = new Uint8Array(n); this.loose = new Uint8Array(n); this.foot = null; // foot: the ground as one sees it, in millimetres (feet.js)
   }
   idx(x, z) { const i = Math.floor((x - this.x0) / CELL), j = Math.floor((z - this.z0) / CELL); return i < 0 || j < 0 || i >= this.nx || j >= this.nz ? -1 : j * this.nx + i; }
   fillPoly(pts, fn) {
@@ -49,10 +50,11 @@ export class Grid {
   }
   /** Height of the ground without steps between the squares, for feet. */
   smooth(x, z) {
-    const u = (x - this.x0) / CELL - 0.5, v = (z - this.z0) / CELL - 0.5, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, own = this.ground(x, z), at = (p, q) => { const k = q * this.nx + p; return p < 0 || q < 0 || p >= this.nx || q >= this.nz || !this.walk[k] ? own : this.h[k] / 100; };
+    const u = (x - this.x0) / CELL - 0.5, v = (z - this.z0) / CELL - 0.5, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, own = this.ground(x, z), at = (p, q) => { const k = q * this.nx + p; return p < 0 || q < 0 || p >= this.nx || q >= this.nz || !this.walk[k] ? own : this.high(k); };
     return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b;
   }
-  ground(x, z) { const i = this.idx(x, z); return i < 0 ? 0 : this.h[i] / 100; }
+  ground(x, z) { const i = this.idx(x, z); return i < 0 ? 0 : this.high(i); }
+  high(k) { return this.foot && this.foot[k] > -32768 && this.h[k] > -50 ? this.foot[k] / 1000 : this.h[k] / 100; }
   tallAt(x, z) { const i = this.idx(x, z); return i < 0 ? 0 : this.tall[i]; }
   /** The plot is larger than what stands on it: what looks free there may be opened (solid.js). */
   loosen(pts) { this.fillPoly(pts, i => { this.loose[i] = 1; }); }
@@ -157,8 +159,8 @@ export function buildWorld(r, kenney) {
       [br.c[0] - nrm[0] * L2 - t[0] * W2, br.c[1] - nrm[1] * L2 - t[1] * W2], [br.c[0] - nrm[0] * L2 + t[0] * W2, br.c[1] - nrm[1] * L2 + t[1] * W2]];
     info.poly = poly;
     g.fillPoly(poly, (k, x, z) => {
-      const s = (x - br.c[0]) * nrm[0] + (z - br.c[1]) * nrm[1];
-      g.walk[k] = 1; g.h[k] = Math.round(bridgeHeight(info, s) * 100);
+      const s = (x - br.c[0]) * nrm[0] + (z - br.c[1]) * nrm[1], u = Math.abs((x - br.c[0]) * t[0] + (z - br.c[1]) * t[1]);
+      g.walk[k] = 1; g.h[k] = Math.round((bridgeHeight(info, s) + (br.kind === 'stone' && u > W2 - 4 ? 0.12 : 0)) * 100); // the pavement lies higher than the road
     });
   }
 
@@ -187,7 +189,7 @@ export function buildWorld(r, kenney) {
     // centre line markings on bigger roads
     if (s.surf === 'asphalt' && s.cw >= 9 && !s.median) {
       const len = lengthOf(pts);
-      for (let d = 2; d < len - 2; d += 6) { const A = along(pts, d), B = along(pts, d + 3); if (!A || !B) continue; b.at(A.p[0], A.p[1]); b.poly(rect(A.p, B.p, 0.08), y + 0.004, L.white, C('#e8e4d6'), 2); }
+      for (let d = 2; d < len - 2; d += 6) { const A = along(pts, d), B = along(pts, d + 3); if (!A || !B || W.bridges.some(q => pointInPoly(A.p[0], A.p[1], q.poly) || pointInPoly(B.p[0], B.p[1], q.poly))) continue; b.at(A.p[0], A.p[1]); b.poly(rect(A.p, B.p, 0.08), y + 0.004, L.white, C('#e8e4d6'), 2); }
     }
     if (s.median) { // raised central strip on O'Connell Street
       const M1 = offset(pts, s.median / 2), M2 = offset(pts, -s.median / 2);
@@ -366,7 +368,14 @@ export function buildWorld(r, kenney) {
       k.box(-2.4, 2.4, 2.95, 3.75, 0.02, 0.28, L.white, C('#1a1210')); pic(-1.5, 1.5, 2.98, 3.72, 0.285, [0.012, 0.115]); for (const e of [-1, 1]) { k.box(e * 1.05 - 0.12, e * 1.05 + 0.12, 0, 2.95, 0.02, 0.2, L.white, C('#1a1210')); k.lantern(e * 1.95, 2.55, 0.42, 0.8); } k.box(-2.5, 2.5, 3.75, 3.85, 0, 0.38, L.white, C('#d9ae45', 0.5)); k.light(0, 2.6, 1, 0.8);
       const at = k.P(0, 0, 1.3), [px, pz] = g.nearestWalkable(at[0], at[2], 5); W.bewleys = { pos: [px, pz], yaw }; } }
   buildShops(b, g, W, fronts);
-  W.closed = solidify(b, g); W.shops = SHOP_DOORS;
+  { // Dawson Street: asphalt and pavements, where the city leaves room for them
+    const D = LAY.DAWSON, len = lengthOf(D.pts), at = (d, o) => { const A = along(D.pts, Math.min(d, len - 0.01)); return [A.p[0] + A.d[1] * o, A.p[1] - A.d[0] * o]; }, c = D.cw / 2;
+    for (let d = 0; d < len; d += 2) for (const [o0, o1, y, lay, sc] of [[-c, c, 0.008, L.asphalt, SURF_SCALE.asphalt], [c, c + D.pw, 0.12, L.paving, 3], [-c - D.pw, -c, 0.12, L.paving, 3]]) {
+      const m = at(d + 1, (o0 + o1) / 2), k = g.idx(...m); if (k < 0 || g.occ[k] || Math.abs(g.h[k] / 100 - y) > 0.05) continue; b.at(...m); b.poly([at(d, o0), at(d + 2, o0), at(d + 2, o1), at(d, o1)], y, lay, WHITE, sc);
+      if (y > 0.1) { const e = o0 > 0 ? o0 : o1; curbAlong(b, at(d, e), at(d + 2, e), 0, y); }
+    }
+  }
+  measureGround(b, g); layRails(b, g); W.closed = solidify(b, g); W.shops = SHOP_DOORS;
   W.meshes = b.finish(r); W.lights = b.lights; W.tris = b.tris; W.houses = houses.length; W.lm = lm;
   W.getGround = (x, z) => g.ground(x, z);
   return W;
@@ -376,7 +385,7 @@ export const SPAN = 15.8; // half the length of the raised part of a bridge
 export function bridgeHeight(br, s) {
   const a = Math.min(1, Math.abs(s) / SPAN); // level again at the quay
   if (br.kind === 'hapenny') return 0.12 + Math.max(0, 1 - a * a) * 1.9;
-  if (br.kind === 'stone') return 0.12 + Math.max(0, 1 - a * a) * 0.35;
+  if (br.kind === 'stone') return 0.02 + 0.1 * Math.min(1, Math.max(0, (br.len - Math.abs(s)) / (br.len - SPAN))) + Math.max(0, 1 - a * a) * 0.35;
   return 0.12 + Math.max(0, 1 - a * a) * 0.9;
 }
 function lerp2(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }

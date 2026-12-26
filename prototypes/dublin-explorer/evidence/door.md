@@ -459,3 +459,9 @@ Checked: the same eight places before and after, day and evening; the sunset fir
 Asked: PLANAR REFLECTION, SUBSURFACE SCATTERING, PARTICLES, MOTION BLUR, COLOR GRADE
 Changed: Water mirrors houses and bridges (js/evening.js, evidence/it40-mirror-lake.png); warm light through skin and leaves (js/skin.js); breath, smoke, steam, leaves, splashes, dust, sparks (js/particles.js); motion blur with a sharp player (js/blur.js); colour grade per place (js/grade.js); the dark holes under the arms of jumpers are gone; knobs water_mirror, skin_depth, particles, motion_blur, colour_grade
 Checked: runtest, in32 in both formats, miss, three routes, map, tram, chat, pub without errors; also without the sky file and with both weaker graphics levels; about 0 to 30 percent more work per picture in the software renderer, not measured on a phone
+
+## Iteration 41: feet on the ground, rails on the bridge, graphics by choice
+
+Asked: Feet vanish in the bridge; the bed of the rails on O'Connell Bridge is there and not there; graphics must not switch by itself, beautiful as an option (tablet: 8 pictures per second at first, 34 on fast)
+Changed: The height for the feet is read off the ground as drawn (js/feet.js), the rails are laid on it (layRails); bridge ends without a step, kerbs on stone bridges, asphalt in Dawson Street; menu: automatic, beautiful, medium, fast, remembered, a choice never loses effects (only sharpness below 20 pictures per second); automatic reacts in real time; near things are drawn first, the sky last
+Checked: feet.js over the whole city: ground within 4.5 cm on 257,000 of 260,500 m2, before 162,500 within 3 cm; runtest, in32, miss, three routes, chat, tram, graphics menu without errors; 9 to 25 percent less work per picture in the software renderer; not measured on a tablet

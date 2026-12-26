@@ -315,6 +315,7 @@ function buildBridge(b, br) {
     const A = pt(s0, -inner), B = pt(s0, inner), Cc = pt(s1, inner), D = pt(s1, -inner);
     b.quad([A[0], y0 + 0.01, A[1]], [D[0], y1 + 0.01, D[1]], [Cc[0], y1 + 0.01, Cc[1]], [B[0], y0 + 0.01, B[1]], [[A[0] / 3, A[1] / 3], [D[0] / 3, D[1] / 3], [Cc[0] / 3, Cc[1] / 3], [B[0] / 3, B[1] / 3]], deckLayer, deckCol);
     if (kind === 'stone') for (const sgn of [-1, 1]) { const a1 = pt(s0, sgn * (w - 4)), a2 = pt(s0, sgn * w), b1 = pt(s1, sgn * (w - 4)), b2 = pt(s1, sgn * w);
+      b.quad([a1[0], y0 - 0.05, a1[1]], [b1[0], y1 - 0.05, b1[1]], [b1[0], y1 + 0.13, b1[1]], [a1[0], y0 + 0.13, a1[1]], [[0, 0.2], [1, 0.2], [1, 0], [0, 0]], L.granite, C('#a9a59c'), [-t[0] * sgn, 0, -t[1] * sgn]); // the kerb
       if (sgn > 0) b.quad([a1[0], y0 + 0.13, a1[1]], [b1[0], y1 + 0.13, b1[1]], [b2[0], y1 + 0.13, b2[1]], [a2[0], y0 + 0.13, a2[1]], [[0, 0], [1, 0], [1, 1], [0, 1]], L.paving, WHITE);
       else b.quad([a2[0], y0 + 0.13, a2[1]], [b2[0], y1 + 0.13, b2[1]], [b1[0], y1 + 0.13, b1[1]], [a1[0], y0 + 0.13, a1[1]], [[0, 0], [1, 0], [1, 1], [0, 1]], L.paving, WHITE); }
     for (const sgn of [-1, 1]) {

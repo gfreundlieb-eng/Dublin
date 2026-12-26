@@ -33,10 +33,13 @@ export const STOPS = [{ id: 'upper', name: "O'Connell Upper", at: jones(66, 0) }
 const halt = (k, i) => i === (k ? 0 : 3) ? PATHS[k].len : i === (k ? 3 : 0) ? LONG : PATHS[k].near(...STOPS[i].at) + LONG / 2; // where the front of the tram stops
 
 // ------------------------------------------------------------------ rails, stops and poles
+/** The bed and the rails, a metre at a time on the ground as measured (feet.js), so that they never dip under the road. */
+export function layRails(b, g) {
+  const strip = (w, o, y, layer, col, uv) => { for (const p of PATHS) { const m = p.pts, e = i => { const a = m[Math.max(0, i - 1)], c = m[Math.min(m.length - 1, i + 1)], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; return [(c[1] - a[1]) / l, -(c[0] - a[0]) / l]; }, P = (i, q) => { const n = e(i), x = m[i][0] + n[0] * q, z = m[i][1] + n[1] * q; return [x, Math.max(0, Math.min(g.smooth(x, z), g.smooth(m[i][0], m[i][1]) + 0.02)) + y, z]; }; // beside a kerb the bed stays level
+    for (let i = 0; i + 2 < m.length; i += 2) { b.at(m[i][0], m[i][1]); b.quad(P(i, o - w), P(i + 2, o - w), P(i + 2, o + w), P(i, o + w), uv || [[0, 0], [1, 0], [1, 1], [0, 1]], layer, col, [0, 1, 0]); } } };
+  strip(1.25, 0, 0.022, L.paving, C('#a9a69c')); for (const o of [-0.72, 0.72]) strip(0.055, o, 0.036, L.white, C('#3a3f46', 0.75));
+}
 export function buildLuas(b, g, W) {
-  const strip = (w, o, y, layer, col, uv) => { for (const p of PATHS) { const m = p.pts, e = i => { const a = m[Math.max(0, i - 1)], c = m[Math.min(m.length - 1, i + 1)], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; return [(c[1] - a[1]) / l, -(c[0] - a[0]) / l]; }, P = (i, q) => { const n = e(i), x = m[i][0] + n[0] * q, z = m[i][1] + n[1] * q; return [x, Math.max(0, g.ground(m[i][0], m[i][1])) + y, z]; };
-    for (let i = 0; i + 4 < m.length; i += 4) { b.at(m[i][0], m[i][1]); b.quad(P(i, o - w), P(i + 4, o - w), P(i + 4, o + w), P(i, o + w), uv || [[0, 0], [1, 0], [1, 1], [0, 1]], layer, col, [0, 1, 0]); } } };
-  strip(1.25, 0, 0.014, L.paving, C('#a9a69c')); for (const o of [-0.72, 0.72]) strip(0.055, o, 0.024, L.white, C('#3a3f46', 0.75));
   W.luas = []; for (const k of [0, 1]) STOPS.forEach((s, i) => { if (i === (k ? 3 : 0)) return; const p = PATHS[k], d = halt(k, i) - LONG / 2, a = p.at(d - 1), c = p.at(d + 1), l = Math.hypot(c[0] - a[0], c[1] - a[1]), t = [(c[0] - a[0]) / l, (c[1] - a[1]) / l], o = [3.7, 3.4, 3.4, 3.2][i], [x, z] = g.nearestWalkable(a[0] + t[1] * o, a[1] - t[0] * o, 8), yaw = Math.atan2(-t[1], t[0]), y = g.ground(x, z), cs = Math.cos(yaw), sn = Math.sin(yaw);
     b.at(x, z); b.cyl(x, z, y, y + 3.2, 0.06, 0.05, 8, L.white, C('#c9ccd2', 0.5)); b.block(x, z, 1.7, 0.1, y + 2.55, y + 3.0, yaw + Math.PI / 2, L.white, C('#5a2d82')); // the sign stands across the pavement, readable for walkers on both sides
     for (const e of [1, -1]) { const w = yaw + Math.PI / 2 * e, q = Math.cos(w), r = Math.sin(w), X = x + r * 0.06, Z = z + q * 0.06, P = (u, h) => [X + u * q, y + h, Z - u * r]; b.quad(P(-0.82, 2.57), P(0.82, 2.57), P(0.82, 2.98), P(-0.82, 2.98), signUV('luas'), L.town, WHITE); }
