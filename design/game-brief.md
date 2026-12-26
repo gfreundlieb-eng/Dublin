@@ -89,6 +89,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Füße stehen überall auf dem sichtbaren Boden, Schienen liegen fest auf der Brücke, Grafik selbst wählbar (iteration 41)
 - [x] Kein Festsitzen mehr nach der DART-Fahrt, Füße stehen auf der Treppe am Meer (iteration 42)
 - [x] Schöne Grafik mit halb so vielen Dreiecken, Schärfe passt sich dem Tempo an, alle Effekte bleiben (iteration 43)
+- [x] Reisepass mit Stempeln, Abzeichen, Rängen, Tagesaufgaben und 20 goldenen Kleeblättern (iteration 44)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

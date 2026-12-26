@@ -106,6 +106,11 @@ canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
 .bub::after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#fff}
 #toast{position:absolute;left:50%;top:132px;transform:translateX(-50%);background:#0c241ae6;color:#fff;padding:10px 16px;border-radius:14px;font-weight:800;opacity:0;transition:opacity .3s;max-width:86vw;text-align:center}
 #toast.on{opacity:1}
+#stats{cursor:pointer}#sRank{font-size:26px;line-height:1}
+#emo{position:absolute;left:186px;bottom:112px;width:50px;height:50px;border-radius:50%;background:#0c241acc;font-size:24px;pointer-events:auto}#emos{position:absolute;left:246px;bottom:112px;display:flex;gap:8px;pointer-events:auto}#emos button{min-height:50px;padding:0 16px;border-radius:25px;background:#fff;color:var(--g);font-weight:900;box-shadow:0 4px 14px #0005}
+.ride #emo,.ride #emos{display:none}@media (max-width:600px){#emos{left:186px;bottom:172px;flex-direction:column}#cheer strong{font-size:17px}#cheer b{font-size:30px}}
+#cheer{position:absolute;left:50%;top:14px;transform:translate(-50%,-140%);display:flex;gap:14px;align-items:center;background:linear-gradient(120deg,#ffe08a,#e3b23c);color:#2a2005;border-radius:20px;padding:10px 22px 10px 14px;box-shadow:0 8px 30px #0007,0 0 0 3px #fff8;transition:transform .45s cubic-bezier(.2,1.5,.4,1);z-index:5;width:max-content;max-width:min(460px,92vw);visibility:hidden}#cheer.on{transform:translate(-50%,0);visibility:visible}
+#cheer b{font-size:38px;line-height:1}#cheer strong{display:block;font-size:19px;font-weight:900;line-height:1.15}#cheer span{font-weight:700;font-size:15px}
 #marks{position:absolute;inset:0;overflow:hidden}
 .mk{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;font-weight:900;color:#fff;text-shadow:0 1px 3px #000;font-size:13px;white-space:nowrap}
 .mk b{width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;background:var(--gold);color:#2a2005;box-shadow:0 2px 6px #0006;margin-bottom:6px}
@@ -118,7 +123,7 @@ canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div id="hud" class="hide">
   <div id="marks"></div>
   <div class="top">
-    <div class="pill" id="stats"><div><small>Sights</small><span class="n" id="sSights">0/9</span></div><div><small>Tourists</small><span class="n" id="sTour">0/9</span></div><div><small>Points</small><span class="n" id="sPts">0</span></div><div id="onl" hidden><small>Online</small><span class="n" id="sOnl">1</span></div></div>
+    <div class="pill" id="stats" role="button" tabindex="0" aria-label="Open my passport"><span id="sRank" aria-hidden="true">🧳</span><div><small>Sights</small><span class="n" id="sSights">0/9</span></div><div><small>Tourists</small><span class="n" id="sTour">0/9</span></div><div><small>Points</small><span class="n" id="sPts">0</span></div><div id="onl" hidden><small>Online</small><span class="n" id="sOnl">1</span></div></div>
     <div class="tb">
       <button id="bMap" aria-label="Map">🗺️<span>Map</span></button>
       <button id="bNote" aria-label="Notebook">📒<span>Notes</span></button>
@@ -135,6 +140,8 @@ canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
   <button id="ridePr" class="hide">🔤 Practise words</button>
   <button id="goIn" class="hide"></button>
   <button id="act" class="hide"></button>
+  <button id="emo" class="hide" aria-label="Wave or dance">😀</button><div id="emos" class="hide"><button data-e="wave">👋 Wave</button><button data-e="dance">💃 Dance</button></div>
+  <div id="cheer" role="status"></div>
   <div id="toast" role="status"></div>
 </div>
 <div id="flash"></div><div id="fade"></div>
@@ -184,6 +191,9 @@ canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
 .note{background:#fff;border-radius:14px;border:2px solid var(--line);padding:12px 16px;margin-bottom:10px}
 .note h3{margin:0 0 6px;font-size:18px}.note ul{margin:0;padding-left:20px}.note li{margin:3px 0}
 .note.lock{opacity:.55}.note .gl[data-pub]{min-height:36px;padding:0 4px}
+.stamps,.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}.stamps button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:12px;font-weight:800;font-size:13px;line-height:1.15;color:#5b6660}.stamps b{width:64px;height:64px;border-radius:50%;border:3px dashed #c4bca8;display:grid;place-items:center;font-size:26px;color:#a59c86}
+.stamps .got{color:var(--ink)}.stamps .got b{border:3px double var(--g);box-shadow:inset 0 0 0 4px #fff,inset 0 0 0 5px var(--g);background:#e4f5ea;transform:rotate(var(--a));font-size:30px}
+.badges div{background:#f3efe3;border-radius:14px;padding:10px 6px;text-align:center;color:#5b6660}.badges div>b{display:block;font-size:30px;filter:grayscale(1);opacity:.45}.badges strong{display:block;font-size:14px;line-height:1.15}.badges span{font-size:12px;line-height:1.2;display:block;margin-top:3px}.badges .got{background:#fff3cf;box-shadow:inset 0 0 0 2px var(--gold);color:var(--ink)}.badges .got>b{filter:none;opacity:1}details summary{cursor:pointer;font-weight:800;color:var(--g);min-height:44px;display:flex;align-items:center}
 .tour{display:flex;gap:14px;align-items:flex-start}
 .tour .av{width:64px;height:64px;border-radius:50%;background:#e3f2ea;display:grid;place-items:center;font-size:34px;flex:none}
 .bubble{background:#fff;border:2px solid var(--line);border-radius:18px;padding:12px 16px;font-size:18px;font-weight:700;position:relative}

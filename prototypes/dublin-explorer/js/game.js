@@ -30,6 +30,8 @@ import { ROOMS } from './roomlore.js';
 import { MISSION, DUBLIN } from './story.js';
 import { CityMap, GROUPS } from './map.js';
 import { Words } from './words.js';
+import { Passport, RANKS } from './passport.js';
+import { Clovers, FACTS } from './clovers.js';
 import { Chats, CHATS } from './chats.js';
 import { OPEN, LEVELS, levelOf, read, hidden } from './levels.js';
 import * as LAY from './layout.js';
@@ -71,6 +73,7 @@ function boot(start) { const h = window.claude?.hot; if (h?.ready) h.ready(d => 
 
 // ---------------------------------------------------------------- renderer & world
 const cv = $('view');
+let clovers;
 let r, W, models = {}, player, crowd, multi, match, swim, traffic, luas, ducks, dip = null, life, tourists = [], cast = [], talkers = [], statues = [], mapImg = null, grid;
 const move = { x: 0, z: 0, pitch: 0, roll: 0 }; // speed of the player over the ground, and how far the body leans
 const jump = { vy: 0, air: false, landT: 0, t: 0 };
@@ -151,6 +154,7 @@ function makePeople() {
   // everybody else: walkers, groups, buskers, tour groups, people on benches
   crowd = new Crowd({ W, grid, models, randomLook, R: rng(4242) }).build(); setCrowdQuality();
   match = new Hurling({ r, crowd, models, grid, tune }); swim = new Swim({ r, crowd, models, grid }); traffic = new Traffic({ r, crowd, models, grid, W, tune }); luas = new Luas({ r, crowd, grid, W, tune, traffic }); life = new StreetLife({ r, crowd, grid, W, tune, luas }); ducks = new Ducks({ r, crowd, models, grid });
+  clovers = new Clovers({ r, grid, W, sound }); clovers.bind({ S: () => S, tune, esc, head, sayRow, bindSay, openModal, addPoints, pos: () => player.pos, busy: () => !$('modal').classList.contains('hide') || mode !== 'game' || !!luas.rider || !!dip }); pass.ui.clovers = clovers;
   // the people for the everyday conversations
   const R7 = rng(1922); for (const t of CHATS) { const s = t.stall === undefined ? null : traffic.free(t.stall), [x, z] = s ? [s.seller[0], s.seller[2]] : grid.nearestWalkable(t.pos[0], t.pos[1], 6);
     const ch = new Character(models[t.body], { ...dress(R7, t.body, 'stand'), body: t.body, beard: false, prop: null, pattern: 0, patCol: '#ffffff', bottom: 'trousers', ...t.look }); ch.pos = [x, grid.ground(x, z), z]; ch.yaw = ch.baseYaw = s ? s.yaw : -2.2; ch.chat = t; ch.goal = s ? [s.front[1][0], s.front[1][2]] : [x, z]; ch.play('idle', 0.01); talkers.push(ch); }
@@ -235,7 +239,7 @@ function startGame(first) {
 
 // ---------------------------------------------------------------- HUD
 function setupHUD() {
-  $('bMap').onclick = openMap; $('bNote').onclick = openNotebook; $('bPhoto').onclick = takePhoto; $('bQuiz').onclick = openFinal; $('bMenu').onclick = openMenu; $('ridePr').onclick = () => words.start();
+  $('bMap').onclick = openMap; $('bNote').onclick = openNotebook; $('bPhoto').onclick = takePhoto; $('bQuiz').onclick = openFinal; $('bMenu').onclick = openMenu; $('ridePr').onclick = () => words.start(); $('stats').onclick = () => pass.open(); $('emo').onclick = () => $('emos').classList.toggle('hide'); $('emos').querySelectorAll('button').forEach(b => b.onclick = () => { $('emos').classList.add('hide'); doEmote(b.dataset.e); });
   const showSound = () => { $('bSound').textContent = sound.on ? '🔊' : '🔇'; $('bSound').setAttribute('aria-pressed', sound.on); }; $('bSound').onclick = () => { sound.set('on', !sound.on); showSound(); toast(sound.on ? 'Sound on' : 'Sound off', 1400); }; showSound();
   $('tX').onclick = () => { if (inside.room) return; if (routes.ready() && !S.target) return routes.list(); S.target = null; save(); }; $('tTxt').onclick = () => { if (!inside.room && routes.ready() && !S.target) routes.quiz(); };
   $('modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal') closeModal(); });
@@ -243,7 +247,7 @@ function setupHUD() {
 function updateStats() {
   const v = ORDER.filter(k => S.visited[k]).length, t = Object.keys(S.helped).filter(k => S.helped[k]).length;
   $('sSights').textContent = v + '/' + ORDER.length; $('sTour').textContent = t + '/' + TOURISTS.length; $('sPts').textContent = S.points;
-  $('bQuiz').classList.toggle('hide', v < tune.final_tasks_sights);
+  $('bQuiz').classList.toggle('hide', v < tune.final_tasks_sights); $('emo').classList.toggle('hide', pass.rank < 1);
 }
 addEventListener('tune', updateStats); // the tweak panel moved a value
 let toastT = 0;
@@ -252,11 +256,11 @@ function addPoints(n) { S.points += n; updateStats(); save(); }
 
 // ---------------------------------------------------------------- loop
 let nearDoor = null, held = null, boogie = 0;
-let last = performance.now(), fpsAcc = 0, fpsN = 0, fpsCheck = 0, nearAct = null, capture = false, elapsed = 0, speed = 0;
+let last = performance.now(), fpsAcc = 0, fpsN = 0, fpsCheck = 0, nearAct = null, capture = false, emote = 'dance', elapsed = 0, speed = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const real = Math.min(1, (now - last) / 1000), dt = Math.min(0.05, real); last = now; elapsed += dt; r.time = elapsed;
-  if (mode === 'game') routes.tick(real);
+  if (mode === 'game') { routes.tick(real); pass.tick(real, $('cheer')); }
   if (mode === 'game' || mode === 'creator') {
     if (mode === 'game' && $('modal').classList.contains('hide')) updatePlayer(dt);
     else { player.play('idle'); if (jump.air || jump.landT > 0) { jump.air = false; jump.landT = 0; player.pos[1] = grid.ground(player.pos[0], player.pos[2]); } }
@@ -268,8 +272,8 @@ function frame(now) {
       if (d < 90) c.update(dt); }
     for (const c of [...cast, ...talkers]) { c.far = Math.hypot(c.pos[0] - player.pos[0], c.pos[2] - player.pos[2]); if (c.far > 90 || !onStage(c)) continue; c.play(c.far < 7 ? 'talk' : 'idle'); if (c.far < 7) c.yaw += angDiff(Math.atan2(player.pos[0] - c.pos[0], player.pos[2] - c.pos[2]), c.yaw) * Math.min(1, dt * 4); c.update(dt); }
     for (const c of statues) c.far = Math.hypot(c.pos[0] - player.pos[0], c.pos[2] - player.pos[2]);
-    multi.publish(dt, mode === 'game', S.name, S.look, player); multi.update(dt, player.pos[0], player.pos[2]);
-    match.update(dt, player); swim.update(dt, player); traffic.update(dt, player); if ($('modal').classList.contains('hide') || !luas.rider) luas.update(dt, player); ducks.update(dt, player); life.update(dt, player); crowd.lean = tune.body_lean; crowd.update(dt, player, multi.remote.size ? [...tourists, ...multi.chars] : tourists, inView);
+    multi.star = pass.rank >= 5; multi.publish(dt, mode === 'game', S.name, S.look, player); multi.update(dt, player.pos[0], player.pos[2]);
+    match.update(dt, player); swim.update(dt, player); traffic.update(dt, player); if ($('modal').classList.contains('hide') || !luas.rider) luas.update(dt, player); ducks.update(dt, player); life.update(dt, player); clovers.update(dt, player.pos); crowd.lean = tune.body_lean; crowd.update(dt, player, multi.remote.size ? [...tourists, ...multi.chars] : tourists, inView);
     }
     updateCamera(dt); r.bits.update(dt, { amount: quality.shadows ? tune.particles : 0, room: inside.room, grid, cam: cam.pos, look: cam.yaw, player, people: [player, ...tourists, ...cast.filter(onStage), ...talkers, ...crowd.drawList], cold: tune.evening > 0, rain: tune.evening > 0 ? tune.rain : 0, wet: tune.evening > 0 && tune.wet_ground > 0, speed: Math.hypot(move.x, move.z), air: jump.air, smoke: W.smoke, steam: W.steam, park: inPark, env: r.env });
     r.lastDt = dt; sound.update(dt, { room: inside.room, tune: inside.tune, mode, player, crowd, traffic, luas, match, swim, ducks, W, yaw: cam.yaw, dip: !!dip, air: jump.air, fast: player.cur.clip === 'jog' ? player.runAt / player.speedMul * 14 / 30 : 0, reading: !$('modal').classList.contains('hide') });
@@ -314,7 +318,7 @@ function adapt(fps) {
 const angDiff = (a, b) => { let d = a - b; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
 function tryJump() {
   if (dip || luas.rider || mode !== 'game' || !$('modal').classList.contains('hide') || jump.air || jump.landT > 0.12) return;
-  jump.air = true; jump.vy = tune.jump_speed; jump.t = 0; jump.landT = 0;
+  jump.air = true; jump.vy = tune.jump_speed * (pass.rank >= 4 ? tune.rank_jump : 1); pass.did('jump'); jump.t = 0; jump.landT = 0;
   player.play('jumpStart', 0.06, true); player.speedMul = 1.2;
 }
 const peopleBlock = (nx, nz) => inside.room ? inside.blocked(nx, nz, player.pos[0], player.pos[2]) : crowd.blocking(nx, nz, player.pos[0], player.pos[2], 0.5) || [...tourists, ...cast.filter(onStage), ...talkers].some(t => { const d = Math.hypot(t.pos[0] - nx, t.pos[2] - nz); return d < 0.5 && d < t.far; });
@@ -323,16 +327,21 @@ const outsidePos = () => { const d = inside.door(inside.id); return [d.pos[0], W
 function place(x, y, z, yaw) { player.pos[0] = x; player.pos[1] = y; player.pos[2] = z; player.yaw = yaw; player.tilt = null; cam.yaw = yaw + Math.PI; cam.pitch = 0.22; cam.ty = null; cam.curDist = 0; move.x = move.z = 0; jump.air = false; jump.landT = 0; boogie = 0; player.play('idle', 0.01); player.speedMul = 1; }
 function dark(fn) { const f = $('fade'); f.classList.add('on'); setTimeout(() => { fn(); setTimeout(() => f.classList.remove('on'), 90); }, 60); }
 function goIn(id, from) { if (dip || luas.rider || mode !== 'game' || $('fade').classList.contains('on')) return; dark(() => enter(id, from)); }
-function enter(id, from) { closeModal(); const first = !S.rooms?.[id], m = inside.enter(id, from); grid = m.grid; { const [x, z] = grid.nearestWalkable(m.start.pos[0], m.start.pos[1], 4); place(x, 0, z, m.start.yaw); } S.pos = outsidePos(); S.yaw = inside.door(id).yaw; save(); sound.last = null; toast(first ? `${ROOMS[id].icon} ${inside.title()}. Look around!` : `${ROOMS[id].icon} ${inside.title()}`, 2600); }
+function enter(id, from) { closeModal(); const first = !S.rooms?.[id], m = inside.enter(id, from); grid = m.grid; { const [x, z] = grid.nearestWalkable(m.start.pos[0], m.start.pos[1], 4); place(x, 0, z, m.start.yaw); } S.pos = outsidePos(); S.yaw = inside.door(id).yaw; pass.did('enter', id); save(); sound.last = null; toast(first ? `${ROOMS[id].icon} ${inside.title()}. Look around!` : `${ROOMS[id].icon} ${inside.title()}`, 2600); }
 function goOut() { if (!inside.room || $('fade').classList.contains('on')) return; if (inside.id === 'gravity') return goIn('guinness'); dark(leave); }
 function leave() { if (!inside.room) return; const d = inside.door(inside.id), p = outsidePos(); inside.leave(); grid = W.grid; put(null); place(...p, d.yaw); crowd.prime(p[0], p[2]); S.pos = [...p]; S.yaw = d.yaw; save(); sound.last = null; for (const [k, el] of markEls) { el.remove(); markEls.delete(k); } }
 /** Something in the player's hand while in a house; null = nothing. */
 function put(prop) { if (!prop && !held) return; held = prop; player.look = { ...player.look, prop, propCol: prop === 'bag' ? '#1f8a4c' : player.look.propCol }; player.applyLook(); }
-function joinDance(m) { boogie = 9; put(null); const r = m.ring, a = Math.atan2(player.pos[0] - r.x, player.pos[2] - r.z); player.yaw = a + Math.PI; inside.applause(); if (!S.danced) { S.danced = true; addPoints(tune.points_find); toast(`💃 You are dancing! +${tune.points_find} points`, 3200); } else toast('💃 You are dancing!', 2200); }
+function joinDance(m) { boogie = 9; emote = 'dance'; pass.did('dance'); put(null); const r = m.ring, a = Math.atan2(player.pos[0] - r.x, player.pos[2] - r.z); player.yaw = a + Math.PI; inside.applause(); if (!S.danced) { S.danced = true; addPoints(tune.points_find); toast(`💃 You are dancing! +${tune.points_find} points`, 3200); } else toast('💃 You are dancing!', 2200); }
+/** Wave or dance in the street; people close by answer. */
+function doEmote(clip) {
+  if (dip || luas.rider || jump.air || mode !== 'game') return; boogie = clip === 'dance' ? 8 : 2.2; emote = clip; pass.did(clip); const near = (inside.room ? inside.room.people : crowd.all).filter(c => c.far < 7 && !c.bronze && !c.static).sort((a, b) => a.far - b.far).slice(0, 2), say = clip === 'dance' ? ['Fair play to you!', 'Look at those moves!', 'Go on, you legend!'] : ['Howya!', 'Hiya!', 'Hello there!', 'How\'s it going?'];
+  near.forEach((c, i) => setTimeout(() => { if (inside.room) inside.tell(c, say[(c.uid || i) % say.length]); else crowd.say(c, say); }, 500 + i * 900));
+}
 /** Take the DART to the other stop. */
 function ride(from) {
   const to = W.dart.find(s => s.id !== from), [x, z] = grid.nearestWalkable(to.pos[0] + Math.sin(to.yaw) * 1.6, to.pos[1] + Math.cos(to.yaw) * 1.6, 12); Object.assign(player, { pos: [x, grid.ground(x, z), z] }); player.yaw = to.yaw; cam.yaw = player.yaw + Math.PI; cam.ty = null; cam.curDist = 0;
-  crowd.prime(x, z); S.pos = [...player.pos]; save(); sound.play('train', 0.8); toast(`🚆 You took the DART to ${to.name}.`, 3200);
+  crowd.prime(x, z); S.pos = [...player.pos]; save(); pass.did('dart'); sound.play('train', 0.8); toast(`🚆 You took the DART to ${to.name}.`, 3200);
 }
 /** The Luas: choose where to go, ride along, get off. */
 function openLuas(from) {
@@ -342,14 +351,14 @@ function openLuas(from) {
 const nextStop = () => { const s = STOPS[luas.rider.tram.next === luas.rider.from ? luas.rider.from + Math.sign(luas.rider.to - luas.rider.from) : luas.rider.tram.next]; return s.name + (s.irish ? ` · ${s.irish}` : ''); };
 function getOff() {
   const s = luas.leave(W), [x, z] = grid.nearestWalkable(s.pos[0] + Math.sin(s.yaw) * -1.2, s.pos[1] - Math.cos(s.yaw) * 1.2, 10); player.pos[0] = x; player.pos[2] = z; player.pos[1] = grid.ground(x, z); player.yaw = Math.atan2(Math.cos(s.yaw), -Math.sin(s.yaw)); cam.yaw = player.yaw + Math.PI; cam.pitch = 0.2; cam.ty = null; cam.curDist = 0; document.body.classList.remove('ride'); crowd.prime(x, z); S.pos = [...player.pos]; save();
-  if (!S.tram) { S.tram = true; addPoints(tune.points_tram); toast(`🚊 ${STOPS[s.stop].name}. Mind the step! +${tune.points_tram} points`, 4000); } else toast(`🚊 ${STOPS[s.stop].name}. Mind the step!`, 3000);
+  pass.did('luas'); if (!S.tram) { S.tram = true; addPoints(tune.points_tram); toast(`🚊 ${STOPS[s.stop].name}. Mind the step! +${tune.points_tram} points`, 4000); } else toast(`🚊 ${STOPS[s.stop].name}. Mind the step!`, 3000);
 }
 /** The player joins the Christmas swim, in a swimsuit and a Santa hat. */
 function takeDip() {
   if (dip) return; dip = { look: player.look }; player.look = { ...player.look, top: 'tee', topCol: '#b3262e', pattern: 0, bottom: 'shorts', bottomCol: '#1f3a6b', shoeCol: player.look.skin, hat: 'santa' }; player.applyLook(); player.far = 0; player.uid = 1; $('act').classList.add('hide');
   player.st = { phase: 'run', z: clamp(player.pos[2], LAY.BAY.edge.z0 + 2, LAY.BAY.edge.z1 - 3) }; swim.cheer = 5;
 }
-function endDip() { player.look = dip.look; player.applyLook(); player.speedMul = 1; player.play('idle'); swim.wet.delete(player); dip = null;
+function endDip() { player.look = dip.look; player.applyLook(); player.speedMul = 1; player.play('idle'); swim.wet.delete(player); dip = null; pass.did('swim');
   if (!S.swam) { S.swam = true; addPoints(tune.points_swim); sound.play('found', 0.6); toast(`🎅 Brrr! You did the Christmas swim! +${tune.points_swim} points`, 4200); } else toast('🎅 Brrr! Now you need a hot tea.', 3200); }
 function updatePlayer(dt) {
   if (dip) { if (player.st.phase === 'air' || player.st.phase === 'under') { const k = Math.min(1, dt * 2.6); let a = 2.05 - cam.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); cam.yaw += a * k; cam.pitch += (0.22 - cam.pitch) * k; } // swing round to the sea, so the rocks and the people are in view
@@ -358,7 +367,7 @@ function updatePlayer(dt) {
   let ix = joy.x, iy = joy.y;
   if (keys.KeyW || keys.ArrowUp) iy -= 1; if (keys.KeyS || keys.ArrowDown) iy += 1; if (keys.KeyA || keys.ArrowLeft) ix -= 1; if (keys.KeyD || keys.ArrowRight) ix += 1;
   let m = Math.hypot(ix, iy); if (m > 1) { ix /= m; iy /= m; m = 1; }
-  if (boogie > 0) { boogie -= dt; if (m > 0.12 || boogie <= 0) { boogie = 0; player.play('idle', 0.25); } else { player.play('dance', 0.25); player.speedMul = 1; player.yaw += dt * 0.5; player.pos[1] += (grid.smooth(player.pos[0], player.pos[2]) - player.pos[1]) * Math.min(1, dt * 12); return; } }
+  if (boogie > 0) { boogie -= dt; if (m > 0.12 || boogie <= 0) { boogie = 0; player.play('idle', 0.25); } else { player.play(emote, 0.25); player.speedMul = 1; if (emote === 'dance') player.yaw += dt * 0.5; player.pos[1] += (grid.smooth(player.pos[0], player.pos[2]) - player.pos[1]) * Math.min(1, dt * 12); return; } }
   const run = running || keys.ShiftLeft || keys.ShiftRight || (joy.id !== null && m > 0.97);
   const moving = m > 0.12;
   let wx = 0, wz = 0, yaw0 = player.yaw; const v0 = Math.hypot(move.x, move.z);
@@ -367,7 +376,7 @@ function updatePlayer(dt) {
     const mx = fx * -iy + rx * ix, mz = fz * -iy + rz * ix; const ml = Math.hypot(mx, mz) || 1;
     const ty = Math.atan2(mx, mz), hurry = Math.max(0, Math.min(1, (v0 - 4) / 4)), off = angDiff(ty, player.yaw), back = Math.abs(off) > 2 && v0 > 4; // back: a runner who wants the other way brakes first
     // from a run into a sprint: the longer one runs on, the faster, up to sprint_speed; sharp turns cost speed
-    const top = inside.room ? Math.min(tune.room_speed, tune.run_speed) : tune.run_speed, best = inside.room ? top : Math.max(top, tune.sprint_speed);
+    const top = inside.room ? Math.min(tune.room_speed, tune.run_speed) : tune.run_speed, best = inside.room ? top : Math.max(top, tune.sprint_speed) * (pass.rank >= 3 ? tune.rank_sprint : 1);
     move.top = run ? Math.min(best, Math.max(top, Math.min(move.top || 0, v0 + 1.5)) + (v0 > top * 0.85 && m > 0.9 ? tune.sprint_build * dt : 0)) - Math.max(0, Math.abs(off) - 0.5) * hurry * 6 * dt : 0;
     const speed = (run ? Math.max(top, move.top) : tune.walk_speed) * Math.min(1, m * 1.2) * (jump.landT > 0.25 ? 0.5 : 1) * (back ? 0.25 : 1);
     player.yaw += off * Math.min(1, dt * (jump.air ? 4 : 10 + (tune.run_turn - 10) * hurry));
@@ -382,7 +391,7 @@ function updatePlayer(dt) {
     for (let part = 0; part < parts; part++) { free = false; for (const a of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.35, -1.35]) { const c = Math.cos(a), e = Math.sin(a), k = Math.abs(a) > 0.1 ? c * 0.95 : 1, dx = (move.x * c + move.z * e) * k, dz = (move.z * c - move.x * e) * k; if (!ok(player.pos[0] + dx * dT, player.pos[2] + dz * dT)) continue; player.pos[0] += dx * dT; player.pos[2] += dz * dT; if (a) { move.x = dx; move.z = dz; } free = true; break; } if (!free) break; }
     if (!free) { move.x *= 0.2; move.z *= 0.2; }
   } else move.x = move.z = 0;
-  const going = Math.hypot(move.x, move.z);
+  const going = Math.hypot(move.x, move.z); if (going > 4) pass.did('run', null, going * dt / LAY.SCALE);
   if (!jump.air && jump.landT <= 0.2) {
     if (going > 0.35 && (moving || going > 0.9)) { const fade = jump.landT > 0 ? 0.15 : 0.25; if (going > (player.cur.clip === 'jog' ? 2.6 : 3)) player.run(going, fade); else { player.play('walk', fade); player.speedMul = Math.max(0.45, going / 1.75); } }
     else if (jump.landT <= 0) { player.play('idle', 0.22); player.speedMul = 1; }
@@ -480,7 +489,7 @@ function render() {
   r.beginMain(w, h); r.useStatic(false);
   const far = quality.far + 70;
   for (const m of near) { const cx = (m.min[0] + m.max[0]) / 2, cz = (m.min[2] + m.max[2]) / 2; if (Math.hypot(cx - cam.pos[0], cz - cam.pos[2]) > far + 45) continue; if (boxVisible(pl, m.min, m.max)) r.drawMesh(m); }
-  if (!room) { traffic.draw(r, cam.pos); luas.draw(r, cam.pos); life.draw(cam.pos); match.draw(r); swim.draw(r); ducks.draw(r); } r.drawCut(); if (!room) r.drawWater(W.water);
+  if (!room) { traffic.draw(r, cam.pos); luas.draw(r, cam.pos); life.draw(cam.pos); match.draw(r); swim.draw(r); ducks.draw(r); clovers.draw(r, cam.pos); } r.drawCut(); if (!room) r.drawWater(W.water);
   for (const c of chars) c.draw(r, false, c.lod);
   if (!room || room.sky) r.drawSky();
   if (dusk && tune.rain > 0 && !room) eve.drawRain(tune.rain * (quality.shadows ? 1 : 0.5));
@@ -537,13 +546,13 @@ function doAction() { if (!nearAct) return; if (nearAct.kind === 'spot') { if (i
 function updateTarget() {
   const el = $('target'); el.classList.toggle('room', !!inside.room); if (inside.room) { el.classList.remove('hide'); const t = inside.label(); if ($('tTxt').textContent !== t) $('tTxt').textContent = t; return; }
   if (routes.ready() && !S.target) { el.classList.remove('hide'); $('tArr').style.transform = ''; const t = '⭐ All five places done – tap here to finish the route'; if ($('tTxt').textContent !== t) $('tTxt').textContent = t; return; } if (!S.target) { el.classList.add('hide'); return; }
-  const goal = S.target === 'mission' ? missionGoal() : /^(chat|pub):/.test(S.target) ? chatGoal(S.target) : W.stations.find(s => s.id === S.target); if (!goal) { el.classList.add('hide'); return; }
+  const goal = S.target === 'mission' ? missionGoal() : S.target.includes(':') ? chatGoal(S.target) : W.stations.find(s => s.id === S.target); if (!goal) { el.classList.add('hide'); return; }
   const bay = x => x > LAY.OLD_EAST, train = bay(goal.pos[0]) !== bay(player.pos[0]), st = train ? W.dart.find(s => bay(s.pos[0]) === bay(player.pos[0])) : goal; // the way to the other side is by DART
   el.classList.remove('hide');
   const dx = st.pos[0] - player.pos[0], dz = st.pos[1] - player.pos[2]; const d = Math.hypot(dx, dz);
   const ang = Math.atan2(dx, dz) - (cam.yaw + Math.PI); $('tArr').style.transform = `rotate(${(-ang * 180 / Math.PI).toFixed(0)}deg)`;
   const txt = `${routes.count(S.target)}${train ? `🚆 DART to ${goalName(goal)}` : goalName(st)} · ${Math.round(d / LAY.SCALE)} m`; if ($('tTxt').textContent !== txt) $('tTxt').textContent = txt;
-  if (!train && d < 6 && S.target !== 'mission' && !/^(chat|pub):/.test(S.target) && S.target !== routes.next()) { S.target = null; save(); toast(`You have arrived at ${SIGHTS[st.id].title}!`); }
+  if (!train && d < 6 && S.target !== 'mission' && !S.target.includes(':') && S.target !== routes.next()) { S.target = null; save(); toast(`You have arrived at ${SIGHTS[st.id].title}!`); }
 }
 
 // ---------------------------------------------------------------- modals
@@ -565,7 +574,7 @@ function answers(list, key, skip = []) {
 }
 function openSight(id) {
   const easy = level() === 'easy', s = { ...SIGHTS[id], ...read(id, level()) }, op = OPEN[id]; const first = !S.visited[id];
-  if (first) { sound.play('found', 0.6); S.visited[id] = true; addPoints(tune.points_sight); if (S.target === id && routes.next() !== id) S.target = null; save(); }
+  pass.did('sight', id); if (first) { sound.play('found', 0.6); S.visited[id] = true; addPoints(tune.points_sight); if (S.target === id && routes.next() !== id) S.target = null; save(); }
   const ch = s.check; const done = S.checks[id];
   openModal(`${head(s.icon, s.title, s.irish ? 'Irish: ' + s.irish : '')}<div class="body">
     ${first ? `<div class="stamp">✓ New sight discovered! +${tune.points_sight} points</div>` : ''}
@@ -602,13 +611,17 @@ function goTo(id) {
   if (luas.rider) getOff(); leave(); const st = W.stations.find(s => s.id === id), dx = st.pos[0] - st.look[0], dz = st.pos[1] - st.look[1], l = Math.hypot(dx, dz) || 1, [x, z] = [4.5, 3.5, 2.5].map(k => grid.nearestWalkable(st.pos[0] + dx / l * k, st.pos[1] + dz / l * k, 6)).find(p => !(grid.ground(st.pos[0], st.pos[1]) >= 0.08 && grid.ground(p[0], p[1]) < 0.08) && crowd.clearLine(p[0], p[1], st.pos[0] + (p[0] - st.pos[0]) * 0.35, st.pos[1] + (p[1] - st.pos[1]) * 0.35)) || grid.nearestWalkable(st.pos[0] + dx / l * 3, st.pos[1] + dz / l * 3, 6);
   player.pos[0] = x; player.pos[2] = z; player.pos[1] = grid.ground(x, z); player.yaw = Math.atan2(st.pos[0] - x, st.pos[1] - z); cam.yaw = player.yaw + Math.PI; cam.ty = null; cam.curDist = 0; crowd.prime(x, z); S.pos = [...player.pos];
 }
-const inside = new Inside({ S: () => S, tune, sound, voice, openModal: (h, f) => openModal(h, f), closeModal: () => closeModal(), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), sayRow: () => sayRow(), bindSay: (c, e, b) => bindSay(c, e, b), canSpeak: () => canSpeak(), addPoints: n => addPoints(n), save: () => save(), toast: (m, t) => toast(m, t), go: id => goIn(id), hold: p => put(p), dance: m => joinDance(m), drop: m => r.drop(m), gloss: t => gloss(t), ctx: () => ({ r, models, randomLook }) });
-const words = new Words({ S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), addPoints: n => addPoints(n), save: () => save(), toast: (m, t) => toast(m, t), canSpeak: () => canSpeak(), say: t => voice.say(t) });
+const inside = new Inside({ did: k => pass.did(k), S: () => S, tune, sound, voice, openModal: (h, f) => openModal(h, f), closeModal: () => closeModal(), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), sayRow: () => sayRow(), bindSay: (c, e, b) => bindSay(c, e, b), canSpeak: () => canSpeak(), addPoints: n => addPoints(n), save: () => save(), toast: (m, t) => toast(m, t), go: id => goIn(id), hold: p => put(p), dance: m => joinDance(m), drop: m => r.drop(m), gloss: t => gloss(t), ctx: () => ({ r, models, randomLook }) });
+const words = new Words({ did: k => pass.did(k), S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), addPoints: n => addPoints(n), save: () => save(), toast: (m, t) => toast(m, t), canSpeak: () => canSpeak(), say: t => voice.say(t) });
 const routes = new Routes({ practise: l => words.start(l), S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), closeModal: () => closeModal(), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k, s) => answers(l, k, s), addPoints: n => addPoints(n), save: () => save(), toast: (m, t) => toast(m, t), go: id => goTo(id) });
-const chats = new Chats({ S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), addPoints: n => addPoints(n), save: () => save(), canSpeak: () => canSpeak(), say: (t, o) => o.el ? readOut([o.el], o) : voice.say(t, o), lead: t => { S.target = t; save(); closeModal(); toast(`Follow the arrow to ${goalName(chatGoal(t))}!`); } });
+const chats = new Chats({ did: k => pass.did(k), S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), addPoints: n => addPoints(n), save: () => save(), canSpeak: () => canSpeak(), say: (t, o) => o.el ? readOut([o.el], o) : voice.say(t, o), lead: t => { S.target = t; save(); closeModal(); toast(`Follow the arrow to ${goalName(chatGoal(t))}!`); } });
+/** Badges, ranks and the tasks of the day. */
+const pass = new Passport({ S: () => S, tune, sound, sights: ORDER, openModal: (h, f) => openModal(h, f), head: (...a) => head(...a), esc: t => esc(t), addPoints: n => addPoints(n), save: () => save(), busy: () => !$('modal').classList.contains('hide'), rankIcon: i => { if ($('sRank').textContent !== i) { $('sRank').textContent = i; updateStats(); } },
+  lead: t => { S.target = t; save(); closeModal(); toast(`Follow the arrow to ${goalName(SIGHTS[t] ? { id: t } : chatGoal(t))}!`); },
+  numbers: () => ({ S, sights: ORDER.filter(k => S.visited[k]).length, allSights: ORDER.length, mission: stepNow() >= MISSION.steps.length, tourists: Object.keys(S.helped).length, allTourists: TOURISTS.length, chats: Object.keys(S.chats || {}).length, pubs: lore.count(), houses: Object.keys(S.rooms || {}).filter(i => ROOMS[i] && inside.done(i)).length, words: Object.values(S.vocab?.box || {}).filter(b => b[0] >= 3).length, clovers: clovers.count(), quiz: (S.quiz?.score || 0) / QUIZ.length }) });
 /** The mission: which step is next, who is there, where to go. */
 const stepNow = () => S.mission || 0, onStage = c => c.chat ? true : c.step < 3 && MISSION.steps[c.step].who === 'Sophie' ? stepNow() < 4 : c.step === 4 ? stepNow() >= 4 : true;
-const missionGoal = () => { const c = cast[stepNow()]; return c && { id: 'mission', pos: [c.pos[0], c.pos[2]] }; }, chatGoal = t => { const u = W.pubs.find(q => 'pub:' + q.id === t); if (u) return { id: t, pos: [u.pos[0], u.pos[2]], pub: LORE[u.id] }; const c = talkers.find(c => 'chat:' + c.chat.id === t); return c && { id: t, pos: c.goal, chat: c.chat }; }, goalName = g => g.pub ? `🍀 ${g.pub.title}` : g.chat ? `${g.chat.icon} ${g.chat.who}` : g.id === 'mission' ? `${MISSION.icon} ${MISSION.steps[stepNow()].who}` : SIGHTS[g.id].title;
+const missionGoal = () => { const c = cast[stepNow()]; return c && { id: 'mission', pos: [c.pos[0], c.pos[2]] }; }, chatGoal = t => { if (t.startsWith('clover:')) { const i = +t.slice(7), a = clovers.at[i]; return a && !clovers.has(i) ? { id: t, pos: [a[0], a[2]], name: '🍀 Golden shamrock' } : null; } const u = W.pubs.find(q => 'pub:' + q.id === t); if (u) return { id: t, pos: [u.pos[0], u.pos[2]], pub: LORE[u.id] }; const c = talkers.find(c => 'chat:' + c.chat.id === t); return c && { id: t, pos: c.goal, chat: c.chat }; }, goalName = g => g.name ? g.name : g.pub ? `🍀 ${g.pub.title}` : g.chat ? `${g.chat.icon} ${g.chat.who}` : g.id === 'mission' ? `${MISSION.icon} ${MISSION.steps[stepNow()].who}` : SIGHTS[g.id].title;
 const lore = new PubLore({ S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), addPoints: n => addPoints(n), save: () => save(), sayRow: () => sayRow(), bindSay: (...a) => bindSay(...a), lead: t => { S.target = t; save(); closeModal(); toast(`Follow the arrow to ${goalName(chatGoal(t))}!`); } });
 const canSpeak = () => voice.ready && sound.on;
 /** Buttons that read a text aloud. */
@@ -723,6 +736,7 @@ function openHelp(first) {
     <p><b>💬 Everyday English:</b> Buy a hot drink, find a present and ask the way. The three people are in your 📒 notebook.</p>
     <p><b>🍀 Pub spotter:</b> Nine famous pubs have a clover over the door. Read about the house and answer one question.</p>
     <p><b>🚪 Go inside:</b> Walk to the door of a pub, a shop or a famous house and tap <b>Go inside</b>. Find the signs in the room, order something, choose a song and join the dance!</p>
+    <p><b>🛂 Passport:</b> Tap your points at the top. Every day there are three new small tasks. Collect stamps and badges, and find 20 golden shamrocks. Your rank unlocks new things!</p>
     <p><b>Tourists</b> with a white <b>?</b> need your help. Talk to them and answer their questions in English.</p>
     <p>When you have found ${tune.final_tasks_sights} sights, the <b>⭐ Final tasks</b> open: a quiz and a postcard for your friends at home.</p>
     <div class="facts"><b>Controls</b><ul><li>Move: joystick bottom left (or W A S D / arrow keys)</li><li>Look around: drag on the screen · zoom with two fingers</li><li>RUN button (or Shift): run · keep running and you sprint</li><li>JUMP button (or space bar): jump</li><li>🗺️ Map: choose a destination – an arrow shows you the way</li><li>📷 Take photos for your postcard</li><li>🔊 Switch the sound on or off (music: ☰ Menu)</li></ul></div>
@@ -730,6 +744,7 @@ function openHelp(first) {
 }
 function openMenu() {
   openModal(`${head('☰', 'Menu')}<div class="body"><div class="btnrow" style="flex-direction:column;align-items:stretch">
+    <button class="btn" id="mPass">🛂 My passport: rank, badges, tasks of the day</button>
     <button class="btn" id="mRoute">🧭 Routes for one lesson</button>
     <button class="btn" id="mHelp">❓ How to play</button>
     <button class="btn" id="mLook">👕 Change my character</button>
@@ -740,6 +755,7 @@ function openMenu() {
     <button class="btn sec" id="mReset">↺ Start again (delete progress)</button>
     <button class="btn sec" data-close>Back to the game</button></div><p class="small" id="mSpeed">Speed: ${speed ? `${Math.round(speed)} pictures per second` : 'play for a few seconds, then look again'}</p></div>`, c => {
     c.querySelector('#mRoute').onclick = () => { if (dip) { closeModal(); toast('Get out of the water first!'); } else routes.list(); };
+    c.querySelector('#mPass').onclick = () => pass.open();
     c.querySelector('#mHelp').onclick = () => openHelp(false);
     c.querySelector('#mLook').onclick = () => { closeModal(); leave(); $('hud').classList.add('hide'); openCreator(); };
     c.querySelector('#mLevel').onclick = () => { S.level = level() === 'easy' ? 'challenge' : 'easy'; save(); openMenu(); };
@@ -767,7 +783,7 @@ function finishPhoto() {
   try {
     const src = cv.toDataURL('image/jpeg', 0.85); const img = new Image();
     img.onload = () => { const w = 900, h = Math.round(w * cv.height / cv.width); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
-      photos.push(c.toDataURL('image/jpeg', 0.8)); if (photos.length > 8) photos.shift(); toast(`📷 Photo saved (${photos.length}). You can use it for your postcard!`); };
+      photos.push(c.toDataURL('image/jpeg', 0.8)); if (photos.length > 8) photos.shift(); const at = W.stations.map(s => [Math.hypot(s.pos[0] - player.pos[0], s.pos[1] - player.pos[2]), s.id]).sort((a, b) => a[0] - b[0])[0]; if (!inside.room && at[0] < 45) pass.did('photo', at[1]); toast(`📷 Photo saved (${photos.length}). You can use it for your postcard!`); };
     img.src = src;
     const f = $('flash'); f.style.transition = 'none'; f.style.opacity = 0.85; requestAnimationFrame(() => { f.style.transition = 'opacity .45s'; f.style.opacity = 0; });
   } catch (e) { toast('Sorry, the photo did not work on this device.'); }
@@ -848,5 +864,5 @@ function openCert(photoIdx) {
 }
 
 addEventListener('pagehide', () => { if (player && mode === 'game') { S.pos = [...player.pos]; S.yaw = player.yaw; } try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } });
-window.__dbg = { inside, enter, leave, ROOMS, get mode() { return mode; }, get map() { return cityMap; }, lore, LORE, words, chats, CHATS, talkers, get LEARN() { return words.all; }, get level() { return level(); }, get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, get life() { return life; }, get routes() { return routes; }, ride, takeDip, get dip() { return dip; }, sound, get ducks() { return ducks; }, get luas() { return luas; }, openLuas, voice, openTalk, cast, jump, tryJump, get mode() { return mode; } };
+window.__dbg = { pass, get clovers() { return clovers; }, doEmote, get boogie() { return [boogie, emote]; }, inside, enter, leave, ROOMS, get mode() { return mode; }, get map() { return cityMap; }, lore, LORE, words, chats, CHATS, talkers, get LEARN() { return words.all; }, get level() { return level(); }, get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, get life() { return life; }, get routes() { return routes; }, ride, takeDip, get dip() { return dip; }, sound, get ducks() { return ducks; }, get luas() { return luas; }, openLuas, voice, openTalk, cast, jump, tryJump, get mode() { return mode; } };
 boot(main);

@@ -477,3 +477,9 @@ Checked: isle.js: 18 closed-in places before (960 m2), none now, every sight, st
 Asked: Make the beautiful graphics smoother on the tablet (8 pictures per second)
 Changed: People in shadows, mirrors, the depth picture and far away are drawn with a coarse shape (js/coarse.js); solid things and leaves have their own programs, so hidden points cost nothing; mirrors are redrawn every second picture and looked up where they were; noise comes from a small picture; motion blur and glow are one step with one copy (js/finish.js); no shadow search on sides away from the sun; chosen by hand: at most 1.5 million points at the start, sharpness aims at 27 pictures per second or more, never below 0.85
 Checked: Triangles for one picture in Smithfield 1,898,000 before, 950,000 on average now; software renderer 4 to 9 percent less time at equal size; pictures of six places before and after look the same except where puddles lie; runtest, in32, miss, castle route, chat, tram, graphics menu without errors; not measured on a tablet
+
+## Iteration 44: passport, ranks, tasks of the day, golden shamrocks
+
+Asked: Ideas 1, 3, 4 and 5 of the list, the user wants all of them one after the other
+Changed: js/passport.js: stamps, 18 badges, 6 ranks that unlock waving and dancing, an arrow to the shamrocks, a faster sprint, higher jumps and a star; three tasks a day chosen by the date, days in a row; js/clovers.js: 20 golden shamrocks in corners, each with a fact (general knowledge about Dublin, not looked up again today: Dubh Linn, Messiah 1742, Bram Stoker 1847, Beckett Bridge 2009, zoo 1831, Oscar Wilde 1854, U2 1976 and others)
+Checked: Test of pickup, ranks, tasks, streak and arrow; rooms and talks still work; pictures on tablet and phone size

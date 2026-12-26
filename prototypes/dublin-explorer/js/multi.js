@@ -5,7 +5,7 @@
 import { Character } from './character.js';
 import { paceOf } from './run.js';
 
-const ANIM = { i: 'idle', w: 'walk', j: 'jog', u: 'jumpLoop', s: 'jumpStart', l: 'jumpLand' };
+const ANIM = { i: 'idle', w: 'walk', j: 'jog', u: 'jumpLoop', s: 'jumpStart', l: 'jumpLand', d: 'dance', v: 'wave' };
 const CODE = Object.fromEntries(Object.entries(ANIM).map(([k, v]) => [v, k]));
 const num = (v, lo, hi, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
 const cleanName = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, '').trim().slice(0, 16) : '') || 'Explorer';
@@ -53,7 +53,7 @@ export class Multi {
   publish(dt, inGame, name, look, player) {
     if (!this.room) return; this.sendT -= dt; if (this.sendT > 0) return; this.sendT = 0.12;
     const cur = player.b || player.a; const a = CODE[cur.clip] || 'i';
-    const st = { dx: 1, g: inGame ? 1 : 0, n: cleanName(name), k: this.encodeLook(look),
+    const st = { dx: 1, g: inGame ? 1 : 0, n: cleanName((this.star ? '⭐' : '') + name), k: this.encodeLook(look),
       x: Math.round(player.pos[0] * 100) / 100, y: Math.round(player.pos[1] * 100) / 100, z: Math.round(player.pos[2] * 100) / 100,
       r: Math.round(player.yaw * 100) / 100, a, m: Math.round((player.speedMul || 1) * 100) / 100 };
     const L = this.last;

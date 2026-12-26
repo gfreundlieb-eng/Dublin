@@ -82,5 +82,10 @@ window.CONFIG = {
   points_tram: { value: 5, min: 0, max: 50, step: 1 }, // first ride on the Luas
   points_swim: { value: 10, min: 0, max: 50, step: 1 }, // first jump into the sea at the Forty Foot
   points_quiz: { value: 10, min: 0, max: 50, step: 1 }, // each right quiz answer above the best score so far
+  points_clover: { value: 5, min: 0, max: 50, step: 1 }, // a golden shamrock
+  points_daily: { value: 10, min: 0, max: 50, step: 5 }, // one task of the day
+  points_day: { value: 15, min: 0, max: 100, step: 5 }, // all three tasks of the day
+  rank_sprint: { value: 1.12, min: 1, max: 1.5, step: 0.02 }, // from City walker on: this much faster when sprinting
+  rank_jump: { value: 1.22, min: 1, max: 1.6, step: 0.02 }, // from Local on: this much more push for a jump
   points_postcard: { value: 30, min: 0, max: 100, step: 5 }, // postcard finished
 };

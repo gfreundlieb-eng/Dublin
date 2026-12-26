@@ -126,7 +126,7 @@ export class Chats {
   }
   end() {
     const { S, openModal, head, esc, addPoints, tune, save, sound, canSpeak, say } = this.ui, { c, first, log } = this.run, s = S(), n = c.steps.length, fresh = !s.chats?.[c.id];
-    (s.chats = s.chats || {})[c.id] = Math.max(first, s.chats?.[c.id] || 1); if (s.target === 'chat:' + c.id) s.target = null; if (fresh) addPoints(tune.points_chat); save(); sound.play('found', 0.6);
+    (s.chats = s.chats || {})[c.id] = Math.max(first, s.chats?.[c.id] || 1); if (s.target === 'chat:' + c.id) s.target = null; if (fresh) addPoints(tune.points_chat); this.ui.did('chat'); save(); sound.play('found', 0.6);
     const left = CHATS.filter(x => !this.done(x.id));
     openModal(`${head(c.icon, 'Well done!', c.title)}<div class="body">${fresh ? `<div class="stamp">✓ You did it in English! +${tune.points_chat} points</div>` : ''}<p>${first} of ${n} answers were right at once.</p><div class="facts"><b>💬 Useful sentences (in your notebook)</b><ul>${c.keep.map(([e, d]) => `<li>${esc(e)}<br><span class="de">${esc(d)}</span></li>`).join('')}</ul></div>
       <h3 style="margin:14px 0 6px">Your conversation</h3>${canSpeak() ? '<p class="small">Tap a line to hear it. Read it aloud with a partner!</p>' : '<p class="small">Read it aloud with a partner!</p>'}<div class="talk">${log.map(([me, t], i) => `<button class="was${me ? ' me' : ''}" data-t="${i}">${esc(t)}</button>`).join('')}</div>
