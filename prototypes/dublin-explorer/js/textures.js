@@ -1,6 +1,6 @@
 // Procedural texture array (512x512 layers). Non-cutout layers: alpha 1 = keep colour, alpha 0.5 = tinted by vertex colour.
 import { rng } from './math.js';
-import { relief, rough, grey } from './relief.js';
+import { relief, rough, glow, grey } from './relief.js';
 export const S = 512;
 export const L = {
   white: 0, kenney: 1, brickBay: 2, brickBay2: 3, renderBay: 4, shop: 5, door: 6, pub: 7, granite: 8, portland: 9, classicBay: 10,
@@ -45,6 +45,8 @@ function sash(g, x, y, w, h, panesX = 3, panesY = 4, frame = '#f4f1ea', glass = 
   for (let i = 1; i < panesX; i++) rough(g, 95, x + (w * i) / panesX - bw / 2, y, bw, h);
   for (let j = 1; j < panesY; j++) rough(g, 95, x, y + (h * j) / panesY - bw / 2, w, bw);
   rough(g, 95, x, y + h / 2 - 4, w, 8);
+  glow(g, 255, x, y, w, h); for (let i = 1; i < panesX; i++) glow(g, 0, x + (w * i) / panesX - bw / 2, y, bw, h);
+  for (let j = 1; j < panesY; j++) glow(g, 0, x, y + (h * j) / panesY - bw / 2, w, bw); glow(g, 0, x, y + h / 2 - 4, w, 8);
   if (hm) { // the glass lies behind the frame and the bars
     hm.fillStyle = grey(235); hm.fillRect(x - 6, y - 6, w + 12, h + 12); hm.fillStyle = grey(120); hm.fillRect(x, y, w, h); hm.fillStyle = grey(190);
     for (let i = 1; i < panesX; i++) hm.fillRect(x + (w * i) / panesX - bw / 2, y, bw, h);
@@ -94,7 +96,7 @@ export function buildTextures(kenneyImg) {
   {
     const c = cv(), g = c.getContext('2d'), hm = relief(c, 1, 5, 200, 100); g.fillStyle = '#e8e8e8'; g.fillRect(0, 0, S, S);
     hm.fillStyle = grey(240); hm.fillRect(0, 40, S, 86); hm.fillStyle = grey(110); // name board in front, the glass set back
-    for (const [x, y, w, h] of [[40, 150, 300, 330], [372, 150, 100, 362]]) { hm.fillRect(x, y, w, h); rough(g, 14, x, y, w, h); }
+    for (const [x, y, w, h] of [[40, 150, 300, 330], [372, 150, 100, 362]]) { hm.fillRect(x, y, w, h); rough(g, 14, x, y, w, h); glow(g, 255, x, y, w, h); }
     g.fillStyle = '#ffffff'; g.fillRect(0, 40, S, 86); // fascia
     g.fillStyle = 'rgba(255,255,255,0.9)'; for (let i = 0; i < 9; i++) g.fillRect(70 + i * 42, 70, 26, 26); // sign letters placeholder (tinted lighter)
     const gl = g.createLinearGradient(0, 140, 0, S); gl.addColorStop(0, '#5b6f7c'); gl.addColorStop(1, '#2b3640');
@@ -117,7 +119,7 @@ export function buildTextures(kenneyImg) {
     g.fillStyle = '#c9a43a'; g.beginPath(); g.arc(256, 360, 8, 0, 7); g.fill(); g.fillRect(246, 270, 20, 8);
     g.fillStyle = '#cbc4b6'; g.fillRect(110, 492, 292, 20);
     const m = cv(), mg = m.getContext('2d'); mg.fillStyle = '#fff'; mg.fillRect(170, 200, 172, 300);
-    rough(g, 185, 126, 70, 260, 442); rough(g, 18, 160, 100, 192, 96); rough(g, 55, 170, 200, 172, 300); rough(g, 160, 110, 492, 292, 20); // stone, fanlight, gloss paint, worn step
+    rough(g, 185, 126, 70, 260, 442); rough(g, 18, 160, 100, 192, 96); g.em.fillStyle = '#fff'; g.em.beginPath(); g.em.arc(256, 196, 92, Math.PI, 0); g.em.fill(); rough(g, 55, 170, 200, 172, 300); rough(g, 160, 110, 492, 292, 20); // stone, fanlight, gloss paint, worn step
     // heights: surround and step in front, fanlight and door set back, four sunk panels
     const box = (v, x, y, w, h) => { hm.fillStyle = grey(v); hm.fillRect(x, y, w, h); }, bow = (v, rad) => { hm.fillStyle = grey(v); hm.beginPath(); hm.arc(256, 196, rad, Math.PI, 0); hm.fill(); };
     box(235, 126, 70, 260, 442); bow(250, 112); bow(140, 96); box(175, 170, 200, 172, 300);

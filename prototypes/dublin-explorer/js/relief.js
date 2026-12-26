@@ -12,10 +12,12 @@
 export function relief(c, blur, depth, level = 200, rough = 225) {
   const plane = (v) => { const h = document.createElement('canvas'); h.width = c.width; h.height = c.height;
     const x = h.getContext('2d', { willReadFrequently: true }); x.fillStyle = grey(v); x.fillRect(0, 0, c.width, c.height); return x; };
-  const g = c.getContext('2d'); g.hm = plane(level); g.rm = plane(rough); c.relief = { blur, depth }; return g.hm;
+  const g = c.getContext('2d'); g.hm = plane(level); g.rm = plane(rough); g.em = plane(0); c.relief = { blur, depth }; return g.hm;
 }
 /** Paint a rectangle into the roughness picture, where there is one. 0 = mirror-smooth, 255 = matt. */
 export function rough(g, v, x, y, w, h) { if (g.rm) { g.rm.fillStyle = grey(v); g.rm.fillRect(x, y, w, h); } }
+/** Paint where light shines out in the evening. 0 = dark, 255 = full. */
+export function glow(g, v, x, y, w, h) { if (g.em) { g.em.fillStyle = grey(v); g.em.fillRect(x, y, w, h); } }
 /** A height from 0 (low) to 255 (high) as a fill style. */
 export const grey = (v) => { const k = Math.max(0, Math.min(255, v | 0)); return `rgb(${k},${k},${k})`; };
 
@@ -32,13 +34,13 @@ export function blurWrap(src, n, rad) {
   }
   return a;
 }
-/** Heights (0..1, n x n) to normals, four bytes a texel: x and y (128 = flat), roughness, unused. */
-export function normalsFrom(h, n, depth, rgb) {
+/** Heights (0..1, n x n) to normals, four bytes a texel: x and y (128 = flat), roughness, light in the evening. */
+export function normalsFrom(h, n, depth, rgb, lit) {
   const out = new Uint8Array(n * n * 4);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const l = h[y * n + (x + n - 1) % n], r = h[y * n + (x + 1) % n], u = h[((y + n - 1) % n) * n + x], d = h[((y + 1) % n) * n + x];
     const nx = (l - r) * 0.5 * depth, ny = (u - d) * 0.5 * depth, k = 127 / Math.hypot(nx, ny, 1), o = (y * n + x) * 4;
-    out[o] = Math.round(nx * k) + 128; out[o + 1] = Math.round(ny * k) + 128; out[o + 2] = rgb ? rgb[o] : 255; out[o + 3] = 255;
+    out[o] = Math.round(nx * k) + 128; out[o + 1] = Math.round(ny * k) + 128; out[o + 2] = rgb ? rgb[o] : 255; out[o + 3] = lit ? lit[o] : 0;
   }
   return out;
 }
@@ -49,7 +51,7 @@ export function buildNormals(layers, n) {
     if (!c.relief) { index.push(-1); continue; }
     const { blur, depth } = c.relief, g = c.getContext('2d'); const d = g.hm.getImageData(0, 0, n, n).data; const h = new Float32Array(n * n);
     for (let i = 0; i < h.length; i++) h[i] = d[i * 4] / 255;
-    index.push(maps.length); maps.push(normalsFrom(blurWrap(h, n, blur), n, depth, g.rm.getImageData(0, 0, n, n).data)); c.relief = g.hm = g.rm = null;
+    index.push(maps.length); maps.push(normalsFrom(blurWrap(h, n, blur), n, depth, g.rm.getImageData(0, 0, n, n).data, g.em.getImageData(0, 0, n, n).data)); c.relief = g.hm = g.rm = g.em = null;
   }
   return { maps, index };
 }

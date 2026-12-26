@@ -261,7 +261,7 @@ export function buildLandmarks(b, g, W, kenney, R) {
       b.cyl(x, z, 38.6, 39.0, 2.7, 2.7, 20, L.white, C('#333333')); occCircle(x, z, 3, 39); }
     // twelve 26.5 m lighting masts along the west side of the square
     for (let k = 0; k < 12; k++) {
-      const x = -780.6, z = -165 + k * 16.2; b.at(x, z);
+      const x = -780.6, z = -165 + k * 16.2; b.at(x, z); b.lights.push([x + 1.6, 7.5, z, 1.5]);
       b.block(x, z, 1.0, 1.0, 0, 0.35, 0, L.granite, GRAN);
       b.cyl(x, z, 0.35, 26.5, 0.27, 0.17, 10, L.white, C('#6f7479', 0.55), 1, 6);
       b.quad([x + 0.25, 12, z - 0.9], [x + 0.25, 12, z + 0.9], [x + 1.4, 16.5, z + 0.9], [x + 1.4, 16.5, z - 0.9], [[0, 0], [1, 0], [1, 1], [0, 1]], L.white, C('#d8dde0', 0.5), [-0.97, 0.24, 0]);
@@ -354,7 +354,7 @@ function buildBridge(b, br) {
       for (let q = 0; q <= segs; q++) { const a = Math.PI * q / segs; const u = Math.cos(a) * (w - 0.1); const y = yb + 3.0 + Math.sin(a) * 1.25 + (q === segs / 2 ? 0.35 : 0); const p = pt(s, u);
         if (prev) { b.quad([prev[0], prev[2] - 0.05, prev[1]], [p[0], y - 0.05, p[1]], [p[0], y + 0.05, p[1]], [prev[0], prev[2] + 0.05, prev[1]], [[0, 0], [1, 0], [1, 1], [0, 1]], L.white, IRON, [n[0], 0, n[1]]); }
         prev = [p[0], p[1], y]; }
-      const top = pt(s, 0); b.block(top[0], top[1], 0.38, 0.38, yb + 3.55, yb + 4.05, 0, L.white, C('#fff3c4')); b.pyramid(top[0], top[1], 0.5, 0.5, yb + 4.05, yb + 4.35, 0, L.white, IRON);
+      const top = pt(s, 0); b.lights.push([top[0], yb + 3.8, top[1], 0.8]); b.block(top[0], top[1], 0.38, 0.38, yb + 3.55, yb + 4.05, 0, L.white, C('#fff3c4')); b.pyramid(top[0], top[1], 0.5, 0.5, yb + 4.05, yb + 4.35, 0, L.white, IRON);
     }
     // name plate
     const P = (lx, lz) => pt(lz, lx); const yaw = Math.atan2(-n[0], -n[1]);

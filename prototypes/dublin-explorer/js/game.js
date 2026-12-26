@@ -4,6 +4,7 @@ import { m4, frustumPlanes, boxVisible, clamp, rng } from './math.js';
 import { buildTextures } from './textures.js';
 import { buildNormals } from './relief.js';
 import { AO_FAR } from './occlusion.js';
+import { envFor } from './evening.js';
 import { buildWorld, offset } from './world.js';
 import { loadImage, loadKenney } from './assets.js';
 import { CharModel, Character, HAIRS } from './character.js';
@@ -51,7 +52,7 @@ const jump = { vy: 0, air: false, landT: 0, t: 0 };
 let quality = { scale: Math.min(window.devicePixelRatio || 1, 1.5), shadows: true, far: 380 };
 const proj = m4.create(), viewM = m4.create();
 const cam = { yaw: Math.PI, pitch: 0.28, dist: 5.6, pos: [0, 5, 10], tgt: [0, 1.5, 0], creator: false };
-let mode = 'load';
+let mode = 'load', dayEnv = null;
 
 async function main(hot) {
   loadSaved(); if (hot && hot.S) S = { ...S, ...hot.S };
@@ -68,7 +69,7 @@ async function main(hot) {
     const nrm = buildNormals(layers, 512); r.normalArray(nrm.maps, nrm.index, 512);
     $('loadMsg').textContent = 'Building Dublin…'; await frameYield();
     W = buildWorld(r, kenney); grid = W.grid;
-    r.env.fog = [130, quality.far];
+    r.env.fog = [130, quality.far]; dayEnv = r.env;
     $('loadBar').style.width = '100%';
   } catch (e) { console.error(e); $('loadMsg').textContent = 'Loading failed: ' + e.message + ' – please reload the page.'; return; }
   makePeople(); buildMapImage();
@@ -304,6 +305,9 @@ function render() {
   const fixed = [...tourists, ...statues, ...multi.chars].filter(c => c.far <= 75 && inView(c)); for (const c of fixed) c.lod = c.far > lodD;
   const chars = [player, ...fixed, ...crowd.drawList]; player.lod = false;
   r.shadowOn = quality.shadows ? 1 : 0; r.relief = quality.shadows ? tune.relief_strength : 0; r.gloss = quality.shadows ? tune.gloss_strength : 0; r.shadowSoft = quality.shadows ? tune.shadow_softness : 0; r.aoStrength = quality.shadows ? tune.occlusion_strength : 0; r.haze = quality.shadows ? tune.light_shafts : 0; r.film = [quality.shadows ? tune.film_look : 0, tune.film_exposure];
+  const eve = r.evening, dusk = tune.evening > 0; r.env = envFor(dayEnv, dusk);
+  eve.set = dusk ? [1, tune.wet_ground, tune.ps2_look, 0] : [0, 0, 0, 0]; eve.glow = dusk ? tune.lamp_glow : 0; eve.mirrorOn = dusk && quality.shadows && tune.wet_ground > 0;
+  if (dusk) { r.film[1] *= 1.25; r.haze *= 0.4; eve.pick(W.lights, cam.pos[0] - Math.sin(cam.yaw) * 9, cam.pos[2] - Math.cos(cam.yaw) * 9); }
   if (quality.shadows) {
     r.updateShadow([p[0], p[1], p[2]], 45);
     r.beginShadow(); r.useStatic(true);
@@ -318,11 +322,15 @@ function render() {
     if (r.aoStrength > 0) r.ao.end(proj, tune.occlusion_radius);
     if (r.haze > 0) r.shafts.run(proj, quality.far + 120);
   }
+  if (eve.mirrorOn) eve.mirror(w, h, seen => { r.useStatic(false);
+    for (const m of W.meshes) if (Math.hypot(Math.max(m.min[0] - cam.pos[0], 0, cam.pos[0] - m.max[0]), Math.max(m.min[2] - cam.pos[2], 0, cam.pos[2] - m.max[2])) < 65 && boxVisible(seen, m.min, m.max)) r.drawMesh(m);
+    for (const c of chars) if (c === player || c.far < 14) c.draw(r, false, true); });
   r.beginMain(w, h); r.drawSky(); r.useStatic(false);
   const far = quality.far + 70;
   for (const m of W.meshes) { const cx = (m.min[0] + m.max[0]) / 2, cz = (m.min[2] + m.max[2]) / 2; if (Math.hypot(cx - cam.pos[0], cz - cam.pos[2]) > far + 45) continue; if (boxVisible(pl, m.min, m.max)) r.drawMesh(m); }
   r.drawWater(W.water);
   for (const c of chars) c.draw(r, false, c.lod);
+  if (dusk && tune.rain > 0) eve.drawRain(tune.rain * (quality.shadows ? 1 : 0.5));
 }
 
 // ---------------------------------------------------------------- markers, actions, target

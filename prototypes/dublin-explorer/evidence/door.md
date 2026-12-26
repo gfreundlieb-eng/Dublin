@@ -125,3 +125,14 @@ Roughness sits in the normal map's third channel, painted beside each texture in
 - Plain white is gone: from 1.0% and 1.2% of the picture to 0 in the two brightest views.
 - Known: sunlit sandstone and paving look paler and flatter, the sky a little greyer. People in the shade get darker.
 - Cost: 18% faster to 10% slower than `film_look` 0 in software rendering, within the scatter of the runs. Not assessed on a real tablet.
+
+## Iteration 8: rainy evening, PS2 look
+
+`js/evening.js`, after a short video the user sent; its mood and style only, no picture or sound from it. The user chose "Regenabend" and a medium PS2 look. The street is drawn once more upside down at 40% size for the wet ground. The twelve nearest lamps and shop fronts give light. Which panes glow is painted in `js/textures.js` and kept in the free alpha channel of the normal maps. `evening` 0 is the sunny day.
+
+- Same game logic as the baseline in the stepped-clock comparison, in the evening and by day, 0 errors, no WebGL error, also after two changes of window size and at both ends of every new slider. The comparison now draws at a smaller picture size, because at full size the evening ran into the time limit.
+- `evening` 0: without the people, pixel for pixel the same as iteration 7, and in "fast" mode the same as before.
+- "Fast" mode now shows the evening too, without the mirrored street and with half the rain.
+- First version mirrored nothing on cobbles and pavements: the ground is up to 15 cm higher there and hid its own reflection. Fixed by leaving out the lowest 16 cm, so the reflections of feet are missing.
+- Known: on bridges the ground does not mirror the street, because they are higher than the mirror. The river shows sky and lamps, not the houses. Rain also falls under roofs. The day/evening switch is only in the tweak panel. The facets on people are subtle.
+- Cost: 9% to 74% slower than `evening` 0 in software rendering, the largest step so far. Not assessed on a real tablet; below 22 frames per second the game turns the effects down by itself. In motion it was not looked at.

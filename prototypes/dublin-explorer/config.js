@@ -16,6 +16,11 @@ window.CONFIG = {
   light_shafts: { value: 1, min: 0, max: 3, step: 0.1 }, // how much the air glows where the sun reaches it, 0 = off; only with Graphics: beautiful
   film_look: { value: 1, min: 0, max: 1, step: 0.1 }, // ACES tone mapping, 0 = off; only with Graphics: beautiful
   film_exposure: { value: 1, min: 0.4, max: 2, step: 0.05 }, // brightness going into the tone mapping
+  evening: { value: 1, min: 0, max: 1, step: 1 }, // 1 = rainy evening, 0 = the sunny day as before
+  rain: { value: 1, min: 0, max: 3, step: 0.1 }, // how much rain falls in the evening
+  wet_ground: { value: 1, min: 0, max: 1.5, step: 0.1 }, // how much streets and pavements mirror in the evening
+  lamp_glow: { value: 1, min: 0, max: 2, step: 0.1 }, // brightness of street lamps and shop windows on their surroundings
+  ps2_look: { value: 1, min: 0, max: 1.5, step: 0.1 }, // faceted people, quieter clothes and film grain in the evening
   final_tasks_sights: { value: 6, min: 0, max: 10, step: 1 }, // sights found before quiz and postcard open
   points_sight: { value: 20, min: 0, max: 100, step: 5 }, // first visit to a sight
   points_check_first: { value: 10, min: 0, max: 50, step: 1 }, // quick check, right at the first try

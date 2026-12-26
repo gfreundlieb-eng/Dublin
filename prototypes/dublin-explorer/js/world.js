@@ -315,7 +315,7 @@ export function buildWorld(r, kenney) {
     W.stations.push({ ...st, pos: [x, z], yaw });
   }
 
-  W.meshes = b.finish(r); W.tris = b.tris; W.houses = houses.length; W.lm = lm;
+  W.meshes = b.finish(r); W.lights = b.lights; W.tris = b.tris; W.houses = houses.length; W.lm = lm;
   W.getGround = (x, z) => g.ground(x, z);
   return W;
 }
@@ -373,6 +373,8 @@ function makeHouse(b, style, A, B, inward, depth, R, kenney, street) {
   const doorCol = C(DOORS[Math.floor(R() * DOORS.length)]);
   const gc = gLayer === L.door ? doorCol : gLayer === L.portland ? C('#e2dacb') : gcol;
   b.box(cx, cz, w, depth, 0, gh, yaw, { front: { layer: gLayer, col: gc, ur: gur, vr: gLayer === L.portland ? gh / 3 : 1 }, back: { ...o, vr: gh / 3 }, left: { ...o, vr: gh / 3 }, right: { ...o, vr: gh / 3 } });
+  // in the evening the lit shop or pub shines onto the street
+  if (gLayer === L.shop || gLayer === L.pub) b.lights.push([(A[0] + B[0]) / 2 - inward[0] * 1.1, 2.7, (A[1] + B[1]) / 2 - inward[1] * 1.1, 0.55]);
   // parapet/cornice band
   const s = Math.sin(yaw), c = Math.cos(yaw);
   const fx = (A[0] + B[0]) / 2 + inward[0] * -0.15, fz = (A[1] + B[1]) / 2 + inward[1] * -0.15;
@@ -387,7 +389,7 @@ function makeHouse(b, style, A, B, inward, depth, R, kenney, street) {
   return Math.round(H);
 }
 export function lamp(b, x, z, col) {
-  b.at(x, z);
+  b.at(x, z); b.lights.push([x, 5.4, z, 1]);
   b.cyl(x, z, 0, 0.5, 0.16, 0.12, 6, L.white, col);
   b.cyl(x, z, 0.5, 5.2, 0.07, 0.05, 5, L.white, col);
   b.block(x, z, 0.42, 0.42, 5.2, 5.75, 0.785, L.white, C('#fff3c4'), false);

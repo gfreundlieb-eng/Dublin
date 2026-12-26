@@ -3,6 +3,7 @@ import { m4 } from './math.js';
 import { Occlusion, AO_READ, PACK } from './occlusion.js';
 import { Shafts, HAZE } from './shafts.js';
 import { FILM } from './film.js';
+import { Evening, EVENING, DUSK_SKY, WET } from './evening.js';
 
 export const CUT_LAYER = 24; // layers >= this are alpha-cutout (foliage); below, alpha is a tint mask: 1 = keep texture colour, 0.5 = fully tinted by vertex colour
 
@@ -41,6 +42,7 @@ float shadowAt(vec4 sh){
   return s * 0.25;
 }
 ${AO_READ}
+${EVENING}
 ${FILM}
 ${HAZE}
 vec3 light(vec3 base, vec3 n, vec3 wp, float sh, float spec){
@@ -54,6 +56,7 @@ vec3 light(vec3 base, vec3 n, vec3 wp, float sh, float spec){
     vec3 env = mix(uGround * 1.2, uSky * 1.25, smoothstep(-0.2, 0.6, r.y));
     col = mix(col, env * 0.9 + col * 0.25, spec * 0.55);
   }
+  col += base * lampLight(wp, n) * mix(1.0, open, 0.6);
   float d = length(wp - uCam);
   return mix(col, uFogCol, smoothstep(uFog.x, uFog.y, d));
 }`;
@@ -61,13 +64,18 @@ vec3 light(vec3 base, vec3 n, vec3 wp, float sh, float spec){
 const STATIC_VS = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNrm; layout(location=2) in vec2 aUV; layout(location=3) in float aLayer; layout(location=4) in vec4 aCol;
 uniform mat4 uVP, uModel, uLightVP;
-out vec3 vW; out vec3 vN; out vec2 vUV; flat out float vL; out vec4 vC; out vec4 vSh;
-void main(){ vec4 w = uModel * vec4(aPos, 1.0); vW = w.xyz; vN = mat3(uModel) * aNrm; vUV = aUV; vL = aLayer; vC = aCol; vSh = uLightVP * w; gl_Position = uVP * w; }`;
+out vec3 vW; out vec3 vN; out vec2 vUV; flat out float vL; out vec4 vC; out vec4 vSh; flat out float vTop;
+void main(){ vTop = aPos.y; vec4 w = uModel * vec4(aPos, 1.0); vW = w.xyz; vN = mat3(uModel) * aNrm; vUV = aUV; vL = aLayer; vC = aCol; vSh = uLightVP * w; gl_Position = uVP * w; }`;
 const STATIC_FS = `#version 300 es
 precision highp float; precision highp sampler2DArray;
-in vec3 vW; in vec3 vN; in vec2 vUV; flat in float vL; in vec4 vC; in vec4 vSh;
+in vec3 vW; in vec3 vN; in vec2 vUV; flat in float vL; in vec4 vC; in vec4 vSh; flat in float vTop; uniform float uClipY;
 uniform sampler2DArray uTex; uniform vec4 uTint; uniform sampler2DArray uNrm; uniform float uRelief, uGloss; uniform vec3 uSkyTop, uSkyHor; uniform float uReliefIx[${CUT_LAYER}];
 ${COMMON}
+// a room behind the glass: bright under its ceiling lamps, darker below, with shapes of furniture and guests
+float roomLight(vec2 uv){ vec2 f = fract(uv); float y = 1.0 - f.y, x = uv.x * 9.0, h = 0.12 + 0.24 * dice(vec3(floor(x), 1.0, 4.0)); float who = smoothstep(h + 0.03, h - 0.03, y) * smoothstep(0.5, 0.38, abs(fract(x) - 0.5));
+  return (0.62 + 0.55 * smoothstep(0.1, 0.75, y)) * (1.0 - 0.5 * who) * (0.86 + 0.28 * dice(vec3(floor(uv.x * 2.0), floor(uv.y), 2.0))); }
+float dice2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(dice(vec3(i, 0.0)), dice(vec3(i + vec2(1, 0), 0.0)), f.x), mix(dice(vec3(i + vec2(0, 1), 0.0)), dice(vec3(i + 1.0, 0.0)), f.x), f.y); }
+${WET}
 // normal map without stored tangents: the directions of u and v come from the screen derivatives
 vec3 bump(vec3 n, vec3 px, vec3 py, vec2 ux, vec2 uy, vec2 d){
   vec3 a = cross(py, n), b = cross(n, px); vec3 t = a * ux.x + b * uy.x, s = a * ux.y + b * uy.y;
@@ -93,19 +101,30 @@ vec4 mirror(vec3 n, float rough, float sh){
 out vec4 o;
 void main(){
   vec3 px = dFdx(vW), py = dFdy(vW); vec2 ux = dFdx(vUV), uy = dFdy(vUV);
-  vec4 tx = texture(uTex, vec3(vUV, vL));
+  vec4 tx = texture(uTex, vec3(vUV, vL)); if (vW.y < uClipY) discard;
   vec3 base;
   if (vL >= ${CUT_LAYER}.0) { if (tx.a < 0.5) discard; base = tx.rgb * vC.rgb; }
   else base = mix(tx.rgb, tx.rgb * vC.rgb, clamp((1.0 - tx.a) * 2.0, 0.0, 1.0));
   base *= uTint.rgb;
   vec3 n = normalize(vN); if (!gl_FrontFacing && vL < ${CUT_LAYER}.0) n = -n;
-  float rough = -1.0;
-  if (uRelief + uGloss > 0.0 && vL < ${CUT_LAYER}.0) { float ix = uReliefIx[int(vL + 0.5)];
-    if (ix >= 0.0) { vec3 m = textureGrad(uNrm, vec3(vUV, ix), ux, uy).rgb; rough = m.b; n = bump(n, px, py, ux, uy, (m.rg * 255.0 - 128.0) / 127.0); } }
+  float rough = -1.0, lit = 0.0, wet = 0.0;
+  if (uEve.x > 0.0) { // evening: colours a little muted, some windows and all lanterns shine, streets are wet
+    base = mix(vec3(dot(base, vec3(0.3, 0.59, 0.11))), base, 0.86) * 0.92;
+    if (vL == 1.0 && tx.b > 0.6 && tx.b > tx.r * 1.8) lit = step(dice(vec3(floor(vW.xz * 0.22), floor(vW.y * 0.3))), 0.45);
+    if (vL == 0.0 && distance(vC.rgb, vec3(1.0, 0.953, 0.769)) < 0.01) lit = 2.0;
+    if (vN.y > 0.9 && (abs(vL - 13.0) < 1.5 || vL == 22.0)) wet = uEve.y * (vL == 22.0 ? 0.3 : 1.0) * (vW.y < 9.0 ? 1.0 : 0.0);
+    base *= 1.0 - 0.38 * wet;
+  }
+  if (uRelief + uGloss + uEve.x > 0.0 && vL < ${CUT_LAYER}.0) { float ix = uReliefIx[int(vL + 0.5)];
+    if (ix >= 0.0) { vec4 m = textureGrad(uNrm, vec3(vUV, ix), ux, uy); rough = m.b;
+      if (uEve.x > 0.0) lit = m.a * step(dice(vec3(floor(vUV), floor(vTop * 10.0))), vL == 5.0 || vL == 7.0 ? 0.92 : 0.4) * (0.7 + 0.5 * dice(vec3(floor(vUV) + 9.0, vTop))); n = bump(n, px, py, ux, uy, (m.rg * 255.0 - 128.0) / 127.0); } }
   float sh = uShadowOn > 0.5 ? shadowAt(vSh) : 1.0;
   vec3 c = light(base, n, vW, sh, 1.0 - vC.a);
-  if (rough >= 0.0 && uGloss > 0.0) { vec4 g = mirror(n, rough, sh); float clear = 1.0 - smoothstep(uFog.x, uFog.y, length(vW - uCam)); c = c * (1.0 - g.a * clear) + g.rgb * clear; }
-  o = vec4(film(haze(c, normalize(vW - uCam), 1.0 / gl_FragCoord.w)), 1.0);
+  if (rough >= 0.0 && uGloss > 0.0 && wet <= 0.0) { vec4 g = mirror(n, rough, sh); float clear = 1.0 - smoothstep(uFog.x, uFog.y, length(vW - uCam)); c = c * (1.0 - g.a * clear) + g.rgb * clear; }
+  if (uEve.x > 0.0) { float clear = 1.0 - smoothstep(uFog.x, uFog.y * 1.6, length(vW - uCam)); // light carries farther through the mist
+    c = mix(c, vec3(1.0, 0.66, 0.27) * (0.62 + 0.9 * dot(tx.rgb, vec3(0.3, 0.59, 0.11))) * max(lit, 0.6) * (lit > 1.5 || vL == 1.0 ? 1.0 : roomLight(vUV)), min(lit, 1.0) * clear * 0.94);
+    if (wet > 0.0) c = wetGround(c, n, wet, clear); }
+  o = vec4(film(haze(c, normalize(vW - uCam), 1.0 / gl_FragCoord.w) + (uEve.x > 0.0 && uClipY < -1.0 ? lampHalos(uCam, normalize(vW - uCam), length(vW - uCam)) : vec3(0.0))), 1.0);
 }`;
 
 const SKIN_VS = `#version 300 es
@@ -122,13 +141,13 @@ void main(){
   gl_Position = uVP * w;
 }`;
 const SKIN_FS = `#version 300 es
-precision highp float;
+precision highp float; uniform float uClipY;
 in vec3 vW; in vec3 vN; in vec2 vUV; flat in int vR; in vec4 vSh; in vec3 vObj;
 uniform sampler2D uTex; uniform int uMode; uniform vec3 uSkin, uHair; uniform vec3 uRegCol[11]; uniform int uPattern; uniform vec3 uPatCol; uniform float uHighlight;
 ${COMMON}
 out vec4 o;
 void main(){
-  vec4 t = texture(uTex, vUV);
+  vec4 t = texture(uTex, vUV); if (vW.y < uClipY) discard;
   vec3 base; float spec = 0.0;
   if (uMode == 0) { base = t.rgb; spec = 0.25; }
   else if (uMode == 1) { float l = dot(t.rgb, vec3(0.299, 0.587, 0.114)); base = uSkin * (l / 0.56) * mix(vec3(1.0), t.rgb / max(l, 0.05), 0.18); spec = 0.04; }
@@ -143,10 +162,14 @@ void main(){
     base *= 0.94 + 0.06 * n;
   }
   vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
+  if (uEve.x * uEve.z > 0.0) { float k = min(uEve.z, 1.5); // PS2: flat facets, darker and quieter clothes
+    vec3 e = cross(dFdx(vW), dFdy(vW)); float el = length(e); if (el > 0.0) { e /= el; if (dot(e, n) < 0.0) e = -e; n = normalize(mix(n, e, min(1.0, 0.7 * k))); }
+    if (uMode == 3) base = mix(base, mix(vec3(dot(base, vec3(0.3, 0.59, 0.11))), base, 0.62) * 0.8, min(1.0, k)); }
   float sh = uShadowOn > 0.5 ? shadowAt(vSh) : 1.0;
   vec3 c = light(base, n, vW, 0.35 + 0.65 * sh, spec);
+  if (uEve.x > 0.0) { vec3 v = normalize(uCam - vW); c += base * vec3(0.34, 0.3, 0.3) * max(0.0, dot(n, v)) + WARM * 0.16 * pow(1.0 - max(0.0, dot(n, v)), 3.0) * step(uClipY, -1.0); } // people stay readable: a little light from the camera, a warm edge
   c += vec3(1.0, 0.85, 0.3) * uHighlight * (0.5 + 0.5 * (1.0 - abs(dot(n, normalize(uCam - vW)))));
-  o = vec4(film(haze(c, normalize(vW - uCam), 1.0 / gl_FragCoord.w)), 1.0);
+  o = vec4(film(haze(c, normalize(vW - uCam), 1.0 / gl_FragCoord.w) + (uEve.x > 0.0 ? lampHalos(uCam, normalize(vW - uCam), length(vW - uCam)) : vec3(0.0))), 1.0);
 }`;
 
 const DEPTH_STATIC_VS = `#version 300 es
@@ -172,13 +195,17 @@ void main(){ vec2 p = P[gl_VertexID]; vec4 a = uInvVP * vec4(p, 1.0, 1.0); vec4 
 const SKY_FS = `#version 300 es
 precision highp float; in vec3 vDir; uniform vec3 uSun, uSkyTop, uSkyHor, uFogCol; uniform float uTime; out vec4 o;
 ${PACK}
+${EVENING}
 ${FILM}
 ${HAZE}
 float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float nz(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+${DUSK_SKY}
+uniform vec3 uCam;
 void main(){
   vec3 d = normalize(vDir);
+  if (uEve.x > 0.0) { o = vec4(film(haze(duskSky(d) + lampHalos(uCam, d, 200.0), d, 1000.0)), 1.0); return; }
   float y = max(d.y, 0.0);
   vec3 c = mix(uSkyHor, uSkyTop, pow(y, 0.55));
   float s = max(dot(d, uSun), 0.0); c += vec3(1.0, 0.9, 0.7) * (pow(s, 300.0) * 2.0 + pow(s, 8.0) * 0.18);
@@ -213,6 +240,7 @@ void main(){
   float sh = uShadowOn > 0.5 ? shadowAt(vSh) : 1.0;
   vec3 c = mix(deep * (0.6 + 0.4 * sh), sky, 0.25 + 0.6 * fr);
   vec3 hh = normalize(v + uSun); c += uSunCol * pow(max(dot(n, hh), 0.0), 120.0) * 1.2 * sh;
+  if (uEve.x > 0.0) c = mix(vec3(0.05, 0.05, 0.09), mix(uFogCol * 1.1, uSkyHor, 0.3 + 0.4 * max(0.0, dot(-v.xz, uSun.xz))), 0.12 + 0.6 * fr) + lampStreaks(vW, normalize(n * vec3(0.55, 1.0, 0.55)), v, 0.01);
   float d = length(vW - uCam);
   o = vec4(film(haze(mix(c, uFogCol, smoothstep(uFog.x, uFog.y, d)), -v, 1.0 / gl_FragCoord.w)), 1.0);
 }`;
@@ -230,7 +258,7 @@ export class Renderer {
     this.identity = m4.create();
     this.vp = m4.create(); this.invVP = m4.create(); this.lightVP = m4.create();
     this.shadowSize = opts.shadowSize || 2048;
-    this.initShadow(); this.ao = new Occlusion(this); this.aoStrength = 0; this.shafts = new Shafts(this); this.haze = 0; this.film = [0, 1]; this.depthVP = this.lightVP; // depthVP: whose view a depth pass draws
+    this.initShadow(); this.ao = new Occlusion(this); this.aoStrength = 0; this.shafts = new Shafts(this); this.haze = 0; this.film = [0, 1]; this.evening = new Evening(this); this.depthVP = this.lightVP; // depthVP: whose view a depth pass draws
     this.emptyVAO = gl.createVertexArray();
     this.env = { sun: [0.45, 0.78, 0.43], sunCol: [1.02, 0.95, 0.84], sky: [0.56, 0.62, 0.72], ground: [0.36, 0.34, 0.3],
       fogCol: [0.74, 0.78, 0.83], fog: [140, 420], skyTop: [0.33, 0.52, 0.8], skyHor: [0.78, 0.84, 0.9] };
@@ -334,7 +362,7 @@ export class Renderer {
   }
   setAir(u) { // the light shafts and the tone mapping, for every shader that draws to the screen
     const gl = this.gl, c = this.env.sunCol, k = this.haze; gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.shafts.tex[1]); gl.uniform1i(u.uRays, 5);
-    gl.uniform4f(u.uRayCol, c[0] * k * 0.95, c[1] * k * 0.85, c[2] * k * 0.68, Math.min(0.6, k * 0.15)); gl.uniform2fv(u.uRaySize, this.ao.scale || [1, 1]); gl.uniform2fv(u.uFilm, this.film);
+    gl.uniform4f(u.uRayCol, c[0] * k * 0.95, c[1] * k * 0.85, c[2] * k * 0.68, Math.min(0.6, k * 0.15)); gl.uniform2fv(u.uRaySize, this.ao.scale || [1, 1]); gl.uniform2fv(u.uFilm, this.film); this.evening.uniforms(u);
   }
   updateShadow(center, radius) {
     const e = this.env, d = 160; const s = e.sun;
@@ -363,7 +391,7 @@ export class Renderer {
     const gl = this.gl, pr = this.progs.sky; gl.useProgram(pr.p); gl.depthMask(false);
     gl.uniformMatrix4fv(pr.u.uInvVP, false, this.invVP); gl.uniform3fv(pr.u.uSun, this.env.sun);
     gl.uniform3fv(pr.u.uSkyTop, this.env.skyTop); gl.uniform3fv(pr.u.uSkyHor, this.env.skyHor); gl.uniform3fv(pr.u.uFogCol, this.env.fogCol);
-    gl.uniform1f(pr.u.uTime, this.time); this.setAir(pr.u);
+    gl.uniform1f(pr.u.uTime, this.time); this.setAir(pr.u); gl.uniform3fv(pr.u.uCam, this.cam);
     gl.bindVertexArray(this.emptyVAO); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true);
   }
   useStatic(depth) {

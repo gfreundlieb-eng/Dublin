@@ -4,7 +4,7 @@ export const C = (hex, spec = 0) => { const n = parseInt(hex.slice(1), 16); retu
 export const WHITE = [255, 255, 255, 255];
 
 export class Builder {
-  constructor() { this.chunks = new Map(); this.cur = null; this.tris = 0; }
+  constructor() { this.chunks = new Map(); this.cur = null; this.tris = 0; this.lights = []; /* [x, y, z, strength] of what shines in the evening */ }
   at(x, z) {
     const k = Math.floor(x / CH) + ',' + Math.floor(z / CH); let c = this.chunks.get(k);
     if (!c) { c = { pos: [], nrm: [], uv: [], layer: [], col: [], idx: [], min: [1e9, 1e9, 1e9], max: [-1e9, -1e9, -1e9] }; this.chunks.set(k, c); }
