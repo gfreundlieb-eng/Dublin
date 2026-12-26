@@ -288,12 +288,18 @@ let good = 0, tried = false;
 const GFX = { auto: 'automatic', beautiful: 'beautiful', medium: 'medium', fast: 'fast' };
 function setGraphics(kind) {
   S.gfx = kind; tried = false; good = 0; const most = devicePixelRatio || 1;
-  quality.shadows = kind !== 'fast'; quality.rich = kind === 'medium' ? 1 : 2; quality.scale = Math.min(most, kind === 'fast' ? 1.2 : 1.5);
+  quality.shadows = kind !== 'fast'; quality.rich = kind === 'medium' ? 1 : 2; quality.scale = Math.min(most, kind === 'fast' ? 1.2 : 1.5); if (kind === 'beautiful' || kind === 'medium') quality.scale = top = Math.min(quality.scale, Math.max(1, Math.sqrt(tune.most_points * 1e6 / (innerWidth * innerHeight)))); wait = 1;
 }
+let top = 1.5, wait = 1; // sharpness a hand-picked choice starts with; how many measurements to leave out (loading, new size)
 /** Too slow: first the costly effects go, then a little sharpness, then the shadows; the picture never gets coarser than the screen's own size. Very fast: full sharpness. */
 function adapt(fps) {
   const most = Math.min(devicePixelRatio || 1, 2);
-  if (S.gfx && S.gfx !== 'auto') { if (fps < 20 && quality.scale > 1) { quality.scale = Math.max(1, quality.scale - 0.25); resize(); } return; } // chosen by hand: all effects stay, at most the picture gets a little softer
+  if (S.gfx && S.gfx !== 'auto') { // chosen by hand: all effects stay; only the sharpness follows the speed, so that it runs smoothly
+    if (wait > 0) { wait--; return; } const was = quality.scale; good = fps > 50 ? good + 1 : 0;
+    if (fps < 27) { quality.scale = Math.max(Math.min(tune.least_sharp, most), was * Math.max(0.6, Math.sqrt(fps / 32))); if (was - quality.scale < 0.02) return; top = quality.scale; good = 0; }
+    else if (good >= 5 && was < Math.min(top * 1.12, 1.5, most)) { quality.scale = Math.min(was * 1.12, 1.5, most); good = 0; } // plenty of time left: try one step sharper
+    else return; wait = 1; resize(); return;
+  }
   if (fps < 13 && quality.shadows && quality.rich > 1) { quality.rich = 1; quality.scale = Math.min(quality.scale, 1.2); resize(); return; } // much too slow: two steps at once
   good = fps > 55 ? good + 1 : 0;
   if (fps < 24 && quality.scale > 1.5) { quality.scale = 1.5; tried = true; }
@@ -419,7 +425,7 @@ function updateCamera(dt) {
 }
 let planes = null;
 const inView = (c) => { if (!planes) return true; const s = c.scale || 1; return boxVisible(planes, [c.pos[0] - s, c.pos[1], c.pos[2] - s], [c.pos[0] + s, c.pos[1] + 2 * s, c.pos[2] + s]); };
-function setCrowdQuality() { crowd.maxDraw = quality.shadows ? 40 : 22; crowd.lodDist = quality.shadows ? 15 : 12; }
+function setCrowdQuality() { crowd.maxDraw = quality.shadows ? 40 : 22; crowd.lodDist = 12; }
 const inPark = (x, z) => { const [x0, z0, x1, z1] = LAY.GREEN.park; return x > x0 && x < x1 && z > z0 && z < z1; };
 /** The height of the water that can be seen from here, or null: the lake in the park, else the river and the bay. Looked up a few times a second. */
 const water = { t: -1, y: null };
@@ -429,6 +435,7 @@ function waterNear(p) {
   for (let a = -5; a <= 5 && water.y === null; a++) { const c = Math.cos(a * 0.16), s = Math.sin(a * 0.16), dx = fx * c - fz * s, dz = fz * c + fx * s; for (let d = 1; d < 56; d += 2.5) { const k = g.idx(p[0] + dx * d, p[2] + dz * d); if (k >= 0 && g.h[k] <= -200) { water.y = -2.4; break; } } }
   return water.y;
 }
+let drawn = 0; // pictures so far
 function render() {
   const w = cv.width, h = cv.height;
   m4.perspective(proj, 0.95 * (1 + 0.13 * (mode === 'game' ? cam.fast || 0 : 0)), w / h, 0.2, quality.far + 120); m4.lookAt(viewM, cam.pos, cam.tgt, [0, 1, 0]);
@@ -436,7 +443,7 @@ function render() {
   const pl = frustumPlanes(r.vp); planes = pl;
   const p = player.pos; const lodD = crowd.lodDist, room = inside.room, meshes = room ? room.meshes : W.meshes, solid = room ? room.solid : W.meshes;
   for (const m of meshes) m.off = Math.hypot(Math.max(m.min[0] - cam.pos[0], 0, cam.pos[0] - m.max[0]), Math.max(m.min[2] - cam.pos[2], 0, cam.pos[2] - m.max[2])); const near = [...meshes].sort((a, b) => a.off - b.off); // the nearest first: what they hide costs almost nothing
-  const fixed = room ? room.people.filter(c => inView(c)) : [...tourists, ...cast.filter(onStage), ...talkers, ...statues, ...multi.chars].filter(c => c.far <= 75 && inView(c)); for (const c of fixed) c.lod = c.far > lodD;
+  const fixed = room ? room.people.filter(c => inView(c)) : [...tourists, ...cast.filter(onStage), ...talkers, ...statues, ...multi.chars].filter(c => c.far <= 75 && inView(c)); for (const c of fixed) c.lod = c.far > lodD ? (c.far > 24 ? 2 : 1) : false;
   const chars = [...(luas.rider ? [] : [player]), ...fixed, ...(room ? [] : crowd.drawList)]; player.lod = false;
   r.shadowOn = quality.shadows ? 1 : 0; r.relief = quality.shadows ? tune.relief_strength : 0; r.recess = quality.shadows ? tune.window_depth : 0; r.gloss = quality.shadows ? tune.gloss_strength : 0; r.shadowSoft = quality.shadows ? tune.shadow_softness : 0; const rich = quality.shadows && quality.rich > 1; r.aoStrength = rich ? tune.occlusion_strength : 0; r.haze = rich ? tune.light_shafts : 0; r.film = [quality.shadows ? tune.film_look : 0, tune.film_exposure, quality.shadows ? tune.photo_look : 0]; r.dirt = quality.shadows ? (inside.room ? [tune.wear * 0.35, 0] : [tune.wear, 1]) : [0, 0];
   const eve = r.evening, dusk = tune.evening > 0; r.env = envFor(dayEnv, dusk, tune.mist_mood); eve.mood = tune.mist_mood;
@@ -448,37 +455,37 @@ function render() {
   r.grade = gradeFor(room ? 'room' : cam.pos[0] > 330 ? 'sea' : inPark(cam.pos[0], cam.pos[2]) ? 'park' : dusk ? 'evening' : 'day', quality.shadows ? tune.colour_grade : 0, r.lastDt || 0.03);
   if (quality.shadows) {
     r.updateShadow([p[0], p[1], p[2]], room ? 14 : 45);
-    r.beginShadow(); r.useStatic(true);
-    for (const m of solid) { const cx = (m.min[0] + m.max[0]) / 2, cz = (m.min[2] + m.max[2]) / 2; if (Math.abs(cx - p[0]) < 110 && Math.abs(cz - p[2]) < 110) r.drawMesh(m); }
+    r.beginShadow(); r.useStatic(true); const lit = frustumPlanes(r.lightVP); // only what can throw a shadow into the map
+    for (const m of solid) if (Math.abs((m.min[0] + m.max[0]) / 2 - p[0]) < 110 && Math.abs((m.min[2] + m.max[2]) / 2 - p[2]) < 110 && boxVisible(lit, m.min, m.max)) r.drawMesh(m);
     if (!room) { traffic.draw(r, p, 60); luas.draw(r, p, 60); }
-    let n = 0; for (const c of chars) if (c === player || (c.far < 32 && n++ < 14)) c.draw(r, true, c.lod);
+    let n = 0; for (const c of chars) if (c === player || (c.far < 32 && n++ < 14)) c.draw(r, true, c === player || c.far < 8 ? 1 : 2);
     r.endShadow();
   }
   if (r.aoStrength > 0 || r.haze > 0) {
     r.beginOcclusion(w, h); r.useStatic(true);
     for (const m of meshes) if (Math.hypot(Math.max(m.min[0] - cam.pos[0], 0, cam.pos[0] - m.max[0]), Math.max(m.min[2] - cam.pos[2], 0, cam.pos[2] - m.max[2])) < AO_FAR && boxVisible(pl, m.min, m.max)) r.drawMesh(m);
     if (!room) { traffic.draw(r, cam.pos, AO_FAR); luas.draw(r, cam.pos, AO_FAR); }
-    for (const c of chars) if (c === player || c.far < AO_FAR) c.draw(r, true, c.lod);
+    for (const c of chars) if (c === player || c.far < AO_FAR) c.draw(r, true, c === player || c.far < 5 ? c.lod : c.far < 9 ? 1 : 2);
     if (r.aoStrength > 0) r.ao.end(proj, tune.occlusion_radius);
     if (r.haze > 0) r.shafts.run(proj, quality.far + 120);
   }
-  if (eve.mirrorOn) eve.mirror(w, h, seen => { r.useStatic(false);
+  drawn++; if (eve.mirrorOn && eve.due(0, drawn, cam.pos)) eve.mirror(w, h, seen => { r.useStatic(false);
     for (const m of near) if (Math.hypot(Math.max(m.min[0] - cam.pos[0], 0, cam.pos[0] - m.max[0]), Math.max(m.min[2] - cam.pos[2], 0, cam.pos[2] - m.max[2])) < 65 && boxVisible(seen, m.min, m.max)) r.drawMesh(m);
     traffic.draw(r, cam.pos, 65); luas.draw(r, cam.pos, 65);
-    for (const c of chars) if (c === player || c.far < 14) c.draw(r, false, true); });
+    for (const c of chars) if (c === player || c.far < 14) c.draw(r, false, c === player || c.far < 6 ? 1 : 2); });
   eve.waterOn = 0; if (rich && !room && tune.water_mirror > 0) { const y = waterNear(cam.pos); if (y !== null) { eve.waterOn = tune.water_mirror; eve.waterY = y; const reach = y < 0 ? 170 : 110;
-    eve.mirror(w, h, seen => { r.useStatic(false); // the river, the bay and the lake show what stands around them
+    if (eve.due(1, drawn, cam.pos)) eve.mirror(w, h, seen => { r.useStatic(false); // the river, the bay and the lake show what stands around them
       for (const m of near) if (Math.hypot(Math.max(m.min[0] - cam.pos[0], 0, cam.pos[0] - m.max[0]), Math.max(m.min[2] - cam.pos[2], 0, cam.pos[2] - m.max[2])) < reach && m.max[1] > y && boxVisible(seen, m.min, m.max)) r.drawMesh(m);
-      traffic.draw(r, cam.pos, 60); luas.draw(r, cam.pos, 90); ducks.draw(r); for (const c of chars) if (c === player || c.far < 26) c.draw(r, false, true); }, true); } }
+      traffic.draw(r, cam.pos, 60); luas.draw(r, cam.pos, 90); ducks.draw(r); for (const c of chars) if (c === player || c.far < 26) c.draw(r, false, c === player || c.far < 6 ? 1 : 2); }, true); } }
   r.beginMain(w, h); r.useStatic(false);
   const far = quality.far + 70;
   for (const m of near) { const cx = (m.min[0] + m.max[0]) / 2, cz = (m.min[2] + m.max[2]) / 2; if (Math.hypot(cx - cam.pos[0], cz - cam.pos[2]) > far + 45) continue; if (boxVisible(pl, m.min, m.max)) r.drawMesh(m); }
-  if (!room) { traffic.draw(r, cam.pos); luas.draw(r, cam.pos); life.draw(cam.pos); match.draw(r); swim.draw(r); ducks.draw(r); r.drawWater(W.water); }
+  if (!room) { traffic.draw(r, cam.pos); luas.draw(r, cam.pos); life.draw(cam.pos); match.draw(r); swim.draw(r); ducks.draw(r); } r.drawCut(); if (!room) r.drawWater(W.water);
   for (const c of chars) c.draw(r, false, c.lod);
   if (!room || room.sky) r.drawSky();
   if (dusk && tune.rain > 0 && !room) eve.drawRain(tune.rain * (quality.shadows ? 1 : 0.5));
-  r.bits.draw(); if (rich && tune.motion_blur > 0) r.smear.draw(w, h, proj, tune.motion_blur * (room ? 0.6 : 1), [p[0], p[1], p[2]], r.lastDt || 0);
-  if (rich && dusk && (tune.soft_glow > 0 || tune.dark_edges > 0)) r.bloom.draw(w, h, [tune.soft_glow * (room ? 0.35 : 0.8), tune.dark_edges * 0.6, room ? 0 : tune.mist_mood]);
+  r.bits.draw(); const smear = rich && r.smear.aim(proj, tune.motion_blur * (room ? 0.6 : 1), p, r.lastDt || 0);
+  r.finish.draw(w, h, smear, rich && dusk && (tune.soft_glow > 0 || tune.dark_edges > 0) ? [tune.soft_glow * (room ? 0.35 : 0.8), tune.dark_edges * 0.6, room ? 0 : tune.mist_mood] : null);
 }
 
 // ---------------------------------------------------------------- markers, actions, target

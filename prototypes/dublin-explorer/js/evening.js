@@ -27,7 +27,7 @@ vec3 lampLight(vec3 p, vec3 n){
   float s = 0.0; if (uLampGlow <= 0.0) return vec3(0.0);
   // the floodlights of Croke Park: white light on everything inside the stadium
   vec2 e = abs(p.xz - vec2(${CROKE.c[0]}.0, ${CROKE.c[1]}.0)) - vec2(${CROKE.px + CROKE.walk}.0, ${CROKE.pz + CROKE.walk}.0); float flood = (1.0 - smoothstep(4.0, 22.0, max(e.x, e.y))) * (0.45 + 0.55 * max(0.0, n.y)) * 0.36;
-  for (int i = 0; i < ${LAMPS}; i++) { vec3 d = uLamp[i].xyz - p; float q = dot(d, d), f = max(0.0, 1.0 - q / 324.0); s += uLamp[i].w * f * f / (1.0 + q * 0.09) * max(0.0, dot(n, d) * inversesqrt(q + 0.01) * 0.75 + 0.25); }
+  for (int i = 0; i < ${LAMPS}; i++) { vec3 d = uLamp[i].xyz - p; float q = dot(d, d); if (q >= 324.0) continue; float f = 1.0 - q / 324.0; s += uLamp[i].w * f * f / (1.0 + q * 0.09) * max(0.0, dot(n, d) * inversesqrt(q + 0.01) * 0.75 + 0.25); }
   return (WARM * s * 1.9 + vec3(0.92, 0.97, 1.0) * flood) * uLampGlow;
 }
 // the long golden reflection of each light on something wet
@@ -58,7 +58,7 @@ vec3 duskSky(vec3 d){
 
 /** For the static shader: wet ground. uMirror = the street seen in a mirror lying on the ground. */
 export const WET = `
-uniform sampler2D uMirror; uniform vec3 uMirrorSet; // size of a pixel (x, y), 0 = off, 1 = on, more = softer and stronger
+uniform sampler2D uMirror; uniform mat4 uMirrorVP; uniform float uMirrorSet; // the camera the mirror was drawn for; 0 = off, 1 = on, more = softer and stronger
 vec3 wetGround(vec3 c, vec3 n, float wet, float clear){
   vec3 v = normalize(uCam - vW); float t = uEve.w, dist = length(uCam - vW);
   // rings of raindrops
@@ -68,8 +68,8 @@ vec3 wetGround(vec3 c, vec3 n, float wet, float clear){
   float deep = uNoise.x > 0.0 ? puddle(vW.xz) * min(1.0, uNoise.x) * smoothstep(0.8, 0.97, n.y + 0.15) : 0.0; up = normalize(mix(up, vec3(0.0, 1.0, 0.0), deep * 0.85)); // and quite flat in a puddle
   up = normalize(up + vec3(e.x, 0.0, e.y) / max(len, 0.02) * ring * 0.35);
   float f = 0.06 + 0.94 * pow(1.0 - max(dot(up, v), 0.0), 4.0), pool = uNoise.x > 0.0 ? 0.62 + 0.45 * deep : smoothstep(0.35, 0.7, dice2(vW.xz * 0.35)) * 0.5 + 0.5; c *= 1.0 - 0.3 * deep;
-  vec3 seen = uFogCol * 1.25; float more = max(0.0, uMirrorSet.z - 1.0);
-  if (uMirrorSet.z > 0.5) { vec2 at = gl_FragCoord.xy * uMirrorSet.xy; float j = dice(vec3(gl_FragCoord.xy, 1.0)) - 0.5; seen = vec3(0.0);
+  vec3 seen = uFogCol * 1.25; float more = max(0.0, uMirrorSet - 1.0);
+  if (uMirrorSet > 0.5) { vec4 m = uMirrorVP * vec4(vW, 1.0); vec2 at = m.xy / m.w * 0.5 + 0.5; float j = dice(vec3(gl_FragCoord.xy, 1.0)) - 0.5; seen = vec3(0.0);
     for (int i = 0; i < 4; i++) seen += texture(uMirror, at + up.xz * 0.07 * vec2(1.0, 1.4 + 0.5 * more) + vec2(0.0, (float(i) - 1.5 + j) * 0.016 * (1.0 + 0.9 * more))).rgb * 0.25;
     seen = mix(uFogCol * 1.25, seen, 1.0 - smoothstep(0.35, 0.9, abs(vW.y - 0.06))); } // on a bridge the mirror lies too low
   float cover = clamp(wet * pool * (0.22 + 0.3 * deep + 1.0 * f) * (1.0 + 0.45 * more), 0.0, 0.9);
@@ -110,16 +110,21 @@ export class Evening {
   }
   uniforms(u) {
     const gl = this.r.gl; gl.uniform4f(u.uEve, ...this.set.slice(0, 3), this.r.time); gl.uniform4fv(u.uLamp, this.lamps); gl.uniform1f(u.uLampGlow, this.glow);
-    if (u.uMirror && !u.uFoam) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, this.drawing ? this.r.ao.tex[2] : this.slots[0].tex); gl.uniform1i(u.uMirror, 6); gl.uniform3f(u.uMirrorSet, 1 / this.r.canvas.width, 1 / this.r.canvas.height, this.mirrorOn && !this.drawing ? 1 + this.mood : 0); }
+    if (u.uMirror && !u.uFoam) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, this.drawing ? this.r.ao.tex[2] : this.slots[0].tex); gl.uniform1i(u.uMirror, 6); gl.uniform1f(u.uMirrorSet, this.mirrorOn && !this.drawing ? 1 + this.mood : 0); gl.uniformMatrix4fv(u.uMirrorVP, false, this.slots[0].vp || this.vp); }
     if (u.uClipY) gl.uniform1f(u.uClipY, this.drawing ? this.clip : -1000); // the ground itself (up to 15 cm high) must not hide what it mirrors
   }
+  /**
+   * Has a mirror to be drawn anew? Only in every second picture, the two in turn: what it shows is soft and rippled, and the
+   * shaders look up each point where it was when the mirror was drawn (slot.vp), so that nothing slides when the camera turns.
+   */
+  due(slot, n, cam) { const s = this.slots[slot]; if (!s || !s.vp || n - s.n > 2 || Math.hypot(cam[0] - s.cam[0], cam[1] - s.cam[1], cam[2] - s.cam[2]) > 2 || (n & 1) === slot) { this.stamp = n; return true; } return false; }
   /** Draw the street upside down, as the wet ground or (water = true) the river shows it. draw(planes) draws the scene. */
   mirror(w, h, draw, water = false) {
-    const r = this.r, gl = r.gl, y = water ? this.waterY : 0.06, k = water ? 2.8 : 2.5, to = this.target(water ? 1 : 0, Math.max(1, Math.round(w / k)), Math.max(1, Math.round(h / k))); this.clip = water ? y + 0.03 : 0.16;
+    const r = this.r, gl = r.gl, y = water ? this.waterY : 0.06, k = water ? 2.8 : 2.5, to = this.target(water ? 1 : 0, Math.max(1, Math.round(w / k)), Math.max(1, Math.round(h / k))); this.clip = water ? y + 0.03 : 0.16; to.vp = new Float32Array(r.vp); to.cam = [...r.cam]; to.n = this.stamp;
     const flip = m4.create(); flip[5] = -1; flip[13] = 2 * y; m4.mul(this.vp, r.vp, flip); m4.invert(this.inv, this.vp);
     const old = { vp: r.vp, invVP: r.invVP, cam: r.cam, shadowOn: r.shadowOn, aoStrength: r.aoStrength, haze: r.haze, film: r.film, dirt: r.dirt, gloss: r.gloss, relief: r.relief, wet: this.set[1] };
     Object.assign(r, { vp: this.vp, invVP: this.inv, cam: [r.cam[0], 2 * y - r.cam[1], r.cam[2]], shadowOn: 0, aoStrength: 0, haze: 0, film: [0, 1, 0], dirt: [0, 0], gloss: 0, relief: 0 }); this.set[1] = 0; this.drawing = true;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, to.fb); gl.frontFace(gl.CW); r.beginMain(to.w, to.h); draw(frustumPlanes(this.vp)); r.drawSky();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, to.fb); gl.frontFace(gl.CW); r.beginMain(to.w, to.h); draw(frustumPlanes(this.vp)); r.drawSky(); gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]);
     gl.frontFace(gl.CCW); gl.bindFramebuffer(gl.FRAMEBUFFER, null); this.set[1] = old.wet; delete old.wet; Object.assign(r, old); this.drawing = false;
   }
   drawRain(amount) {

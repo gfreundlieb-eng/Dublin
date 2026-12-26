@@ -1,0 +1,32 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Question: none; added to a game brought in (evidence/door.md)
+// Date: 2026-12-26
+// The end of a picture in one go: motion blur (blur.js) and the soft glow with dark edges (glow.js). The finished picture
+// is copied once and laid back once. A tablet draws in small tiles, and every extra copy makes it store and load them all.
+import { FULL_VS } from './occlusion.js';
+import { SMEAR } from './blur.js';
+import { SOFT } from './glow.js';
+
+const FS = `#version 300 es
+precision highp float; uniform highp sampler2D uPic, uGlow; uniform vec2 uPix; uniform vec3 uSet; out vec4 o; // uPix: one point of the screen; uSet: glow, dark edges, veil
+${SMEAR}
+${SOFT}
+void main(){ vec2 p = gl_FragCoord.xy * uPix, v = (p - 0.5) * vec2(1.05, 0.95); vec3 c = smear(p); if (uSet.x + uSet.y <= 0.0) { o = vec4(c, 1.0); return; }
+  float edge = 1.0 - uSet.y * smoothstep(0.1, 0.62, dot(v, v) * 1.25);
+  o = vec4((glow(p) * vec3(1.0, 0.8, 0.72) * uSet.x + vec3(0.05, 0.026, 0.034) * uSet.z + c * (1.0 - 0.05 * uSet.z)) * edge, 1.0); }`;
+
+/** r is the Renderer. */
+export class Finish {
+  constructor(r) { this.r = r; this.pr = r.prog(FULL_VS, FS); this.pic = null; this.w = this.h = 0; }
+  /** smear = drawn with motion blur? (r.smear.aim), set = glow, dark edges, veil of mist; null = no glow. */
+  draw(w, h, smear, set) {
+    if (!smear && !set) return; const r = this.r, gl = r.gl, u = this.pr.u; gl.activeTexture(gl.TEXTURE7);
+    if (w !== this.w || h !== this.h) { if (this.pic) gl.deleteTexture(this.pic); this.w = w; this.h = h; this.pic = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.pic); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGB8, w, h);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, this.pic); gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h); gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.COLOR, gl.DEPTH, gl.STENCIL]); // what is on the screen is replaced as a whole
+    gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.bindVertexArray(r.emptyVAO);
+    if (set) r.bloom.gather(w, h); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.useProgram(this.pr.p);
+    gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, this.pic); gl.uniform1i(u.uPic, 7); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, set ? r.bloom.small : r.photo.empty); gl.uniform1i(u.uGlow, 6);
+    gl.uniform2f(u.uPix, 1 / w, 1 / h); gl.uniform3fv(u.uSet, set || [0, 0, 0]); r.smear.uniforms(u, smear); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST);
+  }
+}

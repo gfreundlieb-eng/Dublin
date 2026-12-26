@@ -471,3 +471,9 @@ Checked: feet.js over the whole city: ground within 4.5 cm on 257,000 of 260,500
 Asked: After the swim in Sandycove the feet vanish in the steps; back in Dublin by DART one is stuck between houses and cannot get out
 Changed: Yards without a way out are closed while loading (closeYards in js/solid.js), so the DART arrives in the street in front of Tara Street; climbing out of the sea the feet follow the real steps (js/swim.js, js/character.js)
 Checked: isle.js: 18 closed-in places before (960 m2), none now, every sight, stop, door and speaker can be reached; dart.js: swim, DART, run to the Spire in 44 s, before: no way out; a game saved in the yard starts at Smithfield; feet at most 9 cm in a step while swinging, before 66 cm; runtest, in32, miss, two routes, chat, tram without errors
+
+## Iteration 43: the beautiful graphics run more smoothly on a tablet
+
+Asked: Make the beautiful graphics smoother on the tablet (8 pictures per second)
+Changed: People in shadows, mirrors, the depth picture and far away are drawn with a coarse shape (js/coarse.js); solid things and leaves have their own programs, so hidden points cost nothing; mirrors are redrawn every second picture and looked up where they were; noise comes from a small picture; motion blur and glow are one step with one copy (js/finish.js); no shadow search on sides away from the sun; chosen by hand: at most 1.5 million points at the start, sharpness aims at 27 pictures per second or more, never below 0.85
+Checked: Triangles for one picture in Smithfield 1,898,000 before, 945,000 now; software renderer 4 to 9 percent less time at equal size; pictures of six places before and after look the same except where puddles lie; runtest, in32, miss, castle route, chat, tram, graphics menu without errors; not measured on a tablet

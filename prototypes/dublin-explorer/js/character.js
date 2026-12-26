@@ -1,4 +1,5 @@
 // Skinned characters built from preprocessed Quaternius assets (CC0)
+import { coarse } from './coarse.js';
 import { m4, q4 } from './math.js';
 import { fetchPacked } from './assets.js';
 import { runPose, cadence } from './run.js';
@@ -35,6 +36,7 @@ export class CharModel {
     { const P = Float32Array.from(raw.brows.P), o = kind === 'm' ? 0 : -0.041; for (let i = 0; i < P.length; i += 3) { const a = Math.min(1, Math.abs(P[i]) / 0.062), c = 1.709 + 0.005 * a + o; P[i + 1] = c + (P[i + 1] - c) * (kind === 'm' ? 0.66 : 0.5) + 0.0075 * (1 - a) + 0.002; } this.prims.brows = r.skinMesh({ ...raw.brows, P }); } // calm brows instead of a frown
     { const dy = kind === 'm' ? 0 : -0.045, far = skullOf(raw.body, dy); for (const h of HAIRS.m) { const o = raw['hair_' + h]; if (!o) continue; this.prims['hair_' + h] = r.skinMesh(fitHair(o, far, dy, false)); if (h !== 'buns') this.prims['hair_' + h + '_hat'] = r.skinMesh(fitHair(o, far, dy, true)); } } // hair that fits, also under a hat
     for (const [name, p] of Object.entries(buildOutfits(raw, kind, meta.bones))) this.prims[name] = r.skinMesh(p);
+    for (const [name, p] of Object.entries(this.prims)) { if (p.count > 900 && !(name + '_lo' in this.prims) && !['cloth', 'eyes', 'brows'].includes(name)) p.far = r.skinMesh(coarse(p.raw, name.endsWith('_lo') ? 0.052 : 0.034)); } for (const p of Object.values(this.prims)) { p.raw = null; if (p.far) p.far.raw = null; }
     this.bone = n => meta.bones.indexOf(n); this.arms = { r: ['upperarm_r', 'lowerarm_r', 'hand_r'].map(this.bone), l: ['upperarm_l', 'lowerarm_l', 'hand_l'].map(this.bone) };
     this.nb = meta.bones.length; this.parents = meta.parents;
     this.ibm = view(meta.ibm, Float32Array);
@@ -202,14 +204,15 @@ export class Character {
     turn([a], sub(Bp, A), sub(E, A), [A]); turn([b, c], sub(Cp, Bp), sub(T, E), [E, T]);
     for (const i of ids) this.skin(i); if (ids === m.legs.r || ids === m.legs.l) this.toes(c, ids);
   }
+  /** lod: false = every detail, true or 1 = without fingers and eyes, 2 = coarse (coarse.js). */
   draw(r, depth, lod = false) {
     const gl = r.gl, m = this.m, pr = depth ? r.progs.dsk : r.progs.sk;
     gl.useProgram(pr.p);
-    if (depth) gl.uniformMatrix4fv(pr.u.uLightVP, false, r.depthVP); else r.setEnv(pr);
+    if (depth) gl.uniformMatrix4fv(pr.u.uLightVP, false, r.depthVP); else if (r.peoplePass !== r.pass) { r.setEnv(pr); r.peoplePass = r.pass; }
     gl.uniformMatrix4fv(pr.u.uBones, false, this.bones); gl.uniformMatrix4fv(pr.u.uModel, false, this.model);
     const one = ONES;
     const own = this.own, fo = m.kind === 'm' ? 0 : -0.041; const draw = (name, mode, tex, show) => {
-      const p = m.prims[name]; if (!p) return; if (pr.u.uFace) { const on = mode < 3 && !this.look.fine; gl.uniform4f(pr.u.uFace, ...(on ? own.face : NOFACE)); gl.uniform4f(pr.u.uMood, on ? own.mood[0] : 0, name === 'brows' ? own.mood[1] : 0, fo, on ? 1 : 0); }
+      let p = m.prims[name]; if (!p) return; if (lod === 2 && p.far) p = p.far; if (pr.u.uFace) { const on = mode < 3 && !this.look.fine; gl.uniform4f(pr.u.uFace, ...(on ? own.face : NOFACE)); gl.uniform4f(pr.u.uMood, on ? own.mood[0] : 0, name === 'brows' ? own.mood[1] : 0, fo, on ? 1 : 0); }
       gl.uniform1fv(pr.u.uShow, show || one);
       if (!depth) { gl.uniform1i(pr.u.uMode, mode); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(pr.u.uTex, 0); }
       gl.bindVertexArray(p.vao); gl.drawElements(gl.TRIANGLES, p.count, p.type, 0);

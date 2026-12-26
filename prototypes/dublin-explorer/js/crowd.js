@@ -404,6 +404,6 @@ export class Crowd {
     const list = this.drawList; list.length = 0;
     for (const c of this.all) { if (c.far > (c.seen || DRAW_FAR)) continue; if (frustum && !frustum(c)) continue; list.push(c); }
     list.sort((a, b) => a.far - b.far); if (list.length > this.maxDraw) list.length = this.maxDraw;
-    for (const c of list) c.lod = c.far > this.lodDist;
+    for (const c of list) c.lod = c.far > this.lodDist ? (c.far > 24 ? 2 : 1) : false;
   }
 }
