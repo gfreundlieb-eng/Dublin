@@ -267,7 +267,7 @@ function frame(now) {
     match.update(dt, player); swim.update(dt, player); traffic.update(dt, player); if ($('modal').classList.contains('hide') || !luas.rider) luas.update(dt, player); ducks.update(dt, player); life.update(dt, player); crowd.lean = tune.body_lean; crowd.update(dt, player, multi.remote.size ? [...tourists, ...multi.chars] : tourists, inView);
     }
     updateCamera(dt);
-    sound.update(dt, { room: inside.room, tune: inside.tune, mode, player, crowd, traffic, luas, match, swim, ducks, W, yaw: cam.yaw, dip: !!dip, air: jump.air, fast: player.cur.clip === 'jog' ? player.pace / player.speedMul * 14 / 30 : 0, reading: !$('modal').classList.contains('hide') });
+    sound.update(dt, { room: inside.room, tune: inside.tune, mode, player, crowd, traffic, luas, match, swim, ducks, W, yaw: cam.yaw, dip: !!dip, air: jump.air, fast: player.cur.clip === 'jog' ? player.runAt / player.speedMul * 14 / 30 : 0, reading: !$('modal').classList.contains('hide') });
     render();
     if (capture) { capture = false; finishPhoto(); }
     if (mode === 'game') { updateMarkers(); updateAction(); updateTarget(); }

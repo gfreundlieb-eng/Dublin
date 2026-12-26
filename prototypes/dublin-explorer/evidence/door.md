@@ -422,3 +422,14 @@ Asked for: yes to "three real everyday conversations: cafe, shop, asking the way
 - Glow and edges only with the richest picture; slower devices leave them out by themselves.
 - Checked: streets, park, sea, stadium, pub; the glow costs about 15 to 30 % of the drawing time in software (1.85 to 2.2-2.4 s a picture at 1280x720).
 - Not checked: speed on a real phone.
+
+## Iteration 36: Hüte, Frisuren, Schuhe, alle rennen
+
+- Asked: the proportions look wrong with hats and some hair; go over the figures in more detail. And: do what was still open.
+- Found by measuring the heads: half as wide as 7.8 cm, but hats up to 13.5 to 15.8 cm; hair came through hats; the short hair on the woman's head sat under the skin at the back.
+- New `js/hats.js`: knitted hat, flat cap, Santa hat, police cap and hurling helmet drawn round the measured skull, rim higher in front than behind. Hair is lifted out of the skin and pressed flat under a hat; two buns become long hair under a hat; grey hair is not worn in buns.
+- Shoes a fifth narrower and a little shorter.
+- Joggers, hurlers and swimmers use the run of iteration 33, joggers with smaller steps.
+- A mistake found and mended on the way: the run wrote its speed into `pace`, which hurlers use for their top speed, so the match stood still; it is `runAt` now.
+- Checked: five hats and six kinds of hair on both bodies from the front, side and back; the match and the swim run; 16 checks of the rooms, map, route, chats, tram, mission; no page errors. Loading takes about half a second longer on the test computer.
+- Not checked: a real phone.

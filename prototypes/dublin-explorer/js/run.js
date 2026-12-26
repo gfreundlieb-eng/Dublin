@@ -19,7 +19,7 @@ function curve(T, p, c) {
   const h = d[0] - b[0], u = (p - b[0]) / h, s = (d[1] - a[1]) / (d[0] - a[0]) * h, t = (e[1] - b[1]) / (e[0] - b[0]) * h, u2 = u * u, u3 = u2 * u;
   return (2 * u3 - 3 * u2 + 1) * b[1] + (u3 - 2 * u2 + u) * s + (3 * u2 - 2 * u3) * d[1] + (u3 - u2) * t;
 }
-const leg = (p, k) => [1, 2, 3].map(c => (curve(EASY, p, c) * (1 - k) + curve(FAST, p, c) * k) * D);
+const leg = (p, k, wide) => [1, 2, 3].map(c => (curve(EASY, p, c) * (1 - k) + curve(FAST, p, c) * k) * D * (c === 1 ? wide : 1));
 
 /** How fast the jog clip has to play at v metres per second: a runner takes longer steps rather than many more. */
 export const cadence = v => (1.2 + 0.105 * v) * STEP;
@@ -41,13 +41,14 @@ function turned(W, b, from, a, w, pos) {
   for (let j = 0; j < 3; j++) W[i + 12 + j] += (pos[j] - W[i + 12 + j]) * w;
 }
 
-/** Change the pose of a Character that plays the jog clip. w = how much of it (0..1), k = effort. */
-export function runPose(ch, k, w) {
+/** Change the pose of a Character that plays the jog clip. w = how much of it (0..1), v = metres per second. */
+export function runPose(ch, v, w) {
+  const k = effort(v), wide = Math.max(0.55, Math.min(1, 0.28 + 0.144 * v)); // joggers take smaller steps
   const m = ch.m, W = ch.world, G = m.ground ||= measure(m), t = (ch.cur.clip === 'jog' ? ch.cur : ch.a).t / STEP, at = b => [W[b * 16 + 12], W[b * 16 + 13], W[b * 16 + 14]];
   const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), [h, n, f] = m.legs.r.map(at), l1 = far(h, n), l2 = far(n, f), off = LEAVE[0] * (1 - k) + LEAVE[1] * k;
   const lift = (g, a) => g.high + Math.max(0, Math.sin(a)) * g.to[2] - Math.max(0, 1 - Math.cos(a)) * g.high * 0.6; // heel up, ball of the foot on the ground
   // how high the hips are: carried by the leg on the ground, a short flight between two steps
-  const stand = p => { const [a, b, c] = leg(p, k); return Math.cos(a) * l1 + Math.cos(b - a) * l2 + lift(G.r, c); };
+  const stand = p => { const [a, b, c] = leg(p, k, wide); return Math.cos(a) * l1 + Math.cos(b - a) * l2 + lift(G.r, c); };
   const half = (t % 0.5 + 0.5) % 0.5; let hip; if (half < off) hip = stand(half); else { const u = (half - off) / (0.5 - off), s = u * u * (3 - 2 * u); hip = stand(off) * (1 - s) + stand(0) * s + u * (1 - u) * 4 * (0.02 + 0.012 * k); }
   const P = m.pelvis, dy = (hip - (W[m.legs.r[0] * 16 + 13] + W[m.legs.l[0] * 16 + 13]) / 2) * w; for (let b = 0; b < m.nb; b++) W[b * 16 + 13] += dy;
   // the upper body leans into the run, the head looks ahead
@@ -55,7 +56,7 @@ export function runPose(ch, k, w) {
     for (let b = 0; b < m.nb; b++) { if (!kids[b]) continue; const M = W.subarray(b * 16, b * 16 + 16), y = M[13] - o[1], z = M[14] - o[2], x = M[12]; M[12] = M[13] = M[14] = 0; m4.mul(OUT, ROT, M); M.set(OUT); M[12] = x; M[13] = o[1] + y * c - z * s; M[14] = o[2] + y * s + z * c; } };
   tilt(m.bone('spine_01'), (0.13 * k - 0.27) * w); tilt(m.bone('neck_01'), -(0.02 + 0.07 * k) * w); tilt(m.bone('Head'), -0.12 * w); // the clip stoops, so it is first set upright for (let b = 0; b < m.nb; b++) ch.skin(b);
   for (const s of ['l', 'r']) {
-    const side = s === 'r' ? -1 : 1, p = t + (s === 'r' ? 0.5 : 0), [a, b, c] = leg(p, k), H = at(m.legs[s][0]), F = at(m.legs[s][2]), g = G[s], ground = p - Math.floor(p) < off;
+    const side = s === 'r' ? -1 : 1, p = t + (s === 'r' ? 0.5 : 0), [a, b, c] = leg(p, k, wide), H = at(m.legs[s][0]), F = at(m.legs[s][2]), g = G[s], ground = p - Math.floor(p) < off;
     const to = [side * 0.055, H[1] - Math.cos(a) * l1 - Math.cos(b - a) * l2, H[2] + Math.sin(a) * l1 - Math.sin(b - a) * l2]; if (ground) to[1] = lift(g, c); // no floating, no sinking
     ch.reach(m.legs[s], to.map((v, i) => F[i] + (v - F[i]) * w), [side * 0.08, 0.1, 1]);
     const foot = m.legs[s][2], A = at(foot), co = Math.cos(c), si = Math.sin(c), ball = [A[0] + g.to[0], A[1] + g.to[1] * co - g.to[2] * si, A[2] + g.to[1] * si + g.to[2] * co];

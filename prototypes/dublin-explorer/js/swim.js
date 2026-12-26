@@ -40,7 +40,7 @@ export class Swim {
   /** One step of a jump into the sea, for swimmers and for the player. Returns true once back on land. */
   dip(ch, dt) {
     const s = ch.st, p = ch.pos; s.t = (s.t || 0) + dt; const next = q => { s.phase = q; s.t = 0; };
-    if (s.phase === 'run') { ch.play('jog', 0.15); ch.speedMul = 1; if (this.walk(ch, E.x - 0.35, s.z, dt, 4.6)) { next('air'); s.vy = 4; s.vx = 3 + s.z % 1; ch.yaw = Math.PI / 2; ch.play('jumpLoop', 0.12); } }
+    if (s.phase === 'run') { ch.run(4.6, 0.15); if (this.walk(ch, E.x - 0.35, s.z, dt, 4.6)) { next('air'); s.vy = 4; s.vx = 3 + s.z % 1; ch.yaw = Math.PI / 2; ch.play('jumpLoop', 0.12); } }
     else if (s.phase === 'air') { s.vy -= 9.8 * dt; p[0] += s.vx * dt; p[1] += s.vy * dt; if (p[1] < Y - 0.3) { this.splashes.push({ x: p[0], z: p[2], t: 0 }); s.x = p[0]; next('under'); this.wet.add(ch); } }
     else if (s.phase === 'under') { const t = Math.min(1, s.t / 1.1); p[1] = Y - 0.3 + (DEEP - Y + 0.3) * t - Math.sin(t * Math.PI) * 1.1; p[0] = s.x + t * 0.6; if (t === 1) { next('float'); ch.play('wave', 0.2); ch.speedMul = 1; if (ch.far < 30) this.crowd.say(ch, COLD); } }
     else if (s.phase === 'float') { p[1] = DEEP + Math.sin(s.t * 3) * 0.05; if (s.t > 2.4) next('swim'); }

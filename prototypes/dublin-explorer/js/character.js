@@ -1,8 +1,9 @@
 // Skinned characters built from preprocessed Quaternius assets (CC0)
 import { m4, q4 } from './math.js';
 import { fetchPacked } from './assets.js';
-import { runPose, cadence, effort } from './run.js';
+import { runPose, cadence } from './run.js';
 import { buildOutfits, slim, traits, HOLD, PAINT } from './outfits.js';
+import { skullOf, fitHair } from './hats.js';
 
 export const REG = ['HEAD', 'TORSO', 'UARM_P', 'UARM_D', 'LARM', 'HAND', 'HIPS', 'THIGH_P', 'THIGH_D', 'CALF', 'FOOT'];
 const R = Object.fromEntries(REG.map((r, i) => [r, i]));
@@ -32,6 +33,7 @@ export class CharModel {
     }
     for (const n of ['body', 'body_lo']) if (raw[n]) this.prims[n] = r.skinMesh({ ...raw[n], P: slim(raw[n], kind) });
     { const P = Float32Array.from(raw.brows.P), o = kind === 'm' ? 0 : -0.041; for (let i = 0; i < P.length; i += 3) { const a = Math.min(1, Math.abs(P[i]) / 0.062), c = 1.709 + 0.005 * a + o; P[i + 1] = c + (P[i + 1] - c) * (kind === 'm' ? 0.66 : 0.5) + 0.0075 * (1 - a) + 0.002; } this.prims.brows = r.skinMesh({ ...raw.brows, P }); } // calm brows instead of a frown
+    { const dy = kind === 'm' ? 0 : -0.045, far = skullOf(raw.body, dy); for (const h of HAIRS.m) { const o = raw['hair_' + h]; if (!o) continue; this.prims['hair_' + h] = r.skinMesh(fitHair(o, far, dy, false)); if (h !== 'buns') this.prims['hair_' + h + '_hat'] = r.skinMesh(fitHair(o, far, dy, true)); } } // hair that fits, also under a hat
     for (const [name, p] of Object.entries(buildOutfits(raw, kind, meta.bones))) this.prims[name] = r.skinMesh(p);
     this.bone = n => meta.bones.indexOf(n); this.arms = { r: ['upperarm_r', 'lowerarm_r', 'hand_r'].map(this.bone), l: ['upperarm_l', 'lowerarm_l', 'hand_l'].map(this.bone) };
     this.nb = meta.bones.length; this.parents = meta.parents;
@@ -95,7 +97,7 @@ export class Character {
     this.b = { clip, t: at, once }; this.fade = 0; this.fadeDur = fade;
   }
   /** Run at v metres per second, with the pose and the steps that belong to that speed. */
-  run(v, fade = 0.25) { this.play('jog', fade); this.pace = v; this.speedMul = cadence(v); }
+  run(v, fade = 0.25) { this.play('jog', fade); this.runAt = v; this.speedMul = cadence(v); }
   get cur() { return this.b || this.a; }
   // seconds left in a once-clip that is playing (0 if finished or looping)
   left() { const s = this.cur; if (!s.once) return 0; return Math.max(0, this.m.clips[s.clip].dur - s.t); }
@@ -131,7 +133,7 @@ export class Character {
       this.skin(b);
     }
     if (!this.look.fine) this.relax(dt);
-    if (this.pace) { const on = this.cur.clip === 'jog'; this.inRun = Math.max(0, Math.min(1, (this.inRun || 0) + (on ? dt : -dt) * 5)); if (this.inRun > 0) runPose(this, effort(this.pace), this.inRun * this.inRun * (3 - 2 * this.inRun)); else if (!on) this.pace = 0; }
+    if (this.runAt) { const on = this.cur.clip === 'jog'; this.inRun = Math.max(0, Math.min(1, (this.inRun || 0) + (on ? dt : -dt) * 5)); if (this.inRun > 0) runPose(this, this.runAt, this.inRun * this.inRun * (3 - 2 * this.inRun)); else if (!on) this.runAt = 0; }
     if (this.ride) this.cycle();
     const H = HOLD[this.look.prop]; if (H && this.carries(this.look.prop)) { const s = H.strum ? Math.sin(this.cur.t * 9) * 0.045 : 0, w = H.sway ? Math.sin(this.cur.t * 5) * (this.sway || 0) : 0; for (const a of ['r', 'l']) if (H[a]) this.reach(m.arms[a], a === 'r' ? [H[a][0] + w, H[a][1] + s, H[a][2]] : H[a], H.pole); }
     if (this.swing > 0) { const t = this.swing, a = t < 0.4 ? t / 0.4 : 1, c = t < 0.4 ? 0 : Math.min(1, (t - 0.4) / 0.35), p = [-0.42 * a + 0.8 * c, 1.0 + 0.45 * a - 0.55 * Math.sin(c * 2.4), 0.3 - 0.2 * a + 0.35 * Math.sin(c * 3.1)]; this.reach(m.arms.r, p, [-0.5, -0.5, -0.5]); this.reach(m.arms.l, [p[0] + 0.12, p[1] - 0.06, p[2] + 0.04], [0.5, -0.5, -0.5]); } // striking the ball
@@ -230,8 +232,8 @@ export class Character {
       for (const [name, cols, still] of this.extras) { if (!this.carries(name)) continue; if (lo && name === 'glasses') continue; if (!depth) gl.uniform3fv(pr.u.uRegCol, cols); if (still) gl.uniformMatrix4fv(pr.u.uBones, false, STILL); draw(name, 4, m.tex.skin); if (still) gl.uniformMatrix4fv(pr.u.uBones, false, this.bones); }
     }
     if (!lo && !depth) draw('brows', 2, m.tex.hair1);
-    const h = this.look.hair;
-    if (h && h !== 'none') draw('hair_' + h, 2, (h === 'long' || h === 'buns') ? m.tex.hair2 : m.tex.hair1);
+    const hat = this.look.hat && this.look.hat !== 'none' && !this.look.fine, h = hat && this.look.hair === 'buns' ? 'long' : this.look.hair; // buns do not fit under a hat
+    if (h && h !== 'none') draw('hair_' + h + (hat ? '_hat' : ''), 2, (h === 'long' || h === 'buns') ? m.tex.hair2 : m.tex.hair1);
     if (this.look.beard) draw('hair_beard', 2, m.tex.hair1);
   }
 }

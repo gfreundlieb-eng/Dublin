@@ -47,7 +47,7 @@ export class Hurling {
     const p = this.local(ch), dx = x - p[0], dz = z - p[2], d = Math.hypot(dx, dz), want = d < 0.4 ? 0 : Math.min(speed, d * 2.2); ch.v += (want - ch.v) * Math.min(1, dt * 5);
     let look = Math.atan2(this.ball.p[0] - p[0], this.ball.p[2] - p[2]); if (ch.v > 0.6) { const k = ch.v * dt / (d || 1); ch.pos[0] += dx * k; ch.pos[2] += dz * k; look = Math.atan2(dx, dz); }
     let t = look - ch.yaw; while (t > Math.PI) t -= Math.PI * 2; while (t < -Math.PI) t += Math.PI * 2; ch.yaw += t * Math.min(1, dt * 8);
-    if (ch.v > 2.4) { ch.play('jog', 0.2); ch.speedMul = ch.v / 4.6; } else if (ch.v > 0.6) { ch.play('walk', 0.2); ch.speedMul = ch.v / 1.75; } else { ch.play('idle', 0.25); ch.speedMul = 1; }
+    if (ch.v > 2.4) { ch.run(ch.v, 0.2); } else if (ch.v > 0.6) { ch.play('walk', 0.2); ch.speedMul = ch.v / 1.75; } else { ch.play('idle', 0.25); ch.speedMul = 1; }
   }
   strike(ch) {
     const R = this.R, p = this.local(ch), t = TEAMS[ch.team], goal = this.Z * t.to, d = Math.abs(goal - p[2]); this.ball.p = [p[0] + Math.sin(ch.yaw) * 0.7, 1.0, p[2] + Math.cos(ch.yaw) * 0.7]; ch.rest = 1.2;

@@ -81,6 +81,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] A real run: easy run, then sprint, with curves, braking and a camera that follows, in the manner of GTA (iteration 33)
 - [x] Realistic look: dirt, runs of rain, moss and grain on walls and streets, colours like a photograph (iteration 34)
 - [x] Mood of the PlayCanvas test in the game: pink mist, soft glow, stronger mirrors, darker edges (iteration 35)
+- [x] Figures: hats that fit the head, hair that fits under them, slimmer shoes; joggers, hurlers and swimmers run properly (iteration 36)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

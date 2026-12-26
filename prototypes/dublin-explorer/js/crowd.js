@@ -376,7 +376,7 @@ export class Crowd {
       if (c.vNow < 0.15) {
         const talking = c.pause > 0 && (c.mate || c.leader);
         c.play(talking ? (c.kind === 'walker' ? 'talk' : 'idle') : 'idle', 0.35); c.speedMul = 1;
-      } else { c.play(c.style || 'walk', 0.3); c.speedMul = c.vNow / CLIP_SPEED[c.style || 'walk']; }
+      } else { if (c.style === 'jog') c.run(c.vNow, 0.3); else { c.play(c.style || 'walk', 0.3); c.speedMul = c.vNow / CLIP_SPEED[c.style || 'walk']; } }
     }
     // keep the streets near the player busy
     this.rebalanceT -= dt;
