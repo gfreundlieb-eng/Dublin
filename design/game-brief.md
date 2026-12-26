@@ -10,6 +10,7 @@ After play: "soft shadows"
 After play: "Ambient occlusion"
 After play: "Stärker machen" (die Ambient Occlusion)
 After play: "Volumetric lighting"
+After play: "Aces tone mapping"
 
 **Pitch:** Lauf mit deiner eigenen Figur durch Dublin, lies an zehn Sehenswürdigkeiten kurze englische Texte und wende das Wissen bei Touristen, im Quiz und auf einer Postkarte an. *(guessed)*
 
@@ -24,7 +25,7 @@ After play: "Volumetric lighting"
 **Intent:** soft or no failure *(guessed)*
 
 ## Look and references
-- Look: bunte georgianische Häuser, Kopfsteinpflaster, viele Passanten, Himmel mit Wolken; Pflaster, Ziegel, Stein, Fenster und Türen mit Relief und eigenem Glanz (Normal und Roughness Maps, nur im Grafikmodus „beautiful“): Glas spiegelt den Himmel, Putz und Ziegel bleiben matt; weiche Schatten, am Fuß scharf und mit dem Abstand weicher (nur „beautiful“); Ecken, Mauerfuß und Boden unter Figuren deutlich abgedunkelt (Ambient Occlusion, nur „beautiful“); warmer Dunst mit Lichtstrahlen, wenn man zur Sonne schaut (nur „beautiful“); Oberfläche in Grün, Gold und Creme. *(inferred (strong))*
+- Look: bunte georgianische Häuser, Kopfsteinpflaster, viele Passanten, Himmel mit Wolken; Pflaster, Ziegel, Stein, Fenster und Türen mit Relief und eigenem Glanz (Normal und Roughness Maps, nur im Grafikmodus „beautiful“): Glas spiegelt den Himmel, Putz und Ziegel bleiben matt; weiche Schatten, am Fuß scharf und mit dem Abstand weicher (nur „beautiful“); Ecken, Mauerfuß und Boden unter Figuren deutlich abgedunkelt (Ambient Occlusion, nur „beautiful“); warmer Dunst mit Lichtstrahlen, wenn man zur Sonne schaut (nur „beautiful“); filmische Farben mit mehr Kontrast, ohne überlaufendes Weiß (ACES, nur „beautiful“); Oberfläche in Grün, Gold und Creme. *(inferred (strong))*
 - References:
 - View: 3D · Camera: Verfolgerkamera hinter der Figur, frei drehbar und zoombar. *(inferred (strong))*
 

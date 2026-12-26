@@ -115,3 +115,13 @@ Roughness sits in the normal map's third channel, painted beside each texture in
 - "Fast" mode: without the people, pixel for pixel the same as iteration 4.
 - Known: mostly a soft glow with wide shafts at roof edges; narrow beams through leaves do not show. The sky toward the sun gets paler. In motion it was not looked at.
 - Cost: 11% faster to 24% slower than `light_shafts` 0 in software rendering, within the scatter of the runs. Not assessed on a real tablet.
+
+## Iteration 7: ACES tone mapping
+
+`js/film.js`: Stephen Hill's fit of the ACES curves, at the end of each main shader, so no extra pass. The input uses 1.9 instead of the exact 2.2, because the game's colours were chosen without this curve and at 2.2 the shady side of Temple Bar went black (17% of the picture below 16 of 255; now 6%, before the change 1%).
+
+- Same game logic as the baseline in the stepped-clock comparison, 0 errors, no WebGL error, also after two changes of window size.
+- "Fast" mode and `film_look` 0: without the people, pixel for pixel as before.
+- Plain white is gone: from 1.0% and 1.2% of the picture to 0 in the two brightest views.
+- Known: sunlit sandstone and paving look paler and flatter, the sky a little greyer. People in the shade get darker.
+- Cost: 18% faster to 10% slower than `film_look` 0 in software rendering, within the scatter of the runs. Not assessed on a real tablet.

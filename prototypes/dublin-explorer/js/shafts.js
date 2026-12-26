@@ -10,7 +10,7 @@ import { PACK, FULL_VS, BLUR_FS } from './occlusion.js';
 const REACH = 45; // metres walked; as far as the shadow map reaches around the player
 const STEPS = 20;
 
-/** For the shaders: haze(colour, direction of view, distance along the view). Needs uSun and PACK. */
+/** For the shaders: haze(colour, direction of view, distance along the view). Needs uSun, PACK and FILM. */
 export const HAZE = `
 uniform highp sampler2D uRays; uniform vec4 uRayCol; uniform vec2 uRaySize; // glow colour and how much the haze dims; size of the picture against the screen
 vec3 haze(vec3 c, vec3 dir, float z){
@@ -20,8 +20,8 @@ vec3 haze(vec3 c, vec3 dir, float z){
   for (int k = 0; k < 4; k++) { ivec2 d = ivec2(k & 1, k >> 1); vec4 t = texelFetch(uRays, clamp(i + d, ivec2(0), top), 0);
     vec2 b = mix(1.0 - f, f, vec2(d)); float w = (b.x * b.y + 0.01) / (0.02 + abs(min(unpackZ(t), ${REACH}.0) - z) / z); sum += t.r * w; all += w; }
   float toSun = 0.45 / pow(1.45 - dot(dir, uSun), 1.5); // 1.5 at the sun, 0.6 low toward it, 0.2 away from it
-  vec3 glow = 1.0 - exp(-uRayCol.rgb * toSun * sum / all); c = min(c, 1.0) * (1.0 - uRayCol.a * z / ${REACH}.0);
-  return c + glow * (1.0 - c * 0.85); // bright spots gain less, so that the sky keeps its blue
+  vec3 glow = 1.0 - exp(-uRayCol.rgb * toSun * sum / all); c = (uFilm.x > 0.0 ? c : min(c, 1.0)) * (1.0 - uRayCol.a * z / ${REACH}.0);
+  return c + glow * (1.0 - min(c, 1.0) * 0.85); // bright spots gain less, so that the sky keeps its blue
 }`;
 
 const WALK_FS = `#version 300 es

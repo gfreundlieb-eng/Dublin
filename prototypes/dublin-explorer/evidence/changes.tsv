@@ -4,3 +4,4 @@ iteration 3	roughness maps: glass, gloss paint, slate and worn stone mirror, pla
 iteration 4	soft shadows that blur with distance from what casts them; shadow_softness in config.js	errors: none	prototypes/dublin-explorer/evidence/iteration-4-shadows.png
 iteration 5	ambient occlusion: corners, wall feet and the ground under people get less light, made stronger on request; occlusion_strength and occlusion_radius in config.js	errors: none	prototypes/dublin-explorer/evidence/iteration-5-occlusion.png
 iteration 6	volumetric light: warm haze that glows where the sun reaches the air, strongest toward the sun; light_shafts in config.js	errors: none	prototypes/dublin-explorer/evidence/iteration-6-shafts.png
+iteration 7	ACES tone mapping: more contrast and richer colours, bright surfaces no longer turn plain white; film_look and film_exposure in config.js	errors: none	prototypes/dublin-explorer/evidence/iteration-7-aces.png

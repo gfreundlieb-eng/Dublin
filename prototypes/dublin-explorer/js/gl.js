@@ -2,6 +2,7 @@
 import { m4 } from './math.js';
 import { Occlusion, AO_READ, PACK } from './occlusion.js';
 import { Shafts, HAZE } from './shafts.js';
+import { FILM } from './film.js';
 
 export const CUT_LAYER = 24; // layers >= this are alpha-cutout (foliage); below, alpha is a tint mask: 1 = keep texture colour, 0.5 = fully tinted by vertex colour
 
@@ -40,6 +41,7 @@ float shadowAt(vec4 sh){
   return s * 0.25;
 }
 ${AO_READ}
+${FILM}
 ${HAZE}
 vec3 light(vec3 base, vec3 n, vec3 wp, float sh, float spec){
   float ndl = max(dot(n, uSun), 0.0);
@@ -103,7 +105,7 @@ void main(){
   float sh = uShadowOn > 0.5 ? shadowAt(vSh) : 1.0;
   vec3 c = light(base, n, vW, sh, 1.0 - vC.a);
   if (rough >= 0.0 && uGloss > 0.0) { vec4 g = mirror(n, rough, sh); float clear = 1.0 - smoothstep(uFog.x, uFog.y, length(vW - uCam)); c = c * (1.0 - g.a * clear) + g.rgb * clear; }
-  o = vec4(haze(c, normalize(vW - uCam), 1.0 / gl_FragCoord.w), 1.0);
+  o = vec4(film(haze(c, normalize(vW - uCam), 1.0 / gl_FragCoord.w)), 1.0);
 }`;
 
 const SKIN_VS = `#version 300 es
@@ -144,7 +146,7 @@ void main(){
   float sh = uShadowOn > 0.5 ? shadowAt(vSh) : 1.0;
   vec3 c = light(base, n, vW, 0.35 + 0.65 * sh, spec);
   c += vec3(1.0, 0.85, 0.3) * uHighlight * (0.5 + 0.5 * (1.0 - abs(dot(n, normalize(uCam - vW)))));
-  o = vec4(haze(c, normalize(vW - uCam), 1.0 / gl_FragCoord.w), 1.0);
+  o = vec4(film(haze(c, normalize(vW - uCam), 1.0 / gl_FragCoord.w)), 1.0);
 }`;
 
 const DEPTH_STATIC_VS = `#version 300 es
@@ -170,6 +172,7 @@ void main(){ vec2 p = P[gl_VertexID]; vec4 a = uInvVP * vec4(p, 1.0, 1.0); vec4 
 const SKY_FS = `#version 300 es
 precision highp float; in vec3 vDir; uniform vec3 uSun, uSkyTop, uSkyHor, uFogCol; uniform float uTime; out vec4 o;
 ${PACK}
+${FILM}
 ${HAZE}
 float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float nz(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -186,7 +189,7 @@ void main(){
     c = mix(c, vec3(0.97, 0.97, 0.98) - 0.12 * nz(uv * 3.0), cl * 0.85);
   }
   c = mix(uFogCol, c, smoothstep(-0.02, 0.18, d.y));
-  o = vec4(haze(c, d, 1000.0), 1.0);
+  o = vec4(film(haze(c, d, 1000.0)), 1.0);
 }`;
 
 const WATER_VS = `#version 300 es
@@ -211,7 +214,7 @@ void main(){
   vec3 c = mix(deep * (0.6 + 0.4 * sh), sky, 0.25 + 0.6 * fr);
   vec3 hh = normalize(v + uSun); c += uSunCol * pow(max(dot(n, hh), 0.0), 120.0) * 1.2 * sh;
   float d = length(vW - uCam);
-  o = vec4(haze(mix(c, uFogCol, smoothstep(uFog.x, uFog.y, d)), -v, 1.0 / gl_FragCoord.w), 1.0);
+  o = vec4(film(haze(mix(c, uFogCol, smoothstep(uFog.x, uFog.y, d)), -v, 1.0 / gl_FragCoord.w)), 1.0);
 }`;
 
 export class Renderer {
@@ -227,7 +230,7 @@ export class Renderer {
     this.identity = m4.create();
     this.vp = m4.create(); this.invVP = m4.create(); this.lightVP = m4.create();
     this.shadowSize = opts.shadowSize || 2048;
-    this.initShadow(); this.ao = new Occlusion(this); this.aoStrength = 0; this.shafts = new Shafts(this); this.haze = 0; this.depthVP = this.lightVP; // depthVP: whose view a depth pass draws
+    this.initShadow(); this.ao = new Occlusion(this); this.aoStrength = 0; this.shafts = new Shafts(this); this.haze = 0; this.film = [0, 1]; this.depthVP = this.lightVP; // depthVP: whose view a depth pass draws
     this.emptyVAO = gl.createVertexArray();
     this.env = { sun: [0.45, 0.78, 0.43], sunCol: [1.02, 0.95, 0.84], sky: [0.56, 0.62, 0.72], ground: [0.36, 0.34, 0.3],
       fogCol: [0.74, 0.78, 0.83], fog: [140, 420], skyTop: [0.33, 0.52, 0.8], skyHor: [0.78, 0.84, 0.9] };
@@ -325,13 +328,13 @@ export class Renderer {
     if (u.uShadowZ) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.shadowTex); gl.bindSampler(3, this.rawDepth); gl.uniform1i(u.uShadowZ, 3); }
     if (u.uShadowSoft) gl.uniform3f(u.uShadowSoft, this.shadowSoft * 0.045 * this.shadowSpan[1] / this.shadowSpan[0], 0.45 / this.shadowSpan[0], this.shadowSoft > 0 ? 1 : 0); // 4.5 cm of blur for each metre, at most 45 cm
     if (u.uAo) { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.ao.tex[2]); gl.uniform1i(u.uAo, 4); gl.uniform3f(u.uAoSet, this.aoStrength, ...(this.ao.scale || [1, 1])); }
-    this.setHaze(u);
+    this.setAir(u);
     if (u.uLightVP) gl.uniformMatrix4fv(u.uLightVP, false, this.lightVP);
     if (u.uVP) gl.uniformMatrix4fv(u.uVP, false, this.vp);
   }
-  setHaze(u) {
+  setAir(u) { // the light shafts and the tone mapping, for every shader that draws to the screen
     const gl = this.gl, c = this.env.sunCol, k = this.haze; gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.shafts.tex[1]); gl.uniform1i(u.uRays, 5);
-    gl.uniform4f(u.uRayCol, c[0] * k * 0.95, c[1] * k * 0.85, c[2] * k * 0.68, Math.min(0.6, k * 0.15)); gl.uniform2fv(u.uRaySize, this.ao.scale || [1, 1]);
+    gl.uniform4f(u.uRayCol, c[0] * k * 0.95, c[1] * k * 0.85, c[2] * k * 0.68, Math.min(0.6, k * 0.15)); gl.uniform2fv(u.uRaySize, this.ao.scale || [1, 1]); gl.uniform2fv(u.uFilm, this.film);
   }
   updateShadow(center, radius) {
     const e = this.env, d = 160; const s = e.sun;
@@ -360,7 +363,7 @@ export class Renderer {
     const gl = this.gl, pr = this.progs.sky; gl.useProgram(pr.p); gl.depthMask(false);
     gl.uniformMatrix4fv(pr.u.uInvVP, false, this.invVP); gl.uniform3fv(pr.u.uSun, this.env.sun);
     gl.uniform3fv(pr.u.uSkyTop, this.env.skyTop); gl.uniform3fv(pr.u.uSkyHor, this.env.skyHor); gl.uniform3fv(pr.u.uFogCol, this.env.fogCol);
-    gl.uniform1f(pr.u.uTime, this.time); this.setHaze(pr.u);
+    gl.uniform1f(pr.u.uTime, this.time); this.setAir(pr.u);
     gl.bindVertexArray(this.emptyVAO); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true);
   }
   useStatic(depth) {
