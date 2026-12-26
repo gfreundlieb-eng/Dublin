@@ -31,6 +31,9 @@ window.CONFIG = {
   points_check_later: { value: 5, min: 0, max: 50, step: 1 }, // quick check, right later
   points_tourist_first: { value: 15, min: 0, max: 50, step: 1 }, // tourist helped at the first try
   points_tourist_later: { value: 5, min: 0, max: 50, step: 1 }, // tourist helped later
+  points_talk_first: { value: 5, min: 0, max: 50, step: 1 }, // mission: right answer at the first try
+  points_talk_later: { value: 2, min: 0, max: 50, step: 1 }, // mission: right answer later
+  points_mission: { value: 50, min: 0, max: 200, step: 5 }, // mission finished
   points_swim: { value: 10, min: 0, max: 50, step: 1 }, // first jump into the sea at the Forty Foot
   points_quiz: { value: 10, min: 0, max: 50, step: 1 }, // each right quiz answer above the best score so far
   points_postcard: { value: 30, min: 0, max: 100, step: 5 }, // postcard finished

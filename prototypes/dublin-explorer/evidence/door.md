@@ -201,3 +201,21 @@ Roughness sits in the normal map's third channel, painted beside each texture in
 - The statue stands at its first place (1988 to 2014), not in Suffolk Street where it is today; the text says so. The park is smaller than in reality and lies closer to Merrion Square.
 - Known: where the bicycles ride in Dame Street 24 points of the route pass closer than 1 m to something; this was so before.
 - Not assessed: a real tablet, motion as seen by a person, several players at once.
+
+## Iteration 15: shuffled answers
+
+The right answer used to be the first one almost everywhere. `answers()` in `js/game.js` now shuffles by the player's name, so neighbours see different orders. The menu shows the real number of pictures per second.
+
+- Four player names tried: every check, tourist and quiz question can be solved, the right answers are spread over all places, 0 errors.
+- The quiz verdict limits are now 80% and 55% of the questions.
+- Not assessed: a real tablet; this is what the speed display is for.
+
+## Iteration 16: the mission "The lost backpack"
+
+`js/story.js` holds the texts, `js/voice.js` reads them aloud with voices already on the device (Irish first, then British). Voices that send text to a server are never used. Points are in `config.js` (`points_talk_first`, `points_talk_later`, `points_mission`).
+
+- Played through with and without a voice: five people, thirteen questions, one wrong and one right answer each, 0 errors. The step, points and words are still there after a reload. Tablet and phone size looked at.
+- Without an English voice, or with the sound off, the text is shown at once.
+- Sights and tourists got the same Listen and Slowly buttons.
+- Repaired on the way: shoes were only painted feet with visible toes. Everybody now wears real shoes; the swimmers at the Forty Foot stay barefoot.
+- Not assessed: how the voices sound (the test used a silent stand-in), whether a school tablet has an Irish voice, whether the level fits a real class.

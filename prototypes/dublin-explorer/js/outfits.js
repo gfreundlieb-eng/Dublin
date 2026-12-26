@@ -98,7 +98,7 @@ export const HOLD = {
 };
 /** Colours of each thing, by the place numbers used below. */
 export const PAINT = {
-  cap: ['#3b3a38'], beanie: ['#2c3a5a'], santa: ['#b5121b', '#e8e6e0'], garda: ['#141a30', '#0b0d14', '#c9ccd2'], umbrella: ['#17181d', '#8a8d92', '#3a2a1c'],
+  shoe: ['#f2f2f2', '#cfcabf'], cap: ['#3b3a38'], beanie: ['#2c3a5a'], santa: ['#b5121b', '#e8e6e0'], garda: ['#141a30', '#0b0d14', '#c9ccd2'], umbrella: ['#17181d', '#8a8d92', '#3a2a1c'],
   bag: ['#a51d24', '#e2ded2'], phone: ['#16181c', '#9fc4e8'], guitar: ['#c98a45', '#3a2416', '#15120f', '#22242a'], hood: ['#ffffff'], collar: ['#ffffff'],
   helmet: ['#1b2a55', '#c9ccd2'], hurley: ['#d9b47c', '#2b2f38'], flag: ['#6fb7e6', '#8a6a44'], cup: ['#b3262e', '#efe9dc'],
 };
@@ -137,6 +137,13 @@ export function buildOutfits(prims, k, bones) {
     s.plate(body, 0.15, 0.235); s.reg = 1; s.quad([0.1, 1.115, 0.246], [0.55, 1.245, 0.246], [0.54, 1.29, 0.246], [0.09, 1.165, 0.246]); s.quad([0.09, 1.165, 0.22], [0.54, 1.29, 0.22], [0.55, 1.245, 0.22], [0.1, 1.115, 0.22]); s.box(0.54, 1.235, 0.22, 0.63, 1.32, 0.245);
     s.reg = 2; s.plate([0, 1, 2, 3, 4, 5, 6, 7].map(i => [0.0 + Math.cos(i * Math.PI / 4) * 0.045, 1.11 + Math.sin(i * Math.PI / 4) * 0.045]), 0.234, 0.238); s.box(-0.2, 1.0, 0.234, -0.17, 1.1, 0.242);
     s.reg = 3; s.rod([-0.2, 0, 0.62], [-0.2, 1.5, 0.62], 0.012); s.rod([-0.2, 1.48, 0.62], [-0.03, 1.56, 0.4], 0.01); s.rod([-0.045, 1.55, 0.42], [0.01, 1.57, 0.32], 0.026, 6); s.rings([[0, 0.17, 0.17, 0.62, -0.2], [0.02, 0.02, 0.02, 0.62, -0.2]], 6); out.guitar = s.mesh(); }
+  // shoes in place of painted feet: cross sections from heel to toe [z, inner x, outer x, height], a sole and a collar
+  { const s = new Shape((x, y, z) => { const e = x < 0 ? 'r' : 'l', t = sat((z - 0.02) / 0.07); return t > 0 ? [[B('foot_' + e), 1 - t], [B('ball_' + e), t]] : [[B('foot_' + e), 1]]; }), L = [[-0.172, 0.088, 0.152, 0.075], [-0.155, 0.068, 0.174, 0.115], [-0.09, 0.06, 0.186, 0.125], [-0.03, 0.058, 0.194, 0.115], [0.02, 0.054, 0.205, 0.09], [0.07, 0.049, 0.209, 0.07], [0.12, 0.052, 0.186, 0.06], [0.152, 0.074, 0.155, 0.045]], f = k === 'm' ? 1 : 0.97;
+    for (const e of [1, -1]) { const face = (a, b, c, d) => e > 0 ? s.quad(a, b, c, d) : s.quad(b, a, d, c), at = ([z, x0, x1, h], a, low = 0) => [e * f * ((x0 + x1) / 2 + Math.cos(a) * (x1 - x0) / 2), 0.022 + Math.sin(a) ** 0.75 * (h - 0.022) - low, z * f], n = 6;
+      s.reg = 0; for (let i = 0; i + 1 < L.length; i++) for (let j = 0; j < n; j++) { const a = Math.PI * j / n, b = Math.PI * (j + 1) / n; face(at(L[i], b), at(L[i + 1], b), at(L[i + 1], Math.max(a, 0)), at(L[i], a)); } for (const [q, w] of [[L[0], 1], [L[7], 0]]) for (let j = 0; j < n; j++) { const c = [e * f * (q[1] + q[2]) / 2, 0.022, q[0] * f], u = at(q, Math.PI * j / n), v = at(q, Math.PI * (j + 1) / n); (w === (e > 0 ? 1 : 0)) ? s.tri(c, v, u) : s.tri(c, u, v); }
+      s.rings([[0.1, 0.058, 0.066, -0.088, e * 0.121 * f], [0.178, 0.054, 0.062, -0.085, e * 0.121 * f]], 8);
+      s.reg = 1; const w = 0.006, sole = ([z, x0, x1], side, y) => [e * f * (side ? x1 + w : x0 - w), y, z * f + (z < -0.16 ? -w : z > 0.15 ? w : 0)]; for (let i = 0; i + 1 < L.length; i++) { const [p, q] = [L[i], L[i + 1]]; face(sole(p, 1, 0.024), sole(q, 1, 0.024), sole(q, 1, 0), sole(p, 1, 0)); face(sole(q, 0, 0.024), sole(p, 0, 0.024), sole(p, 0, 0), sole(q, 0, 0)); face(sole(p, 0, 0.024), sole(q, 0, 0.024), sole(q, 1, 0.024), sole(p, 1, 0.024)); }
+      face(sole(L[0], 0, 0.024), sole(L[0], 1, 0.024), sole(L[0], 1, 0), sole(L[0], 0, 0)); face(sole(L[7], 1, 0.024), sole(L[7], 0, 0.024), sole(L[7], 0, 0), sole(L[7], 1, 0)); } out.shoe = s.mesh(); }
   return out;
 }
 

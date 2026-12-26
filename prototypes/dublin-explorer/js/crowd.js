@@ -7,7 +7,7 @@ import { offset } from './world.js';
 import { dress, GARDA, BUSKER } from './outfits.js';
 import { rng } from './math.js';
 
-const HELLO = ['Hi there!', 'Hello!', "How's it going?", 'Welcome to Dublin!', 'Enjoy your day!', "Lovely day, isn't it?", 'Hiya!', 'Have a nice day!'];
+const HELLO = ['Hi there!', 'Hello!', "How's it going?", 'Welcome to Dublin!', 'Enjoy your day!', "Lovely day, isn't it?", 'Hiya!', 'Have a nice day!', 'Howya!', "What's the craic?", "It's grand soft weather!", 'Mind yourself now!'];
 const SORRY = ['Sorry!', 'Excuse me!', 'Oops, sorry!'];
 const CLIP_SPEED = { walk: 1.75, walkFormal: 1.6, jog: 4.6 };
 // walkers per 100 m of pavement

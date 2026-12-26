@@ -78,7 +78,8 @@ export class Character {
     const c = COAT[L.top]; this.coat = c ? c[0] : 0; this.tshow = new Float32Array(11); for (const g of TOPS.long) this.tshow[R[g]] = 1; this.lshow = cshow.map((v, i) => c && this.tshow[i] ? 0 : v);
     this.skirt = new Float32Array(33); for (let i = 0; i < 11; i++) this.skirt.set(hex(L.topCol), i * 3); // the tail of a jacket hides the hips
     const paint = (name, first) => { const o = new Float32Array(33); (PAINT[name] || []).forEach((h, i) => o.set(hex(i === 0 && first ? first : h), i * 3)); return o; };
-    this.extras = []; if (L.hat && L.hat !== 'none' && PAINT[L.hat]) this.extras.push([L.hat, paint(L.hat, L.hat === 'cap' || L.hat === 'beanie' || L.hat === 'helmet' ? L.hatCol : null), false]);
+    this.extras = []; if (!L.fine && L.shoeCol !== L.skin) { this.lshow[R.FOOT] = 0; const o = paint('shoe', L.shoeCol), c = hex(L.shoeCol); if (c[0] + c[1] + c[2] < 0.75) o.set([0.09, 0.08, 0.075], 3); this.extras.push(['shoe', o, false]); } // shoes; dark ones get a dark sole
+    if (L.hat && L.hat !== 'none' && PAINT[L.hat]) this.extras.push([L.hat, paint(L.hat, L.hat === 'cap' || L.hat === 'beanie' || L.hat === 'helmet' ? L.hatCol : null), false]);
     if (L.prop && PAINT[L.prop]) this.extras.push([L.prop, paint(L.prop, L.prop === 'bag' || L.prop === 'flag' ? L.propCol : null), !['bag', 'hurley', 'flag'].includes(L.prop)]);
   }
   // once: clip stops on its last frame (jumps); at: start time in seconds

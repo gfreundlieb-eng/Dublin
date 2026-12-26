@@ -60,6 +60,8 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Mehr Leben: Weihnachtslichter, Stände, Taxis, Bus, Postbote auf dem Rad, Pommesbude
 - [x] Ton und Musik: Regen, Stadt, Straßenmusiker, Möwen, Stadion, mit Stummschalter
 - [x] Statue von Molly Malone, St Stephen's Green mit Enten, Merrion Row
+- [x] Antworten in gemischter Reihenfolge, Bildrate im Menü
+- [x] Mission „The lost backpack“: fünf Gespräche zum Hören oder Lesen, Dubliner Wörter im Notizbuch
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep
@@ -74,4 +76,4 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 ---
 **Who it's for / what they feel:** Englischklassen der Stufe 9, vor allem auf Tablets. *(inferred (strong))*
 
-**INTENT UNKNOWN:** warum diese Sehenswürdigkeiten gewählt wurden; ob die Antworten absichtlich nicht gemischt sind.
+**INTENT UNKNOWN:** warum diese Sehenswürdigkeiten gewählt wurden.
