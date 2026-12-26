@@ -15,7 +15,7 @@ const LIT = C('#fff3c4'), POST = C('#1f3b2e', 0.25), WOOD = C('#8a6238'), GREY =
 export function christmasTree(b, x, z, h, R) {
   b.at(x, z); b.cyl(x, z, 0.1, 0.9, 0.16, 0.14, 6, L.wood, WOOD); const n = 5;
   for (let i = 0; i < n; i++) { const t = i / n, y0 = 0.6 + t * (h - 1), r = h * 0.27 * (1 - t * 0.82); b.cyl(x, z, y0, y0 + h * 0.34, r, r * 0.12, 9, L.white, C(i % 2 ? '#1f4a30' : '#1a4029')); 
-    const m = Math.round(3 + h * 1.4); for (let k = 0; k < m; k++) { const a = k * 6.283 / m + i * 0.6, q = r * 0.93, y = y0 + h * 0.024; b.block(x + Math.cos(a) * q, z + Math.sin(a) * q, 0.09, 0.09, y, y + 0.1, a, L.white, k % 3 ? LIT : C(R() < 0.5 ? '#c62828' : '#2b66c8', 0.4)); } }
+    const m = Math.round(3 + h * 1.4); for (let k = 0; k < m; k++) { const a = k * 6.283 / m + i * 0.6, q = r * 0.93, y = y0 + h * 0.024; b.ball(x + Math.cos(a) * q, y + 0.05, z + Math.sin(a) * q, 0.055, L.white, k % 3 ? LIT : C(R() < 0.5 ? '#c62828' : '#2b66c8', 0.4)); } }
   b.cyl(x, z, h * 0.98, h * 1.1, 0.02, 0.2, 5, L.white, LIT); b.lights.push([x, h * 0.55, z, 0.8]);
 }
 
@@ -68,7 +68,7 @@ export function buildSeaside(b, g, W) {
   { const [x, z] = BAY.tree; christmasTree(b, x, z, 6, R); g.fillCircle(x, z, 1.6, k => { g.walk[k] = 0; g.occ[k] = 1; }); }
   // lamps with coloured lights between them
   const posts = [[450, 312], [462, 303], [470.5, 300.5], [470.5, 340], [457, 343], [446, 330]]; posts.forEach(([x, z]) => { lamp(b, x, z, POST); g.fillCircle(x, z, 0.3, k => { g.walk[k] = 0; }); });
-  for (const [p, q] of [[0, 1], [1, 2], [3, 4], [4, 5], [5, 0]]) { const [xa, za] = posts[p], [xb, zb] = posts[q], n = Math.ceil(Math.hypot(xb - xa, zb - za) / 0.9); for (let i = 1; i < n; i++) { const t = i / n, x = xa + (xb - xa) * t, z = za + (zb - za) * t, y = 3.4 - Math.sin(t * Math.PI) * 0.7; b.at(x, z); b.block(x, z, 0.09, 0.09, y, y + 0.12, 0, L.white, i % 3 === 0 ? LIT : C(['#d3222a', '#2f9e55', '#2b66c8', '#e8b52a'][i % 4], 0.5)); } }
+  for (const [p, q] of [[0, 1], [1, 2], [3, 4], [4, 5], [5, 0]]) { const [xa, za] = posts[p], [xb, zb] = posts[q], n = Math.ceil(Math.hypot(xb - xa, zb - za) / 0.9); for (let i = 1; i < n; i++) { const t = i / n, x = xa + (xb - xa) * t, z = za + (zb - za) * t, y = 3.4 - Math.sin(t * Math.PI) * 0.7; b.at(x, z); b.ball(x, y + 0.06, z, 0.06, L.white, i % 3 === 0 ? LIT : C(['#d3222a', '#2f9e55', '#2b66c8', '#e8b52a'][i % 4], 0.5)); } }
   // DART stops: a green sign on a post and a small shelter
   W.dart = DART.map(s => { const [x, z] = g.nearestWalkable(s.pos[0], s.pos[1], 25), yaw = s.yaw; b.at(x, z); b.cyl(x, z, 0, 3.1, 0.06, 0.05, 8, L.white, C('#d9dde2', 0.3)); const c = Math.cos(yaw), q = Math.sin(yaw); b.block(x, z, 1.9, 0.1, 2.35, 2.85, yaw, L.white, C('#1e7a3c')); for (const e of [1, -1]) sign(x + q * 0.07 * e, z + c * 0.07 * e, 1.8, 2.38, 2.82, 1, yaw + (e > 0 ? 0 : Math.PI)); g.fillCircle(x, z, 0.3, k => { g.walk[k] = 0; }); b.lights.push([x, 3, z, 0.7]); b.block(x, z, 0.3, 0.3, 3.1, 3.25, 0, L.white, LIT); return { ...s, pos: [x, z] }; });
 }

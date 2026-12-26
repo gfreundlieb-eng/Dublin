@@ -295,3 +295,15 @@ Asked for: less angular, less retro. This takes back the PlayStation 2 look of i
 - Found on the way: the soft leaf edges first made the rain almost invisible (fixed); a painted trouser seam looked like a tear; the coarse model for people far away had open seams.
 - Checks in the finished package: mission 13 correct, one route, menus, tram ride Trinity direction: 0 errors. Loading: clothes take about 0.4 s here. Picture time 1484/1186/993 ms against 1256/1037/794 before (one run each, computed without a graphics chip).
 - Not assessed: a real tablet. Passengers in the tram are still flat shapes, fairy lights still small cubes.
+
+## Iteration 24: houses with depth, round lights, real tram passengers
+
+Asked for: yes to "deeper windows and doors, round off the tram passengers and the fairy lights".
+
+- `js/facade.js`: windows and doors lie 12 to 55 cm behind the wall. The shader works this out for each pixel, so it needs no extra shapes; plaster shows on the inner walls, the sun throws a shadow into the opening. `window_depth` in config.js (0 = flat).
+- Real shapes that stick out: window sills, stone hoods, a band above the ground floor, name boards with a cornice and flat columns at shops and pubs. Only on street fronts of the ordinary houses and the terraces.
+- Fairy lights, tree lights and stall lights are small balls. Passengers in the tram have rounded shoulders, faces and hair.
+- Found on the way: one texture lookup slowed every wall down by a third (now only where a window is); dotted light lines along shop windows (fixed).
+- The user measured Speed 53 on a phone with iteration 23.
+- Checks: mission 13 correct, music route, menus, places reachable, people entering shops and boarding trams, tram ride: 0 errors. Picture time 1558/1194/1037 ms against 1459/1016/972 before (one run each, computed without a graphics chip).
+- Not assessed: a real tablet. With "Graphics: fast" the windows stay flat. Landmarks have deep windows but no sills. Passengers in cars and buses are unchanged.

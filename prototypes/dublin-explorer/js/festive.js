@@ -24,7 +24,7 @@ export function buildFestive(b, g, W, streets) {
   for (let d = 9; d < len - 4; d += 13) {
     const A = along(graf.pts, d), P = frame(A.p[0], A.p[1], Math.atan2(A.d[0], A.d[1])), w = 6.1, y = 6.6; b.at(A.p[0], A.p[1]);
     const both = (p, q, s, t, col) => { b.quad(p, q, s, t, UV, L.white, col); b.quad(q, p, t, s, UV, L.white, col); };
-    const bulb = (a, h, k = 0.06, col = LIT) => both(P(a - k, h - k, 0), P(a + k, h - k, 0), P(a + k, h + k, 0), P(a - k, h + k, 0), col);
+    const bulb = (a, h, k = 0.06, col = LIT) => b.ball(...P(a, h, 0), k, L.white, col, 1.25);
     const bar = (a, h, dx, dy, k) => { const l = Math.hypot(dx, dy), nx = -dy / l * k, ny = dx / l * k; both(P(a + nx, h + ny, 0), P(a - nx, h - ny, 0), P(a + dx - nx, h + dy - ny, 0), P(a + dx + nx, h + dy + ny, 0), LIT); };
     for (let i = 0; i <= 44; i++) { const t = i / 44, a = -w + 2 * w * t; bulb(a, y - Math.sin(t * Math.PI) * 0.35); bulb(a, y - 0.35 - Math.abs(Math.sin(t * Math.PI * 4)) * 0.75, 0.055); }
     both(P(-w, y + 0.03, 0), P(w, y + 0.03, 0), P(w, y + 0.06, 0), P(-w, y + 0.06, 0), C('#20242a'));
@@ -39,7 +39,7 @@ export function buildFestive(b, g, W, streets) {
     b.quad(P(-1.3, 0.22, 0.52), P(1.3, 0.22, 0.52), P(1.3, 0.87, 0.52), P(-1.3, 0.87, 0.52), signUV(kind), L.town, WHITE);
     for (const a of [-1.45, 1.45]) for (const f of [-1, 0.75]) { const p = P(a, 0, f); b.cyl(p[0], p[2], 0, 2.4, 0.035, 0.035, 5, L.white, C('#d9d4c6')); }
     for (let i = 0; i < 8; i++) { const a = -1.7 + i * 0.425, e = a + 0.425, c = cols[i % 2]; b.quad(P(a, 2.25, 1.15), P(e, 2.25, 1.15), P(e, 2.8, -0.1), P(a, 2.8, -0.1), UV, L.white, c); b.quad(P(e, 2.25, -1.3), P(a, 2.25, -1.3), P(a, 2.8, -0.1), P(e, 2.8, -0.1), UV, L.white, c); b.quad(P(a, 2, 1.15), P(e, 2, 1.15), P(e, 2.25, 1.15), P(a, 2.25, 1.15), UV, L.white, c); b.quad(P(a, 2.24, 1.15), P(a, 2.79, -0.1), P(e, 2.79, -0.1), P(e, 2.24, 1.15), UV, L.white, C('#c9bfa8')); }
-    for (let i = 0; i < 9; i++) { const p = P(-1.5 + i * 0.375, 0, 1.17); b.block(p[0], p[2], 0.07, 0.07, 2.16, 2.23, yaw, L.white, LIT); }
+    for (let i = 0; i < 9; i++) { const p = P(-1.5 + i * 0.375, 0, 1.17); b.ball(p[0], 2.19, p[2], 0.045, L.white, LIT, 1.25); }
     if (kind === 'flowers') { // buckets on the counter and on two steps beside it
       for (const [n, a0, f, y] of [[7, -1.2, 0.05, 1.02], [4, -2.75, 0.5, 0], [4, -2.75, 0, 0.35], [4, 1.62, 0.5, 0], [4, 1.62, 0, 0.35]]) { if (y === 0.35) { const p = P(a0 + 0.56, 0, 0); b.block(p[0], p[2], 1.5, 0.5, 0, 0.35, yaw, L.wood, WOOD); }
         for (let i = 0; i < n; i++) { const p = P(a0 + i * 0.38, 0, f + (R() - 0.5) * 0.1), tint = C(['#ffffff', '#ffd0d8', '#fff0b0', '#ffb0a0'][Math.floor(R() * 4)]); b.cyl(p[0], p[2], y, y + 0.26, 0.1, 0.13, 7, L.white, C(['#4b5058', '#2f4a3a', '#8b9097'][i % 3], 0.3)); b.cross(p[0], y + 0.5, p[2], 0.62, L.flowers, tint, 2, R() * 3); } }

@@ -1,4 +1,5 @@
 // Procedural central Dublin
+import { dressFront } from './facade.js';
 import { Builder, C, WHITE } from './builder.js';
 import { L } from './textures.js';
 import { rng } from './math.js';
@@ -423,6 +424,7 @@ function makeHouse(b, style, A, B, inward, depth, R, kenney, street) {
   const doorCol = C(DOORS[Math.floor(R() * DOORS.length)]);
   const gc = gLayer === L.door ? doorCol : gLayer === L.portland ? C('#e2dacb') : gcol;
   b.box(cx, cz, w, depth, 0, gh, yaw, { front: { layer: gLayer, col: gc, ur: gur, vr: gLayer === L.portland ? gh / 3 : 1 }, back: { ...o, vr: gh / 3 }, left: { ...o, vr: gh / 3 }, right: { ...o, vr: gh / 3 } });
+  dressFront(b, [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], yaw, w, { layer: upLayer, gh, fh, bays, floors, ground: gLayer, gur, col: gc });
   // in the evening the lit shop or pub shines onto the street
   if (gLayer === L.shop || gLayer === L.pub) { const pub = gLayer === L.pub, k = Math.floor(gur / 2), u = (k + (pub ? 0.508 : 0.824)) / gur, p = [(A[0] + B[0]) / 2 - inward[1] * (u - 0.5) * w, (A[1] + B[1]) / 2 + inward[0] * (u - 0.5) * w]; SHOP_DOORS.push({ p, n: [-inward[0], -inward[1]], kind: pub ? 'pub' : 'shop' });
     if (pub) { const q = (h, y0, y1, o, layer, col, uv) => b.quad(...[[-h, y0], [h, y0], [h, y1], [-h, y1]].map(([e, y]) => [p[0] - inward[1] * e - inward[0] * o, y, p[1] + inward[0] * e - inward[1] * o]), uv || [[0, 1], [1, 1], [1, 0], [0, 0]], layer, col, [-inward[0], 0, -inward[1]]); q(0.6, 0.1, 2.6, 0.012, L.white, C('#2a1a14', 0.3)); q(0.4, 0.45, 2.35, 0.02, L.shop, WHITE, [[0.74, 0.98], [0.91, 0.98], [0.91, 0.32], [0.74, 0.32]]); } }

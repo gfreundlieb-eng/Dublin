@@ -69,6 +69,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Straßenleben: Leute gehen in Läden und Pubs, warten auf die Luas, steigen ein und aus, viele mit Schirm
 - [x] Drei Routen für je eine Schulstunde: fünf Orte, Quiz, Schreibaufgabe, Ergebnis für die Lehrkraft
 - [x] Weiche, moderne Grafik statt Retro-Look: glatte Kleidung, runde Formen, kein Bildrauschen
+- [x] Häuser mit Tiefe: zurückgesetzte Fenster und Türen, Fensterbänke, Ladenschilder; runde Lichterketten
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

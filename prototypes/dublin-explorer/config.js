@@ -13,6 +13,7 @@ window.CONFIG = {
   air_grip: { value: 1.8, min: 0, max: 12, step: 0.2 }, // how much one can steer during a jump
   body_lean: { value: 1, min: 0, max: 2, step: 0.1 }, // how far bodies lean when they start, stop and turn, 0 = always upright
   relief_strength: { value: 1, min: 0, max: 2, step: 0.1 }, // depth of cobbles, bricks and stone; only with Graphics: beautiful
+  window_depth: { value: 1, min: 0, max: 2, step: 0.1 }, // how far windows and doors lie behind the wall, 0 = flat; only with Graphics: beautiful
   gloss_strength: { value: 1, min: 0, max: 2, step: 0.1 }, // how much glass, paint and worn stone mirror; only with Graphics: beautiful
   shadow_softness: { value: 1, min: 0, max: 3, step: 0.1 }, // how fast shadows blur with distance, 0 = one sharp edge; only with Graphics: beautiful
   occlusion_strength: { value: 2, min: 0, max: 4, step: 0.1 }, // how dark corners and the ground under things get, 0 = off; only with Graphics: beautiful

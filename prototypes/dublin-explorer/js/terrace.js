@@ -5,6 +5,7 @@
 // up to it, black railings, small iron balconies and ivy. Built from the painted walls of textures.js.
 import { C, WHITE } from './builder.js';
 import { L } from './textures.js';
+import { sills } from './facade.js';
 
 const COLOURS = ['#d01818', '#f2ac10', '#1550c8', '#7a30c0', '#0f7d45', '#e0527f', '#18191c', '#2aa3b8'];
 const BLACK = C('#1a1b1f', 0.3), STONE = C('#cfc8b8');
@@ -42,6 +43,7 @@ export function terraceHouse(b, A, B, inward, depth, n, R) {
       const p = mid(m, SETBACK - 0.2); b.block(p[0], p[1], bay, 0.3, 0, 0.45, yaw, L.granite, C('#a9a396')); face(u0, u1, 0.45, 1.45, SETBACK - 0.2, L.railing, BLACK, [0, 0, bay / 2.4, 1]); }
   }
   { const m = (d + 0.5) * bay, away = d === 0 ? 1 : -1; for (let k = 0; k < 5; k++) { const u = m + away * (1.25 + R() * 0.5), y = 0.9 + k * 0.55 + R() * 0.3, s = 0.9 - k * 0.1; face(u - s, u + s, y - s, y + s, 0.2 + R() * 0.25, L.leaves, C(k % 2 ? '#5f8a4a' : '#4c7540')); } }
+  sills(b, P, wall, 0, first, 3, bay, floors, fh); for (let i = 0; i < 3; i++) if (i !== d) sills(b, P, wall, i * bay, base, 1, bay, 1, first - base);
   { const p = mid(w / 2, 0.05); b.block(p[0], p[1], w, 0.35, H - 0.35, H + 0.1, yaw, L.portland, C('#d8d0bf')); }
   { const p = mid(d === 0 ? 0.6 : w - 0.6, -deep / 2); b.block(p[0], p[1], 0.8, 1.8, H, H + 1.8, yaw, L.brick, WHITE); }
   return Math.round(H);
