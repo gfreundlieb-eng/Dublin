@@ -229,3 +229,13 @@ The right answer used to be the first one almost everywhere. `answers()` in `js/
 - The rest of the city stayed the same: outside Dawson Street and Grafton Street only 53 of 8 million ground cells differ (poles, trees in a park). All sights and routes can be reached.
 - Shorter than in reality: four stops; the real line has separate stops Dawson and St Stephen's Green, and its trams use different streets in each direction north of Trinity.
 - Not assessed: motion as seen by a person, a real tablet, several players at once (each sees his or her own trams).
+
+## Iteration 18: the Famine Memorial
+
+`js/famine.js` builds the bronze figures, the dog, a three-masted ship and house fronts on both quays; the place is `FAMINE` in `js/layout.js`. No outside models. New board, words, check, tourist and quiz question.
+
+- The board can be reached on foot; all sights still can. In the finished package four player names answered all checks, tourists and 19 quiz questions, 0 errors; mission and tram played through there as well.
+- A picture takes 2% less time in Grafton Street, 5% more at Trinity, 10% more in Smithfield than before iterations 17 and 18 (software drawing, one run each, so within what one run can tell).
+- Facts from a web search; the pages themselves could not be opened from here. Sources disagree on the number of figures (six or seven) and on how many people left Ireland, so the text gives no number of figures and says "at least one million".
+- The figures are free inventions in the spirit of the original, not copies. The place lies about 40 m west of the real one, because the game's city ends there.
+- Not assessed: a real tablet; whether the tone suits a real class.

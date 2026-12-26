@@ -76,6 +76,9 @@ export const GREENST = { id: 'green', name: "St Stephen's Green", pts: [[-36, 35
 // Dawson Street, for the Luas; built last, the houses in its way are left out
 export const DAWSON = { id: 'dawson', name: 'Dawson Street', pts: [[-10, 213], [-8.5, 218], [-3.7, 229], [-4, 262], [3, 300], [8, 345]], cw: 7.2, pw: 2.3, surf: 'asphalt', style: 'none' };
 
+// Famine Memorial and the ship on Custom House Quay (in reality 40 m further east). edge = the quay wall
+export const FAMINE = { at: [285, -63], ship: [309, -53.6], edge: -58.6 };
+
 // plazas / walkable areas (polygons), surf + optional grass areas
 export const PLAZAS = [
   { id: 'collegeGreen', pts: [[-80, 168], [-4, 160], [-4, 218], [-40, 226], [-80, 205]], surf: 'paving' },
@@ -126,6 +129,7 @@ export const STATIONS = [
   { id: 'fortyfoot', pos: [447, 309], look: [474, 318], title: 'The Forty Foot' },
   { id: 'molly', pos: [-45, 214], look: [-39, 214], title: 'Molly Malone' },
   { id: 'green', pos: [-29, 375], look: [-41, 369], title: "St Stephen's Green" },
+  { id: 'famine', pos: [272.5, -67.5], look: [283, -63], title: 'Famine Memorial' },
 ];
 
 export const BOUNDS = { x0: -1200, x1: 560, z0: -520, z1: 640 };

@@ -151,10 +151,22 @@ export const SIGHTS = {
     facts: ['The park opened for everybody in 1880. Sir Arthur Guinness paid for it.', "Fusiliers' Arch, the stone gate, is from 1907.", 'In 1916 the fighting stopped every day so that the park keeper could feed the ducks.'],
     check: { q: 'Why did the fighting stop for a short time every day in 1916?', a: ['Because it was raining.', 'Because the soldiers wanted to swim.', 'Because the park keeper had to feed the ducks.'], correct: 2 },
   },
+  famine: {
+    title: 'Famine Memorial', irish: 'An Gorta Mór (The Great Hunger)', icon: '🕯️',
+    text: [
+      "These thin people of [[bronze]] are walking along the [[quay]] to a ship. They are tired and [[hungry]], and they carry everything they have. A dog is following them. Take a moment here before you read on.",
+      "The Great [[Famine]] began in 1845. A plant [[disease]] destroyed the potatoes, year after year. For millions of poor people potatoes were almost the only food. About one million people died, of [[hunger]] or of [[illnesses]].",
+      "At least one million others left Ireland. Many of them went to North America by ship. The ships were often [[crowded]], and a lot of people died on the way.",
+      "The Irish artist Rowan Gillespie made this memorial. Dublin got it in 1997. In Toronto, in Canada, there is a second group by the same artist. It is called “Arrival” and shows people who have [[survived]] the journey.",
+      "The ship at the quay looks like the Jeanie Johnston. She sailed to North America 16 times during and after the Famine, and nobody died on board. Today visitors can go on a [[replica]] here at Custom House Quay.",
+    ],
+    facts: ['The Great Famine began in 1845. A plant disease destroyed the potatoes.', 'About one million people died, and at least one million left Ireland.', 'The artist Rowan Gillespie made the memorial. It has been in Dublin since 1997.'],
+    check: { q: 'What destroyed the potatoes?', a: ['A big fire', 'A plant disease', 'The cold sea'], correct: 1 },
+  },
 };
 
 export const GLOSSARY = {
-  'bronze': 'Bronze', 'fishmonger': 'Fischverkäuferin', 'wheelbarrow': 'Schubkarre', 'cockles': 'Herzmuscheln', 'mussels': 'Miesmuscheln', 'fever': 'Fieber', 'ghost': 'Geist', 'proof': 'Beweis', 'tram': 'Straßenbahn', 'Luas': 'Straßenbahn in Dublin (irisch: Geschwindigkeit, sprich: „Lu-es“)', 'busker': 'Straßenmusiker',
+  'bronze': 'Bronze', 'quay': 'Kai, Uferstraße (sprich: „ki“)', 'hungry': 'hungrig', 'hunger': 'Hunger', 'Famine': 'Hungersnot', 'disease': 'Krankheit', 'illnesses': 'Krankheiten', 'crowded': 'überfüllt', 'survived': 'überlebt', 'replica': 'Nachbau', 'fishmonger': 'Fischverkäuferin', 'wheelbarrow': 'Schubkarre', 'cockles': 'Herzmuscheln', 'mussels': 'Miesmuscheln', 'fever': 'Fieber', 'ghost': 'Geist', 'proof': 'Beweis', 'tram': 'Straßenbahn', 'Luas': 'Straßenbahn in Dublin (irisch: Geschwindigkeit, sprich: „Lu-es“)', 'busker': 'Straßenmusiker',
   'fountain': 'Springbrunnen', 'bandstand': 'Musikpavillon', 'Fusiliers': 'Füsiliere (Soldaten)', 'park keeper': 'Parkwächter', 'feed': 'füttern',
   'footbridge': 'Fußgängerbrücke', 'cast iron': 'Gusseisen', 'toll': 'Gebühr (Brückenzoll)', 'pedestrians': 'Fußgänger',
   'cobbled': 'mit Kopfsteinpflaster', 'cultural quarter': 'Kulturviertel', 'founded': 'gegründet', 'modelled on': 'nach dem Vorbild von',
@@ -184,6 +196,7 @@ export const TOURISTS = [
   { id: 't13', name: 'Lucas', from: 'Brazil', at: 'fortyfoot', about: 'fortyfoot', look: 'm', q: 'Why are all these people in the sea? It is December!', a: ['They have lost their shoes.', 'It is the Christmas swim. People do it every year on Christmas Day.', 'The sea is very hot in winter.'], correct: 1, thanks: 'In Brazil Christmas is in summer! OK, where is my Santa hat?' },
   { id: 't14', name: 'Anna', from: 'Poland', at: 'molly', about: 'molly', look: 'f', q: 'Who is this woman with the wheelbarrow?', a: ["She was a queen of Ireland.", "She built Grafton Street.", "That's Molly Malone. She is from a famous song about Dublin."], correct: 2, thanks: 'Cockles and mussels, alive, alive, oh! Now I know the song. Thanks!' },
   { id: 't15', name: 'Ben', from: 'England', at: 'green', about: 'green', look: 'm', q: 'What a lovely park! Who paid for it?', a: ['Sir Arthur Guinness. It opened for everybody in 1880.', 'Jonathan Swift. He wrote a book here.', 'The ducks.'], correct: 0, thanks: "Cheers! I'm going to feed the ducks now." },
+  { id: 't16', name: 'Emily', from: 'Canada', at: 'famine', about: 'famine', look: 'f', q: 'My family came to Canada from Ireland in 1847. Why did so many people leave?', a: ["Because they didn't like the rain.", "Because the potatoes were destroyed and they had nothing to eat.", "Because they wanted to see the world."], correct: 1, thanks: 'Yes. My great-great-grandparents were two of them. Thank you for telling me.' },
 ];
 
 export const QUIZ = [
@@ -205,6 +218,7 @@ export const QUIZ = [
   { q: 'What happens at the Forty Foot on Christmas Day?', a: ['A horse race', 'A cold swim in the sea', 'A football match', 'A fish market'], c: 1, s: 'fortyfoot' },
   { q: 'Who is Molly Malone?', a: ['A famous writer', 'A queen', 'The girl from a famous Dublin song', 'The first student at Trinity College'], c: 2, s: 'molly' },
   { q: "When did St Stephen's Green open for everybody?", a: ['1880', '1204', '1988', '2014'], c: 0, s: 'green' },
+  { q: 'When did the Great Famine in Ireland begin?', a: ['In 1916', 'In 1592', 'In 1845', 'In 1988'], c: 2, s: 'famine' },
 ];
 
 export const POSTCARD = {

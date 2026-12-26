@@ -1,0 +1,73 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Question: none; added to a game brought in (evidence/door.md)
+// Date: 2026-12-26
+// The Famine Memorial on Custom House Quay: thin bronze people and a dog on their way to a ship, and a ship like
+// the Jeanie Johnston at the quay wall. The figures are built here, bent and in rags, not taken from the city's people.
+import { C, WHITE } from './builder.js';
+import { L } from './textures.js';
+import { rng } from './math.js';
+import { FAMINE } from './layout.js';
+import { front } from './green.js';
+
+const METAL = ['#38322a', '#332f29', '#3f372b', '#2e2b27'].map(c => C(c, 0.3)), UV = [[0, 1], [1, 1], [1, 0], [0, 0]];
+const sub = (a, b) => a.map((v, i) => v - b[i]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
+/** A tube along points; radii = [across, along] at every point. P turns a local place into the world. */
+function tube(b, P, pts, radii, col, n = 7, rough = 0, R = null) {
+  const rings = pts.map((p, i) => { const w = unit(sub(pts[Math.min(pts.length - 1, i + 1)], pts[Math.max(0, i - 1)])), h = Math.abs(w[1]) > 0.75 ? [0, 0, 1] : [0, 1, 0], u = unit(cross(h, w)), v = cross(w, u), r = radii[i]; return Array.from({ length: n }, (_, k) => { const a = k / n * 6.2832, q = 1 + (R ? (R() - 0.5) * rough : 0), c = Math.cos(a) * r[0] * q, s = Math.sin(a) * r[1] * q; return p.map((o, j) => o + u[j] * c + v[j] * s); }); });
+  for (let i = 0; i + 1 < rings.length; i++) for (let k = 0; k < n; k++) { const e = (k + 1) % n; b.quad(P(rings[i][k]), P(rings[i][e]), P(rings[i + 1][e]), P(rings[i + 1][k]), UV, L.white, col); }
+  for (const [q, i] of [[rings[0], 0], [rings[rings.length - 1], 1]]) for (let k = 1; k + 1 < n; k++) i ? b.tri(P(q[0]), P(q[k]), P(q[k + 1]), UV, L.white, col) : b.tri(P(q[0]), P(q[k + 1]), P(q[k]), UV, L.white, col);
+}
+/** One walking person: lean = how far bent forward, step = length of the stride, kind = shawl, bundle, child or empty hands. */
+function person(b, g, [x, z], yaw, { tall = 1, lean = 0.16, step = 0.26, kind = 'bundle', col = METAL[0], turn = 0 }, R) {
+  const c = Math.cos(yaw), s = Math.sin(yaw), y0 = g.ground(x, z) + 0.05, P = ([u, y, v]) => [x + (u * c + v * s) * tall, y0 + y * tall, z + (-u * s + v * c) * tall]; b.at(x, z);
+  const at = y => lean * Math.max(0, y - 0.9) * 1.5, T = (p, r, n, k = 0) => tube(b, P, p, r, col, n, k, R), hip = 0.98;
+  for (const e of [1, -1]) { const f = step * e; T([[0.085 * e, 0.045, f - 0.1], [0.09 * e, 0.04, f + 0.05], [0.095 * e, 0.03, f + 0.17]], [[0.045, 0.045], [0.05, 0.035], [0.035, 0.02]], 6); T([[0.09 * e, 0.05, f - 0.06], [0.09 * e, 0.28, f * 0.86 - 0.02], [0.085 * e, 0.52, f * 0.5 + 0.05], [0.08 * e, 0.8, f * 0.22 + 0.02]], [[0.036, 0.036], [0.044, 0.044], [0.058, 0.06], [0.075, 0.08]], 6, 0.2); }
+  // the ragged coat: thin, open at the bottom, with a torn hem
+  const skirt = kind === 'shawl' || kind === 'child', hem = skirt ? 0.3 : 0.62; T([[0, 1.5, at(1.5)], [0, 1.4, at(1.4)], [0, 1.18, at(1.18)], [0, hip, at(hip)], [0, 0.8, 0], [0, hem, -0.02]], [[0.09, 0.07], [0.185, 0.105], [0.15, 0.105], [0.145, 0.11], [0.18, 0.15], skirt ? [0.21, 0.29] : [0.2, 0.2]], 11, 0.16);
+  for (let k = 0; k < 9; k++) { const a = k / 9 * 6.2832, e = (k + 0.7) / 9 * 6.2832, w = skirt ? [0.2, 0.28] : [0.19, 0.19], d = 0.05 + R() * 0.13; b.tri(P([Math.sin(a) * w[0], hem + 0.01, Math.cos(a) * w[1]]), P([Math.sin(e) * w[0], hem + 0.01, Math.cos(e) * w[1]]), P([Math.sin((a + e) / 2) * w[0] * 1.04, hem - d, Math.cos((a + e) / 2) * w[1] * 1.04]), UV, L.white, col); }
+  // neck and a narrow head with nose, chin and deep eyes
+  const n = 1.5, f = at(1.55) + 0.02, H = ([u, y, v]) => { const q = Math.cos(turn), r = Math.sin(turn); return [u * q + v * r, y, f + 0.03 + v * q - u * r]; }; T([[0, n - 0.03, f - 0.03], [0, n + 0.1, f + 0.01]], [[0.042, 0.045], [0.038, 0.042]], 6);
+  tube(b, p => P(H(p)), [[0, n + 0.06, 0.05], [0, n + 0.1, 0.035], [0, n + 0.17, 0.02], [0, n + 0.235, 0.005], [0, n + 0.29, 0], [0, n + 0.325, -0.01]], [[0.028, 0.03], [0.05, 0.062], [0.062, 0.082], [0.07, 0.092], [0.06, 0.08], [0.028, 0.04]], col, 9);
+  tube(b, p => P(H(p)), [[0, n + 0.225, 0.09], [0, n + 0.165, 0.122]], [[0.008, 0.008], [0.015, 0.014]], col, 5); for (const e of [1, -1]) { const p = [[-0.02, 0.2], [0.02, 0.2], [0.02, 0.222], [-0.02, 0.222]].map(([u, y]) => P(H([0.031 * e + u, n + y, 0.0905 - Math.abs(u * e + 0.02) * 0.25]))); b.quad(p[0], p[1], p[2], p[3], UV, L.white, C('#0b0a08')); }
+  if (skirt) tube(b, p => P(H(p)), [[0, n - 0.08, -0.03], [0, n + 0.08, -0.035], [0, n + 0.22, -0.03], [0, n + 0.33, -0.025], [0, n + 0.36, -0.02]], [[0.15, 0.09], [0.085, 0.07], [0.082, 0.078], [0.062, 0.07], [0.015, 0.02]], col, 9, 0.08, R);
+  // arms and what they carry
+  const arm = (e, elbow, hand) => T([[0.16 * e, 1.43, at(1.43)], [elbow[0] * e, elbow[1], elbow[2] + at(elbow[1])], [hand[0] * e, hand[1], hand[2] + at(hand[1])]], [[0.052, 0.052], [0.036, 0.038], [0.024, 0.026]], 6, 0.15);
+  if (kind === 'bundle' || kind === 'shawl') { for (const e of [1, -1]) arm(e, [0.24, 1.16, 0.02], [0.07, 1.16, 0.25]); T([[-0.17, 1.2, 0.23 + at(1.2)], [-0.08, 1.21, 0.25 + at(1.2)], [0.06, 1.2, 0.25 + at(1.2)], [0.17, 1.23, 0.22 + at(1.2)]], [[0.04, 0.04], [0.1, 0.095], [0.11, 0.1], [0.045, 0.045]], 8, 0.25); }
+  else if (kind === 'child') { arm(1, [0.23, 1.2, 0.08], [0.02, 1.08, 0.24]); arm(-1, [0.24, 1.18, 0.04], [0.05, 1.28, 0.23]); T([[0.13, 1.02, 0.2 + at(1.1)], [0.05, 1.13, 0.22 + at(1.1)], [-0.06, 1.28, 0.2 + at(1.2)], [-0.09, 1.36, 0.19 + at(1.3)]], [[0.04, 0.04], [0.075, 0.07], [0.085, 0.075], [0.035, 0.035]], 8, 0.15); T([[-0.1, 1.36, 0.19 + at(1.3)], [-0.11, 1.44, 0.185 + at(1.3)], [-0.11, 1.52, 0.17 + at(1.3)]], [[0.035, 0.04], [0.058, 0.066], [0.025, 0.03]], 8); }
+  else if (kind === 'carry') { for (const e of [1, -1]) arm(e, [0.27, 1.25, 0.12], [0.2, 1.5, 0.1]); T([[-0.52, 1.3, 0.0], [-0.3, 1.55, 0.02], [0, 1.62, -0.03], [0.26, 1.53, 0.02], [0.4, 1.32, 0.05]].map(p => [p[0], p[1], p[2] + at(1.45)]), [[0.05, 0.05], [0.1, 0.11], [0.12, 0.12], [0.1, 0.1], [0.05, 0.05]], 9, 0.18); T([[-0.5, 1.33, at(1.45)], [-0.56, 1.2, 0.03 + at(1.45)], [-0.57, 1.1, 0.05 + at(1.45)]], [[0.04, 0.04], [0.065, 0.075], [0.03, 0.035]], 8); T([[0.38, 1.34, 0.05 + at(1.45)], [0.44, 1.05, 0.08 + at(1.45)], [0.45, 0.8, 0.05 + at(1.45)]], [[0.055, 0.055], [0.04, 0.04], [0.028, 0.028]], 6); }
+  else for (const e of [1, -1]) arm(e, [0.21, 1.14, -0.03], [0.2, 0.88, 0.07 * e]);
+  g.fillCircle(x, z, 0.42, k => { g.walk[k] = 0; });
+}
+function dog(b, g, [x, z], yaw, col, R) {
+  const c = Math.cos(yaw), s = Math.sin(yaw), y0 = g.ground(x, z) + 0.05, P = ([u, y, v]) => [x + u * c + v * s, y0 + y, z - u * s + v * c], T = (p, r, n) => tube(b, P, p, r, col, n, 0.12, R); b.at(x, z);
+  T([[0, 0.5, -0.34], [0, 0.53, -0.16], [0, 0.49, 0.1], [0, 0.52, 0.26]], [[0.05, 0.06], [0.07, 0.075], [0.085, 0.12], [0.055, 0.07]], 8); T([[0, 0.53, 0.24], [0, 0.55, 0.4], [0, 0.5, 0.52]], [[0.045, 0.055], [0.045, 0.05], [0.05, 0.055]], 7); T([[0, 0.51, 0.48], [0, 0.44, 0.64], [0, 0.41, 0.72]], [[0.052, 0.055], [0.03, 0.035], [0.018, 0.02]], 7);
+  for (const [u, v, f] of [[0.055, 0.22, 0.08], [-0.055, 0.2, -0.07], [0.055, -0.28, -0.1], [-0.055, -0.26, 0.08]]) T([[u, 0.46, v], [u, 0.24, v + f * 0.5 + (v < 0 ? -0.05 : 0.02)], [u, 0.02, v + f]], [[0.04, 0.05], [0.02, 0.022], [0.018, 0.022]], 5); T([[0, 0.52, -0.33], [0, 0.4, -0.45], [0, 0.22, -0.48]], [[0.018, 0.018], [0.014, 0.014], [0.008, 0.008]], 5); for (const e of [1, -1]) b.tri(P([0.045 * e, 0.55, 0.46]), P([0.06 * e, 0.47, 0.44]), P([0.05 * e, 0.54, 0.52]), UV, L.white, col); g.fillCircle(x, z, 0.4, k => { g.walk[k] = 0; });
+}
+/** A three-masted ship after the Jeanie Johnston; the bow points along +x. */
+function ship(b, g) {
+  const [X, Z] = FAMINE.ship, W = -1.9, P = ([l, y, w]) => [X + l, W + y, Z + w], half = 15, black = C('#17181c', 0.2), white = C('#ddd8c8', 0.1), red = C('#6d2a22'), wood = C('#8a6642'), spar = C('#b98a55'), rope = C('#2b2723'), sail = C('#d9cfb6'); b.at(X, Z);
+  const S = [[-15, 1.5, 3.7], [-13.5, 2.5, 3.5], [-9, 3.2, 3.15], [-3, 3.5, 3.0], [4, 3.45, 3.05], [9, 2.85, 3.3], [12.5, 1.6, 3.65], [15, 0.12, 4.0]], bands = [[-1, 0.7, red], [0.25, 0.86, black], [0.62, 0.97, white], [0.74, 0.985, black], [1, 1, black]], p = (s, i, e) => { const [l, w, h] = S[s], [t, k] = bands[i]; return P([l + (s === 7 && i < 2 ? -1.2 + i * 0.6 : 0), t < 0 ? -1 : h * t, w * k * e]); };
+  for (let s = 0; s + 1 < S.length; s++) for (let i = 0; i + 1 < bands.length; i++) for (const e of [1, -1]) { const q = [p(s, i, e), p(s + 1, i, e), p(s + 1, i + 1, e), p(s, i + 1, e)]; e > 0 ? b.quad(q[0], q[1], q[2], q[3], UV, L.white, bands[i][2]) : b.quad(q[1], q[0], q[3], q[2], UV, L.white, bands[i][2]); }
+  for (let i = 0; i + 1 < bands.length; i++) b.quad(p(0, i, -1), p(0, i, 1), p(0, i + 1, 1), p(0, i + 1, -1), UV, L.white, bands[i][2]); // stern
+  for (let s = 0; s + 1 < S.length; s++) { const d = (k, e) => P([S[k][0], S[k][2] - 0.75, S[k][1] * 0.97 * e]); b.quad(d(s, 1), d(s + 1, 1), d(s + 1, -1), d(s, -1), [[0, 1], [2, 1], [2, 0], [0, 0]], L.wood, wood); for (const e of [1, -1]) { const q = [P([S[s][0], S[s][2], S[s][1] * 0.985 * e]), P([S[s + 1][0], S[s + 1][2], S[s + 1][1] * 0.985 * e]), d(s + 1, e), d(s, e)]; e > 0 ? b.quad(q[0], q[1], q[2], q[3], UV, L.white, wood) : b.quad(q[1], q[0], q[3], q[2], UV, L.white, wood); } }
+  for (const [l, len, w] of [[-10, 4.2, 2.8], [0.6, 3, 2.2]]) { const [x, y, z] = P([l, 2.3, 0]); b.block(x, z, len, w, y, y + 1.9, 0, L.wood, C('#c9b48a')); for (const e of [1, -1]) for (let i = 0; i < 3; i++) b.block(x - len * 0.3 + i * len * 0.3, z + e * (w / 2 + 0.01), 0.42, 0.05, y + 0.95, y + 1.4, 0, L.white, C('#ffcf7a')); }
+  const line = (a, c, r = 0.022, col = rope, n = 4) => tube(b, P, [a, c], [[r, r], [r, r]], col, n), bow = [21, 5.6, 0]; tube(b, P, [[12.5, 3.7, 0], bow], [[0.2, 0.2], [0.09, 0.09]], spar, 7);
+  const M = [[8, 21, true], [-0.8, 23, true], [-9.2, 17.5, false]]; for (const [l, h, square] of M) { tube(b, P, [[l, 2, 0], [l - 0.15, h * 0.55, 0], [l - 0.3, h, 0]], [[0.24, 0.24], [0.18, 0.18], [0.06, 0.06]], spar, 8);
+    if (square) for (const [t, w] of [[0.36, 5.2], [0.55, 4.5], [0.7, 3.6], [0.84, 2.6]]) { const y = h * t; tube(b, P, [[l + 0.25, y, -w], [l + 0.25, y, 0], [l + 0.25, y, w]], [[0.05, 0.05], [0.1, 0.1], [0.05, 0.05]], spar, 6); tube(b, P, [[l + 0.3, y + 0.12, -w * 0.9], [l + 0.32, y + 0.17, -w * 0.4], [l + 0.32, y + 0.17, w * 0.4], [l + 0.3, y + 0.12, w * 0.9]], [[0.06, 0.06], [0.16, 0.14], [0.16, 0.14], [0.06, 0.06]], sail, 7, 0.2, rng(1847)); } // furled sails
+    else { tube(b, P, [[l, 4.6, 0], [l - 6.4, 5.2, 0]], [[0.1, 0.1], [0.06, 0.06]], spar, 6); tube(b, P, [[l, 11, 0], [l - 4.4, 13.6, 0]], [[0.08, 0.08], [0.05, 0.05]], spar, 6); tube(b, P, [[l - 0.2, 4.85, 0], [l - 3, 5.15, 0], [l - 5.8, 5.4, 0]], [[0.18, 0.18], [0.17, 0.17], [0.08, 0.08]], sail, 7); }
+    for (const e of [1, -1]) for (const o of [-1.5, -0.7, 0.1]) line([l + o, 3.1, 3.05 * e * (l < -5 ? 0.92 : l > 5 ? 0.92 : 1)], [l - 0.15, h * 0.55, 0]); for (const e of [1, -1]) for (let i = 1; i < 7; i++) { const t = i / 8, w = 3.05 * (Math.abs(l) > 5 ? 0.92 : 1) * e * (1 - t), y = 3.1 + (h * 0.55 - 3.1) * t; line([l - 1.5 + 1.35 * t, y, w], [l + 0.1 - 0.25 * t, y, w], 0.012); } }
+  line([7.8, 19.5, 0], bow); line([7.8, 13, 0], [17, 4.7, 0]); line([-1, 21, 0], [7.8, 14, 0]); line([-9.4, 16, 0], [-1, 11, 0]); line([-9.4, 17, 0], [-14.8, 3.8, 0]);
+  ['#169b62', '#ffffff', '#ff883e'].forEach((c, i) => { const l = -14.9 - i * 0.55, y = 5.1; for (const e of [0, 1]) { const q = [P([l, y, 0.01]), P([l - 0.55, y - 0.05, 0.01]), P([l - 0.55, y + 0.95, 0.01]), P([l, y + 1, 0.01])]; e ? b.quad(q[0], q[1], q[2], q[3], UV, L.white, C(c)) : b.quad(q[1], q[0], q[3], q[2], UV, L.white, C(c)); } }); line([-14.8, 3.5, 0], [-14.8, 6.3, 0], 0.04, spar);
+  { const [x, , z] = P([-6, 0, -3.3]), y1 = W + 3.0, z0 = FAMINE.edge; for (const o of [-0.55, 0.55]) tube(b, q => q, [[x + o, 0.35, z0], [x + o, y1 + 0.1, z]], [[0.05, 0.05], [0.05, 0.05]], spar, 5); b.quad([x - 0.55, 0.36, z0], [x - 0.55, y1 + 0.1, z], [x + 0.55, y1 + 0.1, z], [x + 0.55, 0.36, z0], [[0, 0], [0, 3], [1, 3], [1, 0]], L.wood, wood, [0, 1, 0]); }
+  for (const l of [-9, 0.6, 9]) b.lights.push([X + l, W + 5, Z, 0.8]);
+}
+export function buildFamine(b, g) {
+  const R = rng(1847), [x, z] = FAMINE.at; b.at(x, z); const x0 = x - 13, x1 = x + 13, z0 = z - 3.6, z1 = z + 3.8, h = 0.1, stone = C('#a9a59b'); // a low platform of granite under the figures
+  g.fillPoly([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], k => { if (g.walk[k]) g.h[k] = 10; }); for (let i = x0; i < x1; i += 2) { b.quad([i, h, z0], [i, h, z1], [i + 2, h, z1], [i + 2, h, z0], [[0, 0], [0, 2.5], [0.7, 2.5], [0.7, 0]], L.paving, stone, [0, 1, 0]); b.quad([i + 2, 0, z0], [i, 0, z0], [i, h, z0], [i + 2, h, z0], UV, L.granite, stone); b.quad([i, 0, z1], [i + 2, 0, z1], [i + 2, h, z1], [i, h, z1], UV, L.granite, stone); } b.quad([x0, 0, z0], [x0, 0, z1], [x0, h, z1], [x0, h, z0], UV, L.granite, stone); b.quad([x1, 0, z1], [x1, 0, z0], [x1, h, z0], [x1, h, z1], UV, L.granite, stone);
+  // old quay houses on both banks, in front of the bare walls
+  for (const [from, side] of [[152, -1], [112, 1]]) for (let a = from; a < 357; a += 11.5) { const e = Math.min(a + 11.5, 358), edge = q => { let v = side < 0 ? -77 : 6; while (!g.walkable(q, v) && Math.abs(v + 40) > 20) v -= side * 0.25; return v + side * 0.3; }, p = edge(a + 0.3), q = edge(e - 0.3), m = (p + q) / 2, w = Math.hypot(e - a, q - p), t = Math.atan2(-(q - p), e - a), c = (a + e) / 2; front(b, c - w / 2, c + w / 2, m, 12 + Math.floor(R() * 3) * 1.7, side < 0 ? t : t + Math.PI, 4, R, 0.4); }
+  const E = Math.PI / 2, who = [[7, -0.7, 0.06, { tall: 1.08, lean: 0.1, kind: 'bundle', col: METAL[0] }], [4.4, 1.2, -0.1, { tall: 1.0, lean: 0.2, step: 0.2, kind: 'shawl', col: METAL[1], turn: -0.3 }], [2.2, -1.3, 0.12, { tall: 1.12, lean: 0.24, step: 0.3, kind: 'carry', col: METAL[2] }], [-0.6, 0.9, -0.05, { tall: 0.98, lean: 0.14, step: 0.22, kind: 'child', col: METAL[3], turn: 0.25 }], [-3, -0.9, 0.05, { tall: 1.05, lean: 0.3, step: 0.18, kind: 'empty', col: METAL[1] }], [-5.6, 0.8, -0.12, { tall: 1.02, lean: 0.12, kind: 'bundle', col: METAL[2], turn: 0.7 }]];
+  for (const [u, v, t, o] of who) person(b, g, [x + u, z + v], E + t, o, R); dog(b, g, [x - 8.4, z - 0.5], E + 0.05, METAL[0], R);
+  for (const u of [-7, 0, 7]) { b.cyl(x + u, z - 2.7, h, h + 0.12, 0.14, 0.14, 8, L.white, C('#ffe3b0')); b.lights.push([x + u, 0.8, z - 2.2, 0.55]); } // low lamps in the ground
+  ship(b, g);
+}

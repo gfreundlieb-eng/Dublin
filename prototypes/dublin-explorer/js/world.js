@@ -8,6 +8,7 @@ import { terraceHouse } from './terrace.js';
 import { buildCroke } from './croke.js';
 import { buildSeaside } from './seaside.js';
 import { buildFestive } from './festive.js';
+import { buildFamine } from './famine.js';
 import { buildLuas } from './luas.js';
 import { front } from './green.js';
 import { buildGreen, buildMolly, markGreen, lakeWater, WALKS, LANE } from './green.js';
@@ -344,7 +345,7 @@ export function buildWorld(r, kenney) {
   }
 
   for (const w of [...WALKS, LANE]) streets.push({ id: w.id, name: w.name || "St Stephen's Green", pts: w.pts, cw: w.w, pw: 0, pwL: 0, pwR: 0 }); // for the people who walk there
-  buildLuas(b, g, W);
+  buildLuas(b, g, W); buildFamine(b, g);
   W.meshes = b.finish(r); W.lights = b.lights; W.tris = b.tris; W.houses = houses.length; W.lm = lm;
   W.getGround = (x, z) => g.ground(x, z);
   return W;
