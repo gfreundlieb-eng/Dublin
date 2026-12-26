@@ -143,7 +143,7 @@ void main(){
 const SKIN_FS = `#version 300 es
 precision highp float; uniform float uClipY;
 in vec3 vW; in vec3 vN; in vec2 vUV; flat in int vR; in vec4 vSh; in vec3 vObj;
-uniform sampler2D uTex; uniform int uMode; uniform vec3 uSkin, uHair; uniform vec3 uRegCol[11]; uniform int uPattern; uniform vec3 uPatCol; uniform float uHighlight;
+uniform sampler2D uTex; uniform int uMode; uniform vec3 uSkin, uHair; uniform vec3 uRegCol[11]; uniform int uPattern; uniform vec3 uPatCol, uShirt; uniform float uHighlight; uniform int uCoat;
 ${COMMON}
 out vec4 o;
 void main(){
@@ -151,13 +151,25 @@ void main(){
   vec3 base; float spec = 0.0;
   if (uMode == 0) { base = t.rgb; spec = 0.25; }
   else if (uMode == 1) { float l = dot(t.rgb, vec3(0.299, 0.587, 0.114)); base = uSkin * (l / 0.56) * mix(vec3(1.0), t.rgb / max(l, 0.05), 0.18); spec = 0.04; }
-  else if (uMode == 2) { float l = dot(t.rgb, vec3(0.299, 0.587, 0.114)); base = uHair * (0.35 + 0.95 * l); spec = 0.08; }
+  else if (uMode == 2) { float l = dot(t.rgb, vec3(0.299, 0.587, 0.114)); base = uHair * (0.35 + 0.95 * l) * (uEve.x > 0.0 ? 0.72 : 1.0); spec = 0.08; }
   else {
-    base = uRegCol[vR];
+    base = uRegCol[vR]; float ax = abs(vObj.x);
     bool top = vR >= 1 && vR <= 4;
     if (top && uPattern == 1) { float s = step(0.5, fract(vObj.y * 9.0)); base = mix(base, uPatCol, s); }
     if (top && uPattern == 2 && vR == 1) { float x = vObj.x; base = x < -0.055 ? vec3(0.09, 0.55, 0.32) : (x > 0.055 ? vec3(0.98, 0.52, 0.18) : vec3(0.96)); }
     if (top && uPattern == 3) { base = (vR == 1 && abs(vObj.x) < 0.045 && vObj.z > 0.0) ? uPatCol : base; }
+    if (uCoat > 0) { // painted details of jackets, as on old game textures
+      float front = step(0.02, vObj.z) * float(vR == 1), y = vObj.y;
+      if (uCoat == 1 || uCoat == 4 || uCoat == 5) { float w = uCoat == 1 ? mix(0.03, 0.085, smoothstep(1.0, 1.5, y)) : mix(-0.05, 0.085, smoothstep(1.18, 1.52, y));
+        if (front > 0.5 && ax < w && y > 0.9) base = uCoat == 1 && ax < 0.016 && y < 1.42 ? uShirt * 0.6 : uShirt * (1.0 - 0.45 * smoothstep(w - 0.022, w, ax)); else if (front > 0.5 && ax < w + 0.022) base *= 1.35;
+        if (front > 0.5 && uCoat == 4 && w < 0.0 && abs(vObj.x - 0.03) < 0.012 && fract(y * 8.0) < 0.2) base *= 0.35; }
+      if (uCoat == 2 && front > 0.5) { if (ax < 0.007) base *= 0.35; else if (ax < 0.02) base *= 1.2; if (y > 1.36 && abs(ax - 0.035) < 0.006) base = vec3(0.7); }
+      if (uCoat == 3) { float band = vR == 1 ? max(step(abs(y - 1.1), 0.028), step(abs(y - 1.27), 0.028)) : max(step(abs(ax - 0.36), 0.022), step(abs(ax - 0.56), 0.022)); base = mix(base, vec3(0.72, 0.75, 0.78), band); if (vR == 1 && y < 0.98) base = vec3(0.1, 0.13, 0.22); if (front > 0.5 && ax < 0.006) base *= 0.3; }
+      if (front > 0.5 && uCoat != 3 && abs(y - 1.03 - ax * 0.25) < 0.006 && ax > 0.08 && ax < 0.17) base *= 0.4; // pockets
+      if (vR == 4 && ax > (0.63)) base *= 0.78; // cuffs
+    }
+    if (uMode == 3 && vR <= 9) { vec3 g = floor(vObj * 80.0); float weave = fract(sin(dot(g, vec3(12.9898, 78.233, 37.719))) * 43758.5453); // coarse cloth with folds, as painted for a small texture
+      float fold = sin(vObj.y * 31.0 + sin(vObj.x * 23.0) * 2.2 + vObj.z * 9.0) * sin(vObj.x * 19.0 + vObj.y * 11.0); base *= 0.84 + 0.2 * weave + 0.12 * fold; }
     float n = fract(sin(dot(floor(vUV * 900.0), vec2(12.9898, 78.233))) * 43758.5453);
     base *= 0.94 + 0.06 * n;
   }

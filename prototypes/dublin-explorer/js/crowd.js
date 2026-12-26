@@ -4,13 +4,15 @@
 // (out of sight) so the streets around the player always feel busy.
 import { Character } from './character.js';
 import { offset } from './world.js';
+import { dress, GARDA, BUSKER } from './outfits.js';
+import { rng } from './math.js';
 
 const HELLO = ['Hi there!', 'Hello!', "How's it going?", 'Welcome to Dublin!', 'Enjoy your day!', "Lovely day, isn't it?", 'Hiya!', 'Have a nice day!'];
 const SORRY = ['Sorry!', 'Excuse me!', 'Oops, sorry!'];
 const CLIP_SPEED = { walk: 1.75, walkFormal: 1.6, jog: 4.6 };
 // walkers per 100 m of pavement
 const DENSITY = { henry: 10, earl: 9, grafton: 10, templebar: 10, oconnell: 6, westmoreland: 6, college: 5, fleet: 6, merchants: 4, templeLane: 3,
-  dame: 4, abbey: 3, liffeySt: 3, capel: 3, dolier: 3, parliament: 3, castleSt: 3, werburgh: 2, bride: 1, patrickSt: 2, quayN: 3, quayS: 3,
+  merrion: 6, dame: 4, abbey: 3, liffeySt: 3, capel: 3, dolier: 3, parliament: 3, castleSt: 3, werburgh: 2, bride: 1, patrickSt: 2, quayN: 3, quayS: 3,
   b_hapenny: 12, b_oconnellBridge: 6, b_millennium: 6, b_grattan: 3,
   smithfieldSq: 4, smithLink: 5, churchSt: 2, queenSt: 2, bridgeSt: 2, bridgefoot: 2, highSt: 3, thomasSt: 5, jamesSt: 4, craneSt: 3, marketSt: 6, b_fatherMathew: 4, b_mellows: 4 };
 const NEAR = 70;       // people within this distance avoid each other and greet
@@ -45,14 +47,14 @@ class Path {
 
 export class Crowd {
   constructor({ W, grid, models, randomLook, R }) {
-    this.W = W; this.grid = grid; this.models = models; this.randomLook = randomLook; this.R = R;
+    this.W = W; this.grid = grid; this.models = models; this.randomLook = randomLook; this.R = R; this.R2 = rng(1759); // its own numbers for clothes
     this.paths = []; this.movers = []; this.statics = []; this.groups = []; this.all = [];
     this.near = []; this.drawList = []; this.bubbles = []; this.greetCool = 3; this.rebalanceT = 0; this.maxDraw = 40; this.lodDist = 15;
     this.tmp = {};
   }
-  person(body, extra) {
+  person(body, extra, style = 'walk') {
     const R = this.R; body = body || (R() < 0.5 ? 'm' : 'f');
-    const ch = new Character(this.models[body], { ...this.randomLook(R, body), ...(extra || {}) });
+    const ch = new Character(this.models[body], { ...this.randomLook(R, body), ...dress(this.R2, body, style), ...(extra || {}) });
     ch.uid = this.all.length + 1; ch.greetT = 0; ch.far = 1e9; ch.animAcc = 0; this.all.push(ch); return ch;
   }
   build() {
@@ -119,9 +121,9 @@ export class Crowd {
     for (let k = 0; k < n; k++) {
       const p = this.pickPath(); const kind = R();
       const style = p.id === 'quayN' && kind < 0.18 ? 'jog' : kind < 0.2 ? 'walkFormal' : 'walk';
-      const extra = style === 'walkFormal' ? { top: 'long', topCol: ['#263238', '#1f2a44', '#3e2723', '#455a64'][Math.floor(R() * 4)], bottom: 'trousers', bottomCol: '#1f2a44', pattern: 0 }
-        : style === 'jog' ? { top: 'tee', bottom: 'shorts', pattern: 0 } : null;
-      const ch = this.person(null, extra);
+      if (style === 'walkFormal') R(); // was the colour of the suit; keeps the order of the numbers
+      const extra = style === 'jog' ? { top: 'tee', bottom: 'shorts', pattern: 0 } : null;
+      const ch = this.person(null, extra, style);
       ch.kind = 'walker'; ch.style = style; ch.path = p; ch.s = R() * p.len; ch.dir = R() < 0.5 ? 1 : -1; ch.o = {};
       ch.base = style === 'jog' ? 2.9 + R() * 0.6 : style === 'walkFormal' ? 1.35 + R() * 0.2 : 1.05 + R() * 0.4; ch.speed = ch.base; ch.vNow = ch.base;
       ch.lane = this.laneFor(p); ch.lat = ch.dir * ch.lane; ch.dodge = 0; ch.dodgeT = 0; ch.stuck = 0;
@@ -129,7 +131,7 @@ export class Crowd {
       this.placeWalker(ch, true); this.movers.push(ch);
       // some walk in pairs (friends, couples, parent with teen)
       if (style === 'walk' && p.halfW >= 0.9 && R() < 0.28) {
-        const m = this.person(null); m.kind = 'mate'; m.leader = ch; ch.mate = m; m.vNow = ch.vNow; this.placeMate(m, 1); this.movers.push(m);
+        const m = this.person(null, { prop: null }); if (this.R2() < 0.3) { m.scale = 0.7 + this.R2() * 0.12; m.look.hat = this.R2() < 0.4 ? 'beanie' : 'none'; m.look.beard = false; m.look.top = 'hoodie'; m.look.topCol = this.R2() < 0.5 ? '#5b3a8c' : '#28345c'; m.applyLook(); } m.kind = 'mate'; m.leader = ch; ch.mate = m; m.vNow = ch.vNow; this.placeMate(m, 1); this.movers.push(m);
       }
     }
   }
@@ -252,7 +254,7 @@ export class Crowd {
   // ------------------------------------------------------------------ people who stay in one place
   spot(x, z, r = 6) { const [a, b] = this.grid.nearestWalkable(x, z, r); return [a, b]; }
   standing(x, z, yaw, clip, body, extra) {
-    const ch = this.person(body, extra); const [a, b] = this.spot(x, z, 3);
+    const ch = this.person(body, extra, 'stand'); const [a, b] = this.spot(x, z, 3);
     ch.pos = [a, this.grid.ground(a, b), b]; ch.yaw = yaw; ch.play(clip, 0.01); ch.kind = 'static';
     this.statics.push(ch); return ch;
   }
@@ -276,13 +278,13 @@ export class Crowd {
     return out;
   }
   busker(x, z, yaw, n) {
-    const [bx, bz] = this.spot(x, z); const b = this.standing(bx, bz, yaw, 'dance', 'm'); b.say = ['Thanks for listening!', 'Have a great day in Dublin!', 'Cheers!'];
+    const [bx, bz] = this.spot(x, z); const b = this.standing(bx, bz, yaw, 'idle', 'm', BUSKER); b.say = ['Thanks for listening!', 'Have a great day in Dublin!', 'Cheers!'];
     const aud = this.audience([bx, bz], yaw, n, 3.4, 1.7);
     this.groups.push({ type: 'busker', lead: b, members: aud, t: 4 });
   }
   tour(x, z, groupYaw, n, lines) {
     const [gx, gz] = this.spot(x, z);
-    const guide = this.standing(gx, gz, groupYaw, 'talk', null, { top: 'long', topCol: '#f9a825', pattern: 0 });
+    const guide = this.standing(gx, gz, groupYaw, 'talk', null, { top: 'hoodie', topCol: '#f9a825', prop: 'umbrella', pattern: 0 });
     guide.say = lines; guide.lineI = 0;
     const members = this.audience([gx, gz], groupYaw, n, 2.6, 1.5);
     this.groups.push({ type: 'tour', lead: guide, members, t: 3 });
@@ -291,7 +293,7 @@ export class Crowd {
     const R = this.R; const c = Math.cos(yaw), s = Math.sin(yaw); const two = R() < 0.55;
     const slots = two ? [-0.45, 0.45] : [(R() - 0.5) * 0.8];
     const people = slots.map(lx => {
-      const ch = this.person(null); ch.pos = [x + lx * c + s * 0.08, 0.05, z - lx * s + c * 0.08]; ch.pos[1] = this.grid.ground(x, z) + 0.05;
+      const ch = this.person(null, null, 'sit'); ch.pos = [x + lx * c + s * 0.08, 0.05, z - lx * s + c * 0.08]; ch.pos[1] = this.grid.ground(x, z) + 0.05;
       ch.yaw = yaw; ch.kind = 'sitter'; ch.play(two ? 'sitTalk' : 'sit', 0.01); this.statics.push(ch); return ch;
     });
     if (two) this.groups.push({ type: 'bench', members: people, speaker: 0, t: 3 });
@@ -313,6 +315,10 @@ export class Crowd {
     const hb = W.bridges.find(b => b.id === 'hapenny');
     if (hb) for (const k of [-1, 1]) { const x = hb.c[0] + hb.t[0] * 1.45 * k + hb.n[0] * 4 * k, z = hb.c[1] + hb.t[1] * 1.45 * k + hb.n[1] * 4 * k;
       if (this.grid.canStand(x, z, 0.25)) this.standing(x, z, Math.atan2(hb.t[0] * k, hb.t[1] * k), 'idle'); }
+    // a Garda (police officer) at busy places, people with phones around the busker, and couples admiring the doors of Merrion Square
+    for (const [x, z, yaw] of [[-772, -22, 2.4], [-172, 124, 0.4], [-26, -60, 1.2], [6, 172, -1.5]]) this.standing(x, z, yaw, 'idle', 'm', GARDA);
+    this.standing(200, 300, Math.PI / 2, 'idle', 'f', { prop: 'umbrella', top: 'jacket', topCol: '#4d3275' }); this.standing(200.2, 301, Math.PI / 2, 'talk', 'm', { top: 'jacket', topCol: '#1f2b48', prop: null }); this.standing(190, 340, -Math.PI / 2, 'idle', 'm', { prop: 'phone' });
+    for (const gr of this.groups) if (gr.type === 'busker') gr.members.slice(0, 2).forEach(m => { m.look.prop = 'phone'; m.applyLook(); });
     // benches
     for (const [x, z, yaw] of W.benches) this.bench(x, z, yaw);
   }

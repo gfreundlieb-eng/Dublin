@@ -1,0 +1,147 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Question: none; added to a game brought in (evidence/door.md)
+// Date: 2026-12-26
+// Clothes, hats and things to carry in the look of a PlayStation 2 game: straight cut, few big facets.
+// Everything is computed from the two character models when they load; no extra files.
+// The clothes follow the kind of thing people wear in the person's reference video.
+
+const LEG = 0.114;
+const mix = (a, b, t) => a + (b - a) * t, sat = v => v < 0 ? 0 : v > 1 ? 1 : v, step = (a, b, v) => { const t = sat((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+
+// Put a vertex of the tight clothes onto straight-cut ones. wide = extra width of a jacket in metres.
+function cut(p, k, wide) {
+  let [x, y, z] = p; const ax = Math.abs(x), s = x < 0 ? -1 : 1, top = k === 'm' ? 1.456 : 1.418;
+  if (ax > 0.27 && y > 1.28) { // sleeve
+    const zc = -0.07, dy = y - top, dz = z - zc, l = Math.hypot(dy, dz) || 1, rad = mix(0.058, 0.043, step(0.27, 0.66, ax)) + wide * 0.45; return [x, top + dy / l * rad, zc + dz / l * rad];
+  }
+  if (y > 0.17 && y < 0.86) { // trouser leg
+    const cz = y > 0.54 ? mix(-0.04, -0.036, (y - 0.54) / 0.43) : mix(-0.07, -0.04, (y - 0.09) / 0.45), cx = s * LEG, dx = x - cx, dz = z - cz, l = Math.hypot(dx, dz) || 1, rad = mix(0.076, 0.088, step(0.3, 0.86, y));
+    const t = step(0.86, 0.78, y); return [mix(x, cx + dx / l * rad, t), y, mix(z, cz + dz / l * rad, t)];
+  }
+  if (y >= 0.86 && y < 1.44 && ax < 0.27) { // hips, belly and chest: one straight oval
+    const zc = -0.02, rx = (k === 'm' ? mix(0.178, 0.186, step(0.95, 1.35, y)) : mix(0.178, 0.168, step(0.95, 1.15, y))) + wide, rz = 0.135 + wide, dz = z - zc, l = Math.hypot(x / rx, dz / rz) || 1;
+    const t = wide > 0 ? step(1.46, 1.32, y) : step(1.4, 1.15, y) * 0.75; return [mix(x, x / l, t), y, mix(z, zc + dz / l, t)];
+  }
+  if (y >= 1.44) return [x, Math.min(y, mix(top + 0.095, top + 0.035, step(0.07, 0.24, ax))), z]; // shoulders slope, no neck muscles
+  return p;
+}
+
+/** Slimmer arms and legs for the skin that shows under T-shirts and shorts. Returns a copy of the places of the vertices. */
+export function slim(src, k) {
+  const P = Float32Array.from(src.P), top = k === 'm' ? 1.456 : 1.418;
+  for (let i = 0; i < P.length; i += 3) { const ax = Math.abs(P[i]), y = P[i + 1], z = P[i + 2];
+    if (ax > 0.2 && y > 1.28) { const f = mix(1, k === 'm' ? 0.74 : 0.86, step(0.2, 0.27, ax) * step(0.7, 0.62, ax)); P[i + 1] = top + (y - top) * f; P[i + 2] = -0.07 + (z + 0.07) * f; }
+    else if (y > 0.17 && y < 0.8) { const f = mix(1, 0.86, step(0.17, 0.26, y) * step(0.8, 0.7, y)), cx = P[i] < 0 ? -LEG : LEG; P[i] = cx + (P[i] - cx) * f; P[i + 2] = -0.045 + (z + 0.045) * f; } }
+  return P;
+}
+
+/** Join the vertices of a skinned mesh into few big facets. src = arrays of character.js; keep(region) chooses parts. */
+export function facets(src, k, keep, wide = 0) {
+  const { P, N, R, J, W, I } = src, cells = new Map(), cell = new Int32Array(R.length).fill(-1), list = [];
+  for (let i = 0; i < R.length; i++) {
+    if (!keep(R[i])) continue; const q = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], c = cut(q[1] >= 1.44 || (Math.abs(q[0]) >= 0.24 && Math.abs(q[0]) <= 0.27) ? q.map((v, a) => v + N[i * 3 + a] / 127 * wide * 0.6) : q, k, wide);
+    const arm = Math.abs(q[0]) > 0.24 && q[1] > 1.28, foot = q[1] < 0.17, d = arm ? [0.075, 0.05, 0.05] : foot ? [0.035, 0.04, 0.045] : [0.066, 0.085, 0.066];
+    const key = Math.round(c[0] / d[0]) + ',' + Math.round(c[1] / d[1]) + ',' + Math.round((c[2] + 0.02) / d[2]) + (arm ? 'a' : foot ? 'f' : '') + (q[1] < 0.87 ? (q[0] < 0 ? 'r' : 'l') : ''); // the legs stay apart
+    let e = cells.get(key); if (!e) { e = { p: [0, 0, 0], n: [0, 0, 0], c: 0, at: list.length, v: [] }; cells.set(key, e); list.push(e); }
+    for (let a = 0; a < 3; a++) { e.p[a] += c[a]; e.n[a] += N[i * 3 + a]; } e.c++; e.v.push(i); cell[i] = e.at;
+  }
+  for (const e of list) { e.p = e.p.map(v => v / e.c); const l = Math.hypot(...e.n) || 1; e.n = e.n.map(v => Math.round(v / l * 127));
+    let best = 1e9; for (const i of e.v) { const d = Math.hypot(P[i * 3] - e.p[0], P[i * 3 + 1] - e.p[1], P[i * 3 + 2] - e.p[2]); if (d < best) { best = d; e.rep = i; } } }
+  const o = { P: [], N: [], UV: [], R: [], J: [], W: [], I: [] }, made = new Map(), seen = new Set();
+  const vert = (c, reg) => { const key = c * 16 + reg; let i = made.get(key); if (i === undefined) { const e = list[c], v = e.rep; i = o.R.length; made.set(key, i); o.P.push(...e.p); o.N.push(...e.n); o.UV.push(0, 0); o.R.push(reg); for (let a = 0; a < 4; a++) { o.J.push(J[v * 4 + a]); o.W.push(W[v * 4 + a]); } } return i; };
+  for (let t = 0; t < I.length; t += 3) { const a = cell[I[t]], b = cell[I[t + 1]], c = cell[I[t + 2]]; if (a < 0 || b < 0 || c < 0 || a === b || b === c || a === c) continue;
+    const id = [a, b, c].sort((x, y) => x - y).join(); if (seen.has(id)) continue; seen.add(id); const reg = Math.min(R[I[t]], R[I[t + 1]], R[I[t + 2]]); o.I.push(vert(a, reg), vert(b, reg), vert(c, reg)); }
+  return pack(o);
+}
+const pack = o => ({ P: new Float32Array(o.P), N: new Int8Array(o.N), UV: new Float32Array(o.UV), R: new Uint8Array(o.R), J: new Uint8Array(o.J), W: new Uint8Array(o.W), I: new Uint32Array(o.I) });
+
+/** Builds small flat-sided things. bone(x, y, z) gives [[bone, weight], …]; reg = place in the thing's list of colours. */
+class Shape {
+  constructor(bone) { this.o = { P: [], N: [], UV: [], R: [], J: [], W: [], I: [] }; this.bone = typeof bone === 'number' ? () => [[bone, 1]] : bone; this.reg = 0; }
+  tri(a, b, c) {
+    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n); if (l < 1e-9) return;
+    for (const p of [a, b, c]) { const o = this.o; o.I.push(o.R.length); o.P.push(...p); o.N.push(...n.map(x => Math.round(x / l * 127))); o.UV.push(0, 0); o.R.push(this.reg); const w = this.bone(...p); let left = 255;
+      for (let i = 0; i < 4; i++) { const e = w[i]; const k = e ? (i === w.length - 1 ? left : Math.round(e[1] * 255)) : 0; left -= k; o.J.push(e ? e[0] : 0); o.W.push(k); } }
+  }
+  quad(a, b, c, d) { this.tri(a, b, c); this.tri(a, c, d); }
+  /** Rings [y, rx, rz, zc, xc] from bottom to top; gap = open angle at the front (jackets, collars). */
+  rings(list, n = 8, gap = 0) {
+    const pt = ([y, rx, rz, zc = 0, xc = 0], i) => { const a = gap / 2 + (Math.PI * 2 - gap) * i / n; return [xc + Math.sin(a) * rx, y, zc + Math.cos(a) * rz]; };
+    for (let j = 0; j + 1 < list.length; j++) for (let i = 0; i < n; i++) this.quad(pt(list[j], i), pt(list[j], i + 1), pt(list[j + 1], i + 1), pt(list[j + 1], i));
+  }
+  box(x0, y0, z0, x1, y1, z1) {
+    const p = (i, j, k) => [i ? x1 : x0, j ? y1 : y0, k ? z1 : z0];
+    this.quad(p(0, 0, 1), p(1, 0, 1), p(1, 1, 1), p(0, 1, 1)); this.quad(p(1, 0, 0), p(0, 0, 0), p(0, 1, 0), p(1, 1, 0)); this.quad(p(1, 0, 1), p(1, 0, 0), p(1, 1, 0), p(1, 1, 1));
+    this.quad(p(0, 0, 0), p(0, 0, 1), p(0, 1, 1), p(0, 1, 0)); this.quad(p(0, 1, 1), p(1, 1, 1), p(1, 1, 0), p(0, 1, 0)); this.quad(p(0, 0, 0), p(1, 0, 0), p(1, 0, 1), p(0, 0, 1));
+  }
+  /** A straight rod between two points. */
+  rod(a, b, r = 0.01, n = 5) {
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1, w = d.map(v => v / l), h = Math.abs(w[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+    let u = [w[1] * h[2] - w[2] * h[1], w[2] * h[0] - w[0] * h[2], w[0] * h[1] - w[1] * h[0]]; const ul = Math.hypot(...u); u = u.map(v => v / ul); const v = [w[1] * u[2] - w[2] * u[1], w[2] * u[0] - w[0] * u[2], w[0] * u[1] - w[1] * u[0]];
+    const at = (p, i) => { const t = i / n * Math.PI * 2, c = Math.cos(t) * r, s = Math.sin(t) * r; return p.map((q, k) => q + u[k] * c + v[k] * s); };
+    for (let i = 0; i < n; i++) this.quad(at(a, i), at(a, i + 1), at(b, i + 1), at(b, i));
+  }
+  /** A flat plate: outline [x, y] pushed from z0 to z1. */
+  plate(pts, z0, z1) { const n = pts.length, c = [pts.reduce((s, p) => s + p[0], 0) / n, pts.reduce((s, p) => s + p[1], 0) / n];
+    for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; this.tri([...c, z1], [...a, z1], [...b, z1]); this.tri([...c, z0], [...b, z0], [...a, z0]); this.quad([...a, z0], [...b, z0], [...b, z1], [...a, z1]); } }
+  mesh() { return pack(this.o); }
+}
+
+/** Where the hands go while a thing is carried, in metres from the feet; pole = where the elbow points. */
+export const HOLD = {
+  umbrella: { r: [-0.2, 1.24, 0.24], pole: [-0.4, -1, -0.3] },
+  phone: { r: [-0.1, 1.42, 0.36], l: [0.06, 1.38, 0.34], pole: [0, -1, 0] },
+  guitar: { r: [-0.1, 1.08, 0.24], l: [0.47, 1.3, 0.2], pole: [0, -1, -0.5], strum: 1 },
+};
+/** Colours of each thing, by the place numbers used below. */
+export const PAINT = {
+  cap: ['#3b3a38'], beanie: ['#2c3a5a'], santa: ['#b5121b', '#e8e6e0'], garda: ['#141a30', '#0b0d14', '#c9ccd2'], umbrella: ['#17181d', '#8a8d92', '#3a2a1c'],
+  bag: ['#a51d24', '#e2ded2'], phone: ['#16181c', '#9fc4e8'], guitar: ['#c98a45', '#3a2416', '#15120f', '#22242a'], hood: ['#ffffff'], collar: ['#ffffff'],
+};
+
+/** All extra meshes for one character model (k = 'm' or 'f'). prims = raw arrays, bones = names of the bones. */
+export function buildOutfits(prims, k, bones) {
+  const B = n => bones.indexOf(n), out = {}, dy = k === 'm' ? 0 : -0.045, head = B('Head'), neck = (k === 'm' ? 1.535 : 1.49);
+  out.ps_cloth = facets(prims.cloth, k, () => true);
+  out.ps_jacket = facets(prims.cloth, k, g => g >= 1 && g <= 4, 0.026);
+  // the part of a jacket below the waist moves half with the legs
+  const legs = (x, y) => { const d = sat((0.98 - y) / 0.4) * 0.75, l = sat(0.5 + x / 0.2); return [[B('pelvis'), 1 - d], [B('thigh_l'), d * l], [B('thigh_r'), d * (1 - l)]]; };
+  const rx = k === 'm' ? 0.222 : 0.2;
+  for (const [name, hem, flare] of [['tail', 0.84, 0.012], ['coat', 0.56, 0.05], ['robe', 0.36, 0.08]]) {
+    const s = new Shape(legs); s.reg = 1; const L = []; for (let i = 0; i <= 3; i++) { const t = i / 3; L.push([mix(hem, 1.08, t), rx + flare * (1 - t), 0.164 + flare * (1 - t), -0.024]); } s.rings(L, 10); out[name] = s.mesh();
+  }
+  const chest = B('spine_03');
+  { const s = new Shape(chest); s.reg = 1; s.rings([[neck - 0.05, 0.1, 0.1, -0.035], [neck + 0.035, 0.088, 0.09, -0.045]], 8, 1.5); s.rings([[neck + 0.035, 0.089, 0.091, -0.045], [neck - 0.02, 0.125, 0.122, -0.04]], 8, 1.2); out.collar = s.mesh(); }
+  { const s = new Shape(chest); s.reg = 1; s.rings([[neck - 0.13, 0.03, 0.02, -0.17], [neck - 0.09, 0.105, 0.055, -0.16], [neck - 0.01, 0.13, 0.075, -0.12], [neck + 0.035, 0.115, 0.075, -0.085], [neck + 0.02, 0.07, 0.04, -0.09]], 8); out.hood = s.mesh(); }
+  const y = v => v + dy;
+  { const s = new Shape(head); s.rings([[y(1.735), 0.108, 0.126, -0.015], [y(1.79), 0.115, 0.135, -0.015], [y(1.85), 0.085, 0.1, -0.02], [y(1.872), 0.02, 0.02, -0.02]], 8); s.rings([[y(1.725), 0.112, 0.13, -0.015], [y(1.765), 0.119, 0.138, -0.015]], 8); out.beanie = s.mesh(); }
+  { const s = new Shape(head); s.rings([[y(1.755), 0.11, 0.13, -0.012], [y(1.81), 0.135, 0.158, 0.004], [y(1.845), 0.11, 0.13, -0.005], [y(1.852), 0.01, 0.01, -0.01]], 8); s.quad([-0.075, y(1.765), 0.1], [-0.05, y(1.752), 0.185], [0.05, y(1.752), 0.185], [0.075, y(1.765), 0.1]); out.cap = s.mesh(); }
+  { const s = new Shape(head); s.rings([[y(1.775), 0.112, 0.13, -0.012], [y(1.83), 0.09, 0.105, -0.02], [y(1.9), 0.055, 0.065, -0.04], [y(1.915), 0.035, 0.04, -0.09, 0.03]], 8); s.rod([0.02, y(1.905), -0.07], [0.11, y(1.79), -0.15], 0.028, 6);
+    s.reg = 1; s.rings([[y(1.725), 0.115, 0.135, -0.012], [y(1.73), 0.13, 0.15, -0.012], [y(1.775), 0.13, 0.15, -0.012], [y(1.785), 0.112, 0.13, -0.012]], 8); s.rings([[y(1.74), 0.005, 0.005, -0.16, 0.115], [y(1.76), 0.032, 0.032, -0.16, 0.115], [y(1.79), 0.032, 0.032, -0.16, 0.115], [y(1.81), 0.005, 0.005, -0.16, 0.115]], 6); out.santa = s.mesh(); }
+  { const s = new Shape(head); s.rings([[y(1.8), 0.115, 0.133, -0.012], [y(1.845), 0.158, 0.17, 0.004], [y(1.865), 0.14, 0.15, 0], [y(1.868), 0.01, 0.01, 0]], 10); s.reg = 1; s.rings([[y(1.745), 0.112, 0.131, -0.012], [y(1.8), 0.116, 0.135, -0.012]], 10);
+    s.quad([-0.085, y(1.755), 0.085], [-0.055, y(1.728), 0.185], [0.055, y(1.728), 0.185], [0.085, y(1.755), 0.085]); s.reg = 2; s.box(-0.018, y(1.785), 0.13, 0.018, y(1.83), 0.155); out.garda = s.mesh(); }
+  { const s = new Shape(0), n = 8, top = 2.12, x = -0.12, z = 0.12; s.rings([[1.92, 0.56, 0.56, z, x], [2.03, 0.36, 0.36, z, x], [top, 0.02, 0.02, z, x]], n); s.reg = 1; s.rod([-0.2, 1.16, 0.24], [x, top + 0.05, z], 0.008); s.reg = 2; s.rod([-0.205, 1.1, 0.246], [-0.196, 1.24, 0.236], 0.014); out.umbrella = s.mesh(); }
+  { const h = B('hand_r'), hx = k === 'm' ? -0.79 : -0.71, hy = k === 'm' ? 1.43 : 1.395, s = new Shape(h); s.box(hx - 0.42, hy - 0.05, -0.18, hx - 0.12, hy + 0.05, 0.06); s.reg = 1; s.rod([hx - 0.12, hy, -0.12], [hx, hy, -0.075], 0.006, 4); s.rod([hx - 0.12, hy, 0], [hx, hy, -0.045], 0.006, 4); s.box(hx - 0.32, hy - 0.053, -0.12, hx - 0.22, hy + 0.053, 0); out.bag = s.mesh(); }
+  { const s = new Shape(0); s.box(-0.1, 1.4, 0.4, -0.02, 1.55, 0.412); s.reg = 1; s.box(-0.093, 1.41, 0.398, -0.027, 1.54, 0.4); out.phone = s.mesh(); }
+  { const s = new Shape(0), side = [[-0.24, 0], [-0.22, 0.085], [-0.15, 0.145], [-0.06, 0.145], [0.01, 0.1], [0.06, 0.092], [0.12, 0.115], [0.175, 0.085], [0.195, 0.03]], body = [...side, ...side.slice(1).reverse().map(([x, h]) => [x, -h])].map(([x, h]) => [x - 0.08, 1.09 + h + x * 0.28]);
+    s.plate(body, 0.15, 0.235); s.reg = 1; s.quad([0.1, 1.115, 0.246], [0.55, 1.245, 0.246], [0.54, 1.29, 0.246], [0.09, 1.165, 0.246]); s.quad([0.09, 1.165, 0.22], [0.54, 1.29, 0.22], [0.55, 1.245, 0.22], [0.1, 1.115, 0.22]); s.box(0.54, 1.235, 0.22, 0.63, 1.32, 0.245);
+    s.reg = 2; s.plate([0, 1, 2, 3, 4, 5, 6, 7].map(i => [0.0 + Math.cos(i * Math.PI / 4) * 0.045, 1.11 + Math.sin(i * Math.PI / 4) * 0.045]), 0.234, 0.238); s.box(-0.2, 1.0, 0.234, -0.17, 1.1, 0.242);
+    s.reg = 3; s.rod([-0.2, 0, 0.62], [-0.2, 1.5, 0.62], 0.012); s.rod([-0.2, 1.48, 0.62], [-0.03, 1.56, 0.4], 0.01); s.rod([-0.045, 1.55, 0.42], [0.01, 1.57, 0.32], 0.026, 6); s.rings([[0, 0.17, 0.17, 0.62, -0.2], [0.02, 0.02, 0.02, 0.62, -0.2]], 6); out.guitar = s.mesh(); }
+  return out;
+}
+
+const pick = (R, a) => a[Math.floor(R() * a.length)];
+const COATS = ['#28345c', '#6b2234', '#4a3628', '#25272d', '#30483a', '#4d3275', '#50555e', '#a58e68', '#2b549c', '#7a2a30', '#1f2b48', '#3a2c26'];
+const SHIRTS = ['#c9c4b6', '#5b6e88', '#1e2026', '#8d8f94', '#7b3b3b', '#b7a98a'];
+const LEGS = ['#34486e', '#2a3a58', '#1d1f24', '#1d1f24', '#75634a', '#35373d', '#4a3d30'];
+const SHOES = ['#1b1a1a', '#3d2a1c', '#26272b', '#6b5a48', '#b9b7b0'];
+const HAIR = ['#1d1410', '#2a1a12', '#4a2f1d', '#5f3a22', '#6e3420', '#6e6e70'];
+/** What a passer-by wears. R = its own seeded random numbers, so that paths and meetings stay as they were. */
+export function dress(R, body, style) {
+  if (style === 'jog') return { hairCol: pick(R, HAIR), topCol: pick(R, COATS), shoeCol: pick(R, SHOES) };
+  const suit = style === 'walkFormal', q = R(), top = suit ? 'jacket' : q < 0.42 ? 'jacket' : q < 0.72 ? 'hoodie' : q < 0.92 ? 'coat' : 'long', h = R(), p = R();
+  return { hairCol: pick(R, HAIR), hair: body === 'm' ? pick(R, ['parted', 'parted', 'buzz', 'buzzf']) : pick(R, ['long', 'long', 'buns', 'parted']), top, topCol: suit ? pick(R, ['#26282f', '#2a3350', '#40362e']) : pick(R, COATS), shirtCol: suit ? '#d8d6ce' : pick(R, SHIRTS),
+    pattern: 0, bottom: 'trousers', bottomCol: suit ? '#23252b' : pick(R, LEGS), shoeCol: pick(R, SHOES), hat: h < 0.1 ? 'cap' : h < 0.22 ? 'beanie' : h < 0.26 ? 'santa' : 'none', hatCol: pick(R, COATS), prop: style === 'walk' || suit ? (p < 0.2 ? 'umbrella' : p < 0.38 ? 'bag' : null) : null, propCol: pick(R, ['#a51d24', '#5f8f3a', '#d6cdb4', '#2b549c']) };
+}
+export const GARDA = { top: 'hivis', topCol: '#c9dc1e', bottom: 'trousers', bottomCol: '#1a2036', shoeCol: '#121214', hat: 'garda', hair: 'buzz', hairCol: '#1d1410', beard: false, prop: null };
+export const BUSKER = { top: 'jacket', topCol: '#28345c', shirtCol: '#1e2026', bottom: 'trousers', bottomCol: '#34486e', shoeCol: '#1b1a1a', hair: 'parted', hairCol: '#1d1410', hat: 'none', beard: false, prop: 'guitar' };

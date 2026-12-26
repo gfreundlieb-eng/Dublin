@@ -5,9 +5,9 @@ export const S = 512;
 export const L = {
   white: 0, kenney: 1, brickBay: 2, brickBay2: 3, renderBay: 4, shop: 5, door: 6, pub: 7, granite: 8, portland: 9, classicBay: 10,
   slate: 11, cobble: 12, paving: 13, asphalt: 14, grass: 15, brick: 16, gothic: 17, signs: 18, rubble: 19, copper: 20, wood: 21, gravel: 22, info: 23,
-  leaves: 24, railing: 25, flowers: 26, bunting: 27, signs2: 28,
+  leaves: 24, railing: 25, flowers: 26, bunting: 27, signs2: 28, autumn: 29, fallen: 30,
 };
-const N = 29;
+const N = 31;
 
 function cv() { const c = document.createElement('canvas'); c.width = c.height = S; return c; }
 function finish(colorC, maskC) { // mask: white where tinted
@@ -287,6 +287,10 @@ export function buildTextures(kenneyImg) {
     row(2, '#f4f4f0', '#1d6b3a', 'Smithfield', 'bold 30px Arial, sans-serif', 'Margadh na Feirme');
     layers[L.signs2] = c; // canvas alpha is 1 everywhere
   }
+  // autumn leaves: a cluster on a tree and single ones on the ground; own numbers, so that the layers above stay as they were
+  const q = rng(1010), tone = () => { const v = q(); return v < 0.4 ? `rgb(${170 + q() * 50 | 0},${75 + q() * 35 | 0},25)` : v < 0.75 ? `rgb(${190 + q() * 40 | 0},${120 + q() * 40 | 0},35)` : `rgb(${120 + q() * 40 | 0},${45 + q() * 25 | 0},25)`; };
+  { const c = cv(), g = c.getContext('2d'); for (let i = 0; i < 1500; i++) { const a = q() * 6.283, d = Math.sqrt(q()) * 235; g.fillStyle = tone(); g.beginPath(); g.ellipse(256 + Math.cos(a) * d, 256 + Math.sin(a) * d * 0.95, 7 + q() * 6, 4 + q() * 3, q() * 3, 0, 7); g.fill(); } layers[L.autumn] = c; }
+  { const c = cv(), g = c.getContext('2d'); for (let i = 0; i < 34; i++) { const x = 40 + q() * 432, y = 40 + q() * 432, s = 13 + q() * 11, a = q() * 6.283; g.fillStyle = tone(); g.beginPath(); for (let k = 0; k < 10; k++) { const t = a + k * 0.6283, e = k % 2 ? s * 0.42 : s; g.lineTo(x + Math.cos(t) * e, y + Math.sin(t) * e); } g.fill(); } layers[L.fallen] = c; }
   if (layers.length !== N) console.warn('layers', layers.length);
   return layers;
 }

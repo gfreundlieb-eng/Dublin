@@ -56,6 +56,9 @@ export const STREETS = [
   { id: 'marketSt', name: 'Market Street', pts: [[-1040, 344], [-1150, 344]], cw: 9, pw: 3, surf: 'asphalt', style: 'georgian' },
 ];
 
+// a street that is built after all others, so that the houses of the older ones stay as they were
+export const MERRION = { id: 'merrion', name: 'Merrion Square', pts: [[190, 160], [196, 262], [196, 430]], cw: 9, pw: 4, surf: 'asphalt', style: 'doors' };
+
 // plazas / walkable areas (polygons), surf + optional grass areas
 export const PLAZAS = [
   { id: 'collegeGreen', pts: [[-80, 168], [-4, 160], [-4, 218], [-40, 226], [-80, 205]], surf: 'paving' },

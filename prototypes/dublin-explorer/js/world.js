@@ -4,6 +4,7 @@ import { L } from './textures.js';
 import { rng } from './math.js';
 import * as LAY from './layout.js';
 import { buildLandmarks } from './landmarks.js';
+import { terraceHouse } from './terrace.js';
 
 export const CELL = 0.5;
 export class Grid {
@@ -99,7 +100,7 @@ export function buildWorld(r, kenney) {
     const cl = offset(riv, side * (rh + 2.5 + 4.5));
     quays.push({ id: side > 0 ? 'quayN' : 'quayS', name: side > 0 ? 'North Quays' : 'South Quays', pts: side > 0 ? cl : cl.slice().reverse(), cw: 9, pwL: 3, pwR: 2.5, surf: 'asphalt', style: 'quay', riverSide: true });
   }
-  const streets = [...LAY.STREETS.map(s => ({ ...s, pwL: s.pw, pwR: s.pw })), ...quays];
+  const streets = [...LAY.STREETS.map(s => ({ ...s, pwL: s.pw, pwR: s.pw })), ...quays, { ...LAY.MERRION, pwL: LAY.MERRION.pw, pwR: LAY.MERRION.pw }]; const R4 = rng(1762); let doors = 0;
   W.streets = streets;
 
   // ---------- walk grid: pavements first, then carriageways ----------
@@ -242,20 +243,20 @@ export function buildWorld(r, kenney) {
       while (d < len - 3) {
         const A = along(line, d); if (!A) break;
         let style = s.style === 'mixed' ? (R() < 0.5 ? 'kenney' : 'georgian') : s.style === 'quay' ? (R() < 0.75 ? 'georgian' : 'render') : s.style;
-        let w = style === 'kenney' ? 9 + R() * 4 : style === 'stone' ? 12 + R() * 8 : 6 + R() * 4;
+        let w = style === 'doors' ? 7.5 : style === 'kenney' ? 9 + R() * 4 : style === 'stone' ? 12 + R() * 8 : 6 + R() * 4;
         let placed = false;
         for (let tries = 0; tries < 3 && !placed; tries++, w *= 0.7) {
           if (w < 4.5) break;
           const B = along(line, d + w); if (!B) break;
           const dir = norm(B.p[0] - A.p[0], B.p[1] - A.p[1]);
           const inward = [dir[1] * side, -dir[0] * side]; // away from street
-          const depth = style === 'kenney' ? 10 : style === 'stone' ? 14 + R() * 6 : 9 + R() * 6;
+          const depth = style === 'doors' ? 13 : style === 'kenney' ? 10 : style === 'stone' ? 14 + R() * 6 : 9 + R() * 6;
           const pts = [A.p, B.p, [B.p[0] + inward[0] * depth, B.p[1] + inward[1] * depth], [A.p[0] + inward[0] * depth, A.p[1] + inward[1] * depth]];
           const shrink = shrinkPoly(pts, 0.35);
           if (!g.free(shrink)) continue;
-          const h = makeHouse(b, style, A.p, B.p, inward, depth, R, kenney, s);
+          const h = style === 'doors' ? terraceHouse(b, A.p, B.p, inward, depth, doors++, R4) : makeHouse(b, style, A.p, B.p, inward, depth, R, kenney, s);
           g.occupy(pts, h);
-          houses.push({ pts, h, style }); placed = true; d += w + (R() < 0.08 ? 3 : 0.0);
+          houses.push({ pts, h, style }); placed = true; d += w + (style !== 'doors' && R() < 0.08 ? 3 : 0.0);
         }
         if (!placed) d += 2;
       }
@@ -299,6 +300,11 @@ export function buildWorld(r, kenney) {
   for (const [x, z] of [[-70, 175], [-70, 200], [-48, 213]]) treeAt(x, z, 1);
   for (let x = -512; x < -440; x += 14) for (const z of [452, 492]) treeAt(x + R() * 4, z + R() * 3, 1.2);
   for (const [x, z] of [[20, 236], [120, 180], [140, 232], [-290, 352], [-312, 354]]) treeAt(x, z, 1.1);
+  // Merrion Square: autumn trees along the kerb and wet leaves on the ground
+  { const s = streets[streets.length - 1]; for (const side of [1, -1]) { const line = offset(s.pts, side * (s.cw / 2 + 0.8)); const len = lengthOf(line);
+    for (let d = 20 + (side > 0 ? 0 : 7); d < len - 4; d += 15) { const A = along(line, d), [x, z] = A.p; if (!g.canStand(x, z, 0.45)) continue; tree(b, x, z, 1.05, R4, L.autumn, ['#ffffff', '#ffd9a8', '#ffb48a']); g.fillCircle(x, z, 0.4, k => g.walk[k] = 0); }
+    for (let d = 6; d < len - 2; d += 2.6) { const A = along(line, d), k = (R4() - 0.4) * 3.2 * -side, x = A.p[0] + A.d[1] * k, z = A.p[1] - A.d[0] * k, y = g.ground(x, z) + 0.012; if (!g.walkable(x, z)) continue; b.at(x, z); const q = 0.8 + R4() * 0.7, a = R4() * 6.3, c = Math.cos(a) * q, e = Math.sin(a) * q;
+      b.quad([x - c, y, z - e], [x - e, y, z + c], [x + c, y, z + e], [x + e, y, z - c], [[0, 0], [0, 1], [1, 1], [1, 0]], L.fallen, WHITE, [0, 1, 0]); } } }
   // benches
   for (const [x, z, yaw] of [[-480, 470, 0], [-462, 470, 0], [-498, 470, 0], [-150, 136, Math.PI / 2], [-60, 210, 0.3], [130, 200, -Math.PI / 2], [-300, 324, Math.PI], [-72, 188, Math.PI / 2], [118, 228, -Math.PI / 2], [-286, 346, -Math.PI / 2], [-462, 486, Math.PI], [-776, -40, Math.PI / 2], [-776, -112, Math.PI / 2], [-776, -8, Math.PI / 2]]) {
     if (!g.walkable(x, z)) continue; bench(b, x, z, yaw); W.benches.push([x, z, yaw]); g.fillCircle(x, z, 0.8, k => g.walk[k] = 0);
@@ -395,13 +401,13 @@ export function lamp(b, x, z, col) {
   b.block(x, z, 0.42, 0.42, 5.2, 5.75, 0.785, L.white, C('#fff3c4'), false);
   b.pyramid(x, z, 0.6, 0.6, 5.75, 6.05, 0.785, L.white, col);
 }
-export function tree(b, x, z, s, R) {
+export function tree(b, x, z, s, R, leaf = L.leaves, tints = ['#9cc06a', '#b2cf7a', '#8bb35c']) {
   b.at(x, z);
   b.cyl(x, z, 0, 3.2 * s, 0.22 * s, 0.14 * s, 6, L.wood, C('#8a7560'), 1, 2, false);
-  const rot = R() * 3; const cols = [C('#9cc06a'), C('#b2cf7a'), C('#8bb35c')];
-  b.cross(x, 4.6 * s, z, 4.6 * s, L.leaves, cols[0], 3, rot);
-  b.cross(x + 0.6 * s, 6.1 * s, z - 0.4 * s, 3.6 * s, L.leaves, cols[1], 3, rot + 0.5);
-  b.cross(x - 0.5 * s, 5.4 * s, z + 0.6 * s, 3.4 * s, L.leaves, cols[2], 2, rot + 1);
+  const rot = R() * 3; const cols = tints.map(t => C(t));
+  b.cross(x, 4.6 * s, z, 4.6 * s, leaf, cols[0], 3, rot);
+  b.cross(x + 0.6 * s, 6.1 * s, z - 0.4 * s, 3.6 * s, leaf, cols[1], 3, rot + 0.5);
+  b.cross(x - 0.5 * s, 5.4 * s, z + 0.6 * s, 3.4 * s, leaf, cols[2], 2, rot + 1);
 }
 function bench(b, x, z, yaw) {
   b.at(x, z); const s = Math.sin(yaw), c = Math.cos(yaw);

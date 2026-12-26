@@ -136,3 +136,14 @@ Roughness sits in the normal map's third channel, painted beside each texture in
 - First version mirrored nothing on cobbles and pavements: the ground is up to 15 cm higher there and hid its own reflection. Fixed by leaving out the lowest 16 cm, so the reflections of feet are missing.
 - Known: on bridges the ground does not mirror the street, because they are higher than the mirror. The river shows sky and lamps, not the houses. Rain also falls under roofs. The day/evening switch is only in the tweak panel. The facets on people are subtle.
 - Cost: 9% to 74% slower than `evening` 0 in software rendering, the largest step so far. Not assessed on a real tablet; below 22 frames per second the game turns the effects down by itself. In motion it was not looked at.
+
+## Iteration 9: people as in the video, coloured doors
+
+`js/outfits.js` computes the clothes from the two character models at start: the tight clothes are cut straight and joined into few big facets; jackets, coats, hats and things to carry are added. `js/character.js` narrows the shoulders and neck, enlarges the head by 9% and brings the wide fighting stance to an upright, relaxed one (the user: "nicht wie Superhelden"). `js/terrace.js` builds the houses of the new Merrion Square, east of Trinity College. No outside models.
+
+- Same game logic as the baseline in the stepped-clock comparison, in the evening and by day, 0 errors, no WebGL error, also after two changes of window size.
+- Own character: Jacket, Hoodie, Coat, Flat cap, Beanie and Santa hat, each clicked through. Older saved characters still load; other players on an older version see a long-sleeved top instead.
+- Statues keep their old shape. The day look is no longer identical to iteration 7, because the people and one street changed.
+- Known: hands are always fists, as in the models. Beards and brows still look stern. Long hair can show through a cap.
+- Known: Merrion Square lies nearer to Trinity than in reality and is a street without its park.
+- Cost: between 20% faster and 1% slower than iteration 8 in two old places, in software rendering. Merrion Square is heavier than other streets; how much was not measured on its own. Not assessed on a real tablet.

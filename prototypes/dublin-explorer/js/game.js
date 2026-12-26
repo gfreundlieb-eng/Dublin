@@ -5,6 +5,7 @@ import { buildTextures } from './textures.js';
 import { buildNormals } from './relief.js';
 import { AO_FAR } from './occlusion.js';
 import { envFor } from './evening.js';
+import { dress } from './outfits.js';
 import { buildWorld, offset } from './world.js';
 import { loadImage, loadKenney } from './assets.js';
 import { CharModel, Character, HAIRS } from './character.js';
@@ -26,16 +27,17 @@ const TOPCOLS = ['#0b5d3b', '#c62828', '#1565c0', '#f9a825', '#6a1b9a', '#ef6c00
 const BOTCOLS = ['#2f4a7a', '#1f2a44', '#263238', '#6d4c41', '#9e9e9e', '#558b2f', '#e0d6c0', '#000000'];
 const SHOECOLS = ['#f2f2f2', '#212121', '#c62828', '#1565c0', '#8d6e63', '#f9a825'];
 const HAIRNAMES = { parted: 'Side parting', buzz: 'Short', long: 'Long', buns: 'Buns', buzzf: 'Very short', none: 'No hair' };
+const TOPKINDS = ['tee', 'long', 'jacket', 'hoodie', 'coat'], HATS = ['none', 'cap', 'beanie', 'santa'];
 const PATTERNS = ['Plain', 'Stripes', 'Ireland', 'Zip'];
 // compact look for the shared world (indices into the option lists; unknown values fall back to the first option)
 const ix = (arr, v) => Math.max(0, arr.indexOf(v));
-function encodeLook(L) { const b = L.body === 'm' ? 'm' : 'f'; return [b === 'm' ? 0 : 1, ix(SKINS, L.skin), ix(HAIRS[b], L.hair), ix(HAIRCOLS, L.hairCol), L.beard ? 1 : 0, L.top === 'tee' ? 0 : 1, ix(TOPCOLS, L.topCol), L.pattern | 0, L.bottom === 'shorts' ? 1 : 0, ix(BOTCOLS, L.bottomCol), ix(SHOECOLS, L.shoeCol)]; }
+function encodeLook(L) { const b = L.body === 'm' ? 'm' : 'f'; return [b === 'm' ? 0 : 1, ix(SKINS, L.skin), ix(HAIRS[b], L.hair), ix(HAIRCOLS, L.hairCol), L.beard ? 1 : 0, ix(TOPKINDS, L.top), ix(TOPCOLS, L.topCol), L.pattern | 0, L.bottom === 'shorts' ? 1 : 0, ix(BOTCOLS, L.bottomCol), ix(SHOECOLS, L.shoeCol), ix(HATS, L.hat)]; }
 function decodeLook(k) {
   const at = (i, arr) => { const v = k[i]; return Number.isInteger(v) && v >= 0 && v < arr.length ? arr[v] : arr[0]; };
   const body = k[0] === 0 ? 'm' : 'f'; const pattern = Number.isInteger(k[7]) && k[7] >= 0 && k[7] <= 3 ? k[7] : 0;
-  return { body, skin: at(1, SKINS), hair: at(2, HAIRS[body]), hairCol: at(3, HAIRCOLS), beard: body === 'm' && k[4] === 1, top: k[5] === 0 ? 'tee' : 'long', topCol: at(6, TOPCOLS), pattern, patCol: pattern === 3 ? '#f2f2f2' : '#ffffff', bottom: k[8] === 1 ? 'shorts' : 'trousers', bottomCol: at(9, BOTCOLS), shoeCol: at(10, SHOECOLS) };
+  return { body, skin: at(1, SKINS), hair: at(2, HAIRS[body]), hairCol: at(3, HAIRCOLS), beard: body === 'm' && k[4] === 1, top: k[5] === 0 ? 'tee' : k[5] >= 2 ? at(5, TOPKINDS) : 'long', hat: at(11, HATS), topCol: at(6, TOPCOLS), pattern, patCol: pattern === 3 ? '#f2f2f2' : '#ffffff', bottom: k[8] === 1 ? 'shorts' : 'trousers', bottomCol: at(9, BOTCOLS), shoeCol: at(10, SHOECOLS) };
 }
-const DEFAULT_LOOK = { body: 'f', skin: SKINS[1], hair: 'long', hairCol: HAIRCOLS[1], beard: false, top: 'long', topCol: TOPCOLS[0], pattern: 0, patCol: '#ffffff', bottom: 'trousers', bottomCol: BOTCOLS[0], shoeCol: SHOECOLS[0] };
+const DEFAULT_LOOK = { hat: 'none', body: 'f', skin: SKINS[1], hair: 'long', hairCol: HAIRCOLS[1], beard: false, top: 'long', topCol: TOPCOLS[0], pattern: 0, patCol: '#ffffff', bottom: 'trousers', bottomCol: BOTCOLS[0], shoeCol: SHOECOLS[0] };
 
 // ---------------------------------------------------------------- state
 let S = { v: 1, name: '', look: { ...DEFAULT_LOOK }, started: false, visited: {}, checks: {}, helped: {}, points: 0, quiz: null, postcard: '', finished: false, target: null, pos: null, yaw: null };
@@ -105,15 +107,16 @@ function makePeople() {
   // statues
   for (const st of W.statues) {
     const c = st.mat === 'bronze' ? '#636849' : '#d6d0c1';
-    const ch = new Character(models[st.kind], { body: st.kind, skin: c, hair: st.kind === 'm' ? 'parted' : 'long', hairCol: c, top: 'long', topCol: c, pattern: 0, bottom: 'trousers', bottomCol: c, shoeCol: c });
+    const ch = new Character(models[st.kind], { body: st.kind, skin: c, hair: st.kind === 'm' ? 'parted' : 'long', hairCol: c, top: 'long', topCol: c, pattern: 0, bottom: 'trousers', bottomCol: c, shoeCol: c, fine: true });
     ch.pos = [...st.pos]; ch.yaw = st.yaw; ch.scale = st.scale; ch.play(st.clip, 0.01); ch.a = ch.b || ch.a; ch.b = null; ch.a.t = st.t; ch.speedMul = 0; ch.update(0); ch.static = true;
     statues.push(ch);
   }
-  // tourists near the sights
+  // tourists near the sights; brighter jackets than the locals wear, so that they are easy to find
+  const R3 = rng(1882), BRIGHT = ['#c62828', '#1565c0', '#f9a825', '#00897b', '#ef6c00'];
   for (const t of TOURISTS) {
     const st = t.at ? W.stations.find(s => s.id === t.at) : { pos: t.pos, yaw: 0 }; const ang = st.yaw + 1.9;
     let [x, z] = t.pos ? grid.nearestWalkable(t.pos[0], t.pos[1], 8) : grid.nearestWalkable(st.pos[0] + Math.sin(ang) * 3.6, st.pos[1] + Math.cos(ang) * 3.6, 12);
-    const ch = new Character(models[t.look], { ...randomLook(R, t.look), hair: t.look === 'f' ? (R() < 0.6 ? 'long' : 'buns') : (R() < 0.6 ? 'parted' : 'buzz'), top: R() < 0.5 ? 'long' : 'tee' });
+    const ch = new Character(models[t.look], { ...randomLook(R, t.look), hair: t.look === 'f' ? (R() < 0.6 ? 'long' : 'buns') : (R() < 0.6 ? 'parted' : 'buzz'), ...dress(R3, t.look, 'stand'), top: R() < 0.5 ? 'jacket' : 'hoodie', topCol: BRIGHT[Math.floor(R3() * BRIGHT.length)] });
     ch.pos = [x, grid.ground(x, z), z]; ch.yaw = t.pos ? Math.atan2(LAY.START.pos[0] - x, LAY.START.pos[1] - z) : Math.atan2(st.pos[0] - x, st.pos[1] - z); ch.baseYaw = ch.yaw; ch.tour = t; ch.play('idle', 0.01);
     tourists.push(ch);
   }
@@ -165,7 +168,8 @@ function renderOpts() {
     <div class="row"><b>Hair</b>${chips('hair', HAIRS[L.body], HAIRS[L.body].map(h => HAIRNAMES[h]))}</div>
     <div class="row"><b>Hair colour</b>${sw('hairCol', HAIRCOLS)}</div>
     ${L.body === 'm' ? `<div class="row"><b>Beard</b>${chips('beard', ['no', 'yes'], ['No beard', 'Beard'])}</div>` : ''}
-    <div class="row"><b>Top</b>${chips('top', ['tee', 'long'], ['T-shirt', 'Long sleeves'])}</div>
+    <div class="row"><b>Top</b>${chips('top', TOPKINDS, ['T-shirt', 'Long sleeves', 'Jacket', 'Hoodie', 'Coat'])}</div>
+    <div class="row"><b>Hat</b>${chips('hat', HATS, ['No hat', 'Flat cap', 'Beanie', 'Santa hat'])}</div>
     <div class="row"><b>Top colour</b>${sw('topCol', TOPCOLS)}</div>
     <div class="row"><b>Pattern</b>${chips('pattern', ['0', '1', '2', '3'], PATTERNS)}</div>
     <div class="row"><b>Trousers</b>${chips('bottom', ['trousers', 'shorts'], ['Long trousers', 'Shorts'])}</div>
@@ -307,6 +311,7 @@ function render() {
   r.shadowOn = quality.shadows ? 1 : 0; r.relief = quality.shadows ? tune.relief_strength : 0; r.gloss = quality.shadows ? tune.gloss_strength : 0; r.shadowSoft = quality.shadows ? tune.shadow_softness : 0; r.aoStrength = quality.shadows ? tune.occlusion_strength : 0; r.haze = quality.shadows ? tune.light_shafts : 0; r.film = [quality.shadows ? tune.film_look : 0, tune.film_exposure];
   const eve = r.evening, dusk = tune.evening > 0; r.env = envFor(dayEnv, dusk);
   eve.set = dusk ? [1, tune.wet_ground, tune.ps2_look, 0] : [0, 0, 0, 0]; eve.glow = dusk ? tune.lamp_glow : 0; eve.mirrorOn = dusk && quality.shadows && tune.wet_ground > 0;
+  Character.rain = dusk && tune.rain > 0;
   if (dusk) { r.film[1] *= 1.25; r.haze *= 0.4; eve.pick(W.lights, cam.pos[0] - Math.sin(cam.yaw) * 9, cam.pos[2] - Math.cos(cam.yaw) * 9); }
   if (quality.shadows) {
     r.updateShadow([p[0], p[1], p[2]], 45);

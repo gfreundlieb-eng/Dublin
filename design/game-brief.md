@@ -13,6 +13,8 @@ After play: "Volumetric lighting"
 After play: "Aces tone mapping"
 After play: "Ich würde gerne den Style und von diesem Video für mein Dublin Spiel übernehmen"
 After play: "Und den vibe"
+After play: "Ich würde gerne noch mehr aus dem Video übernehmen. Ich würde auch gerne, dass die Figuren mehr so aussehen, vom Stil und Kleidung wie die in dem Video. Gerne auch Orte, die noch nicht in dem Spiel drin sind, die dort gezeigt werden, wie Croke Park oder Events wie das mit dem Nikolausmützen da reinspringen ins Wasser oder diese bunten Haustüren würde ich gerne übernehmen und generell, dass ich Dublin halt noch lebendiger mit Leuten, die ähnlich wie die im Video aussehen, aussieht und anfühlt."
+After play: "Die Figuren sollen eher aussehen wie die Leute im Video und nicht wie Superhelden, bitte."
 
 **Pitch:** Lauf mit deiner eigenen Figur durch Dublin, lies an zehn Sehenswürdigkeiten kurze englische Texte und wende das Wissen bei Touristen, im Quiz und auf einer Postkarte an. *(guessed)*
 
@@ -27,7 +29,7 @@ After play: "Und den vibe"
 **Intent:** soft or no failure *(guessed)*
 
 ## Look and references
-- Look: regnerischer Abend im Stil eines PS2-Spiels: oranger bis violetter Himmel, leuchtende Laternen und Fenster, nasser Boden mit Spiegelungen, Regen, gedämpfte Kleidung, kantigere Figuren und leichtes Filmkorn (`evening` 0 bringt den sonnigen Tag zurück); bunte georgianische Häuser, Kopfsteinpflaster, viele Passanten, Himmel mit Wolken; Pflaster, Ziegel, Stein, Fenster und Türen mit Relief und eigenem Glanz (Normal und Roughness Maps, nur im Grafikmodus „beautiful“): Glas spiegelt den Himmel, Putz und Ziegel bleiben matt; weiche Schatten, am Fuß scharf und mit dem Abstand weicher (nur „beautiful“); Ecken, Mauerfuß und Boden unter Figuren deutlich abgedunkelt (Ambient Occlusion, nur „beautiful“); warmer Dunst mit Lichtstrahlen, wenn man zur Sonne schaut (nur „beautiful“); filmische Farben mit mehr Kontrast, ohne überlaufendes Weiß (ACES, nur „beautiful“); Oberfläche in Grün, Gold und Creme. *(inferred (strong))*
+- Look: regnerischer Abend im Stil eines PS2-Spiels: oranger bis violetter Himmel, leuchtende Laternen und Fenster, nasser Boden mit Spiegelungen, Regen, gedämpfte Kleidung, kantigere Figuren und leichtes Filmkorn (`evening` 0 bringt den sonnigen Tag zurück); Leute mit normalem Körperbau in Jacken, Mänteln und Kapuzenjacken, mit Mützen, Schirmen und Einkaufstüten, dazu Gardaí und Straßenmusiker mit Gitarre; Merrion Square mit bunten Haustüren, Steintreppen und Herbstlaub; bunte georgianische Häuser, Kopfsteinpflaster, viele Passanten, Himmel mit Wolken; Pflaster, Ziegel, Stein, Fenster und Türen mit Relief und eigenem Glanz (Normal und Roughness Maps, nur im Grafikmodus „beautiful“): Glas spiegelt den Himmel, Putz und Ziegel bleiben matt; weiche Schatten, am Fuß scharf und mit dem Abstand weicher (nur „beautiful“); Ecken, Mauerfuß und Boden unter Figuren deutlich abgedunkelt (Ambient Occlusion, nur „beautiful“); warmer Dunst mit Lichtstrahlen, wenn man zur Sonne schaut (nur „beautiful“); filmische Farben mit mehr Kontrast, ohne überlaufendes Weiß (ACES, nur „beautiful“); Oberfläche in Grün, Gold und Creme. *(inferred (strong))*
 - References: kurzes Video des Nutzers, Dublin als PS2-Spiel (Ha'penny Bridge bei Sonnenuntergang, Regennacht mit goldenen Spiegelungen); nur Stimmung und Stil, keine Bilder daraus
 - View: 3D · Camera: Verfolgerkamera hinter der Figur, frei drehbar und zoombar. *(inferred (strong))*
 
@@ -53,6 +55,8 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] 11 Touristen mit Fragen
 - [x] Quiz mit 14 Fragen
 - [x] Fotos, Postkarte mit Checkliste und Urkunde
+- [ ] Croke Park mit Hurling-Spiel
+- [ ] Weihnachtsschwimmen mit Nikolausmützen am Forty Foot
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep
