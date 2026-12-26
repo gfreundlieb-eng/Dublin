@@ -51,6 +51,8 @@ window.CONFIG = {
   route_sentences: { value: 5, min: 1, max: 8, step: 1 }, // Challenge: sentences in the text after a route
   postcard_words_easy: { value: 40, min: 10, max: 200, step: 5 }, // Easy: least words of the postcard
   postcard_words: { value: 60, min: 10, max: 200, step: 5 }, // Challenge: least words of the postcard
+  map_zoom_max: { value: 12, min: 2, max: 20, step: 1 }, // how close the map can go
+  map_zoom_start: { value: 1, min: 1, max: 12, step: 0.5 }, // 1 = the map opens as wide as it fits, more = close to you
   points_pub: { value: 5, min: 0, max: 50, step: 5 }, // a pub spotted and its question answered, once
   points_chat: { value: 20, min: 0, max: 100, step: 5 }, // an everyday conversation, once
   points_mission: { value: 50, min: 0, max: 200, step: 5 }, // mission finished

@@ -75,6 +75,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Drei Alltagsgespräche: heißes Getränk bestellen, Geschenk kaufen, nach dem Weg fragen
 - [x] Lesehilfen: „Aa“ auf jeder Karte (größere Schrift, mehr Abstand), beim Vorlesen wird der Satz markiert
 - [x] Nine famous pubs with fronts of their own near or at their real places, with a pub spotter (iteration 29)
+- [x] Clearer city map with zoom, moving, switches and names that never overlap (iteration 30)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

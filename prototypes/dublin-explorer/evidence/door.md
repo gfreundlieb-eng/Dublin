@@ -362,3 +362,13 @@ Asked for: yes to "three real everyday conversations: cafe, shop, asking the way
 - Sources (read as search summaries, the pages themselves were not reachable): buildingsofireland.ie 50020224, 50020228, 50080525, 50010405, 50910216, 50100283; irishtimes.com; visitdublin.com; cobblestonepub.ie; archiseek.com; Wikipedia (The Brazen Head, The Cobblestone, The Stag's Head, O'Donoghue's, James Joyce Tower); thedublinpublopedia.com; theirishroadtrip.com; travelwithintent.com. The Oval: destroyed 1916 in all sources, rebuilt 1917-18 in most, one says open again 1922.
 - Checked on 780x360 and 390x844: all nine reached on foot, the yard of the Brazen Head too; card, wrong and right answer, points once, arrow to a pub, notebook, reset; conversations 16 ok, mission, one route, tram, street life, menus. Triangles 1,136,251 -> 1,148,317 (+1 %); no clear difference in drawing time in the test browser.
 - Not checked: the speed on a real phone.
+
+## Iteration 30: Karte mit Zoom
+
+- Asked: "Die Karte etwas uebersichtlicher mit Zoom Funktion machen".
+- New `js/map.js` in place of the fixed drawing in `js/game.js`: zoom 1 to 12 (`map_zoom_max`), moving, "where am I" and "whole city". Names are placed by importance and left out where there is no room; pubs, people and street names appear as you zoom in.
+- Switches for sights, pubs, people and transport, saved in `S.map`; they also take the place of the legend. A tap on a sign shows what it is, with "Show me the way" (before, a tap set the destination at once).
+- On a tall screen the map opens close to the player, on a wide one with the whole city.
+- One finger scrolls the card while the whole city is shown, and moves the map once it is zoomed in.
+- Checked on 780x360 and 390x844: 28 checks each ok (buttons, dragging, wheel, two fingers, limits, tapping, arrow, switches, keys, list). Found and fixed on the way: a style name of the new switches also changed the character editor.
+- Not checked: a real touch screen.

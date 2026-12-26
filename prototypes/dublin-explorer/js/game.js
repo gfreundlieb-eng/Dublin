@@ -23,6 +23,7 @@ import { Voice } from './voice.js';
 import { LORE, PubLore } from './publore.js';
 import { dress as aid, bindAids, split, mark } from './reading.js';
 import { MISSION, DUBLIN } from './story.js';
+import { CityMap, GROUPS } from './map.js';
 import { Words } from './words.js';
 import { Chats, CHATS } from './chats.js';
 import { OPEN, LEVELS, levelOf, read, hidden } from './levels.js';
@@ -582,56 +583,49 @@ function openTourist(ch) {
     });
   });
 }
+/** Everything with a sign on the map. go = what "Show me the way" sets as the destination. */
+function mapItems() {
+  const l = [], T = S.target, add = o => l.push({ ...o, target: !!o.go && T === o.go });
+  add({ id: 'hostel', group: 'sights', first: true, x: LAY.HOSTEL.door[0], z: LAY.HOSTEL.door[1], name: 'Generator Hostel', info: 'Your hostel', col: '#5e35b1', sign: 'H', size: 9 });
+  { const m = missionGoal(); if (m) add({ id: 'mission', group: 'people', first: true, x: m.pos[0], z: m.pos[1], name: MISSION.steps[stepNow()].who, info: 'Your mission', col: '#c62828', sign: '!', size: 9, go: 'mission' }); }
+  for (const st of W.stations) { const v = !!S.visited[st.id]; add({ id: st.id, group: 'sights', x: st.pos[0], z: st.pos[1], name: SIGHTS[st.id].title.replace(' (General Post Office)', ''), info: v ? 'Sight, visited ✓' : 'Sight to discover', done: v, col: v ? '#2e9d62' : '#e3b23c', ink: v ? '#fff' : '#2a2005', sign: v ? '✓' : 'i', size: 11, go: st.id }); }
+  for (const q of W.pubs) { const v = lore.found(q.id); add({ id: 'pub:' + q.id, group: 'pubs', x: q.pos[0], z: q.pos[2], name: LORE[q.id].title, info: v ? 'Pub, spotted ✓' : 'Famous pub', done: v, col: v ? '#2e9d62' : '#0f6b3f', sign: v ? '✓' : '☘', size: 9, go: 'pub:' + q.id }); }
+  for (const t of talkers) { const v = chats.done(t.chat.id); add({ id: 'chat:' + t.chat.id, group: 'people', x: t.pos[0], z: t.pos[2], name: t.chat.who, info: v ? 'Everyday talk, done ✓' : 'Everyday talk', done: v, col: v ? '#2e9d62' : '#1e6fb8', sign: v ? '✓' : '…', size: 8, go: 'chat:' + t.chat.id }); }
+  for (const t of tourists) if (!S.helped[t.tour.id]) add({ id: 't' + t.tour.id, group: 'people', x: t.pos[0], z: t.pos[2], name: t.tour.name, info: 'Tourist with a question', col: '#8a5a2b', sign: '?', size: 8 });
+  for (const [i, q] of STOPS.entries()) if (i % 3 === 0) add({ id: 'luas' + i, group: 'transport', x: q.at[0], z: q.at[1], name: 'Luas', info: 'Tram stop', col: '#6a3d94', sign: 'L', size: 8 }); else add({ id: 'luas' + i, group: 'transport', x: q.at[0], z: q.at[1], name: 'Luas', info: 'Tram stop', col: '#6a3d94', sign: 'L', size: 7 });
+  for (const q of W.dart) add({ id: 'dart' + q.pos[0], group: 'transport', x: q.pos[0], z: q.pos[1], name: 'DART', info: 'Train station', col: '#1e7a3c', sign: 'D', size: 9 });
+  return l;
+}
 function openMap() {
-  openModal(`${head('🗺️', 'Map of Dublin', 'Tap a sight to set it as your destination')}<div class="body">
-    <div id="mapWrap"><canvas id="mapCv"></canvas></div>
-    <div class="legend"><span>🟪 H = your hostel</span><span>🟡 Sight to discover</span><span>🟢 Visited</span><span>⚪ Tourist with a question</span><span>🔴 Your mission</span><span>🔵 Everyday talk</span><span>☘ Famous pub</span><span>🔺 You</span></div>
+  const show = S.map = S.map || {};
+  openModal(`${head('🗺️', 'Map of Dublin', 'Tap a sign to see what it is')}<div class="body mapb">
+    <div class="mchips" role="group" aria-label="Show on the map">${GROUPS.map(([k, t]) => `<button data-g="${k}" aria-pressed="${show[k] !== false}">${t}</button>`).join('')}</div>
+    <div id="mapWrap"><canvas id="mapCv" tabindex="0" role="img" aria-label="Map of Dublin. Use plus and minus to zoom and the arrow keys to move. All sights are in the list below."></canvas>
+      <div class="mz"><button data-z="in" aria-label="Zoom in">+</button><button data-z="out" aria-label="Zoom out">−</button><button data-z="me" aria-label="Show where I am">📍</button><button data-z="all" aria-label="Show the whole city">🌍</button></div>
+      <div class="mi hide" aria-live="polite"></div></div>
     <div class="slist">${ORDER.map(id => `<button data-s="${id}" class="${S.visited[id] ? 'v' : ''} ${S.target === id ? 'sel' : ''}">${SIGHTS[id].icon} ${esc(SIGHTS[id].title)}${S.visited[id] ? ' ✓' : ''}</button>`).join('')}</div>
     <p class="small">The map is not to scale: in the game, distances are shorter than in the real city.</p></div>`, c => {
-    const cvs = c.querySelector('#mapCv'); drawMap(cvs);
-    const pick = id => { S.target = S.target === id ? null : id; save(); closeModal(); if (S.target) toast(`Destination: ${SIGHTS[id].title}. Follow the arrow!`); };
+    const info = c.querySelector('.mi'), pick = id => { S.target = S.target === id ? null : id; save(); closeModal(); if (S.target) toast(`Destination: ${goalName(SIGHTS[id] ? { id } : id === 'mission' ? missionGoal() : chatGoal(id))}. Follow the arrow!`); };
+    const map = cityMap = new CityMap(c.querySelector('#mapCv'), { image: mapImg, streets: mapStreets(), tram: PATHS[0].pts.filter((p, i) => i % 6 === 0), dart: W.dart.map(s => s.pos), me: { x: player.pos[0], z: player.pos[2], yaw: player.yaw }, items: mapItems(), show, max: tune.map_zoom_max, blocked: (() => { const m = c.querySelector('#mapWrap').getBoundingClientRect(), z = c.querySelector('.mz').getBoundingClientRect(); return [[z.left - m.left - 4, 0, z.width + 12, z.height + 14]]; })(),
+      onSelect: i => { info.classList.toggle('hide', !i); info.innerHTML = i ? `<div><b>${esc(i.name)}</b><span>${esc(i.info)}</span></div>${i.go ? `<button class="btn">${i.target ? 'Stop the arrow' : 'Show me the way'}</button>` : ''}` : ''; const b = info.querySelector('button'); if (b) b.onclick = () => pick(i.go); } });
+    const start = Math.max(tune.map_zoom_start, Math.min(map.full, 3)); if (start > 1) map.show(player.pos[0], player.pos[2], start); map.draw();
+    const act = { in: () => map.zoom(1.6), out: () => map.zoom(1 / 1.6), me: () => map.show(player.pos[0], player.pos[2], Math.max(map.k, 4)), all: () => map.whole() };
+    c.querySelectorAll('[data-z]').forEach(b => b.onclick = () => act[b.dataset.z]());
+    c.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const k = b.dataset.g; if (show[k] === false) delete show[k]; else show[k] = false; b.setAttribute('aria-pressed', show[k] !== false); save(); if (map.sel && !map.seen().includes(map.sel)) map.select(null); map.later(); });
     c.querySelectorAll('[data-s]').forEach(b => b.onclick = () => pick(b.dataset.s));
-    cvs.onclick = e => { const b = cvs.getBoundingClientRect(); const [x, z] = cvs._inv((e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height);
-      let best = null, bd = 30; for (const st of W.stations) { const d = Math.hypot(st.pos[0] - x, st.pos[1] - z); if (d < bd) { bd = d; best = st.id; } } if (best) pick(best); };
   });
 }
+let cityMap = null;
+const mapStreets = () => [...LAY.STREETS, LAY.MERRION, LAY.JONES, LAY.GREENST, LAY.DAWSON].filter(s => s.pts.length && s.id !== 'smithLink' && s.id !== 'merchants').map(s => ({ name: s.name, pts: s.pts }));
 function buildMapImage() {
   const g = grid; const step = 2; const nx = Math.floor(g.nx / step * 0.5) * 2, nz = Math.floor(g.nz / step * 0.5) * 2;
   const c = document.createElement('canvas'); c.width = nx; c.height = nz; const ctx = c.getContext('2d'); const img = ctx.createImageData(nx, nz); const d = img.data;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const k = (j * step) * g.nx + i * step; let col;
-    if (g.h[k] <= -200) col = [92, 140, 170]; else if (g.h[k] === -101 || g.h[k] === 7) col = [140, 190, 110]; else if (g.walk[k]) col = g.h[k] === 1 ? [232, 226, 210] : [250, 248, 242]; else if (g.occ[k]) col = [196, 182, 160]; else col = [214, 205, 188];
+    if (g.h[k] <= -200) col = [92, 140, 170]; else if (g.h[k] === -101 || g.h[k] === 7) col = [140, 190, 110]; else if (g.walk[k]) col = g.h[k] === 1 ? [238, 233, 220] : [255, 253, 247]; else if (g.occ[k]) col = [205, 192, 168]; else col = [217, 207, 187];
     const o = (j * nx + i) * 4; d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
   }
   ctx.putImageData(img, 0, 0); mapImg = { c, x0: g.x0, z0: g.z0, sx: 0.5 * step, nx, nz };
-}
-function drawMap(cvs) {
-  const b = cvs.getBoundingClientRect(); const dpr = Math.min(2, devicePixelRatio || 1); cvs.width = b.width * dpr; cvs.height = b.height * dpr;
-  const g = cvs.getContext('2d'); const M = mapImg;
-  // crop to interesting area
-  const vx0 = -1255, vx1 = 560, vz0 = -520, vz1 = 590; const sc = Math.min(cvs.width / (vx1 - vx0), cvs.height / (vz1 - vz0));
-  const ox = (cvs.width - (vx1 - vx0) * sc) / 2, oz = (cvs.height - (vz1 - vz0) * sc) / 2;
-  const tx = x => ox + (x - vx0) * sc, tz = z => oz + (z - vz0) * sc;
-  cvs._inv = (u, v) => [vx0 + (u * cvs.width - ox) / sc, vz0 + (v * cvs.height - oz) / sc];
-  g.fillStyle = '#d6cdbc'; g.fillRect(0, 0, cvs.width, cvs.height); g.imageSmoothingEnabled = true;
-  g.drawImage(M.c, tx(M.x0), tz(M.z0), M.nx * M.sx * sc, M.nz * M.sx * sc);
-  g.font = `800 ${Math.round(12 * dpr)}px Nunito, sans-serif`; g.fillStyle = '#5b6e86'; g.textAlign = 'center'; g.fillText('River Liffey', tx(-420), tz(80));
-  g.fillStyle = '#6b6457'; g.fillText("O'Connell St", tx(-80), tz(-110)); g.fillText('Dublin Bay', tx(455), tz(120)); g.fillText('Sandycove', tx(455), tz(430)); { const [a, c] = W.dart.map(s => s.pos); g.save(); g.setLineDash([6 * dpr, 5 * dpr]); g.strokeStyle = '#1e7a3c'; g.lineWidth = 3 * dpr; g.beginPath(); g.moveTo(tx(a[0]), tz(a[1])); g.quadraticCurveTo(tx(330), tz(80), tx(c[0]), tz(c[1])); g.stroke(); g.restore(); for (const q of [a, c]) { g.fillStyle = '#1e7a3c'; g.fillRect(tx(q[0]) - 17 * dpr, tz(q[1]) - 8 * dpr, 34 * dpr, 16 * dpr); g.fillStyle = '#fff'; g.fillText('DART', tx(q[0]), tz(q[1]) + 4 * dpr); } g.fillStyle = '#6b6457'; } g.fillText('Merrion Sq', tx(180), tz(420)); g.fillText('Dame St', tx(-190), tz(232)); g.fillText('Smithfield', tx(-770), tz(-185)); g.fillText("Thomas St", tx(-800), tz(270)); g.fillText("James's St", tx(-1120), tz(276));
-  { const hx = tx(LAY.HOSTEL.door[0]), hz = tz(LAY.HOSTEL.door[1]); g.fillStyle = '#5e35b1'; g.fillRect(hx - 9 * dpr, hz - 9 * dpr, 18 * dpr, 18 * dpr); g.strokeStyle = '#fff'; g.lineWidth = 2 * dpr; g.strokeRect(hx - 9 * dpr, hz - 9 * dpr, 18 * dpr, 18 * dpr);
-    g.fillStyle = '#fff'; g.font = `900 ${Math.round(12 * dpr)}px Nunito, sans-serif`; g.fillText('H', hx, hz + 4 * dpr); g.font = `800 ${Math.round(12 * dpr)}px Nunito, sans-serif`; g.lineWidth = 4 * dpr; g.strokeStyle = '#fbf8f0'; g.strokeText('Generator Hostel', hx + 52 * dpr, hz + 4 * dpr); g.fillStyle = '#1d2421'; g.fillText('Generator Hostel', hx + 52 * dpr, hz + 4 * dpr); }
-  for (const st of W.stations) { const x = tx(st.pos[0]), y = tz(st.pos[1]); const v = S.visited[st.id];
-    g.beginPath(); g.arc(x, y, 12 * dpr, 0, 7); g.fillStyle = v ? '#2e9d62' : '#e3b23c'; g.fill(); g.lineWidth = 3 * dpr; g.strokeStyle = S.target === st.id ? '#c62828' : '#fff'; g.stroke();
-    g.fillStyle = v ? '#fff' : '#2a2005'; g.font = `900 ${Math.round(15 * dpr)}px Georgia, serif`; g.fillText(v ? '✓' : 'i', x, y + 5 * dpr);
-    const below = st.id === 'templebar' || st.id === 'kells' || st.id === 'gpo'; const ty = st.id === 'molly' ? y + 5 * dpr : below ? y + 27 * dpr : y - 17 * dpr;
-    const label = SIGHTS[st.id].title.replace(' (General Post Office)', ''); g.font = `800 ${Math.round(12 * dpr)}px Nunito, sans-serif`;
-    g.lineWidth = 4 * dpr; g.strokeStyle = '#fbf8f0'; const lx = st.id === 'molly' ? x - g.measureText(label).width / 2 - 17 * dpr : Math.min(x, cvs.width - g.measureText(label).width / 2 - 4 * dpr); g.strokeText(label, lx, ty); g.fillStyle = '#1d2421'; g.fillText(label, lx, ty); }
-  g.strokeStyle = '#5a2d82'; g.lineWidth = 3 * dpr; g.beginPath(); PATHS[0].pts.forEach((p, i) => { if (i % 6 === 0) g[i ? 'lineTo' : 'moveTo'](tx(p[0]), tz(p[1])); }); g.stroke(); g.textAlign = 'center'; for (const [i, q] of STOPS.entries()) { const x = tx(q.at[0]), z = tz(q.at[1]); g.fillStyle = '#5a2d82'; if (i % 3) { g.beginPath(); g.arc(x, z, 4 * dpr, 0, 7); g.fill(); continue; } g.fillRect(x - 16 * dpr, z - 7 * dpr, 32 * dpr, 14 * dpr); g.fillStyle = '#fff'; g.font = `800 ${Math.round(10 * dpr)}px Nunito, sans-serif`; g.fillText('Luas', x, z + 4 * dpr); }
-  { const m = missionGoal(); if (m) { g.beginPath(); g.arc(tx(m.pos[0]), tz(m.pos[1]), 9 * dpr, 0, 7); g.fillStyle = '#c62828'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2 * dpr; g.stroke(); g.fillStyle = '#fff'; g.font = `900 ${Math.round(13 * dpr)}px Nunito, sans-serif`; g.textAlign = 'center'; g.fillText('!', tx(m.pos[0]), tz(m.pos[1]) + 5 * dpr); } }
-  for (const t of tourists) { if (S.helped[t.tour.id]) continue; g.beginPath(); g.arc(tx(t.pos[0]), tz(t.pos[2]), 6 * dpr, 0, 7); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#0b5d3b'; g.lineWidth = 2 * dpr; g.stroke(); }
-  for (const q of W.pubs) { const x = tx(q.pos[0]), y = tz(q.pos[2]); g.beginPath(); g.arc(x, y, 7 * dpr, 0, 7); g.fillStyle = lore.found(q.id) ? '#2e9d62' : '#fff'; g.fill(); g.strokeStyle = '#2e9d62'; g.lineWidth = 2 * dpr; g.stroke(); g.fillStyle = lore.found(q.id) ? '#fff' : '#2e9d62'; g.font = `900 ${Math.round(11 * dpr)}px Georgia, serif`; g.fillText('☘', x, y + 4 * dpr); }
-  for (const t of talkers) { if (chats.done(t.chat.id)) continue; g.beginPath(); g.arc(tx(t.pos[0]), tz(t.pos[2]), 7 * dpr, 0, 7); g.fillStyle = '#1e6fb8'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2 * dpr; g.stroke(); }
-  const px = tx(player.pos[0]), pz = tz(player.pos[2]); g.save(); g.translate(px, pz); g.rotate(-player.yaw + Math.PI);
-  g.beginPath(); g.moveTo(0, -12 * dpr); g.lineTo(8 * dpr, 9 * dpr); g.lineTo(-8 * dpr, 9 * dpr); g.closePath(); g.fillStyle = '#c62828'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2 * dpr; g.stroke(); g.restore();
 }
 function openNotebook() {
   const v = ORDER.filter(k => S.visited[k]).length;
@@ -776,5 +770,5 @@ function openCert(photoIdx) {
 }
 
 addEventListener('pagehide', () => { if (player && mode === 'game') { S.pos = [...player.pos]; S.yaw = player.yaw; } try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } });
-window.__dbg = { lore, LORE, words, chats, CHATS, talkers, get LEARN() { return words.all; }, get level() { return level(); }, get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, get life() { return life; }, get routes() { return routes; }, ride, takeDip, get dip() { return dip; }, sound, get ducks() { return ducks; }, get luas() { return luas; }, openLuas, voice, openTalk, cast, jump, tryJump, get mode() { return mode; } };
+window.__dbg = { get map() { return cityMap; }, lore, LORE, words, chats, CHATS, talkers, get LEARN() { return words.all; }, get level() { return level(); }, get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, get life() { return life; }, get routes() { return routes; }, ride, takeDip, get dip() { return dip; }, sound, get ducks() { return ducks; }, get luas() { return luas; }, openLuas, voice, openTalk, cast, jump, tryJump, get mode() { return mode; } };
 boot(main);

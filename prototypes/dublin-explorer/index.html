@@ -167,9 +167,12 @@ canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
 .btn{min-height:50px;padding:0 20px;border-radius:14px;background:var(--g);color:#fff;font-weight:900;font-size:17px}
 .btn.sec{background:#e9e4d7;color:var(--ink)}
 .stamp{display:inline-flex;align-items:center;gap:8px;background:#e4f5ea;color:#16673f;border-radius:12px;padding:6px 12px;font-weight:900;margin-bottom:12px}
-#mapWrap{position:relative;width:100%;aspect-ratio:1/0.92;background:#e8e2d3;border-radius:14px;overflow:hidden;touch-action:none}
-#mapCv{width:100%;height:100%;display:block}
-.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:14px;font-weight:700;color:#4a554f}
+#mapWrap{position:relative;width:100%;height:clamp(210px,58vh,560px);background:#d9cfbb;border-radius:14px;overflow:hidden}
+#mapCv{width:100%;height:100%;display:block;cursor:grab;user-select:none;-webkit-user-select:none}
+.mz{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}.mz button{width:44px;height:44px;border-radius:12px;background:#fff;color:var(--g);font-size:24px;font-weight:900;line-height:1;box-shadow:0 1px 5px rgba(0,0,0,.3)}
+.mi{position:absolute;left:8px;right:60px;bottom:8px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;background:#fff;border-radius:14px;padding:8px 12px;box-shadow:0 1px 6px rgba(0,0,0,.35)}.mi.hide{display:none}.mi b,.mi span{display:block}.mi span{font-size:14px;color:#4a554f}.mi .btn{min-height:44px;font-size:15px;padding:0 14px}
+.mchips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.mchips button{min-height:44px;padding:0 14px;border-radius:22px;border:2px solid var(--line);background:#fff;color:#4a554f;font-weight:800;font-size:15px;text-decoration:line-through;opacity:.7}.mchips button[aria-pressed=true]{background:#e4f5ea;border-color:#2e9d62;color:#16673f;text-decoration:none;opacity:1}
+@media (max-height:480px){.mapb{display:flex;flex-direction:column}.mapb .mchips{order:1;margin:10px 0 0}.mapb .slist,.mapb .small{order:2}#mapWrap{height:66vh;flex:none}.mz{display:grid;grid-template-columns:44px 44px}.mi{right:110px}}
 .slist{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:12px}
 .slist button{display:flex;gap:10px;align-items:center;text-align:left;min-height:50px;padding:8px 12px;border-radius:14px;background:#fff;border:2px solid var(--line);font-weight:800;font-size:15px}
 .slist button.v{border-color:#2e9d62}
