@@ -1,0 +1,19 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Question: none; brought in from an existing game (evidence/door.md)
+// Date: 2026-12-26
+// Every value a designer would tune, each with value, min, max and step. js/game.js reads them
+// live through tune.<name>; the tweak panel (tune.js) shows a slider for each, in this order.
+window.CONFIG = {
+  walk_speed: { value: 2.1, min: 1, max: 5, step: 0.1 }, // metres per second
+  run_speed: { value: 5.2, min: 2, max: 12, step: 0.1 }, // metres per second
+  jump_speed: { value: 4.1, min: 2, max: 8, step: 0.1 }, // upward speed at take-off, metres per second
+  gravity: { value: 12, min: 4, max: 24, step: 0.5 }, // metres per second squared
+  final_tasks_sights: { value: 6, min: 0, max: 10, step: 1 }, // sights found before quiz and postcard open
+  points_sight: { value: 20, min: 0, max: 100, step: 5 }, // first visit to a sight
+  points_check_first: { value: 10, min: 0, max: 50, step: 1 }, // quick check, right at the first try
+  points_check_later: { value: 5, min: 0, max: 50, step: 1 }, // quick check, right later
+  points_tourist_first: { value: 15, min: 0, max: 50, step: 1 }, // tourist helped at the first try
+  points_tourist_later: { value: 5, min: 0, max: 50, step: 1 }, // tourist helped later
+  points_quiz: { value: 10, min: 0, max: 50, step: 1 }, // each right quiz answer above the best score so far
+  points_postcard: { value: 30, min: 0, max: 100, step: 5 }, // postcard finished
+};

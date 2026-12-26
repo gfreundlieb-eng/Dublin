@@ -10,6 +10,7 @@ import { Multi } from './multi.js';
 import * as LAY from './layout.js';
 import { SIGHTS, GLOSSARY, TOURISTS, QUIZ, POSTCARD } from './content.js';
 
+const tune = new Proxy({}, { get: (_, k) => window.CONFIG[k].value }); // live values from config.js
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SAVE_KEY = 'dublinExplorer.v1';
@@ -198,8 +199,9 @@ function setupHUD() {
 function updateStats() {
   const v = ORDER.filter(k => S.visited[k]).length, t = Object.keys(S.helped).filter(k => S.helped[k]).length;
   $('sSights').textContent = v + '/' + ORDER.length; $('sTour').textContent = t + '/' + TOURISTS.length; $('sPts').textContent = S.points;
-  $('bQuiz').classList.toggle('hide', v < 6);
+  $('bQuiz').classList.toggle('hide', v < tune.final_tasks_sights);
 }
+addEventListener('tune', updateStats); // the tweak panel moved a value
 let toastT = 0;
 function toast(msg, ms = 2600) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
 function addPoints(n) { S.points += n; updateStats(); save(); }
@@ -233,7 +235,7 @@ function frame(now) {
 const angDiff = (a, b) => { let d = a - b; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
 function tryJump() {
   if (mode !== 'game' || !$('modal').classList.contains('hide') || jump.air || jump.landT > 0.12) return;
-  jump.air = true; jump.vy = 4.1; jump.t = 0; jump.landT = 0;
+  jump.air = true; jump.vy = tune.jump_speed; jump.t = 0; jump.landT = 0;
   player.play('jumpStart', 0.06, true); player.speedMul = 1.2;
 }
 const peopleBlock = (nx, nz) => crowd.blocking(nx, nz, player.pos[0], player.pos[2], 0.5) || tourists.some(t => { const d = Math.hypot(t.pos[0] - nx, t.pos[2] - nz); return d < 0.5 && d < t.far; });
@@ -246,7 +248,7 @@ function updatePlayer(dt) {
   if (moving) {
     const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw); const rx = -fz, rz = fx;
     const mx = fx * -iy + rx * ix, mz = fz * -iy + rz * ix; const ml = Math.hypot(mx, mz) || 1;
-    const speed = (run ? 5.2 : 2.1) * Math.min(1, m * 1.2) * (jump.landT > 0.25 ? 0.5 : 1); const step = speed * dt;
+    const speed = (run ? tune.run_speed : tune.walk_speed) * Math.min(1, m * 1.2) * (jump.landT > 0.25 ? 0.5 : 1); const step = speed * dt;
     const nx = player.pos[0] + mx / ml * step, nz = player.pos[2] + mz / ml * step;
     const ok = (x, z) => grid.canStand(x, z) && !peopleBlock(x, z);
     if (ok(nx, nz)) { player.pos[0] = nx; player.pos[2] = nz; }
@@ -258,7 +260,7 @@ function updatePlayer(dt) {
   // vertical: jumping and following the ground
   const gy = grid.ground(player.pos[0], player.pos[2]);
   if (jump.air) {
-    jump.t += dt; jump.vy -= 12 * dt; player.pos[1] += jump.vy * dt;
+    jump.t += dt; jump.vy -= tune.gravity * dt; player.pos[1] += jump.vy * dt;
     if (jump.t > 0.3) { player.play('jumpLoop', 0.22); player.speedMul = 1; }
     if (jump.vy < 0 && player.pos[1] <= gy) {
       player.pos[1] = gy; jump.air = false; jump.landT = moving ? 0.3 : 0.6;
@@ -366,10 +368,10 @@ function hideTip() { if (tipEl) { tipEl.remove(); tipEl = null; } }
 
 function openSight(id) {
   const s = SIGHTS[id]; const first = !S.visited[id];
-  if (first) { S.visited[id] = true; addPoints(20); if (S.target === id) S.target = null; save(); }
+  if (first) { S.visited[id] = true; addPoints(tune.points_sight); if (S.target === id) S.target = null; save(); }
   const ch = s.check; const done = S.checks[id];
   openModal(`${head(s.icon, s.title, s.irish ? 'Irish: ' + s.irish : '')}<div class="body">
-    ${first ? '<div class="stamp">✓ New sight discovered! +20 points</div>' : ''}
+    ${first ? `<div class="stamp">✓ New sight discovered! +${tune.points_sight} points</div>` : ''}
     ${s.text.map(p => `<p>${gloss(p)}</p>`).join('')}
     <p class="small">Tip: tap the <span class="gl" style="pointer-events:none">green words</span> to see the German meaning.</p>
     <div class="facts"><b>📒 Saved in your notebook</b><ul>${s.facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul></div>
@@ -380,7 +382,7 @@ function openSight(id) {
     if (done) { c.querySelectorAll('.ans button')[ch.correct].classList.add('ok'); fb.textContent = '✓ You already answered this correctly.'; }
     c.querySelectorAll('.ans button').forEach(b => b.onclick = () => {
       if (S.checks[id]) return; const i = +b.dataset.i; tries++;
-      if (i === ch.correct) { b.classList.add('ok'); S.checks[id] = true; const pts = tries === 1 ? 10 : 5; addPoints(pts); fb.textContent = `✓ Correct! +${pts} points`; save(); }
+      if (i === ch.correct) { b.classList.add('ok'); S.checks[id] = true; const pts = tries === 1 ? tune.points_check_first : tune.points_check_later; addPoints(pts); fb.textContent = `✓ Correct! +${pts} points`; save(); }
       else { b.classList.add('no'); fb.textContent = '✗ Not quite – read the text again and try once more.'; }
     });
   });
@@ -397,7 +399,7 @@ function openTourist(ch) {
     c.querySelector('#goThere')?.addEventListener('click', () => { S.target = t.about; save(); closeModal(); });
     c.querySelectorAll('.ans button').forEach(b => b.onclick = () => {
       if (S.helped[t.id]) return; const i = +b.dataset.i; tries++;
-      if (i === t.correct) { b.classList.add('ok'); S.helped[t.id] = true; const pts = tries === 1 ? 15 : 5; addPoints(pts); fb.innerHTML = `✓ ${esc(t.name)}: “${esc(t.thanks)}” <br>+${pts} points`; save();
+      if (i === t.correct) { b.classList.add('ok'); S.helped[t.id] = true; const pts = tries === 1 ? tune.points_tourist_first : tune.points_tourist_later; addPoints(pts); fb.innerHTML = `✓ ${esc(t.name)}: “${esc(t.thanks)}” <br>+${pts} points`; save();
         const left = TOURISTS.filter(x => !S.helped[x.id]).length; setTimeout(() => toast(left ? `${left} tourist${left > 1 ? 's' : ''} still need${left > 1 ? '' : 's'} help.` : 'You helped all the tourists! 🎉'), 600); }
       else { b.classList.add('no'); fb.textContent = `✗ ${t.name} looks confused. Try another answer.`; }
     });
@@ -462,7 +464,7 @@ function openHelp(first) {
     <p>You start at the <b>Generator Hostel</b> on Smithfield Square – that's where your class is staying.</p>
     <p><b>Your mission:</b> Explore Dublin and find the <b>${ORDER.length} sights</b>. At each sight there is a green <b>info board</b> (look for the yellow pins). Read the text and answer the quick check.</p>
     <p><b>Tourists</b> with a white <b>?</b> need your help. Talk to them and answer their questions in English.</p>
-    <p>When you have found 6 sights, the <b>⭐ Final tasks</b> open: a quiz and a postcard for your friends at home.</p>
+    <p>When you have found ${tune.final_tasks_sights} sights, the <b>⭐ Final tasks</b> open: a quiz and a postcard for your friends at home.</p>
     <div class="facts"><b>Controls</b><ul><li>Move: joystick bottom left (or W A S D / arrow keys)</li><li>Look around: drag on the screen · zoom with two fingers</li><li>RUN button: walk faster</li><li>JUMP button (or space bar): jump</li><li>🗺️ Map: choose a destination – an arrow shows you the way</li><li>📷 Take photos for your postcard</li></ul></div>
     <div class="btnrow"><button class="btn" data-close>${first ? "Let's go!" : 'OK'}</button></div></div>`);
 }
@@ -532,7 +534,7 @@ function startQuiz() {
     });
   };
   const done = () => {
-    const before = S.quiz?.score || 0; const gain = Math.max(0, score - before) * 10; if (gain) addPoints(gain);
+    const before = S.quiz?.score || 0; const gain = Math.max(0, score - before) * tune.points_quiz; if (gain) addPoints(gain);
     S.quiz = { score: Math.max(score, before) }; save(); updateStats();
     openModal(`${head('🏆', 'Quiz finished!')}<div class="body" style="text-align:center"><p style="font-size:22px;max-width:none">You got <b>${score} of ${QUIZ.length}</b> questions right.</p>
       <p style="max-width:none">${score >= 10 ? 'Excellent – you really know Dublin! 🌟' : score >= 7 ? 'Well done! 👍' : 'Good try! Read your notebook and try again.'}</p>
@@ -563,7 +565,7 @@ function openPostcard() {
     c.querySelectorAll('.phr button').forEach(b => b.onclick = () => { const p = b.textContent.replace(/…/g, ''); const s = ta.selectionStart ?? ta.value.length; ta.value = ta.value.slice(0, s) + (s && !/\s$/.test(ta.value.slice(0, s)) ? ' ' : '') + p + ta.value.slice(ta.selectionEnd ?? s); ta.focus(); check(); });
     c.querySelector('#cp').onclick = async () => { try { await navigator.clipboard.writeText(ta.value); toast('Text copied!'); } catch (e) { ta.select(); toast('Select the text and copy it.'); } };
     c.querySelector('#fin').onclick = () => { const ok = check(); if (!ok && !c.querySelector('#fin')._warned) { c.querySelector('#fin')._warned = true; c.querySelector('#wc').textContent = 'Some points on the checklist are still missing. Tap “I\'m finished” again if you want to finish anyway.'; return; }
-      if (!S.finished) addPoints(30); S.finished = true; save(); openCert(sel); };
+      if (!S.finished) addPoints(tune.points_postcard); S.finished = true; save(); openCert(sel); };
   });
 }
 function openCert(photoIdx) {

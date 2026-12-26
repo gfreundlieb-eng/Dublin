@@ -61,3 +61,11 @@ Read: `index.html`, `js/game.js` (long lines partly cut), `js/content.js` (long 
 **Tuning values** (`js/game.js`): walk 2.1, run 5.2 (`updatePlayer`); jump 4.1 (`tryJump`), gravity 12 (`updatePlayer`); points: sight 20, check 10 or 5, tourist 15 or 5, quiz 10 per right answer, postcard 30; final tasks from 6 sights (`updateStats`). `js/crowd.js:16-19`: NEAR 70, ANIM_FAR 80, KEEP 118, DRAW_FAR 75.
 
 **Counts:** `Math.random` 1, `Date.now` 0, `performance.now` 1.
+
+## Iteration 1: values in config.js
+
+The 12 gameplay values above now live in `config.js`; the crowd distances stay in `js/crowd.js`.
+
+- Compared with `baseline/dublin-explorer` through a local server with a stepped clock: same positions for walking, running and jumping, same text on all 10 boards, same points for boards, 11 tourists, quiz and postcard, same certificate, 0 errors. This also exercised tourists, quiz, postcard and certificate, opened through `__dbg`.
+- One rendered frame differed in 964 of 256,000 pixels; the baseline against itself differed in 441. Read as run-to-run rendering noise.
+- `door-in.sh --shots --check` said `same` four times, but compares only the loading screen (see Screenshots): not evidence.
