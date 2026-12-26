@@ -154,7 +154,7 @@ export const SIGHTS = {
 };
 
 export const GLOSSARY = {
-  'bronze': 'Bronze', 'fishmonger': 'Fischverkäuferin', 'wheelbarrow': 'Schubkarre', 'cockles': 'Herzmuscheln', 'mussels': 'Miesmuscheln', 'fever': 'Fieber', 'ghost': 'Geist', 'proof': 'Beweis', 'tram': 'Straßenbahn', 'busker': 'Straßenmusiker',
+  'bronze': 'Bronze', 'fishmonger': 'Fischverkäuferin', 'wheelbarrow': 'Schubkarre', 'cockles': 'Herzmuscheln', 'mussels': 'Miesmuscheln', 'fever': 'Fieber', 'ghost': 'Geist', 'proof': 'Beweis', 'tram': 'Straßenbahn', 'Luas': 'Straßenbahn in Dublin (irisch: Geschwindigkeit, sprich: „Lu-es“)', 'busker': 'Straßenmusiker',
   'fountain': 'Springbrunnen', 'bandstand': 'Musikpavillon', 'Fusiliers': 'Füsiliere (Soldaten)', 'park keeper': 'Parkwächter', 'feed': 'füttern',
   'footbridge': 'Fußgängerbrücke', 'cast iron': 'Gusseisen', 'toll': 'Gebühr (Brückenzoll)', 'pedestrians': 'Fußgänger',
   'cobbled': 'mit Kopfsteinpflaster', 'cultural quarter': 'Kulturviertel', 'founded': 'gegründet', 'modelled on': 'nach dem Vorbild von',

@@ -3,6 +3,7 @@ import { Renderer } from './gl.js';
 import { Hurling } from './hurling.js';
 import { Swim } from './swim.js';
 import { Traffic } from './traffic.js';
+import { Luas, STOPS, PATHS } from './luas.js';
 import { Sound } from './sound.js';
 import { Ducks } from './ducks.js';
 import { m4, frustumPlanes, boxVisible, clamp, rng } from './math.js';
@@ -57,7 +58,7 @@ function boot(start) { const h = window.claude?.hot; if (h?.ready) h.ready(d => 
 
 // ---------------------------------------------------------------- renderer & world
 const cv = $('view');
-let r, W, models = {}, player, crowd, multi, match, swim, traffic, ducks, dip = null, tourists = [], cast = [], statues = [], mapImg = null, grid;
+let r, W, models = {}, player, crowd, multi, match, swim, traffic, luas, ducks, dip = null, tourists = [], cast = [], statues = [], mapImg = null, grid;
 const jump = { vy: 0, air: false, landT: 0, t: 0 };
 let quality = { scale: Math.min(window.devicePixelRatio || 1, 1.5), shadows: true, far: 380 };
 const proj = m4.create(), viewM = m4.create();
@@ -133,7 +134,7 @@ function makePeople() {
     const ch = new Character(models[s.body], { body: s.body, skin: '#e8b896', beard: false, pattern: 0, patCol: '#ffffff', bottom: 'trousers', ...look }); ch.pos = [x, grid.ground(x, z), z]; ch.yaw = s.pos === 'chips' ? W.chips.yaw : i ? 0.4 : Math.atan2(LAY.START.pos[0] - x, LAY.START.pos[1] - z); ch.step = i; ch.play('idle', 0.01); cast.push(ch); });
   // everybody else: walkers, groups, buskers, tour groups, people on benches
   crowd = new Crowd({ W, grid, models, randomLook, R: rng(4242) }).build(); setCrowdQuality();
-  match = new Hurling({ r, crowd, models, grid, tune }); swim = new Swim({ r, crowd, models, grid }); traffic = new Traffic({ r, crowd, models, grid, W, tune }); ducks = new Ducks({ r, crowd, models, grid });
+  match = new Hurling({ r, crowd, models, grid, tune }); swim = new Swim({ r, crowd, models, grid }); traffic = new Traffic({ r, crowd, models, grid, W, tune }); luas = new Luas({ r, crowd, grid, W, tune, traffic }); ducks = new Ducks({ r, crowd, models, grid });
 }
 
 // ---------------------------------------------------------------- input
@@ -242,9 +243,9 @@ function frame(now) {
     for (const c of cast) { c.far = Math.hypot(c.pos[0] - player.pos[0], c.pos[2] - player.pos[2]); if (c.far > 90 || !onStage(c)) continue; c.play(c.far < 7 ? 'talk' : 'idle'); if (c.far < 7) c.yaw += angDiff(Math.atan2(player.pos[0] - c.pos[0], player.pos[2] - c.pos[2]), c.yaw) * Math.min(1, dt * 4); c.update(dt); }
     for (const c of statues) c.far = Math.hypot(c.pos[0] - player.pos[0], c.pos[2] - player.pos[2]);
     multi.publish(dt, mode === 'game', S.name, S.look, player); multi.update(dt, player.pos[0], player.pos[2]);
-    match.update(dt, player); swim.update(dt, player); traffic.update(dt, player); ducks.update(dt, player); crowd.update(dt, player, multi.remote.size ? [...tourists, ...multi.chars] : tourists, inView);
+    match.update(dt, player); swim.update(dt, player); traffic.update(dt, player); if ($('modal').classList.contains('hide') || !luas.rider) luas.update(dt, player); ducks.update(dt, player); crowd.update(dt, player, multi.remote.size ? [...tourists, ...multi.chars] : tourists, inView);
     updateCamera(dt);
-    sound.update(dt, { mode, player, crowd, traffic, match, swim, ducks, W, yaw: cam.yaw, dip: !!dip, air: jump.air, fast: player.cur.clip === 'jog', reading: !$('modal').classList.contains('hide') });
+    sound.update(dt, { mode, player, crowd, traffic, luas, match, swim, ducks, W, yaw: cam.yaw, dip: !!dip, air: jump.air, fast: player.cur.clip === 'jog', reading: !$('modal').classList.contains('hide') });
     render();
     if (capture) { capture = false; finishPhoto(); }
     if (mode === 'game') { updateMarkers(); updateAction(); updateTarget(); }
@@ -252,12 +253,12 @@ function frame(now) {
     fpsAcc += real; fpsN++; fpsCheck += dt;
     if (fpsCheck > 4) { const fps = speed = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; fpsCheck = 0;
       if (fps < 22 && quality.scale > 0.75) { quality.scale = Math.max(0.75, quality.scale - 0.35); resize(); if (quality.scale <= 1) { quality.shadows = false; } setCrowdQuality(); } }
-    if (mode === 'game' && !dip && (Math.round(elapsed * 2) % 10 === 0)) { S.pos = [...player.pos]; S.yaw = player.yaw; }
+    if (mode === 'game' && !dip && !luas.rider && (Math.round(elapsed * 2) % 10 === 0)) { S.pos = [...player.pos]; S.yaw = player.yaw; }
   }
 }
 const angDiff = (a, b) => { let d = a - b; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
 function tryJump() {
-  if (dip || mode !== 'game' || !$('modal').classList.contains('hide') || jump.air || jump.landT > 0.12) return;
+  if (dip || luas.rider || mode !== 'game' || !$('modal').classList.contains('hide') || jump.air || jump.landT > 0.12) return;
   jump.air = true; jump.vy = tune.jump_speed; jump.t = 0; jump.landT = 0;
   player.play('jumpStart', 0.06, true); player.speedMul = 1.2;
 }
@@ -266,6 +267,16 @@ const peopleBlock = (nx, nz) => crowd.blocking(nx, nz, player.pos[0], player.pos
 function ride(from) {
   const to = W.dart.find(s => s.id !== from), [x, z] = grid.nearestWalkable(to.pos[0] + Math.sin(to.yaw) * 1.6, to.pos[1] + Math.cos(to.yaw) * 1.6, 12); Object.assign(player, { pos: [x, grid.ground(x, z), z] }); player.yaw = to.yaw; cam.yaw = player.yaw + Math.PI; cam.ty = null; cam.curDist = 0;
   crowd.prime(x, z); S.pos = [...player.pos]; save(); sound.play('train', 0.8); toast(`🚆 You took the DART to ${to.name}.`, 3200);
+}
+/** The Luas: choose where to go, ride along, get off. */
+function openLuas(from) {
+  const here = STOPS[from]; openModal(`${head('🚊', 'The Luas', here.name + (here.irish ? ` · ${here.irish}` : ''))}<div class="body"><p>${gloss('The [[Luas]] is the [[tram]] in Dublin. Its name is the Irish word for “speed”. Get on the green line!')}</p><p><b>Where would you like to go?</b></p><div class="btnrow" style="flex-direction:column;align-items:stretch">${STOPS.map((s, i) => i === from ? '' : `<button class="btn" data-to="${i}">🚊 ${esc(s.name)}</button>`).join('')}</div></div>`, c => {
+    c.querySelectorAll('.gl[data-w]').forEach(b => b.onclick = () => showTip(b)); c.querySelectorAll('[data-to]').forEach(b => b.onclick = () => { const to = +b.dataset.to; closeModal(); luas.board(from, to, player); document.body.classList.add('ride'); jump.air = false; player.play('idle'); cam.yaw = luas.rider.tram.yaw + Math.PI - 0.7; cam.pitch = 0.3; cam.ty = null; luas.stop = null; toast(`🚊 All aboard! Next stop: ${nextStop()}`, 4000); }); });
+}
+const nextStop = () => { const s = STOPS[luas.rider.tram.next === luas.rider.from ? luas.rider.from + Math.sign(luas.rider.to - luas.rider.from) : luas.rider.tram.next]; return s.name + (s.irish ? ` · ${s.irish}` : ''); };
+function getOff() {
+  const s = luas.leave(W), [x, z] = grid.nearestWalkable(s.pos[0] + Math.sin(s.yaw) * -1.2, s.pos[1] - Math.cos(s.yaw) * 1.2, 10); player.pos[0] = x; player.pos[2] = z; player.pos[1] = grid.ground(x, z); player.yaw = Math.atan2(Math.cos(s.yaw), -Math.sin(s.yaw)); cam.yaw = player.yaw + Math.PI; cam.pitch = 0.2; cam.ty = null; cam.curDist = 0; document.body.classList.remove('ride'); crowd.prime(x, z); S.pos = [...player.pos]; save();
+  if (!S.tram) { S.tram = true; addPoints(tune.points_tram); toast(`🚊 ${STOPS[s.stop].name}. Mind the step! +${tune.points_tram} points`, 4000); } else toast(`🚊 ${STOPS[s.stop].name}. Mind the step!`, 3000);
 }
 /** The player joins the Christmas swim, in a swimsuit and a Santa hat. */
 function takeDip() {
@@ -277,6 +288,7 @@ function endDip() { player.look = dip.look; player.applyLook(); player.speedMul 
 function updatePlayer(dt) {
   if (dip) { if (player.st.phase === 'air' || player.st.phase === 'under') { const k = Math.min(1, dt * 2.6); let a = 2.05 - cam.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); cam.yaw += a * k; cam.pitch += (0.22 - cam.pitch) * k; } // swing round to the sea, so the rocks and the people are in view
     if (swim.dip(player, Math.min(dt, 0.05))) endDip(); return; }
+  if (luas.rider) { if (luas.carry(player)) getOff(); return; }
   let ix = joy.x, iy = joy.y;
   if (keys.KeyW || keys.ArrowUp) iy -= 1; if (keys.KeyS || keys.ArrowDown) iy += 1; if (keys.KeyA || keys.ArrowLeft) ix -= 1; if (keys.KeyD || keys.ArrowRight) ix += 1;
   let m = Math.hypot(ix, iy); if (m > 1) { ix /= m; iy /= m; m = 1; }
@@ -321,7 +333,7 @@ function updateCamera(dt) {
   const eye = dip ? Math.max(p[1], -2.9) : p[1]; cam.ty = cam.ty == null ? eye : cam.ty + (eye - cam.ty) * Math.min(1, dt * 6);
   const tgt = [p[0], cam.ty + 1.55, p[2]];
   const cp = Math.cos(cam.pitch), dir = [Math.sin(cam.yaw) * cp, Math.sin(cam.pitch), Math.cos(cam.yaw) * cp];
-  let d = cam.dist;
+  let d = luas?.rider ? tune.tram_camera : cam.dist; if (luas?.rider) { const t = luas.rider.tram; cam.yaw += angDiff(t.yaw, cam.tramYaw ?? t.yaw); cam.tramYaw = t.yaw; } else cam.tramYaw = null;
   if (!dip) for (let s = 0.6; s < cam.dist; s += 0.35) { const x = tgt[0] + dir[0] * s, y = tgt[1] + dir[1] * s, z = tgt[2] + dir[2] * s; if (grid.tallAt(x, z) > y - 0.2 || (!grid.walkable(x, z) && y < 2.2 && grid.ground(x, z) > -1)) { d = Math.max(1.2, s - 0.4); break; } }
   cam.curDist = cam.curDist ? cam.curDist + (d - cam.curDist) * Math.min(1, dt * (d < cam.curDist ? 14 : 3)) : d;
   const cd = cam.curDist; cam.tgt = tgt; cam.pos = [tgt[0] + dir[0] * cd, Math.max(tgt[1] - 1.2, tgt[1] + dir[1] * cd), tgt[2] + dir[2] * cd];
@@ -336,7 +348,7 @@ function render() {
   const pl = frustumPlanes(r.vp); planes = pl;
   const p = player.pos; const lodD = crowd.lodDist;
   const fixed = [...tourists, ...cast.filter(onStage), ...statues, ...multi.chars].filter(c => c.far <= 75 && inView(c)); for (const c of fixed) c.lod = c.far > lodD;
-  const chars = [player, ...fixed, ...crowd.drawList]; player.lod = false;
+  const chars = [...(luas.rider ? [] : [player]), ...fixed, ...crowd.drawList]; player.lod = false;
   r.shadowOn = quality.shadows ? 1 : 0; r.relief = quality.shadows ? tune.relief_strength : 0; r.gloss = quality.shadows ? tune.gloss_strength : 0; r.shadowSoft = quality.shadows ? tune.shadow_softness : 0; r.aoStrength = quality.shadows ? tune.occlusion_strength : 0; r.haze = quality.shadows ? tune.light_shafts : 0; r.film = [quality.shadows ? tune.film_look : 0, tune.film_exposure];
   const eve = r.evening, dusk = tune.evening > 0; r.env = envFor(dayEnv, dusk);
   eve.set = dusk ? [1, tune.wet_ground, tune.ps2_look, 0] : [0, 0, 0, 0]; eve.glow = dusk ? tune.lamp_glow : 0; eve.mirrorOn = dusk && quality.shadows && tune.wet_ground > 0;
@@ -346,26 +358,26 @@ function render() {
     r.updateShadow([p[0], p[1], p[2]], 45);
     r.beginShadow(); r.useStatic(true);
     for (const m of W.meshes) { const cx = (m.min[0] + m.max[0]) / 2, cz = (m.min[2] + m.max[2]) / 2; if (Math.abs(cx - p[0]) < 110 && Math.abs(cz - p[2]) < 110) r.drawMesh(m); }
-    traffic.draw(r, p, 60);
+    traffic.draw(r, p, 60); luas.draw(r, p, 60);
     let n = 0; for (const c of chars) if (c === player || (c.far < 32 && n++ < 14)) c.draw(r, true, c.lod);
     r.endShadow();
   }
   if (r.aoStrength > 0 || r.haze > 0) {
     r.beginOcclusion(w, h); r.useStatic(true);
     for (const m of W.meshes) if (Math.hypot(Math.max(m.min[0] - cam.pos[0], 0, cam.pos[0] - m.max[0]), Math.max(m.min[2] - cam.pos[2], 0, cam.pos[2] - m.max[2])) < AO_FAR && boxVisible(pl, m.min, m.max)) r.drawMesh(m);
-    traffic.draw(r, cam.pos, AO_FAR);
+    traffic.draw(r, cam.pos, AO_FAR); luas.draw(r, cam.pos, AO_FAR);
     for (const c of chars) if (c === player || c.far < AO_FAR) c.draw(r, true, c.lod);
     if (r.aoStrength > 0) r.ao.end(proj, tune.occlusion_radius);
     if (r.haze > 0) r.shafts.run(proj, quality.far + 120);
   }
   if (eve.mirrorOn) eve.mirror(w, h, seen => { r.useStatic(false);
     for (const m of W.meshes) if (Math.hypot(Math.max(m.min[0] - cam.pos[0], 0, cam.pos[0] - m.max[0]), Math.max(m.min[2] - cam.pos[2], 0, cam.pos[2] - m.max[2])) < 65 && boxVisible(seen, m.min, m.max)) r.drawMesh(m);
-    traffic.draw(r, cam.pos, 65);
+    traffic.draw(r, cam.pos, 65); luas.draw(r, cam.pos, 65);
     for (const c of chars) if (c === player || c.far < 14) c.draw(r, false, true); });
   r.beginMain(w, h); r.drawSky(); r.useStatic(false);
   const far = quality.far + 70;
   for (const m of W.meshes) { const cx = (m.min[0] + m.max[0]) / 2, cz = (m.min[2] + m.max[2]) / 2; if (Math.hypot(cx - cam.pos[0], cz - cam.pos[2]) > far + 45) continue; if (boxVisible(pl, m.min, m.max)) r.drawMesh(m); }
-  traffic.draw(r, cam.pos); match.draw(r); swim.draw(r); ducks.draw(r); r.drawWater(W.water);
+  traffic.draw(r, cam.pos); luas.draw(r, cam.pos); match.draw(r); swim.draw(r); ducks.draw(r); r.drawWater(W.water);
   for (const c of chars) c.draw(r, false, c.lod);
   if (dusk && tune.rain > 0) eve.drawRain(tune.rain * (quality.shadows ? 1 : 0.5));
 }
@@ -396,15 +408,17 @@ function updateAction() {
   for (const st of W.stations) { const d = Math.hypot(st.pos[0] - player.pos[0], st.pos[1] - player.pos[2]); if (d < 4 && d < bd) { bd = d; best = { kind: 'sight', id: st.id }; } }
   for (const t of tourists) { if (t.far < 3.4 && t.far < bd && !S.helped[t.tour.id]) { bd = t.far; best = { kind: 'tourist', t }; } }
   for (const c of cast) if (c.step === stepNow() && c.far < 3.6) { bd = 0; best = { kind: 'talk', c }; }
-  for (const s of W.dart) { const d = Math.hypot(s.pos[0] - player.pos[0], s.pos[1] - player.pos[2]); if (d < 3.2 && d < bd) { bd = d; best = { kind: 'dart', s }; } }
+  for (const s of W.luas) { const d = Math.hypot(s.pos[0] - player.pos[0], s.pos[1] - player.pos[2]); if (d < 3 && d < bd) { bd = d; best = { kind: 'luas', s }; } }
+  if (luas.rider) best = { kind: 'off' };
+  for (const s of luas.rider ? [] : W.dart) { const d = Math.hypot(s.pos[0] - player.pos[0], s.pos[1] - player.pos[2]); if (d < 3.2 && d < bd) { bd = d; best = { kind: 'dart', s }; } }
   { const e = LAY.BAY.edge; if (!best && player.pos[0] > e.x - 3.2 && player.pos[2] > e.z0 && player.pos[2] < e.z1) best = { kind: 'swim' }; if (dip) best = null; }
   nearAct = best; const a = $('act');
   if (!best) { a.classList.add('hide'); return; }
   a.classList.remove('hide');
-  const txt = best.kind === 'talk' ? `💬 Talk to ${MISSION.steps[best.c.step].who}` : best.kind === 'dart' ? `🚆 Take the DART to ${W.dart.find(s => s !== best.s).name}` : best.kind === 'swim' ? '🎅 Jump into the sea!' : best.kind === 'sight' ? `📖 Read: ${SIGHTS[best.id].title}` : `💬 Talk to ${best.t.tour.name}`;
+  const txt = best.kind === 'luas' ? '🚊 Take the Luas' : best.kind === 'off' ? `⏭ Go straight to ${STOPS[luas.rider.to].name}` : best.kind === 'talk' ? `💬 Talk to ${MISSION.steps[best.c.step].who}` : best.kind === 'dart' ? `🚆 Take the DART to ${W.dart.find(s => s !== best.s).name}` : best.kind === 'swim' ? '🎅 Jump into the sea!' : best.kind === 'sight' ? `📖 Read: ${SIGHTS[best.id].title}` : `💬 Talk to ${best.t.tour.name}`;
   if (a.textContent !== txt) a.textContent = txt;
 }
-function doAction() { if (!nearAct) return; if (nearAct.kind === 'talk') openTalk(nearAct.c.step); else if (nearAct.kind === 'dart') ride(nearAct.s.id); else if (nearAct.kind === 'swim') takeDip(); else if (nearAct.kind === 'sight') openSight(nearAct.id); else openTourist(nearAct.t); }
+function doAction() { if (!nearAct) return; if (nearAct.kind === 'luas') openLuas(nearAct.s.stop); else if (nearAct.kind === 'off') getOff(); else if (nearAct.kind === 'talk') openTalk(nearAct.c.step); else if (nearAct.kind === 'dart') ride(nearAct.s.id); else if (nearAct.kind === 'swim') takeDip(); else if (nearAct.kind === 'sight') openSight(nearAct.id); else openTourist(nearAct.t); }
 function updateTarget() {
   const el = $('target'); if (!S.target) { el.classList.add('hide'); return; }
   const goal = S.target === 'mission' ? missionGoal() : W.stations.find(s => s.id === S.target); if (!goal) { el.classList.add('hide'); return; }
@@ -547,6 +561,7 @@ function drawMap(cvs) {
     const below = st.id === 'templebar' || st.id === 'kells' || st.id === 'gpo'; const ty = st.id === 'molly' ? y + 5 * dpr : below ? y + 27 * dpr : y - 17 * dpr;
     const label = SIGHTS[st.id].title.replace(' (General Post Office)', ''); g.font = `800 ${Math.round(12 * dpr)}px Nunito, sans-serif`;
     g.lineWidth = 4 * dpr; g.strokeStyle = '#fbf8f0'; const lx = st.id === 'molly' ? x - g.measureText(label).width / 2 - 17 * dpr : Math.min(x, cvs.width - g.measureText(label).width / 2 - 4 * dpr); g.strokeText(label, lx, ty); g.fillStyle = '#1d2421'; g.fillText(label, lx, ty); }
+  g.strokeStyle = '#5a2d82'; g.lineWidth = 3 * dpr; g.beginPath(); PATHS[0].pts.forEach((p, i) => { if (i % 6 === 0) g[i ? 'lineTo' : 'moveTo'](tx(p[0]), tz(p[1])); }); g.stroke(); g.textAlign = 'center'; for (const [i, q] of STOPS.entries()) { const x = tx(q.at[0]), z = tz(q.at[1]); g.fillStyle = '#5a2d82'; if (i % 3) { g.beginPath(); g.arc(x, z, 4 * dpr, 0, 7); g.fill(); continue; } g.fillRect(x - 16 * dpr, z - 7 * dpr, 32 * dpr, 14 * dpr); g.fillStyle = '#fff'; g.font = `800 ${Math.round(10 * dpr)}px Nunito, sans-serif`; g.fillText('Luas', x, z + 4 * dpr); }
   { const m = missionGoal(); if (m) { g.beginPath(); g.arc(tx(m.pos[0]), tz(m.pos[1]), 9 * dpr, 0, 7); g.fillStyle = '#c62828'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2 * dpr; g.stroke(); g.fillStyle = '#fff'; g.font = `900 ${Math.round(13 * dpr)}px Nunito, sans-serif`; g.textAlign = 'center'; g.fillText('!', tx(m.pos[0]), tz(m.pos[1]) + 5 * dpr); } }
   for (const t of tourists) { if (S.helped[t.tour.id]) continue; g.beginPath(); g.arc(tx(t.pos[0]), tz(t.pos[2]), 6 * dpr, 0, 7); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#0b5d3b'; g.lineWidth = 2 * dpr; g.stroke(); }
   const px = tx(player.pos[0]), pz = tz(player.pos[2]); g.save(); g.translate(px, pz); g.rotate(-player.yaw + Math.PI);
@@ -564,6 +579,7 @@ function openHelp(first) {
     <p>You start at the <b>Generator Hostel</b> on Smithfield Square – that's where your class is staying.</p>
     <p><b>Your mission:</b> Explore Dublin and find the <b>${ORDER.length} sights</b>. At each sight there is a green <b>info board</b> (look for the yellow pins). Read the text and answer the quick check.</p>
     <p><b>${MISSION.icon} Mission:</b> Sophie from your class is standing near you, with a red <b>!</b> over her head. She has lost her backpack. Talk to her and help her to find it.</p>
+    <p><b>🚊 Luas:</b> The tram takes you from O'Connell Street to St Stephen's Green. Look for the purple signs.</p>
     <p><b>Tourists</b> with a white <b>?</b> need your help. Talk to them and answer their questions in English.</p>
     <p>When you have found ${tune.final_tasks_sights} sights, the <b>⭐ Final tasks</b> open: a quiz and a postcard for your friends at home.</p>
     <div class="facts"><b>Controls</b><ul><li>Move: joystick bottom left (or W A S D / arrow keys)</li><li>Look around: drag on the screen · zoom with two fingers</li><li>RUN button: walk faster</li><li>JUMP button (or space bar): jump</li><li>🗺️ Map: choose a destination – an arrow shows you the way</li><li>📷 Take photos for your postcard</li><li>🔊 Switch the sound on or off (music: ☰ Menu)</li></ul></div>
@@ -684,5 +700,5 @@ function openCert(photoIdx) {
 }
 
 addEventListener('pagehide', () => { if (player && mode === 'game') { S.pos = [...player.pos]; S.yaw = player.yaw; } try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } });
-window.__dbg = { get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, ride, takeDip, get dip() { return dip; }, sound, get ducks() { return ducks; }, voice, openTalk, cast, jump, tryJump, get mode() { return mode; } };
+window.__dbg = { get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, ride, takeDip, get dip() { return dip; }, sound, get ducks() { return ducks; }, get luas() { return luas; }, openLuas, voice, openTalk, cast, jump, tryJump, get mode() { return mode; } };
 boot(main);

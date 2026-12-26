@@ -72,10 +72,11 @@ export class Sound {
     if (w.air && !this.air) this.play('step1', 0.4); if (!w.air && this.air) this.play('land', 0.55); this.air = w.air;
     const s = this.last ? Math.min(1, flat(this.last, x, z)) : 0; this.last = [x, 0, z]; if (!w.air && !w.dip && s > 0) { this.walked += s; if (this.walked > (w.fast ? 1.25 : 0.78)) { this.walked = 0; this.foot ^= 1; const wet = rainy > 0 && T.wet_ground > 0; this.play((wet ? 'wet' : 'step') + this.foot, w.fast ? 0.34 : 0.22, { rate: 0.94 + R() * 0.12 }); } }
     // vehicles: the three nearest
-    const cars = w.traffic.cars.filter(q => !q.rider).map(q => [flat(q.pos, x, z), q]).filter(q => q[0] < 55).sort((a, b) => a[0] - b[0]).slice(0, 3).map(q => q[1]);
+    const cars = [...w.traffic.cars.filter(q => !q.rider), ...(w.luas?.trams || [])].map(q => [flat(q.pos, x, z), q]).filter(q => q[0] < 55).sort((a, b) => a[0] - b[0]).slice(0, 3).map(q => q[1]);
     this.engines = this.engines.map(e => cars.includes(e) ? e : null); for (const q of cars) if (!this.engines.includes(q)) this.engines[this.engines.indexOf(null)] = q;
     this.engines.forEach((q, i) => { const id = 'engine' + i, at = q ? { x: q.pos[0], z: q.pos[2] } : {}, k = q ? near(flat(q.pos, x, z), 11, 60) : 0; if (!q) { if (this.loops[id]) this.hold(id, 'engine', 0); if (this.loops['t' + id]) this.hold('t' + id, 'tyres', 0); return; }
-      this.hold(id, 'engine', k * 0.55, { ...at, rate: (q.kind === 'bus' ? 0.72 : 1) * (0.62 + q.v * 0.085) }); this.hold('t' + id, 'tyres', k * Math.min(1, q.v / 6) * (rainy > 0 ? 0.6 : 0.25), { ...at, rate: 0.8 + q.v * 0.04 }); });
+      this.hold(id, 'engine', k * 0.55, { ...at, rate: (q.kind === 'bus' ? 0.72 : q.kind === 'tram' ? 1.35 : 1) * (0.62 + q.v * 0.085) }); this.hold('t' + id, 'tyres', k * Math.min(1, q.v / 6) * (rainy > 0 ? 0.6 : 0.25), { ...at, rate: 0.8 + q.v * 0.04 }); });
+    for (const q of w.luas?.trams || []) if (q.rang) { q.rang = false; this.play('bikebell', 0.6, { at: [q.pos[0], q.pos[2]], end: 60, rate: 0.72 }); }
     for (const q of w.traffic.cars) if (q.rider) { if (q.said > 8.5 && !q.rung) { q.rung = true; this.play('bikebell', 0.5, { at: [q.pos[0], q.pos[2]], end: 40 }); } else if (q.said < 1) q.rung = false; }
     // Croke Park
     const m = w.match, [cx, cz] = CROKE.c, d = flat(p, cx, cz); this.hold('stadium', 'stadium', m.near ? near(d, 55, 150) * 0.75 : 0, { x: cx, z: cz });

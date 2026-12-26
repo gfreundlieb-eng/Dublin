@@ -62,6 +62,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Statue von Molly Malone, St Stephen's Green mit Enten, Merrion Row
 - [x] Antworten in gemischter Reihenfolge, Bildrate im Menü
 - [x] Mission „The lost backpack“: fünf Gespräche zum Hören oder Lesen, Dubliner Wörter im Notizbuch
+- [x] Luas: Straßenbahn von der O'Connell Street durch die neue Dawson Street zu St Stephen's Green, zum Mitfahren
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

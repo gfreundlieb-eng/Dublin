@@ -8,6 +8,8 @@ import { terraceHouse } from './terrace.js';
 import { buildCroke } from './croke.js';
 import { buildSeaside } from './seaside.js';
 import { buildFestive } from './festive.js';
+import { buildLuas } from './luas.js';
+import { front } from './green.js';
 import { buildGreen, buildMolly, markGreen, lakeWater, WALKS, LANE } from './green.js';
 
 export const CELL = 0.5;
@@ -236,7 +238,7 @@ export function buildWorld(r, kenney) {
   }
 
   // ---------- houses along streets ----------
-  const houses = [];
+  const houses = [], D = LAY.DAWSON, half = D.cw / 2 + D.pw, bare = new Builder(), onDawson = pts => { for (let d = 0, n = lengthOf(D.pts); d < n; d += 1.5) { const A = along(D.pts, d); for (const o of [-half, 0, half]) if (pointInPoly(A.p[0] + A.d[1] * o, A.p[1] - A.d[0] * o, pts)) return true; } return false; }, westSide = z => { for (let i = 1; i < D.pts.length; i++) { const [p, q] = [D.pts[i - 1], D.pts[i]]; if (z <= q[1]) return p[0] + (q[0] - p[0]) * (z - p[1]) / (q[1] - p[1]) - half - 0.25; } return 1e9; };
   for (const s of streets) {
     if (s.id === 'green') { // remember what was free before, so that the blocks elsewhere in the city keep their random numbers
       for (let z = LAY.OLD_NORTH; z < LAY.BOUNDS.z1; z += 6) for (let x = LAY.BOUNDS.x0; x < LAY.OLD_EAST; x += 6) if (x > -110 && x < 230 && z > 300 && g.free([[x, z], [x + 6, z], [x + 6, z + 6], [x, z + 6]])) early.add(x + ',' + z);
@@ -263,7 +265,8 @@ export function buildWorld(r, kenney) {
           const pts = [A.p, B.p, [B.p[0] + inward[0] * depth, B.p[1] + inward[1] * depth], [A.p[0] + inward[0] * depth, A.p[1] + inward[1] * depth]];
           const shrink = shrinkPoly(pts, 0.35);
           if (!g.free(shrink)) continue;
-          const h = style === 'doors' ? terraceHouse(b, A.p, B.p, inward, depth, doors++, s.id === 'green' ? R6 : R4) : makeHouse(b, style, A.p, B.p, inward, depth, s.id === 'jones' || s.id === 'sandycove' ? R5 : R, kenney, s);
+          let to = b, deep = depth; if (onDawson(pts)) { if (s.id === 'grafton') { deep = Math.min(depth, westSide(A.p[1]) - A.p[0], westSide(B.p[1]) - B.p[0]); if (deep < 1.5) to = bare; } else to = bare; } // in the way of Dawson Street: less deep, or left out
+          const h = style === 'doors' ? terraceHouse(to, A.p, B.p, inward, depth, doors++, s.id === 'green' ? R6 : R4) : makeHouse(to, style, A.p, B.p, inward, deep, s.id === 'jones' || s.id === 'sandycove' ? R5 : R, kenney, s);
           g.occupy(pts, h);
           houses.push({ pts, h, style }); placed = true; d += w + (style !== 'doors' && R() < 0.08 ? 3 : 0.0);
         }
@@ -271,11 +274,18 @@ export function buildWorld(r, kenney) {
       }
     }
   }
+  // ---------- Dawson Street: its ground is cleared, then new fronts on both sides ----------
+  { for (let z = 198; z < 352; z += 6) for (let x = -30; x < 60; x += 6) if (g.free([[x, z], [x + 6, z], [x + 6, z + 6], [x, z + 6]])) early.add(x + ',' + z);
+    const s = { ...D, pwL: D.pw, pwR: D.pw }, L1 = offset(D.pts, half), L2 = offset(D.pts, -half); g.fillPoly([...L1, ...L2.slice().reverse()], k => { g.occ[k] = 0; g.tall[k] = 0; }); streets.push(s); markWalk(s); markRoad(s); const R7 = rng(1854);
+    for (const side of [1, -1]) { const line = side > 0 ? L1 : L2, len = lengthOf(line); let d = side > 0 ? 9 : 14; while (d < len - 2.5) { const w = Math.min(7 + R7() * 3, len - 0.6 - d), A = along(line, d), B = along(line, d + w), dir = norm(B.p[0] - A.p[0], B.p[1] - A.p[1]), inward = [dir[1] * side, -dir[0] * side]; let deep = 0; const box = q => [A.p, B.p, [B.p[0] + inward[0] * q, B.p[1] + inward[1] * q], [A.p[0] + inward[0] * q, A.p[1] + inward[1] * q]];
+      for (const q of [10, 7, 5, 3.5, 2.2]) if (!deep && w > 4.5 && g.free(shrinkPoly(box(q), 0.3))) deep = q; let h = 14;
+      if (deep) h = makeHouse(b, 'georgian', A.p, B.p, inward, deep, R7, kenney, D); else { const yaw = Math.atan2(-inward[0], -inward[1]), c = Math.cos(yaw), q = Math.sin(yaw), x = (A.p[0] + B.p[0]) / 2, z = (A.p[1] + B.p[1]) / 2; front(b, x - w / 2, x + w / 2, z, 14, yaw, Math.max(1, Math.round(w / 3.2)), R7, 0.3); }
+      g.occupy(box(deep || 0.5), h); houses.push({ pts: box(deep || 0.5), h, style: 'georgian' }); d += w; } } }
   // ---------- filler blocks behind facades ----------
   const FS = 6, R0 = R;
   for (const [from, to, R] of [[LAY.OLD_NORTH, LAY.BOUNDS.z1, R0], [LAY.OLD_NORTH - FS * 40, LAY.OLD_NORTH, R5]]) for (let z = from; z < to; z += FS) {
     let run = null;
-    const flush = () => { if (run && early.size && z > 300) { const all = run, on = x => g.free([[x, z], [x + FS, z], [x + FS, z + FS], [x, z + FS]]); for (let x = all.x0; x < all.x1; x += FS) { if (!on(x)) continue; let e = x + FS; while (e < all.x1 && on(e)) e += FS; run = { ...all, x0: x, x1: e }; block(); x = e; } run = null; } else block(); };
+    const flush = () => { if (run && early.size && z > 197) { const all = run, on = x => g.free([[x, z], [x + FS, z], [x + FS, z + FS], [x, z + FS]]); for (let x = all.x0; x < all.x1; x += FS) { if (!on(x)) continue; let e = x + FS; while (e < all.x1 && on(e)) e += FS; run = { ...all, x0: x, x1: e }; block(); x = e; } run = null; } else block(); };
     const block = () => { if (run) { const h = run.h; const w = run.x1 - run.x0; b.at((run.x0 + run.x1) / 2, z + FS / 2);
       b.box((run.x0 + run.x1) / 2, z + FS / 2, w, FS, 0, h, 0, { front: { layer: L.brick, col: run.col, ur: w / 3, vr: h / 3 }, back: { layer: L.brick, col: run.col, ur: w / 3, vr: h / 3 },
         left: { layer: L.brick, col: run.col, ur: 2, vr: h / 3 }, right: { layer: L.brick, col: run.col, ur: 2, vr: h / 3 }, top: { layer: L.slate, col: C('#8a8f96'), scale: 4 } });
@@ -334,6 +344,7 @@ export function buildWorld(r, kenney) {
   }
 
   for (const w of [...WALKS, LANE]) streets.push({ id: w.id, name: w.name || "St Stephen's Green", pts: w.pts, cw: w.w, pw: 0, pwL: 0, pwR: 0 }); // for the people who walk there
+  buildLuas(b, g, W);
   W.meshes = b.finish(r); W.lights = b.lights; W.tris = b.tris; W.houses = houses.length; W.lm = lm;
   W.getGround = (x, z) => g.ground(x, z);
   return W;

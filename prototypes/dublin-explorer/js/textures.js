@@ -316,6 +316,7 @@ export function buildTextures(kenneyImg) {
     row(0, 96, '#173f2a'); say('FISH & CHIPS', 256, 52, '900 72px Georgia, serif', '#ffe9b0'); row(96, 64, '#1f4a30'); say('FLOWERS', 256, 130, '900 48px Georgia, serif', '#fff4dc'); row(160, 64, '#8e1f26'); say('MINCE PIES · HOT CHOCOLATE', 256, 194, '800 31px Georgia, serif', '#fff4dc'); row(224, 64, '#1f4a30'); say('CHRISTMAS GIFTS', 256, 258, '800 44px Georgia, serif', '#ffe9b0');
     row(288, 64, '#ffcf3a', 0, 256); say('TAXI', 128, 323, '900 58px Arial, sans-serif', '#15161a'); row(288, 64, '#101114', 256, 256); say('16 City Centre', 384, 322, '700 34px Arial, sans-serif', '#ffb52e'); row(352, 64, '#1e7a3c', 0, 256); say('POST', 128, 387, '900 56px Arial, sans-serif', '#ffffff');
     row(352, 64, '#4b4031', 256, 256); say('MOLLY MALONE', 384, 386, '700 32px Georgia, serif', '#e8d9a8'); row(416, 64, '#c4bfb2'); say("FUSILIERS' ARCH · 1907", 256, 450, '700 40px Georgia, serif', '#4d483e');
+    row(480, 32, '#5a2d82', 0, 256); say('LUAS', 128, 498, '900 31px Arial, sans-serif', '#ffffff');
     layers[L.town] = c; }
   if (layers.length !== N) console.warn('layers', layers.length);
   return layers;

@@ -73,6 +73,9 @@ export const DART = [{ id: 'tara', name: 'Tara Street', pos: [150, -6], yaw: 0.2
 export const GREEN = { park: [-50.5, 359.5, 130.5, 520.5], arch: [-41, 369, -Math.PI * 0.75], lake: [48, 394, 52, 12.5], bridge: { x: 45, z0: 376, z1: 412, w: 5 }, centre: [40, 452, 17], bandstand: [98, 484], molly: { pos: [-38.5, 215], yaw: -2.75 } };
 export const GREENST = { id: 'green', name: "St Stephen's Green", pts: [[-36, 352], [138, 352], [138, 528], [-58, 528], [-58, 352], [-36, 352]], cw: 9, pw: 3, surf: 'asphalt', style: 'doors', southNone: true };
 
+// Dawson Street, for the Luas; built last, the houses in its way are left out
+export const DAWSON = { id: 'dawson', name: 'Dawson Street', pts: [[-10, 213], [-8.5, 218], [-3.7, 229], [-4, 262], [3, 300], [8, 345]], cw: 7.2, pw: 2.3, surf: 'asphalt', style: 'none' };
+
 // plazas / walkable areas (polygons), surf + optional grass areas
 export const PLAZAS = [
   { id: 'collegeGreen', pts: [[-80, 168], [-4, 160], [-4, 218], [-40, 226], [-80, 205]], surf: 'paving' },

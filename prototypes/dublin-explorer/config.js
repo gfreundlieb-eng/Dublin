@@ -21,6 +21,9 @@ window.CONFIG = {
   wet_ground: { value: 1, min: 0, max: 1.5, step: 0.1 }, // how much streets and pavements mirror in the evening
   lamp_glow: { value: 1, min: 0, max: 2, step: 0.1 }, // brightness of street lamps and shop windows on their surroundings
   ps2_look: { value: 1, min: 0, max: 1.5, step: 0.1 }, // faceted people, quieter clothes and film grain in the evening
+  tram_speed: { value: 8.5, min: 0, max: 16, step: 0.5 }, // Luas: metres per second, 0 = the trams stand still
+  tram_camera: { value: 14, min: 6, max: 24, step: 0.5 }, // Luas: how far the camera stays away during a ride, in metres
+  tram_wait: { value: 6, min: 1, max: 30, step: 1 }, // Luas: seconds at a stop
   traffic_speed: { value: 1, min: 0, max: 2, step: 0.1 }, // how fast taxis, the bus and bicycles go, 0 = they stand still
   sound_volume: { value: 0.8, min: 0, max: 1, step: 0.05 }, // loudness of everything; the player can also switch it off
   music_volume: { value: 0.7, min: 0, max: 1, step: 0.05 }, // loudness of the buskers, the bells in Smithfield and the title tune
@@ -34,6 +37,7 @@ window.CONFIG = {
   points_talk_first: { value: 5, min: 0, max: 50, step: 1 }, // mission: right answer at the first try
   points_talk_later: { value: 2, min: 0, max: 50, step: 1 }, // mission: right answer later
   points_mission: { value: 50, min: 0, max: 200, step: 5 }, // mission finished
+  points_tram: { value: 5, min: 0, max: 50, step: 1 }, // first ride on the Luas
   points_swim: { value: 10, min: 0, max: 50, step: 1 }, // first jump into the sea at the Forty Foot
   points_quiz: { value: 10, min: 0, max: 50, step: 1 }, // each right quiz answer above the best score so far
   points_postcard: { value: 30, min: 0, max: 100, step: 5 }, // postcard finished

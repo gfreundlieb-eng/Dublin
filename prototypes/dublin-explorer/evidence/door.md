@@ -219,3 +219,13 @@ The right answer used to be the first one almost everywhere. `answers()` in `js/
 - Sights and tourists got the same Listen and Slowly buttons.
 - Repaired on the way: shoes were only painted feet with visible toes. Everybody now wears real shoes; the swimmers at the Forty Foot stay barefoot.
 - Not assessed: how the voices sound (the test used a silent stand-in), whether a school tablet has an Irish voice, whether the level fits a real class.
+
+## Iteration 17: the Luas
+
+`js/luas.js` lays the rails, places the stops and drives two trams; Dawson Street is new (`DAWSON` in `js/layout.js`). `tram_speed`, `tram_wait`, `tram_camera` and `points_tram` are in `config.js`. No outside models.
+
+- Five minutes simulated at each of three places: 5 or 6 changes of direction, no tram touched a car or the other tram, longest stop on the line 6 s. In one run a tram passed 10 times closer than 1.1 m to somebody. One run had the test figure standing in a car lane; cars wait there without end, as before.
+- Four rides in both directions reached their stop after 32 to 72 s. A button skips the ride.
+- The rest of the city stayed the same: outside Dawson Street and Grafton Street only 53 of 8 million ground cells differ (poles, trees in a park). All sights and routes can be reached.
+- Shorter than in reality: four stops; the real line has separate stops Dawson and St Stephen's Green, and its trams use different streets in each direction north of Trinity.
+- Not assessed: motion as seen by a person, a real tablet, several players at once (each sees his or her own trams).

@@ -111,13 +111,14 @@ export class Traffic {
   }
   /** Free way in front of c, in metres; people count only near the player. */
   gap(c, who, look) {
-    const s = Math.sin(c.yaw), k = Math.cos(c.yaw); let d = look; for (const p of who) { if (p === c.rider || p.ride) continue; const x = p.pos[0] - c.pos[0], z = p.pos[2] - c.pos[2], f = x * s + z * k - c.half[1], a = Math.abs(x * k - z * s); if (f > -0.6 && f < d && a < c.half[0] + 0.35) d = Math.max(0, f - 0.5); } return d;
+    const s = Math.sin(c.yaw), k = Math.cos(c.yaw); let d = look; for (const p of who) { if (p === c.rider || p.ride) continue; const x = p.pos[0] - c.pos[0], z = p.pos[2] - c.pos[2], f = x * s + z * k - c.half[1], a = Math.abs(x * k - z * s); if (f > -0.6 - (p.r || 0) && f < d && a < c.half[0] + 0.35 + (p.r || 0)) d = Math.max(0, f - 0.5 - (p.r || 0)); } return d;
   }
   update(dt, player) {
     dt = Math.min(dt, 0.05); const speed = this.tune.traffic_speed, near = this.crowd.near;
     for (const c of this.cars) {
       const far = Math.hypot(c.pos[0] - player.pos[0], c.pos[2] - player.pos[2]), look = c.rider ? 3.5 : 9; let free = look;
       if (far < 75) { const walk = this.gap(c, near, look); c.wait = walk < 1 && c.v < 0.3 ? c.wait + dt : Math.max(0, c.wait - dt * 0.4); free = Math.min(this.gap(c, [player], look), c.wait > 5 ? Math.max(walk, 1.4) : walk); }
+      if (this.trams) free = Math.min(free, this.gap(c, this.trams.block(c), look));
       for (const o of this.cars) if (o !== c && o.way === c.way) { let g = (o.s - c.s) % c.way.len; if (g < 0) g += c.way.len; g -= c.half[1] + o.half[1] + 1.5; if (g < free) free = Math.max(0, g); }
       const want = c.max * speed * Math.min(1, free / look * 1.25); const go = free < 0.7 ? 0 : want; c.v += Math.max(-9 * dt, Math.min(2.2 * dt, go - c.v)); if (c.v < 0.02) c.v = 0; c.s = (c.s + c.v * dt) % c.way.len; this.place(c);
       if (c.rider && far < 7 && free < 2 && !(c.said > 0)) { c.said = 9; this.crowd.say(c.rider, c.kind === 'post' ? SAY.post : SAY.bike); } c.said = (c.said || 0) - dt;
