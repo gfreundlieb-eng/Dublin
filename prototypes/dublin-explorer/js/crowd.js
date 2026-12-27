@@ -329,7 +329,7 @@ export class Crowd {
     this.busker(-47, 206, 2.2, 5); // sings about Molly Malone next to her statue
     this.groups.filter(g => g.type === 'busker').forEach((g, i) => { g.tune = ['mcleod', 'garryowen', 'molly'][i]; });
     // benches
-    for (const [x, z, yaw] of W.benches) this.bench(x, z, yaw);
+    for (const [x, z, yaw, empty] of W.benches) if (!empty) this.bench(x, z, yaw);
   }
   updateGroups(dt, player) {
     for (const gr of this.groups) {

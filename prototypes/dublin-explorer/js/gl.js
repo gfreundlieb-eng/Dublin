@@ -300,7 +300,7 @@ vec3 livingSky(vec3 d, vec3 old){
     vec3 cloud = mix(mix(vec3(0.70, 0.74, 0.8), vec3(1.0, 0.99, 0.97), lit), mix(uFogCol * vec3(0.72, 0.68, 0.9), uSkyHor * vec3(1.0, 0.95, 0.95), lit * (0.35 + 0.65 * exp(-y * 2.2))), dusk); c = mix(c, cloud, thick); }
   float s = max(dot(d, uSun), 0.0); return c + vec3(1.0, 0.9, 0.7) * (1.0 - dusk) * pow(s, 420.0) * 1.6;
 }
-uniform float uStars; const vec4 SWAN[5] = vec4[5](vec4(-0.8170948, 0.5150381, -0.2590209, 1.50), vec4(-0.8629892, 0.4289351, -0.2669538, 1.05), vec4(-0.9030217, 0.4003490, -0.1557961, 1.00), vec4(-0.8130705, 0.4477591, -0.3720594, 1.00), vec4(-0.9279318, 0.2334454, -0.2905958, 0.95)); // the Swan, upright in the west
+uniform vec4 uMeteor; uniform vec3 uTrail; uniform float uStars; const vec4 SWAN[5] = vec4[5](vec4(-0.8170948, 0.5150381, -0.2590209, 1.50), vec4(-0.8629892, 0.4289351, -0.2669538, 1.05), vec4(-0.9030217, 0.4003490, -0.1557961, 1.00), vec4(-0.8130705, 0.4477591, -0.3720594, 1.00), vec4(-0.9279318, 0.2334454, -0.2905958, 0.95)); // the Swan, upright in the west
 float glint(vec3 d, vec3 s, float w){ vec3 e = d - s; return exp(-0.5 * dot(e, e) / w); }
 vec3 nightSky(vec3 d){
   float y = max(d.y, 0.0); vec3 c = mix(uSkyHor, uSkyTop, pow(y, 0.5)) * vec3(0.5, 0.55, 0.75); vec2 p = d.xz / (1.0 + y); float band = exp(-pow(dot(p, vec2(0.36, 0.93)) * 4.2 + 0.25 * nz(p * 5.0), 2.0)); c += vec3(0.055, 0.06, 0.1) * band * (0.5 + nz(p * 13.0)) * smoothstep(0.05, 0.5, y);
@@ -308,9 +308,11 @@ vec3 nightSky(vec3 d){
   for (int i = 0; i < 5; i++) c += vec3(1.0, 0.98, 0.9) * SWAN[i].w * (1.5 * glint(d, SWAN[i].xyz, 0.0000032) + 0.16 * glint(d, SWAN[i].xyz, 0.00005));
   return c;
 }
+/** A shooting star: a bright head at uMeteor.xyz, a tail that gets thinner towards uTrail. */
+vec3 streak(vec3 d){ vec3 a = uTrail, s = uMeteor.xyz - a; float k = clamp(dot(d - a, s) / max(dot(s, s), 1e-6), 0.0, 1.0); vec3 e = d - normalize(a + s * k); float w = mix(0.0013, 0.0024, k), q = dot(e, e); return uMeteor.w * (vec3(0.9, 0.95, 1.0) * exp(-q / (w * w)) * k * 1.6 + vec3(0.5, 0.65, 1.0) * exp(-q / (w * w * 14.0)) * k * 0.4 + vec3(1.0, 0.96, 0.85) * exp(-dot(d - uMeteor.xyz, d - uMeteor.xyz) / 0.000018) * 1.4); }
 void main(){
   vec3 d = normalize(vDir);
-  if (uEve.x > 0.0) { vec3 e = duskSky(d); if (uSkySet.x > 0.0) e = mix(e, mix(uFogCol, livingSky(d, e), smoothstep(-0.03, 0.12, d.y)), uSkySet.x); if (uStars > 0.0) e = mix(e, mix(uFogCol, nightSky(d), smoothstep(-0.03, 0.1, d.y)), uStars); o = vec4(film(haze(e + lampHalos(uCam, d, 200.0), d, 1000.0)), 1.0); return; }
+  if (uEve.x > 0.0) { vec3 e = duskSky(d); if (uSkySet.x > 0.0) e = mix(e, mix(uFogCol, livingSky(d, e), smoothstep(-0.03, 0.12, d.y)), uSkySet.x); if (uStars > 0.0) e = mix(e, mix(uFogCol, nightSky(d), smoothstep(-0.03, 0.1, d.y)), uStars); if (uMeteor.w > 0.0) e += streak(d); o = vec4(film(haze(e + lampHalos(uCam, d, 200.0), d, 1000.0)), 1.0); return; }
   float y = max(d.y, 0.0);
   vec3 c = mix(uSkyHor, uSkyTop, pow(y, 0.55));
   float s = max(dot(d, uSun), 0.0); c += vec3(1.0, 0.9, 0.7) * (pow(s, 300.0) * 2.0 + pow(s, 8.0) * 0.18);
@@ -532,7 +534,7 @@ export class Renderer {
     const gl = this.gl, pr = this.progs.sky; gl.useProgram(pr.p); gl.depthMask(false);
     gl.uniformMatrix4fv(pr.u.uInvVP, false, this.invVP); gl.uniform3fv(pr.u.uSun, this.env.sun);
     gl.uniform3fv(pr.u.uSkyTop, this.env.skyTop); gl.uniform3fv(pr.u.uSkyHor, this.env.skyHor); gl.uniform3fv(pr.u.uFogCol, this.env.fogCol);
-    gl.uniform1f(pr.u.uTime, this.time); this.setAir(pr.u); gl.uniform1f(pr.u.uStars, this.stars || 0); gl.uniform3fv(pr.u.uCam, this.cam);
+    gl.uniform1f(pr.u.uTime, this.time); this.setAir(pr.u); gl.uniform1f(pr.u.uStars, this.stars || 0); gl.uniform4fv(pr.u.uMeteor, this.meteor || [0, 0, 0, 0]); gl.uniform3fv(pr.u.uTrail, this.trail || [0, 0, 0]); gl.uniform3fv(pr.u.uCam, this.cam);
     gl.bindVertexArray(this.emptyVAO); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true);
   }
   /** depth = only distances. On the screen the solid part of each mesh is drawn first; drawCut() adds leaves and railings. */

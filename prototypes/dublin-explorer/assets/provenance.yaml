@@ -103,7 +103,7 @@
   sha256: 6c902184b7939afe1cbc6f83ef27083c7ad6e4e215e63316fd58a36e1a64ad2e
   origin: ai # 28 sounds (rain, city, voices, steps, bells, animals, vehicles, fire), tool: ElevenLabs eleven_text_to_sound_v3, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices.json
-  sha256: e21b41db5fbf3625bf7e9517b64b849a1dc6cd8c4372d3cbfe35c87de18ef297
+  sha256: c2d2b7522ebbd8ed7a6c3499b051a9cdd0e32a71f66bf3f082734ec09f060432
   origin: ai # index of the recorded voices, made by script
 - path: assets/voices_byrne.bin.json
   sha256: 5cf499b63ca1a8f088428cf4f8f566e29fd381a905dc25a662ac9395d15bac35
@@ -240,3 +240,6 @@
 - path: assets/voices_lounge.bin.json
   sha256: e5c2e6661b774ba6c33282a0cc85ff26df5175690cf0215d1ff61fb56e4ec12c
   origin: ai # scones and wellies in the lounge of the hostel, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_night.bin.json
+  sha256: 3779b7af221d6d1dbc982a0a1c016c77313439feab90398c0baae127575a263f
+  origin: ai # the lounge of the hostel late in the evening, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg

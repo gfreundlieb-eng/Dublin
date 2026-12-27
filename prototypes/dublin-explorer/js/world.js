@@ -355,8 +355,8 @@ export function buildWorld(r, kenney) {
     for (let d = 6; d < len - 2; d += 2.6) { const A = along(line, d), k = (R4() - 0.4) * 3.2 * -side, x = A.p[0] + A.d[1] * k, z = A.p[1] - A.d[0] * k, y = g.ground(x, z) + 0.012; if (!g.walkable(x, z)) continue; b.at(x, z); const q = 0.8 + R4() * 0.7, a = R4() * 6.3, c = Math.cos(a) * q, e = Math.sin(a) * q;
       b.quad([x - c, y, z - e], [x - e, y, z + c], [x + c, y, z + e], [x + e, y, z - c], [[0, 0], [0, 1], [1, 1], [1, 0]], L.fallen, WHITE, [0, 1, 0]); } } }
   // benches
-  for (const [x, z, yaw] of [[-480, 470, 0], [-462, 470, 0], [-498, 470, 0], [-150, 136, Math.PI / 2], [-60, 210, 0.3], [130, 200, -Math.PI / 2], [-300, 324, Math.PI], [-72, 188, Math.PI / 2], [118, 228, -Math.PI / 2], [-286, 346, -Math.PI / 2], [-462, 486, Math.PI], [-776, -40, Math.PI / 2], [-776, -112, Math.PI / 2], [-776, -8, Math.PI / 2]]) {
-    if (!g.walkable(x, z)) continue; bench(b, x, z, yaw); W.benches.push([x, z, yaw]); g.fillCircle(x, z, 0.8, k => g.walk[k] = 0);
+  for (const [x, z, yaw, empty] of [[-480, 470, 0], [-462, 470, 0], [-498, 470, 0], [-150, 136, Math.PI / 2], [-60, 210, 0.3], [130, 200, -Math.PI / 2], [-300, 324, Math.PI], [-72, 188, Math.PI / 2], [118, 228, -Math.PI / 2], [-286, 346, -Math.PI / 2], [-462, 486, Math.PI, 1], [-776, -40, Math.PI / 2, 1], [-776, -112, Math.PI / 2], [-776, -8, Math.PI / 2]]) {
+    if (!g.walkable(x, z)) continue; bench(b, x, z, yaw); W.benches.push([x, z, yaw, empty]); g.fillCircle(x, z, 0.8, k => g.walk[k] = 0);
   }
 
   buildGreen(b, g, W, { tree, lamp, bench }); buildMolly(b, g, W); buildFestive(b, g, W, streets); buildPubs(b, g, W, plots, SHOP_DOORS);

@@ -130,6 +130,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Tagesausflug zu den Cliffs of Moher: Busfahrt nach Westen, Klippenweg mit Wind, O'Brien's Tower, zwei Pubs in Doolin und Sonnenuntergang mit allen (iteration 82)
 - [x] Cliffs of Moher: Kuh auf dem Weg, glatter Stein, Carmels Lied, Postkarte von Hank (iteration 83)
 - [x] Hostel-Abende: Finns Drachen, Sophies Scones, gelbe Gummistiefel für Pfützen, Gästebuchseite nach jedem Ausflug (iteration 84)
+- [x] Runde 85: Con löscht abends die Lampen bis auf die Lichterkette, Pangur schläft auf der Matte, Snap gegen Freya, Sternschnuppe mit Wunsch auf der Bank. (iteration 85)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

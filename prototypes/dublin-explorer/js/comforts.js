@@ -24,7 +24,7 @@ const NIGHT = { sunCol: [0.15, 0.19, 0.33], sky: [0.27, 0.3, 0.47], ground: [0.1
 const BENCH = [-125, 3, -Math.PI / 2 - 0.3], turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** The shortest way through a room over the cells of its grid; from there to every place that can be reached. */
-function ways(grid, x, z) {
+export function ways(grid, x, z) {
   const S = 0.5, [a, c] = grid.nearestWalkable(x, z, 3), key = (i, j) => i + ',' + j, all = new Map([[key(0, 0), { p: [a, c], from: null, d: 0 }]]), list = [[0, 0]];
   for (let n = 0; n < list.length && n < 3000; n++) { const [i, j] = list[n], me = all.get(key(i, j)); for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = key(i + u, j + v), q = [a + (i + u) * S, c + (j + v) * S]; if (all.has(k) || !grid.canStand(...q, 0.2)) continue; all.set(k, { p: q, from: me, d: me.d + S }); list.push([i + u, j + v]); } }
   return [...all.values()];

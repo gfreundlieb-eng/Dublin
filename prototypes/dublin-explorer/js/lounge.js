@@ -81,12 +81,14 @@ export class Lounge {
   }
   /** Sophie, the night porter and somebody who cannot decide, around a small table. They come into the room when there are scones. */
   bakers(m) {
-    if (m.bakers) return; const [x, z] = TABLE, look = MISSION.steps[0].look, S = m.stand(x, z - 0.95, 0, 'idle', { body: 'f', ...look, hat: 'none', prop: null, top: 'hoodie', topCol: '#f9a825', wear: {} }), K = m.stand(x - 0.95, z + 0.1, Math.PI / 2, 'idle', { body: 'm', skin: '#efc3a4', top: 'jacket', topCol: '#2f4a3c', shirtCol: '#e9e2d0', hair: 'buzz', hairCol: '#b9b5ac', beard: true, hat: 'none', prop: null, bottom: 'trousers', bottomCol: '#2a2c33', wear: {} }), G = m.stand(x + 0.98, z - 0.1, -Math.PI / 2, 'idle', { body: 'f', prop: 'cup', hat: 'none' }); m.shut(x, z, 0.55);
+    if (m.bakers) return; const [x, z] = TABLE, look = MISSION.steps[0].look, S = m.stand(x, z - 0.95, 0, 'idle', { body: 'f', ...look, hat: 'none', prop: null, top: 'hoodie', topCol: '#f9a825', wear: {} }), K = this.porter(m), G = m.stand(x + 0.98, z - 0.1, -Math.PI / 2, 'idle', { body: 'f', prop: 'cup', hat: 'none' }); m.shut(x, z, 0.55);
     m.bakers = [S, K, G]; m.groups.push({ members: [S, K, G], lines: null, t: 2, who: 0 }); this.row = 2;
   }
+  /** Con, the night porter. Late in the evening he is there without scones, too (night.js). */
+  porter(m) { const [x, z] = TABLE; return m.porter ||= m.stand(x - 0.95, z + 0.1, Math.PI / 2, 'idle', { body: 'm', skin: '#efc3a4', top: 'jacket', topCol: '#2f4a3c', shirtCol: '#e9e2d0', hair: 'buzz', hairCol: '#b9b5ac', beard: true, hat: 'none', prop: null, bottom: 'trousers', bottomCol: '#2a2c33', wear: {} }); }
   /** The argument goes on, whether one listens or not. */
   argue(dt, m, p) {
-    this.row -= dt; if (this.row > 0 || Math.hypot(TABLE[0] - p[0], TABLE[1] - p[2]) > 6) return; this.row = 4.6; const L = [[0, 'Jam. Then cream. Easy!'], [1, 'Would you put butter on top of jam?'], [2, 'Can I just eat it?'], [0, 'Cream is not butter!'], [1, 'My mother always said: cream first.'], [0, 'My granny always said: jam first!'], [2, "They're getting cold …"]], [i, t] = L[this.turn = ((this.turn ?? -1) + 1) % L.length]; this.in.tell(m.bakers[i], t);
+    this.row -= dt; if (this.in.night.mode || this.in.night.dark || this.row > 0 || Math.hypot(TABLE[0] - p[0], TABLE[1] - p[2]) > 6) return; this.row = 4.6; const L = [[0, 'Jam. Then cream. Easy!'], [1, 'Would you put butter on top of jam?'], [2, 'Can I just eat it?'], [0, 'Cream is not butter!'], [1, 'My mother always said: cream first.'], [0, 'My granny always said: jam first!'], [2, "They're getting cold …"]], [i, t] = L[this.turn = ((this.turn ?? -1) + 1) % L.length]; this.in.tell(m.bakers[i], t);
   }
 
   // ---------------------------------------------------------------- the wellies
@@ -95,8 +97,8 @@ export class Lounge {
   /** What the player wears instead of the own shoes. */
   feet(look) { return this.worn && !this.ui.late?.().on ? { shoeCol: YELLOW, welly: 1, cuffs: false, bottom: look.bottom === 'shorts' ? 'shorts' : 'trousers' } : null; }
   boots() {
-    const { closeModal, toast, sound, save } = this.ui, b = this.S.boots, take = () => { this.S.boots = { n: b?.n || 0, day: this.day }; this.last = []; save(); closeModal(); this.ui.feet(); sound.play('step0', 0.5); this.ui.storm(); toast(this.ui.easy() ? '🥾 Yellow wellies! (Gummistiefel) Look for puddles outside and JUMP into them.' : '🥾 Yellow wellies! Outside it is raining harder than ever. Look for puddles, and jump!', 6500); };
-    if (this.worn) { this.S.boots = { n: b.n }; save(); this.ui.feet(); sound.play('step0', 0.4); return toast(`🥾 You put the wellies back on the mat. ${b.n ? `Your puddles so far: ${b.n}.` : 'Still dry!'}`, 3800); }
+    const { closeModal, toast, sound, save } = this.ui, b = this.S.boots, take = () => { this.S.boots = { n: b?.n || 0, day: this.day }; this.last = []; this.in.night.fresh = true; save(); closeModal(); this.ui.feet(); sound.play('step0', 0.5); this.ui.storm(); toast(this.ui.easy() ? '🥾 Yellow wellies! (Gummistiefel) Look for puddles outside and JUMP into them.' : '🥾 Yellow wellies! Outside it is raining harder than ever. Look for puddles, and jump!', 6500); };
+    if (this.worn) return this.in.night.shoo(() => { this.S.boots = { n: b.n }; save(); this.ui.feet(); sound.play('step0', 0.4); return toast(`🥾 You put the wellies back on the mat. ${b.n ? `Your puddles so far: ${b.n}.` : 'Still dry!'}`, 3800); });
     if (b) return take();
     this.quiz({ icon: '🥾', title: 'Yellow wellies', sub: 'Two boots on a mat, and Sophie calls from the kitchen', face: '👩', voice: 1, say: SAY.wellies, ask: '“Are they the right size?” Yes, they are! What do you say?', a: ['Thanks! They fit perfectly.', 'Thanks! They pass perfectly.', 'Thanks! They sit perfectly.'], no: 'passen (Größe) = FIT. “Pass” means: vorbeigehen, bestehen.', key: 'wellies' }, take);
   }

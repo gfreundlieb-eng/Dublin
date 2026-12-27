@@ -171,7 +171,7 @@ function bay(b) {
   for (let i = 0; i < 4; i++) b.block(0.98 + i * 0.055, 0.32, 0.045, 0.17, 0.655, 0.87 + (i % 2) * 0.04, 0, L.white, C(['#2f5d4a', '#8c2f39', '#c99a3a', '#28456e'][i])); // books
 }
 /** Pangur, white with ginger spots, curled up; the head is its own piece. */
-function cat(b) { const k = C('#f3efe6'), w = C('#fbf8f2'), g = C('#d08a48'); egg(b, [-0.02, 0.165, -0.03], [0.09, 0.055, 0.09], g, 10, 7); egg(b, [0.02, 0.115, 0], [0.2, 0.1, 0.135], k, 16, 10); egg(b, [0.13, 0.12, -0.01], [0.115, 0.1, 0.12], k, 14, 9); egg(b, [-0.12, 0.05, 0.09], [0.075, 0.035, 0.035], w, 10, 7); egg(b, [-0.07, 0.045, 0.125], [0.07, 0.03, 0.03], w, 10, 7); let l = [0.21, 0.06, 0.03]; for (let i = 1; i <= 8; i++) { const a = i / 8 * 2.3, q = [0.02 + Math.cos(a) * 0.2, 0.045, 0.03 + Math.sin(a) * 0.14]; rod(b, l, q, 0.026, i > 5 ? g : k); l = q; } }
+export function cat(b) { const k = C('#f3efe6'), w = C('#fbf8f2'), g = C('#d08a48'); egg(b, [-0.02, 0.165, -0.03], [0.09, 0.055, 0.09], g, 10, 7); egg(b, [0.02, 0.115, 0], [0.2, 0.1, 0.135], k, 16, 10); egg(b, [0.13, 0.12, -0.01], [0.115, 0.1, 0.12], k, 14, 9); egg(b, [-0.12, 0.05, 0.09], [0.075, 0.035, 0.035], w, 10, 7); egg(b, [-0.07, 0.045, 0.125], [0.07, 0.03, 0.03], w, 10, 7); let l = [0.21, 0.06, 0.03]; for (let i = 1; i <= 8; i++) { const a = i / 8 * 2.3, q = [0.02 + Math.cos(a) * 0.2, 0.045, 0.03 + Math.sin(a) * 0.14]; rod(b, l, q, 0.026, i > 5 ? g : k); l = q; } }
 const MODEL = m4.create();
 /** A cat on her feet, or sitting: M = its meshes, c = { pos, yaw, v, step, sit, ... }. */
 export function poseCat(r, M, c, t) {

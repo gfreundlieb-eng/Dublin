@@ -110,6 +110,13 @@ window.CONFIG = {
   puddle_goal: { value: 10, min: 3, max: 50, step: 1 }, // puddles to jump into with the borrowed wellies
   puddle_apart: { value: 2.5, min: 0.5, max: 8, step: 0.5 }, // how far away the next puddle has to be, metres
   puddle_splash: { value: 1.2, min: 0.4, max: 2.5, step: 0.1 }, // how high and wide the water jumps out of a puddle
+  porter_pace: { value: 1.3, min: 0.5, max: 3, step: 0.1 }, // how fast Con walks from lamp to lamp in the lounge, metres per second
+  fairy_glow: { value: 0.32, min: 0, max: 1, step: 0.02 }, // how much light the fairy lights give when all the lamps in the lounge are off
+  porter_wait: { value: 45, min: 5, max: 300, step: 5 }, // after so long in the lounge in the evening he starts his round by himself, seconds
+  snap_pace: { value: 1.5, min: 0.6, max: 4, step: 0.1 }, // Snap: seconds between two cards (longer when the texts are easy)
+  snap_wait: { value: 1.7, min: 0.5, max: 5, step: 0.1 }, // Snap: so long Freya needs to see a pair, seconds (longer when the texts are easy)
+  meteor_wait: { value: 20, min: 3, max: 120, step: 1 }, // so long one sits on a bench at night until a shooting star comes, seconds
+  meteor_time: { value: 1.1, min: 0.3, max: 4, step: 0.1 }, // how long it takes to cross the sky, seconds
   puddle_reach: { value: 2.4, min: 0, max: 6, step: 0.2 }, // how close somebody has to stand to get wet, metres
   cow_walk: { value: 7, min: 2, max: 20, step: 1 }, // how long the cow on the cliff path needs to make room, seconds
   wind: { value: 1, min: 0, max: 2, step: 0.05 }, // the wind on the Cliffs of Moher: hair, jackets, grass, its sound
