@@ -130,6 +130,7 @@ async function main(hot) {
   r.photo.load('assets/skies.bin.json').catch(e => console.warn('Painted sky:', e.message)); // the game does not wait for it
   makePeople(); buildMapImage(); W.opened = openUp(grid, LAY.OLD_EAST); openGaps(grid, GAPS); W.yards = closeYards(grid, [[-767, -30], W.stations.find(s => s.id === 'fortyfoot').pos]); inside.setDoors(W, LAY);
   player = new Character(models[S.look.body], S.look); player.play('idle', 0.01);
+  if (!S.placed) { if (S.pos && S.rooms && Object.keys(S.rooms).length && Math.hypot(S.pos[0], S.pos[2]) < 130) S.pos = null; S.placed = 1; } // once: older versions took a place in a room for one near O'Connell Bridge
   if (S.pos && grid.canStand(S.pos[0], S.pos[2])) { player.pos = [...S.pos]; player.yaw = S.yaw ?? 0; }
   else { player.pos = [LAY.START.pos[0], 0, LAY.START.pos[1]]; player.yaw = LAY.START.yaw; }
   player.pos[1] = grid.ground(player.pos[0], player.pos[2]);
@@ -1032,7 +1033,7 @@ function openCert(photoIdx) {
     <div class="btnrow" style="justify-content:center"><button class="btn" data-close>Back to the city</button></div></div>`);
 }
 
-addEventListener('pagehide', () => { if (gone || mode === 'load' || late.on) return; if (player && mode === 'game') { S.pos = [...player.pos]; S.yaw = player.yaw; } try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } });
+addEventListener('pagehide', () => { if (gone || mode === 'load' || late.on) return; if (player && mode === 'game' && !inside.room) { S.pos = [...player.pos]; S.yaw = player.yaw; } try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } });
 window.__dbg = { get late() { return late; }, frameActs: () => { updateMarkers(); updateAction(); updateTarget(); }, get quay() { return quay; }, peopleBlock, get bikes() { return bikes; }, purse, eats, getOnBike, getOffBike, mapItems, hunt, learn, weather, get festival() { return festival; }, friends, get animals() { return animals; }, caseFile, stage, letters, games, pass, shop, safari, HUNT, takePhoto, world: () => safari.ui.world(), grid: () => grid, get clovers() { return clovers; }, doEmote, get boogie() { return [boogie, emote]; }, inside, enter, leave, ROOMS, get mode() { return mode; }, get map() { return cityMap; }, lore, LORE, words, chats, CHATS, talkers, get LEARN() { return words.all; }, get level() { return level(); }, get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, get life() { return life; }, get routes() { return routes; }, ride, takeDip, get dip() { return dip; }, sound, get ducks() { return ducks; }, get luas() { return luas; }, openLuas, voice, openTalk, cast, jump, tryJump, get mode() { return mode; } };
 boot(hot => { // the city is built when somebody opens it; after an update of the page the game goes on where it was
   let begun = false; sound.rest(true);

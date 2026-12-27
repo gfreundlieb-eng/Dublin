@@ -681,3 +681,9 @@ Checked: t95 (all paths reachable), t96 (whole day out), t97 (both pubs in and o
 Asked: The player could not get into the Abbey Tavern.
 Changed: The pavement in front of the houses of Howth had never been marked as ground one can walk on, so an invisible wall stood 3.75 m before both pub doors. It is open now. The earlier test had put the figure straight at the door.
 Checked: A new test walks: all 33 doors in Dublin and both doors in Howth are reached on foot from the start; the figure walks over the pavement, the button appears, the Abbey opens. Every spot in Howth is still reached; the whole day out still works.
+
+## Iteration 78: the game begins where one stopped
+
+Asked: The test did not begin at the hostel but near O'Connell Bridge.
+Changed: Closing the page inside a house or in Howth stored the place in that room as if it were a place in the city, and the middle of every room is the middle of the city map: O'Connell Bridge. Now the door stays stored. An old save with this mistake is brought to the hostel once.
+Checked: New test: reload after Howth begins at the door of the hostel, an old wrong save begins at the start, a reload in the street begins where one stood.
