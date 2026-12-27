@@ -549,3 +549,9 @@ Checked: f6 (story things, talking, new hair), t44 to t52, chat, tram2, miss, gf
 Asked: go on with height and build in the editor
 Changed: five heights and four builds (slim, medium, strong, round) in the editor; shoulders, arms, belly and hands follow the build; steps, camera and name tags fit the height; other players see it, older saved games stay medium; breath in the cold no longer covers faces
 Checked: t55 (sizes, saving, other players, swimming), t44 to t52, chat, tram2, miss and the shared copy with an old saved game pass; pictures of standing, running, jumping, dancing, umbrella and guitar looked at; not tried on a real tablet
+
+## Iteration 56: looser walking and standing
+
+Asked: make the movements looser
+Changed: js/move.js: hips turn and drop with the steps, shoulders turn against them, straighter back, arms swing like pendulums, the foot in the air is lifted less; standing people shift their weight from leg to leg and breathe; a soft lean when somebody starts, stops or takes a curve; loose_walk and loose_stand in config.js
+Checked: measured: feet on the ground stay where they were; no jumps between frames, teleport and stopping fine; 18 microseconds more per person within 20 m; t44 to t52, t55, chat, tram2, miss and the friends test pass; pictures before and after compared (above before, below after); not tried on a real tablet

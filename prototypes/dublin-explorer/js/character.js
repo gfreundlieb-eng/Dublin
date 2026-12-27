@@ -6,6 +6,7 @@ import { runPose, cadence } from './run.js';
 import { buildOutfits, slim, traits, HOLD, PAINT } from './outfits.js';
 import { skullOf, fitHair } from './hats.js';
 import { buildFigures, swing, BONES, FIGPAINT, NEWHAIR } from './figures.js';
+import { loosen } from './move.js';
 import { CASTPAINT, GIRTH, manner } from './cast.js';
 
 export const REG = ['HEAD', 'TORSO', 'UARM_P', 'UARM_D', 'LARM', 'HAND', 'HIPS', 'THIGH_P', 'THIGH_D', 'CALF', 'FOOT'];
@@ -69,7 +70,7 @@ const CHIN = { idle: 0.16, talk: 0.1, walk: 0.08 }; // how far the head is lifte
 const CALM = { idle: 1, talk: 0.45 }; // how far the wide, tense poses are brought to a relaxed one
 const ONE = [1, 1], TURN = m4.create(), TURNED = m4.create();
 export class Character {
-  static ink = 1; static eyes = 0; static sway = 1; // set by game.js from config.js
+  static ink = 1; static eyes = 0; static sway = 1; static loose = [1, 1]; // set by game.js from config.js
   constructor(model, look) {
     this.m = model; this.look = { ...look };
     this.pos = [0, 0, 0]; this.yaw = 0; this.scale = 1;
@@ -151,6 +152,7 @@ export class Character {
     }
     if (!this.look.fine) this.relax(dt);
     if (this.runAt) { const on = this.cur.clip === 'jog'; this.inRun = Math.max(0, Math.min(1, (this.inRun || 0) + (on ? dt : -dt) * 5)); if (this.inRun > 0) runPose(this, this.runAt, this.inRun * this.inRun * (3 - 2 * this.inRun)); else if (!on) this.runAt = 0; }
+    if (!this.look.fine && !(this.far > 20) && Character.loose[0] + Character.loose[1] > 0) loosen(this, dt, ...Character.loose);
     if (this.ride) this.cycle();
     const H = HOLD[this.look.prop]; if (H && this.carries(this.look.prop)) { const s = H.strum ? Math.sin(this.cur.t * 9) * 0.045 : 0, w = H.sway ? Math.sin(this.cur.t * 5) * (this.sway || 0) : 0; for (const a of ['r', 'l']) if (H[a]) this.reach(m.arms[a], a === 'r' ? [H[a][0] + w, H[a][1] + s, H[a][2]] : H[a], H.pole); }
     if (this.swing > 0) { const t = this.swing, a = t < 0.4 ? t / 0.4 : 1, c = t < 0.4 ? 0 : Math.min(1, (t - 0.4) / 0.35), p = [-0.42 * a + 0.8 * c, 1.0 + 0.45 * a - 0.55 * Math.sin(c * 2.4), 0.3 - 0.2 * a + 0.35 * Math.sin(c * 3.1)]; this.reach(m.arms.r, p, [-0.5, -0.5, -0.5]); this.reach(m.arms.l, [p[0] + 0.12, p[1] - 0.06, p[2] + 0.04], [0.5, -0.5, -0.5]); } // striking the ball
