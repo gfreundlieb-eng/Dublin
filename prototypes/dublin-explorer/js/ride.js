@@ -37,6 +37,7 @@ export function carriage(m, sophie) {
   const c = m.sophie = sit(Z, 1, -1.56, { ...sophie, prop: null }); c.own = { ...c.own, lid: 1 }; const wake = c.update.bind(c); c.nap = 1; c.update = dt => { c.tilt = [0, 0.1 * c.nap]; c.gaze = null; wake(dt); if (c.nap > 0.02) c.chin(0.12 * c.nap, 0.3 * c.nap); };
   const o = m.noreen = sit(BAYS[1], 1, 1.18, { body: 'f', top: 'coat', topCol: '#7a3a5a', hair: 'long', hairCol: '#d8d6ce', hat: 'beanie', hatCol: '#e8dcc0', bottom: 'trousers', prop: null }); o.lines = ['What a day! My feet are tired.', 'I can smell the sea on your coat.'];
   const l = [sit(BAYS[1], -1, -1.2, { top: 'hoodie', topCol: '#2f6e8a', prop: null }), sit(BAYS[1], 1, -1.5, { top: 'parka', topCol: '#b3702a', prop: null })]; m.team(l, ['Did you see the seals?', 'We got off at the wrong station!', 'I took a hundred photos today.', "Let's go again tomorrow!"]); m.team([sit(BAYS[0], 1, -1.3, { prop: null }), sit(BAYS[0], -1, 1.45, { top: 'coat', prop: null })], ['It gets dark so early now.', 'Home in ten minutes. Lovely.']); sit(BAYS[3], -1, 1.5, { top: 'jacket', prop: null });
+  m.seats = BAYS.flatMap(z => [1, -1].flatMap(e => [-1.52, -1.2, 1.2, 1.52].map(x => [x, z - e * 0.88, e > 0 ? 0 : Math.PI])));
   m.spot('sleep', -0.35, Z - 0.55, 1.75); m.spots[m.spots.length - 1].at = [-1.3, 1.85, Z - 0.7]; m.spot('line', 0.4, 0.1, 2.3); m.spots[m.spots.length - 1].at = [1.7, 2.5, 0]; m.spot('safe', 0.35, BAYS[1] - 0.55, 1.75); m.spots[m.spots.length - 1].at = [1.15, 1.85, BAYS[1] - 0.6];
 }
 

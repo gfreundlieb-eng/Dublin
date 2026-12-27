@@ -42,6 +42,7 @@ export class Comforts {
     if (m.id === 'caseys') { this.make(); const s = this.spot = m.spots.find(q => q.id === 'socks'); this.at = s.home ||= { pos: [...s.pos], at: [...s.at] }; s.pos = [...this.at.pos]; s.at = [...this.at.at]; const [x, z] = m.grid.nearestWalkable(m.honour.u - 0.5, -m.d / 2 + 1.5, 3); this.d = { pos: [x, 0, z], yaw: 0.5, v: 0, step: 0, sit: 1, act: null, t: 0, has: false }; this.mode = 'home'; this.hung = !!this.st.sock; this.hearth = [x, z]; this.route = []; this.laps = 0; }
   }
   update(dt, m) {
+    if (this.up && this.seat) this.rise(this.ui.me());
     this.t += dt; if (m.id === 'caseys') this.run(dt, m); if (m.id === 'glendalough') this.dusk(dt, m); if (m.id === 'bus') this.knits(dt, m);
   }
 
@@ -88,8 +89,17 @@ export class Comforts {
     const u = 0.42; this.seat = { pos: [x + Math.sin(yaw) * 0.28 + Math.cos(yaw) * u, m.ground(x, z) + 0.03, z + Math.cos(yaw) * 0.28 - Math.sin(yaw) * u], yaw, from: [...this.ui.at()] }; hold('cup'); look(yaw + Math.PI, 0.02); this.lift = 0; this.told = this.night > 0.5;
     toast(this.night > 0.85 ? '☕ You sit down again. The lake is black, the sky is full of stars.' : '☕ Sophie has put a flask in your bag: hot chocolate! Sit for a while. Nobody is in a hurry.', 5600);
   }
+  /** The nearest free seat in the bus or the train, the window first; null = none. */
+  free(m, p) {
+    let best = null, d0 = 1.5; for (const [x, z, yaw] of m.seats || []) { const X = x + Math.sin(yaw) * 0.28, Z = z + Math.cos(yaw) * 0.28; if (m.people.some(c => Math.hypot(c.pos[0] - X, c.pos[2] - Z) < 0.4)) continue; const d = Math.abs(Z - p[2]) + Math.abs(x - p[0]) * 0.3 - Math.abs(x) * 0.5 + 0.4; if (d < d0) { d0 = d; best = { x, z, yaw, X, Z }; } } return best; }
+  /** Sits down like all the others; the view goes out of the window. */
+  sitDown() {
+    if (this.seat) return void (this.up = true); const m = this.T.inside.room, p = this.ui.at(), s = this.free(m, p); if (!s) return;
+    this.seat = { ride: 1, pos: [s.X, 0.03, s.Z], yaw: s.yaw, from: [...p] }; this.up = false; const out = s.x > 0 ? 1 : -1, f = Math.cos(s.yaw); this.ui.look(Math.atan2(-out, -f * 0.55), 0.16);
+    this.ui.toast(this.T.journey.home || m.id === 'dart' ? '🪑 You sit down by the window. Your legs are tired, but it was a lovely day.' : '🪑 You sit down by the window and look out.', 3600);
+  }
   /** Gets up again: back to where one stood. */
-  rise(p) { const s = this.seat; if (!s) return; this.seat = null; p.pos.splice(0, 3, ...s.from); p.play('idle', 0.25); }
+  rise(p) { const s = this.seat; if (!s) return; this.seat = null; this.up = false; this.ui.hold(null); p.pos.splice(0, 3, ...s.from); p.play('idle', 0.25); }
   dusk(dt, m) {
     if (this.seat) { const was = this.night; this.night = Math.min(1, this.night + dt / this.ui.tune.star_wait); this.lift += dt; if (this.lift < 9) this.ui.look(null, -0.24, dt * 0.35); if (was < 0.55 && this.night >= 0.55) { this.say(COMFORT.dark, 'connor', 'm'); this.ui.toast('✨ The first stars are coming out over the lake.', 4200); } if (was < 1 && this.night >= 1) this.ui.toast('✨ So many! Can you find the Swan?', 5200); }
     this.shade(m);
