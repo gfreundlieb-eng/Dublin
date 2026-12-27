@@ -3,18 +3,21 @@
 // Date: 2026-12-26
 // What is heard where: rain, city, people, buskers, vehicles, stadium and sea around the player, louder when
 // near and from the side they are on. It only watches the game (nothing in the game depends on it), uses its
-// own seeded random numbers, and starts with the first tap, as browsers demand.
+// own seeded random numbers, and starts with the first tap, as browsers demand. The recorded sounds (assets/sounds.bin.json,
+// made with ElevenLabs, see provenance.yaml) come after the start; until then, or without them, the calculated ones of synth.js play.
 import { MAKE, LATE, RATE } from './synth.js';
 import { rng } from './math.js';
+import { fetchPacked } from './assets.js';
 import { BAY, CROKE, GREEN, P as PLACE } from './layout.js';
 
 const KEY = 'dublinExplorer.sound', FIRST = ['tap', 'rain', 'hum', 'wet0', 'wet1', 'step0', 'step1', 'murmur', 'molly', 'land', 'found', 'right', 'wrong'];
 const MUSIC = new Set(['molly', 'garryowen', 'mcleod', 'deck', 'reel', 'jig']);
 const flat = (a, x, z) => Math.hypot(a[0] - x, a[2] - z), near = (d, ref, end) => d >= end ? 0 : (1 - d / end) / (1 + (d / ref) ** 2);
 
+const CAFE = new Set(['bewleys', 'supermacs', 'chipper', 'hostel', 'trinity', 'gravity']); // houses with cups and plates
 export class Sound {
   constructor(tune) {
-    this.tune = tune; this.R = rng(1741); this.on = true; this.music = true; this.bufs = {}; this.jobs = []; this.loops = {}; this.ctx = null; this.walked = 0; this.foot = 0; this.gullT = 5; this.bellT = 12; this.ear = [0, 0, 0]; this.yaw = 0; this.engines = [null, null, null];
+    this.tune = tune; this.R = rng(1741); this.on = true; this.music = true; this.bufs = {}; this.jobs = []; this.loops = {}; this.ctx = null; this.walked = 0; this.foot = 0; this.gullT = 5; this.bellT = 12; this.ear = [0, 0, 0]; this.yaw = 0; this.engines = [null, null, null]; this.pack = null; this.real = {};
     try { const o = JSON.parse(localStorage.getItem(KEY)); if (o) { this.on = o.on !== false; this.music = o.music !== false; } } catch (e) { }
     const wake = () => this.wake(); for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, wake, true);
     addEventListener('click', e => { if (e.target.closest?.('button')) this.play('tap', 0.35); }, true);
@@ -24,9 +27,18 @@ export class Sound {
   wake() {
     if (!this.on || document.hidden || this.resting) return; const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
     if (!this.ctx) { try { const c = this.ctx = new A(), lim = c.createDynamicsCompressor(); lim.threshold.value = -14; lim.ratio.value = 6; lim.attack.value = 0.004; lim.connect(c.destination); this.out = c.createGain(); this.out.gain.value = 0; this.out.connect(lim); this.limiter = lim; // everything; world = what is around the player, quieter while reading
-      this.world = c.createGain(); this.world.connect(this.out); for (const n of [...FIRST, ...Object.keys(MAKE).filter(k => !FIRST.includes(k))]) this.jobs.push([n, MAKE[n]()]); } catch (e) { this.ctx = null; return; } }
+      this.world = c.createGain(); this.world.connect(this.out); for (const n of [...FIRST, ...Object.keys(MAKE).filter(k => !FIRST.includes(k))]) this.jobs.push([n, MAKE[n]()]); this.load(); } catch (e) { this.ctx = null; return; } }
     if (this.ctx.state !== 'running') this.ctx.resume?.()?.catch?.(() => { });
   }
+  /** The recorded sounds: fetched once, each one unpacked when it is heard for the first time. */
+  async load() { const info = {}; try { const b = await fetchPacked('./assets/sounds.bin.json', null, info); this.pack = { b, list: info.list }; for (const n of ['rain', 'hum', 'murmur', 'step0', 'step1', 'step2', 'step3', 'wet0', 'wet1', 'wet2', 'wet3', 'door']) this.buf(n); } catch (e) { this.pack = null; } }
+  /** What to play for a name: the recorded sound { b, from, len }, or the calculated one while there is no other. */
+  buf(n) {
+    const r = this.real[n]; if (r?.b) return r; const l = this.pack?.list[n]; if (l && !r) { this.real[n] = {}; const done = b => { this.real[n] = { b, from: l[2] || 0, len: l[3] || 0 }; }; try { this.ctx.decodeAudioData(this.pack.b.slice(l[0], l[0] + l[1]), done, () => { })?.catch?.(() => { }); } catch (e) { } }
+    return this.bufs[n] ? { b: this.bufs[n], from: 0, len: 0 } : null;
+  }
+  /** One of the four steps, never the same twice. */
+  tread(kind, vol, rate) { const n = this.pack ? 4 : 2; this.foot = (this.foot + 1 + Math.floor(this.R() * (n - 1))) % n; if (!this.play(kind + this.foot, vol, { rate })) this.play(kind + this.foot % 2, vol, { rate }); }
   /** Quiet while the start page is open. */
   rest(on) { this.resting = on; if (on) this.ctx?.suspend(); else this.wake(); }
   set(what, v) { this[what] = v; try { localStorage.setItem(KEY, JSON.stringify({ on: this.on, music: this.music })); } catch (e) { } if (this.on) this.wake(); }
@@ -42,7 +54,7 @@ export class Sound {
   pan(to) { const c = this.ctx; if (!c.createStereoPanner) return { node: to, set() { } }; const p = c.createStereoPanner(); p.connect(to); return { node: p, set: v => p.pan.setTargetAtTime(v, c.currentTime, 0.08) , p }; }
   /** A sound once; at = [x, z] places it in the city, end = metres to where it can no longer be heard. */
   play(name, vol = 1, { at = null, end = 60, rate = 1, ref = 7 } = {}) {
-    const c = this.ctx, b = this.bufs[name]; if (!this.on || !c || c.state !== 'running' || !b) return false; const k = at ? near(flat(this.ear, at[0], at[1]), ref, end) : 1; if (vol * k < 0.004) return false;
+    const c = this.ctx; if (!this.on || !c || c.state !== 'running') return false; const b = this.buf(name)?.b; if (!b) return false; const k = at ? near(flat(this.ear, at[0], at[1]), ref, end) : 1; if (vol * k < 0.004) return false;
     const s = c.createBufferSource(), g = c.createGain(), p = this.pan(at ? this.world : this.out); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol * k; if (p.p && at) p.p.pan.value = this.side(at[0], at[1]); if (MUSIC.has(name)) (this.long = this.long || []).push({ name, s }); s.connect(g); g.connect(p.node); s.start(); s.onended = () => { g.disconnect(); p.p?.disconnect(); }; this.count = (this.count || 0) + 1; return true;
   }
   /** One stroke on the drum: low = in the middle of the skin. */
@@ -53,9 +65,9 @@ export class Sound {
   halt(name) { for (const s of this.long || []) if (s.name === name) { try { s.s.stop(); } catch (e) { } } this.long = []; }
   /** A sound that goes on while its loudness is above zero. */
   hold(id, name, vol, { x = null, z = 0, rate = 1, cut = 0 } = {}) {
-    const c = this.ctx, b = this.bufs[name]; if (!b) return; if (MUSIC.has(name)) vol *= this.music ? this.tune.music_volume : 0; let l = this.loops[id];
-    if (l && l.name !== name) { this.end(l); delete this.loops[id]; l = null; }
-    if (!l) { if (vol < 0.003) return; const s = c.createBufferSource(), g = c.createGain(), p = this.pan(this.world); s.buffer = b; s.loop = true; g.gain.value = 0; if (cut) { const f = c.createBiquadFilter(); f.frequency.value = cut; s.connect(f); f.connect(g); } else s.connect(g); g.connect(p.node); s.start(0, MUSIC.has(name) ? 0 : this.R() * b.duration); l = this.loops[id] = { name, s, g, p, off: 0 }; if (p.p) p.p.pan.value = x === null ? 0 : this.side(x, z); }
+    const c = this.ctx, q = this.buf(name), b = q?.b; if (!b) return; if (MUSIC.has(name)) vol *= this.music ? this.tune.music_volume : 0; let l = this.loops[id];
+    if (l && (l.name !== name || l.s.buffer !== b)) { this.end(l); delete this.loops[id]; l = null; }
+    if (!l) { if (vol < 0.003) return; const s = c.createBufferSource(), g = c.createGain(), p = this.pan(this.world); s.buffer = b; s.loop = true; if (q.len) { s.loopStart = q.from; s.loopEnd = q.from + q.len; } g.gain.value = 0; if (cut) { const f = c.createBiquadFilter(); f.frequency.value = cut; s.connect(f); f.connect(g); } else s.connect(g); g.connect(p.node); s.start(0, MUSIC.has(name) ? 0 : q.from + this.R() * (q.len || b.duration)); l = this.loops[id] = { name, s, g, p, off: 0 }; if (p.p) p.p.pan.value = x === null ? 0 : this.side(x, z); }
     l.vol = vol; l.g.gain.setTargetAtTime(vol, c.currentTime, 0.25); l.s.playbackRate.setTargetAtTime(rate, c.currentTime, 0.12); if (x !== null) l.p.set(this.side(x, z));
     l.off = vol < 0.003 ? l.off + this.dt : 0; if (l.off > 1.5) { this.end(l); delete this.loops[id]; }
   }
@@ -65,9 +77,9 @@ export class Sound {
   indoors(dt, w) {
     const m = w.room, p = w.player.pos, mine = ['band', 'guests', 'fire', 'rain']; for (const id of Object.keys(this.loops)) if (!mine.includes(id)) this.hold(id, this.loops[id].name, 0);
     const tune = w.tune === 'choir' ? 'deck' : w.tune; if (tune) { this.need(tune); const b = m.music || { x: 0, z: 0 }, d = Math.hypot(p[0] - b.x, p[2] - b.z); this.hold('band', tune, (b.soft ? 0.28 : 0.75) / (1 + (d / 9) ** 2), { x: b.x, z: b.z }); if (!this.bufs[tune]) this.hold('band', this.loops.band?.name, 0); } else if (this.loops.band) this.hold('band', this.loops.band.name, 0);
-    this.hold('guests', 'murmur', m.murmur * 0.75, { rate: m.quiet ? 0.9 : 1.05, cut: m.quiet ? 500 : 1700 }); this.hold('rain', 'rain', this.tune.evening > 0 ? Math.min(0.08, this.tune.rain * 0.03) : 0);
-    if (m.fires.length) { const l = m.lights[m.fires[0][0]], d = Math.hypot(p[0] - l[0], p[2] - l[2]); this.crack = (this.crack ?? 0.4) - dt; if (this.crack <= 0) { this.crack = 0.15 + this.R() * 0.9; this.play('clack', 0.09 / (1 + d * d * 0.12), { rate: 1.6 + this.R() * 1.4 }); } }
-    if (w.air && !this.air) this.play('step1', 0.35); if (!w.air && this.air) this.play('land', 0.45); this.air = w.air; const s = this.last ? Math.min(1, flat(this.last, p[0], p[2])) : 0; this.last = [p[0], 0, p[2]]; if (!w.air && s > 0) { this.walked += s; if (this.walked > (w.fast || 0.95)) { this.walked = 0; this.foot ^= 1; this.play('step' + this.foot, 0.24, { rate: 0.86 + this.R() * 0.1 }); } }
+    const cafe = CAFE.has(m.id) && this.buf('cafe'); this.hold('guests', cafe ? 'cafe' : 'murmur', m.murmur * 0.75, { rate: m.quiet ? 0.9 : cafe ? 1 : 1.05, cut: m.quiet ? 500 : cafe ? 5000 : this.pack ? 2600 : 1700 }); this.hold('rain', 'rain', this.tune.evening > 0 ? Math.min(0.08, this.tune.rain * 0.03) : 0);
+    if (m.fires.length) { const l = m.lights[m.fires[0][0]], d = Math.hypot(p[0] - l[0], p[2] - l[2]); if (this.buf('fire')) this.hold('fire', 'fire', 1.1 / (1 + d * d * 0.05), { x: l[0], z: l[2] }); else { this.crack = (this.crack ?? 0.4) - dt; if (this.crack <= 0) { this.crack = 0.15 + this.R() * 0.9; this.play('clack', 0.09 / (1 + d * d * 0.12), { rate: 1.6 + this.R() * 1.4 }); } } }
+    if (w.air && !this.air) this.play('step1', 0.35); if (!w.air && this.air) this.play('land', 0.45); this.air = w.air; const s = this.last ? Math.min(1, flat(this.last, p[0], p[2])) : 0; this.last = [p[0], 0, p[2]]; if (!w.air && s > 0) { this.walked += s; if (this.walked > (w.fast || 0.95)) { this.walked = 0; this.tread('step', 0.24, 0.86 + this.R() * 0.1); } }
   }
   /** Once per picture. w: everything the game knows (see game.js). */
   update(dt, w) {
@@ -90,13 +102,13 @@ export class Sound {
     if (w.ducks.near && w.ducks.quack) this.play('quack', 0.5, { at: w.ducks.quack, end: 30, rate: 0.9 + R() * 0.25 }); // ducks on the lake
     // the player's feet
     if (w.air && !this.air) this.play('step1', 0.4); if (!w.air && this.air) this.play('land', 0.55); this.air = w.air;
-    const s = this.last ? Math.min(1, flat(this.last, x, z)) : 0; this.last = [x, 0, z]; if (!w.air && !w.dip && s > 0) { this.walked += s; if (this.walked > (w.fast || 0.95)) { this.walked = 0; this.foot ^= 1; const wet = rainy > 0 && T.wet_ground > 0; this.play((wet ? 'wet' : 'step') + this.foot, w.fast ? 0.34 : 0.22, { rate: 0.94 + R() * 0.12 }); } }
+    const s = this.last ? Math.min(1, flat(this.last, x, z)) : 0; this.last = [x, 0, z]; if (!w.air && !w.dip && s > 0) { this.walked += s; if (this.walked > (w.fast || 0.95)) { this.walked = 0; const wet = rainy > 0 && T.wet_ground > 0; this.tread(wet ? 'wet' : 'step', w.fast ? 0.34 : 0.22, 0.94 + R() * 0.12); } }
     // vehicles: the three nearest
     const cars = [...w.traffic.cars.filter(q => !q.rider), ...(w.luas?.trams || [])].map(q => [flat(q.pos, x, z), q]).filter(q => q[0] < 55).sort((a, b) => a[0] - b[0]).slice(0, 3).map(q => q[1]);
     this.engines = this.engines.map(e => cars.includes(e) ? e : null); for (const q of cars) if (!this.engines.includes(q)) this.engines[this.engines.indexOf(null)] = q;
     this.engines.forEach((q, i) => { const id = 'engine' + i, at = q ? { x: q.pos[0], z: q.pos[2] } : {}, k = q ? near(flat(q.pos, x, z), 11, 60) : 0; if (!q) { if (this.loops[id]) this.hold(id, 'engine', 0); if (this.loops['t' + id]) this.hold('t' + id, 'tyres', 0); return; }
       this.hold(id, 'engine', k * 0.55, { ...at, rate: (q.kind === 'bus' ? 0.72 : q.kind === 'tram' ? 1.35 : 1) * (0.62 + q.v * 0.085) }); this.hold('t' + id, 'tyres', k * Math.min(1, q.v / 6) * (rainy > 0 ? 0.6 : 0.25), { ...at, rate: 0.8 + q.v * 0.04 }); });
-    for (const q of w.luas?.trams || []) if (q.rang) { q.rang = false; this.play('bikebell', 0.6, { at: [q.pos[0], q.pos[2]], end: 60, rate: 0.72 }); }
+    for (const q of w.luas?.trams || []) if (q.rang) { q.rang = false; { const o = { at: [q.pos[0], q.pos[2]], end: 60 }; if (!this.play('tram', 0.6, o)) this.play('bikebell', 0.6, { ...o, rate: 0.72 }); } }
     for (const q of w.traffic.cars) if (q.rider) { if (q.said > 8.5 && !q.rung) { q.rung = true; this.play('bikebell', 0.5, { at: [q.pos[0], q.pos[2]], end: 40 }); } else if (q.said < 1) q.rung = false; }
     // Croke Park
     const m = w.match, [cx, cz] = CROKE.c, d = flat(p, cx, cz); this.hold('stadium', 'stadium', m.near ? near(d, 55, 150) * 0.75 : 0, { x: cx, z: cz });

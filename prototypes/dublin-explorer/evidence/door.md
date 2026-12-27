@@ -573,3 +573,9 @@ Checked: one can walk from the hostel to the board, onto the steps and past the 
 Asked: the iconic glass department store next to St Stephen's Green
 Changed: js/mall.js: shop windows behind iron columns, arches of glass, balcony, round corner with a glass dome, long glass roof, all lit from inside; in place of some houses; sight number 17 with info board, texts, visitor, quiz question, clue and pins
 Checked: 2.5 percent more triangles in the whole city than before iteration 57; the board is reachable; t44 to t52, t55, t57 to t59, chat, tram2, miss, friends pass; shared copy: an old saved game goes on, 4 players online, no errors; opening day, nickname, plans and the U2 concerts from a web search; not tried on a real tablet
+
+## Iteration 60: recorded sounds for rain, city, steps, bells, animals and fire
+
+Asked: Use ElevenLabs for sound effects that are better and more realistic
+Changed: 28 sounds made with ElevenLabs (assets/sounds.bin.json): rain, city, voices, cafe, stadium, sea, engine, tyres, fire, cheer, groan, gull, splash, bells, tram bell, bark, quack, train, shop bell, four dry and four wet steps. js/sound.js unpacks each one when it is first heard; the calculated sounds stay as a fallback. New: a shop bell when entering, a cafe with cups, a fire that crackles, a tram bell of its own. Music stays calculated. Credits name ElevenLabs.
+Checked: 28 of 28 sounds decode; no jump where loops start again; steps never repeat; cafe, pub, shops and fire play the right sound; tests t44-t52, t55, t57-t60, chat, tram2, f6 without errors. Not listened to by ear; not tested on real devices.

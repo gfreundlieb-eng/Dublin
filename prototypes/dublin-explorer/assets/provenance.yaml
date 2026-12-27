@@ -99,3 +99,6 @@
 - path: assets/routes.webp
   sha256: 20a8255119da60007244923560d6b7b526fd0a190af31a4d79f24d72d7559f3e
   origin: ai # three painted route pictures, same source as start.webp
+- path: assets/sounds.bin.json
+  sha256: 6c902184b7939afe1cbc6f83ef27083c7ad6e4e215e63316fd58a36e1a64ad2e
+  origin: ai # 28 sounds (rain, city, voices, steps, bells, animals, vehicles, fire), tool: ElevenLabs eleven_text_to_sound_v3, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
