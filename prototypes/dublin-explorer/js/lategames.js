@@ -3,6 +3,7 @@
 // Date: 2026-12-27
 // Three small games after closing time: splitting the G, a brawl that is a mistake, and the sober test in the cell.
 import { rng } from './math.js';
+import { SCRAWLS, paintScrawls } from './scrawl.js';
 const R = rng(1759), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), pick = a => a[Math.floor(R() * a.length)];
 export const TARGET = 0.62; // where the middle of the G is on the glass, 0 = bottom, 1 = brim
 
@@ -61,5 +62,14 @@ export function sober(L, done) {
       const blank = () => { say.innerHTML = `<b>${esc(words.slice(0, at).join(' ')) || '…'}</b>`; }; blank(); k.querySelector('#lTip').textContent = 'Tap the words in the right order.'; row.innerHTML = order.map(i => `<button class="btn sec" data-w="${i}">${esc(words[i])}</button>`).join('');
       row.querySelectorAll('button').forEach(b => b.onclick = () => { if (words[+b.dataset.w].toLowerCase() !== words[at].toLowerCase()) { sound.play('wrong', 0.5); at = 0; blank(); row.querySelectorAll('button').forEach(q => { q.disabled = false; q.style.opacity = 1; }); fb.textContent = '✗ Hic! From the beginning, please.'; return; } b.disabled = true; b.style.opacity = 0.35; at++; blank(); if (at === words.length) { sound.play('right', 0.6); fb.textContent = '✓ “' + pick(L.words.free) + '”'; row.innerHTML = '<button class="btn" id="lOut">🌅 Out into the fresh air</button>'; row.querySelector('#lOut').onclick = done; } });
     };
+  });
+}
+
+/** What former guests have scratched into the wall of the cell, and the joke behind the first one. */
+export function wall(L) {
+  const { openModal, head, esc, answers, sound } = L.ui; openModal(`${head('👀', 'The wall', 'Written by people with a lot of time')}<div class="body"><canvas id="wCv" width="1024" height="512" style="display:block;width:100%;border-radius:10px;background:#c9d2c4" role="img" aria-label="${esc(SCRAWLS.map(w => w[0]).join('. '))}"></canvas><ul class="wall">${SCRAWLS.map(w => `<li><b>${esc(w[0])}</b> <span class="small">${esc(w[1])}</span></li>`).join('')}</ul><div class="q"><h3>“I was framed!” Why is that funny?</h3><div class="ans">${answers(['“Framed” has two meanings: a false trap, and a picture in a frame.', 'The man was a painter.', 'The wall is made of wood.'], 'wall')}</div><div class="fb" aria-live="polite"></div></div><div class="btnrow"><button class="btn" data-close>Good to know</button></div></div>`, k => {
+    paintScrawls(k.querySelector('#wCv').getContext('2d'), 512); const fb = k.querySelector('.fb'); let over = false; k.querySelectorAll('.ans button').forEach(b => b.onclick = () => {
+      if (over) return; if (+b.dataset.i) { sound.play('wrong', 0.6); b.classList.add('no'); fb.textContent = '✗ Think of a photo on a wall. What is around it?'; return; } over = true; b.classList.add('ok'); sound.play('found', 0.6); const first = !L.best.wall; if (first) { L.best = { ...L.best, wall: 1 }; L.add(10); L.keep(); } fb.textContent = `✓ TO FRAME somebody = to make people believe that they did it.${first ? ' +10 craic' : ''}`;
+    });
   });
 }

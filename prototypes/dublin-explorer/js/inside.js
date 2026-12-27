@@ -8,11 +8,12 @@ import { buildRoom, isPub, PUBS, ROOM_IDS } from './rooms.js';
 import { ROOMS, finds, mark, TUNE_NAMES } from './roomlore.js';
 import { rng } from './math.js';
 import { PubDog } from './pubdog.js';
+import { Morning } from './morning.js';
 
 const turn = (a, b) => { let d = a - b; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
 export class Inside {
   /** ui: what the cards and the way in and out need from the game. */
-  constructor(ui) { this.ui = ui; this.pup = new PubDog(); this.mrg = new MrG(ui, PUBS, this.pup); this.room = null; this.kept = {}; this.doors = []; this.R = rng(1204); this.bubbles = []; this.party = 0; }
+  constructor(ui) { this.ui = ui; this.pup = new PubDog(); this.mrg = new MrG(ui, PUBS, this.pup); ui.inside = () => this; this.morning = this.mrg.morning = new Morning(ui, this.mrg); this.room = null; this.kept = {}; this.doors = []; this.R = rng(1204); this.bubbles = []; this.party = 0; }
   /** Doors in the city: { id, pos: [x, z], yaw: the way one looks when coming out, own: has a sign of its own (not a pub) }. */
   setDoors(W, layout) {
     const g = W.grid, add = (id, x, z, yaw, own = true) => this.doors.push({ id, pos: [x, z], yaw, own });
@@ -42,7 +43,7 @@ export class Inside {
   }
   update(dt, player) {
     const m = this.room, p = player.pos; this.t += dt; for (const f of m.fires) m.lights[f[0]][3] = f[1] * (0.85 + 0.12 * Math.sin(this.t * 9) + 0.1 * Math.sin(this.t * 23.7)); if (this.party > 0) this.party -= dt;
-    this.pup.update(dt, m, p, (c, t) => this.tell(c, t));
+    this.pup.update(dt, m, p, (c, t) => this.tell(c, t)); this.morning.update(dt, m, p, (c, t) => this.tell(c, t));
     for (const c of m.people) {
       c.far = Math.hypot(c.pos[0] - p[0], c.pos[2] - p[2]) + Math.abs(c.pos[1] - p[1]) * 0.5; if (c.bronze) { c.speedMul = 0; if (!c.set) { c.set = true; c.update(0.01); } continue; }
       if (c.cheer > 0) { c.cheer -= dt; if (c.cheer <= 0) c.play(c.clip, 0.3); }
@@ -60,13 +61,13 @@ export class Inside {
   /** Everybody claps and shouts for a moment. */
   applause() { const m = this.room; this.ui.sound.play('cheer', 0.5, { rate: 1.05 }); let n = 0; for (const c of m.people) if (c.far < 9 && c.clip === 'idle' && !c.look.prop && !c.bronze && !m.choir?.includes(c) && n++ < 6) { c.play('wave', 0.2); c.cheer = 2.2 + this.R(); } const near = m.people.filter(c => c.far < 8 && c.clip === 'sit' && !c.bronze).slice(0, 2); near.forEach((c, i) => this.tell(c, ['Bravo!', 'Well done!', 'Yeah!', 'Fantastic!'][(i + Math.floor(this.t)) % 4])); }
   /** The thing one can do where the player stands. */
-  spot(p) { if (this.mrg.near(this.room, p)) return { id: 'mrg' }; let best = null, b = 2.1; for (const s of this.room.spots) { const d = Math.hypot(s.pos[0] - p[0], s.pos[1] - p[2]); if (d < b) { b = d; best = s; } } return best; }
-  what(id) { if (id === 'mrg') return this.mrg.met.length ? '🍺 Talk to Mr. G' : '🍺 Talk to the man at the bar'; const s = ROOMS[this.id].spots[id]; return s.kind === 'say' ? `🗣️ Talk to ${s.who}` : s.kind === 'read' ? `📖 Look: ${s.title}` : `${s.icon} ${s.title}`; }
-  marks(p) { const S = ROOMS[this.id].spots; return this.room.spots.map(s => { const o = S[s.id], got = this.has(this.id, s.id); return { key: 'r' + s.id, x: s.at[0], y: s.at[1] + 0.25, z: s.at[2], cls: got ? 'mk done' : 'mk', icon: got ? '✓' : o.icon, label: '', d: Math.hypot(s.pos[0] - p[0], s.pos[1] - p[2]) }; }); }
+  spot(p) { const a = this.morning.spot(this.room, p, true); if (a) return a; if (this.mrg.near(this.room, p)) return { id: 'mrg' }; let best = null, b = 2.1; for (const s of this.room.spots) { const d = Math.hypot(s.pos[0] - p[0], s.pos[1] - p[2]); if (d < b) { b = d; best = s; } } return best || this.morning.spot(this.room, p); }
+  what(id) { const a = this.morning.what(id); if (a) return a; if (id === 'mrg') return this.mrg.met.length ? '🍺 Talk to Mr. G' : '🍺 Talk to the man at the bar'; const s = ROOMS[this.id].spots[id]; return s.kind === 'say' ? `🗣️ Talk to ${s.who}` : s.kind === 'read' ? `📖 Look: ${s.title}` : `${s.icon} ${s.title}`; }
+  marks(p) { const S = ROOMS[this.id].spots; return [...this.morning.marks(this.room, p), ...this.room.spots.map(s => { const o = S[s.id], got = this.has(this.id, s.id); return { key: 'r' + s.id, x: s.at[0], y: s.at[1] + 0.25, z: s.at[2], cls: got ? 'mk done' : 'mk', icon: got ? '✓' : o.icon, label: '', d: Math.hypot(s.pos[0] - p[0], s.pos[1] - p[2]) }; })]; }
   find(id, k) { const S = this.ui.S(), old = this.has(id, k); (S.rooms = S.rooms || {})[id] = S.rooms[id] || {}; if (old) return ''; S.rooms[id][k] = 1; const pts = this.ui.tune.points_find; this.ui.addPoints(pts); const n = this.count(id), all = finds(id).length; this.ui.save(); return ` +${pts} points. ${n === all ? 'You have found everything in this room! 🎉' : `${n} of ${all} found in this room.`}`; }
   /** Open the card for a spot, or do what it is for. */
   act(k) {
-    const id = this.id, m = this.room; if (k === 'mrg') return this.mrg.talk(id, m); const s = ROOMS[id].spots[k], { openModal, closeModal, head, esc, gloss, answers, sayRow, bindSay, sound, voice, canSpeak, go } = this.ui; if (s.kind === 'lift') return go(s.to); if (s.kind === 'dance') return this.ui.dance(m); if (s.kind === 'order' && this.has(id, k) && this.ui.menu(id, isPub(id), this.title())) return; if (s.kind === 'game') return this.ui.play(s.id); if (s.kind === 'buy') return this.ui.shop(id);
+    const id = this.id, m = this.room; if (k === 'mrg') return this.mrg.talk(id, m); if (this.morning.what(k)) return this.morning.act(k); const s = ROOMS[id].spots[k], { openModal, closeModal, head, esc, gloss, answers, sayRow, bindSay, sound, voice, canSpeak, go } = this.ui; if (s.kind === 'lift') return go(s.to); if (s.kind === 'dance') return this.ui.dance(m); if (s.kind === 'order' && this.has(id, k) && this.ui.menu(id, isPub(id), this.title())) return; if (s.kind === 'game') return this.ui.play(s.id); if (s.kind === 'buy') return this.ui.shop(id);
     if (s.kind === 'choir') { this.applause(); return this.ui.toast('🎄 The choir sings “Deck the Halls”.', 3500); }
     if (s.kind === 'band') return openModal(`${head(s.icon, s.title, ROOMS[id].title)}<div class="body"><p>“Hello! Which tune would you like to hear?”</p><div class="btnrow" style="flex-direction:column;align-items:stretch">${TUNE_NAMES.map(([t, n]) => `<button class="btn ${this.tune === t ? '' : 'sec'}" data-tune="${t}">🎵 ${esc(n)}</button>`).join('')}<button class="btn" id="bDrum" style="background:#8a5a1c">🥁 Play along on the bodhrán</button></div><p class="small">Tip: say “Could you play … for us, please?”</p></div>`, c => { c.querySelector('#bDrum').onclick = () => this.ui.play('drum'); c.querySelectorAll('[data-tune]').forEach(b => b.onclick = () => { this.tune = b.dataset.tune; closeModal(); this.applause(); m.players?.[0] && this.tell(m.players[0], 'This one is for you!'); }); });
     const got = this.has(id, k), line = s.kind === 'order' ? `“${esc(s.ask)}”` : null, face = s.body === 'f' ? '👩' : '👨';

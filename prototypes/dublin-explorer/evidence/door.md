@@ -651,3 +651,9 @@ Checked: t72 plays all ten pubs: dog placed free, Mr. G reachable from the door,
 Asked: a surprise for those who have done everything
 Changed: a separate evening mode with its own small games, traffic one can take part in and a chase; nothing of it is written into the normal save except that it was reached
 Checked: chase, driving, games, leaving at any moment and the untouched normal game by script on the shared copy; existing checks repeated without errors; the pictures looked at
+
+## Iteration 73: a photo over the fireplace, and a voice for Mr. G
+
+Asked: four small cosy ideas around Mr. G and a voice of his own
+Changed: a note in the hostel lounge, a tea on the house, writing on a wall, a photo with Mr. G over the fireplace of every pub once all ten beer mats are there, a scarf for him; all his lines recorded (voices_mrg)
+Checked: each part played through in all ten pubs in the shared copy, pictures looked at, sixteen older tests again, no errors; nobody has listened to the recordings yet

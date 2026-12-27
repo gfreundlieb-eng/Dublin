@@ -420,6 +420,8 @@ export class Renderer {
     if (ext) gl.texParameterf(gl.TEXTURE_2D_ARRAY, ext.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
     this.texArr = t; return t;
   }
+  /** Another picture for one layer. */
+  paintLayer(i, c) { const gl = this.gl; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.texArr); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, c.width, c.height, 1, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); }
   // normal and roughness maps: maps = Uint8Array (four bytes a texel) per map, index = the map of each texture layer, -1 for none
   normalArray(maps, index, size) {
     const gl = this.gl; const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);

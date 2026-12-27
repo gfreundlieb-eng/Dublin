@@ -3,13 +3,13 @@
 // Date: 2026-12-27
 // After closing time: for those who have done everything (or know a word), Mr. G lends his jacket. One plays as him; the own
 // game waits untouched meanwhile, because everything here happens on a copy. Chase and cars: chase.js, small games: lategames.js.
-import { MRG } from './mrg.js';
+import { mrgLook } from './morning.js';
 import { ROOMS } from './roomlore.js';
 import { isPub } from './rooms.js';
 import { rng } from './math.js';
 import { WORDS } from './latewords.js';
 import { Chase, CARNAMES } from './chase.js';
-import { split, Brawl, sober } from './lategames.js';
+import { split, Brawl, sober, wall } from './lategames.js';
 import * as vault from './vault.js';
 
 const CSS = `.late .top .pill,.late #bPurse,.late #bMap,.late #bNote,.late #bQuiz,.late #bMenu,.late #emo,.late #emos,.late #hunt,.late #post,.late #cheer,.late #ridePr{display:none!important}.late .top{justify-content:flex-end}
@@ -42,8 +42,8 @@ export class Late {
   start(words = null) {
     if (this.on) return; const u = this.ui; u.dark(() => {
       if (this.on) return;
-      u.calm(); this.kept = JSON.stringify(u.S()); u.store(this.kept); { const K = u.S(); this.ghost = [K.name, K.look, { pos: [...(K.pos || [0, 0, 0])], yaw: 0, a: { clip: 'idle' }, speedMul: 1 }]; } this.best = { ...(u.S().late || {}) }; this.on = true; this.words = words ? { ...WORDS, ...words } : WORDS; this.rough = !!words; this.pints = 0; this.craic = 0; this.did = {}; this.pubs = {}; this.t = 0; this.said = 0;
-      const { manner, prop, ...look } = MRG; u.setS({ ...JSON.parse(this.kept), look: { ...u.S().look, wear: null, pack: null, freckles: false, rings: false, cuffs: false, girth: '', ...look, prop: null }, target: null }); Object.defineProperty(ROOMS, 'cell', { value: { title: 'Garda station', icon: '👮', at: 'none', spots: {} }, configurable: true, enumerable: false });
+      u.calm(); this.kept = JSON.stringify(u.S()); u.store(this.kept); { const K = u.S(); this.ghost = [K.name, K.look, { pos: [...(K.pos || [0, 0, 0])], yaw: 0, a: { clip: 'idle' }, speedMul: 1 }]; } this.best = { ...(u.S().late || {}) }; this.on = true; this.words = words ? { ...WORDS, ...words } : WORDS; this.rough = !!words; this.clips = null; words?.more?.().then(c => this.clips = c); this.pints = 0; this.craic = 0; this.did = {}; this.pubs = {}; this.t = 0; this.said = 0;
+      const { manner, prop, ...look } = mrgLook(u.S()); u.setS({ ...JSON.parse(this.kept), look: { ...u.S().look, wear: null, pack: null, freckles: false, rings: false, cuffs: false, girth: '', ...look, prop: null }, target: null }); Object.defineProperty(ROOMS, 'cell', { value: { title: 'Garda station', icon: '👮', at: 'none', spots: {} }, configurable: true, enumerable: false });
       this.chase = new Chase(this); document.body.classList.add('late'); if (!this.css) { this.css = document.createElement('style'); this.css.textContent = CSS; document.head.appendChild(this.css); } this.build(); u.wear(); this.refresh(); const id = u.inside.id; if (id) { this.clear(); u.enter(id, u.inside.from); }
       setTimeout(() => this.on && this.welcome(), 700);
     });
@@ -51,7 +51,7 @@ export class Late {
   welcome() { const { openModal, head } = this.ui; openModal(`${head('🔑', 'The lock-in', 'After closing time')}<div class="body"><p>${this.words.intro}</p>${this.list()}<p class="small">This is a cartoon. Nobody gets hurt, and the cars are made of cardboard. In real life: never drink and drive.</p><div class="btnrow"><button class="btn" data-close>Sláinte!</button></div></div>`); }
   /** Back into the own game, exactly as it was. */
   stop() {
-    if (!this.on) return; const u = this.ui; u.dark(() => { u.calm(); this.stand(true); this.fight?.end(); this.fight = null; this.chase.end(); const room = u.inside.id; if (room) u.leaveRoom(); this.clear(); const S = JSON.parse(this.kept); S.late = this.best; this.on = false; u.setS(S); delete ROOMS.cell; this.box.remove(); document.body.classList.remove('late', 'chased', 'fight', 'drive'); this.blur(0); u.wear(); const p = S.pos || [u.player().pos[0], 0, u.player().pos[2]]; u.place(p[0], p[1], p[2], S.yaw || 0); u.save(); u.refresh(); u.toast('🌅 Good morning! That was only a dream. Was it?', 5000); });
+    if (!this.on) return; const u = this.ui; u.dark(() => { u.calm(); this.stand(true); this.fight?.end(); this.fight = null; this.chase.end(); const room = u.inside.id; if (room) u.leaveRoom(); this.clear(); const S = JSON.parse(this.kept); S.late = this.best = { ...this.best, tea: 1, note: this.best.note || 1 }; this.on = false; u.setS(S); delete ROOMS.cell; this.box.remove(); document.body.classList.remove('late', 'chased', 'fight', 'drive'); this.blur(0); u.wear(); const p = S.pos || [u.player().pos[0], 0, u.player().pos[2]]; u.place(p[0], p[1], p[2], S.yaw || 0); u.save(); u.refresh(); u.toast(S.late.note === 1 ? '🌅 Good morning! That was only a dream. Was it? Somebody has left something in the lounge of the hostel …' : '🌅 Good morning! That was only a dream. Was it?', 7000); });
   }
   /** Rooms are built again, with or without the regular at the bar. */
   clear() { const i = this.ui.inside; if (i.room) i.leave(); for (const k of Object.keys(i.kept)) { this.ui.drop(i.kept[k].meshes); delete i.kept[k]; } }
@@ -71,6 +71,11 @@ export class Late {
   blur(n) { const s = this.ui.canvas.style; if (n < 0.4) { s.filter = s.transform = ''; return; } const t = this.t, k = this.ui.tune.late_blur, a = Math.min(9, n) * k; s.filter = `blur(${(a * (0.42 + 0.22 * Math.sin(t * 0.9))).toFixed(2)}px) saturate(${(1 + a * 0.05).toFixed(2)})`; s.transform = matchMedia('(prefers-reduced-motion:reduce)').matches ? '' : `rotate(${(Math.sin(t * 0.6) * a * 0.32).toFixed(3)}deg) scale(${(1.012 + a * 0.012 + Math.sin(t * 0.8) * a * 0.002).toFixed(4)})`; }
   siren() { const c = this.ui.sound.ctx; if (!this.ui.sound.on || !c || c.state !== 'running') return; const t = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; for (let i = 0; i < 6; i++) o.frequency.setValueAtTime(i % 2 ? 480 : 640, t + i * 0.32); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.13, t + 0.05); g.gain.setValueAtTime(0.13, t + 1.8); g.gain.exponentialRampToValueAtTime(0.0008, t + 2.1); o.connect(g); g.connect(this.ui.sound.out); o.start(t); o.stop(t + 2.2); o.onended = () => g.disconnect(); }
   pick(k) { const a = this.words[k]; let i = Math.floor(this.R() * a.length); if (a.length > 1 && i === this['_' + k]) i = (i + 1) % a.length; this['_' + k] = i; return a[i]; }
+  /** With his voice; the words behind the code bring recordings of their own. */
+  speak(t) {
+    const { sound, voice, tune } = this.ui, c = this.clips?.[t], x = sound.ctx; if (!sound.on || !x) return; if (!c) { if (voice.knows([t])) voice.say(t, { body: 'm', who: 'mrg' }); return; }
+    x.decodeAudioData(c.slice().buffer).then(b => { const s = x.createBufferSource(), g = x.createGain(); g.gain.value = tune.voice_volume; s.buffer = b; s.connect(g); g.connect(sound.out); s.onended = () => g.disconnect(); s.start(); }).catch(() => { });
+  }
   /** A bubble over somebody, in a room or outside. */
   tell(ch, text) { const u = this.ui; if (u.inside.room) u.inside.tell(ch, text); else u.crowd().sayText(ch, text, 3); }
   get me() { const p = this.ui.player(); p.uid = 9999; if (p.far === undefined || p.far > 0 && !this.seat) p.far = 0; return p; }
@@ -87,7 +92,7 @@ export class Late {
   /** Who would hear it? */
   victim() { const u = this.ui, p = u.player(), room = u.inside.room, l = (room ? room.people.filter(c => !c.bronze && !room.players?.includes(c) && !room.dancers.includes(c)) : [...u.crowd().near.filter(c => !c.ride), ...this.chase.guards]); let best = null, b = room && this.seat ? 2.9 : 2.5; for (const c of l) { const d = Math.hypot(c.pos[0] - p.pos[0], c.pos[2] - p.pos[2]); if (d < b && !c.static) { b = d; best = c; } } return best; }
   insult(c) {
-    if (this.said > 0) return; this.said = 1.9; const u = this.ui, room = u.inside.room, cop = c.look.hat === 'garda', again = c.cross > this.t; if (!this.seat) { const p = u.player(); p.yaw = Math.atan2(c.pos[0] - p.pos[0], c.pos[2] - p.pos[2]); p.play('talk', 0.15); this.talk = 1.3; } this.tell(this.me, this.pick('insult')); c.cross = this.t + 40; this.add(3); this.dare('insult');
+    if (this.said > 0) return; this.said = 1.9; const u = this.ui, room = u.inside.room, cop = c.look.hat === 'garda', again = c.cross > this.t; if (!this.seat) { const p = u.player(); p.yaw = Math.atan2(c.pos[0] - p.pos[0], c.pos[2] - p.pos[2]); p.play('talk', 0.15); this.talk = 1.3; } { const t = this.pick('insult'); this.tell(this.me, t); this.speak(t); } c.cross = this.t + 40; this.add(3); this.dare('insult');
     setTimeout(() => { if (!this.on || this.fight || u.inside.room !== room) return; const r = this.R(); if (cop) { this.tell(c, this.pick('guard')); this.chase.crime(1.3); return; } if (again || r < 0.24) { this.tell(c, this.pick('angry')); if (c.kind === 'sitter' || c.clip === 'sit' || this.seat && !room) return; setTimeout(() => this.on && !this.fight && u.inside.room === room && u.quiet() && this.brawl(c), 1100); } else this.tell(c, this.pick(r < 0.62 ? 'laugh' : 'back')); }, 1500);
   }
   /** Somebody takes him for somebody else, or him at his word. */
@@ -123,7 +128,7 @@ export class Late {
   get sway() { return Math.sin(this.t * 1.1) * Math.min(0.75, this.pints * 0.08) + Math.sin(this.t * 2.7) * Math.min(0.3, this.pints * 0.03); }
   /** The buttons: [text, what happens] for the big one, and the red one. */
   acts() {
-    const u = this.ui, p = u.player(), c = this.chase; if (this.busy || this.fight) return [null, null]; if (u.inside.id === 'cell') return [Math.hypot(p.pos[0], p.pos[2] + 0.6) < 3 ? ['👮 Talk to the sergeant', () => sober(this, () => this.release())] : null, null];
+    const u = this.ui, p = u.player(), c = this.chase; if (this.busy || this.fight) return [null, null]; if (u.inside.id === 'cell') return [Math.hypot(p.pos[0], p.pos[2] + 0.6) < 3 ? ['👮 Talk to the sergeant', () => sober(this, () => this.release())] : null, ['👀 Read the wall', () => wall(this)]];
     if (c.car) return [['🚪 Get out', () => { c.getOut(); document.body.classList.remove('drive'); u.driving(false); }], null]; if (this.seat) { const v = this.victim(); return [[`🍺 Order ${this.words.drink}`, () => this.order()], v ? ['🗯️ Insult the neighbour', () => this.insult(v)] : ['🚶 Get up', () => this.stand()]]; }
     let a = null; const s = this.stool; if (s && Math.hypot(s.pos[0] - p.pos[0], s.pos[2] - p.pos[2]) < 1.75) a = ['🍺 Sit down at the bar', () => this.sit()]; if (!u.inside.room) { const q = c.near(p.pos); if (q) a = ['🚗 Borrow ' + (CARNAMES[q.kind] || 'the car'), () => this.steal(q)]; }
     const v = this.victim(); return [a, v ? [v.look.hat === 'garda' ? '🗯️ Insult the Garda' : '🗯️ Insult', () => this.insult(v)] : null];

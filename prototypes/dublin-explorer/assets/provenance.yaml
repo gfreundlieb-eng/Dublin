@@ -103,7 +103,7 @@
   sha256: 6c902184b7939afe1cbc6f83ef27083c7ad6e4e215e63316fd58a36e1a64ad2e
   origin: ai # 28 sounds (rain, city, voices, steps, bells, animals, vehicles, fire), tool: ElevenLabs eleven_text_to_sound_v3, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices.json
-  sha256: 521b8468bebdf9dd63bdce279720279538a398ae29e3f1afbd52938753b6b370
+  sha256: e4dfda04d2e390e7e744643934e661dd92c3b70552e2ffe7348061e925fc1e28
   origin: ai # index of the recorded voices, made by script
 - path: assets/voices_byrne.bin.json
   sha256: 5cf499b63ca1a8f088428cf4f8f566e29fd381a905dc25a662ac9395d15bac35
@@ -216,3 +216,9 @@
 - path: assets/voices_facts.bin.json
   sha256: 905ecf875340939249352557a74d47f51662451ee9cae2e9ef526486234463fd
   origin: ai # festival facts, shamrocks and pub stories, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_mrg.bin.json
+  sha256: ab1b8b1ed2d6d3eebfd77c2777b4f7062e274346b6ccc55a25956c47549bce33
+  origin: ai # what one guest at the bar says, tool: ElevenLabs eleven_v4 with the voice of the maker of this game, cloned by themselves and used at their wish, made for this game on 2026-12-27, cut and evened out with ffmpeg
+- path: assets/late.bin.json
+  sha256: a7cd7b5fecb6f5f7fa869bf0c91f9c70cfe95c31aa4bb632559a7c284f2c8560
+  origin: ai # more recorded lines of the same guest, stored encrypted, tool: ElevenLabs eleven_v4 with the voice of the maker of this game, cloned by themselves and used at their wish, made for this game on 2026-12-27, cut and evened out with ffmpeg
