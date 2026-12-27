@@ -537,3 +537,9 @@ Checked: t52 (editor, other players, saving, teleport, swimming) and t44 to t51 
 Asked: take over the start page, the three routes and the stamp map from the version made with another AI, and keep multiplayer, old saved games and the beautiful graphics
 Changed: js/shell.js and js/shellcss.js in a shadow root in front of the city; the city loads when it is opened and rests while the start page is open; a tourist helped in the city is a stamp on the map; result and plan can be copied (claude.ai blocks printing and downloads); links for teachers go to the public game; fonts are own files, nothing is loaded from outside; more careful wording of three facts; colours and headings of that version for the menus
 Checked: all 3 routes, 15 stamps, class trip, teacher page, into the city and back, old saved game, deleting everything, at 1024x700 and 390x780: no errors, no requests outside; t47 t50 t52 pass; not tried on a real tablet
+
+## Iteration 54: Saoirse, Tadhg, Zuzia and Biscuit in the new style
+
+Asked: take over the other characters of the person's own character study as well
+Changed: js/cast.js: long red waves, loose knots, white hair and full beard, cable jumper, navy coat with brass buttons, wide corduroy trousers, round glasses, scarf, fiddle and bow, notebook; own face, height, build and gestures for each friend; Saoirse plays while nobody is near; Zuzia holds her notebook once it is found; mouths move in a talk; Biscuit has rough fur; long waves and loose knots can be chosen for the player; faces in bright light keep their features
+Checked: f6 (story things, talking, new hair), t44 to t52, chat, tram2, miss, gfx, in32 and the shared copy with old and new players pass, after the out-of-date expectations of t44 and t45 were corrected; loading time unchanged; not tried on a real tablet

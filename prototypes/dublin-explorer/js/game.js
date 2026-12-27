@@ -66,7 +66,7 @@ const HAIRCOLS = ['#1d1410', '#4a2f1d', '#7a4a26', '#b0442a', '#d9b26a', '#efe0b
 const TOPCOLS = ['#0b5d3b', '#c62828', '#1565c0', '#f9a825', '#6a1b9a', '#ef6c00', '#f2f2f2', '#263238', '#00897b', '#ec407a', '#2f5a3a', '#e0a01e'];
 const BOTCOLS = ['#2f4a7a', '#1f2a44', '#263238', '#6d4c41', '#9e9e9e', '#558b2f', '#e0d6c0', '#000000', '#4a6a94', '#263252'];
 const SHOECOLS = ['#f2f2f2', '#212121', '#c62828', '#1565c0', '#8d6e63', '#f9a825'];
-const HAIRNAMES = { parted: 'Side parting', buzz: 'Short', long: 'Long', buns: 'Buns', buzzf: 'Very short', none: 'No hair', ponytail: 'Ponytail', curls: 'Curls' };
+const HAIRNAMES = { parted: 'Side parting', buzz: 'Short', long: 'Long', buns: 'Buns', buzzf: 'Very short', none: 'No hair', ponytail: 'Ponytail', curls: 'Curls', waves: 'Long waves', topknots: 'Loose knots' };
 const PACKS = [null, 'clover', 'gull', 'plain'], SHIRTCOLS = ['#efe4cf', '#2a3a5e', '#f2f2f2', '#b3262e', '#263238', '#5aa7dc'], heroOf = L => Object.keys(HEROES).find(k => ['body', 'hair', 'top', 'topCol', 'pack'].every(q => HEROES[k].look[q] === L[q]));
 const TOPKINDS = ['tee', 'long', 'jacket', 'hoodie', 'coat', 'parka'], HATS = ['none', 'cap', 'beanie', 'santa', 'tophat'], PROPS = [null, 'tricolor', 'hurley', 'umbrella', 'bag', 'fiddle', 'guitar'];
 const PATTERNS = ['Plain', 'Stripes', 'Ireland', 'Zip'];
@@ -302,7 +302,7 @@ function frame(now) {
     for (const c of tourists) { const d = Math.hypot(c.pos[0] - player.pos[0], c.pos[2] - player.pos[2]); c.far = d;
       if (d < 7) { c.play(S.helped[c.tour.id] ? 'idle' : 'talk'); const ty = Math.atan2(player.pos[0] - c.pos[0], player.pos[2] - c.pos[2]); c.yaw += angDiff(ty, c.yaw) * Math.min(1, dt * 4); } else c.play('idle');
       if (d < 90) c.update(dt); }
-    for (const c of [...cast, ...talkers]) { c.far = Math.hypot(c.pos[0] - player.pos[0], c.pos[2] - player.pos[2]); if (c.far > 90 || !onStage(c)) continue; c.play(c.far < 7 ? 'talk' : 'idle'); if (c.far < 7) c.yaw += angDiff(Math.atan2(player.pos[0] - c.pos[0], player.pos[2] - c.pos[2]), c.yaw) * Math.min(1, dt * 4); c.update(dt); }
+    for (const c of [...cast, ...talkers]) { c.far = Math.hypot(c.pos[0] - player.pos[0], c.pos[2] - player.pos[2]); if (c.far > 90 || !onStage(c)) continue; c.play(c.far < 7 ? 'talk' : 'idle'); if (c.far < 7) c.yaw += angDiff(Math.atan2(player.pos[0] - c.pos[0], player.pos[2] - c.pos[2]), c.yaw) * Math.min(1, dt * 4); if (c.look.manner) friends.live(c, !$('modal').classList.contains('hide')); c.update(dt); }
     for (const c of statues) c.far = Math.hypot(c.pos[0] - player.pos[0], c.pos[2] - player.pos[2]);
     hunt.update(dt); multi.star = pass.rank >= 5; multi.publish(dt, mode === 'game', S.name, S.look, player); multi.update(dt, player.pos[0], player.pos[2]);
     match.update(dt, player); swim.update(dt, player); traffic.update(dt, player); if ($('modal').classList.contains('hide') || !luas.rider) luas.update(dt, player); ducks.update(dt, player); festival.update(dt, player); weather.update(dt, $('modal').classList.contains('hide') && !luas.rider && !dip && !games.shots.on); animals.update(dt, player, false, !!luas.rider || !!dip); life.update(dt, player); clovers.update(dt, player.pos); letters.update(); crowd.lean = tune.body_lean; crowd.update(dt, player, multi.remote.size ? [...tourists, ...multi.chars] : tourists, inView);

@@ -3,9 +3,10 @@
 // Date: 2026-12-26
 // Three friends with a story of their own, in three parts each: getting to know them, finding something for them, and a present.
 // The parts are written like the talks of chats.js. S.friends = { id: { n: parts done, item: found } }
+import { FRIENDLOOK } from './cast.js';
 export const FRIENDS = [
   { id: 'saoirse', who: 'Saoirse', say: '“SEER-sha”', body: 'f', face: '👩‍🦰', icon: '🎻', about: 'plays the fiddle', places: [[-150, 131], [-150, 131], [-52, 224]], where: ['in the square in Temple Bar', 'in the square in Temple Bar', 'near Molly Malone'],
-    look: { top: 'long', topCol: '#7a3a6b', hair: 'long', hairCol: '#a8481f', skin: '#f3d1b8', hat: 'none', scarf: '#e3b23c' },
+    look: FRIENDLOOK.saoirse,
     item: { icon: '🎵', name: 'the green music book', at: [98, 474], hint: "I think I left it at the bandstand in St Stephen's Green." },
     gift: { prop: 'fiddle', text: 'Saoirse gives you her old fiddle. You can carry it, and you can take it off in “My character”.' },
     parts: [
@@ -22,7 +23,7 @@ export const FRIENDS = [
         { say: 'An old man came to me and said: “You must play here every week!” So now I have a job!', task: 'What did the old man tell her?', de: 'Was hat der alte Mann gesagt?', opts: [{ t: 'He told her that she must play there every week.', re: 'Exactly, every Friday!' }, { t: 'He said that he plays there every week.', no: 'Not he: she! Read what he said again.' }, { t: 'He told her to go home.', no: 'No, he liked her music very much.' }] },
         { say: "Without you I would have stayed at home. This is my old fiddle. I'd like you to have it.", task: 'What a present! Thank her.', de: 'Was für ein Geschenk! Bedanke dich.', opts: [{ t: "Oh, you shouldn't have! Thank you so much.", re: "You've earned it. Now go and practise!" }, { t: "I don't know what to say. I'll take good care of it.", re: 'I know you will. That is why I am giving it to you.' }, { t: 'I become a fiddle? Super!', no: '“Become” means “werden”. Try: “For me? Thank you so much!”' }] }] }] },
   { id: 'tadhg', who: 'Tadhg', say: '“TIGE”, like the first part of “tiger”', body: 'm', face: '👴', icon: '🐕', about: 'was a fisherman and has a dog', places: [[-28, 352], [-28, 352], [446, 316]], where: ["at the gate of St Stephen's Green", "at the gate of St Stephen's Green", 'by the sea in Sandycove'],
-    look: { top: 'coat', topCol: '#23395c', shirtCol: '#e9e2d0', hair: 'parted', hairCol: '#c9c6be', skin: '#e8b896', hat: 'cap', hatCol: '#3a3a40', beard: true },
+    look: FRIENDLOOK.tadhg,
     item: { icon: '🐕', name: 'Biscuit the dog', at: [258, -66], hint: 'He loves ships. Maybe he is down at the quay, near the big sailing ship and the Famine Memorial.', dog: 1 },
     gift: { text: 'Biscuit is your friend now: he follows you through the city. Stand still beside him and tap “Biscuit” to tell him what to do!' },
     parts: [
@@ -39,7 +40,7 @@ export const FRIENDS = [
         { say: "Quiet now! Look at the water. Do you see the round grey heads? Those are seals! They come closer if you don't make any noise.", task: 'What should you do to see the seals better?', de: 'Was musst du tun, um die Robben besser zu sehen?', opts: [{ t: 'I should be quiet.', re: 'Right. There, that one is looking at you!' }, { t: 'I should call them.', no: 'Then they are gone! They come if you don\'t make any noise.' }, { t: 'I should swim to them.', no: 'Better not. They are shy, and the water is cold!' }] },
         { say: "I'm too old for long walks now. Biscuit has never been as happy as with you. Would you like to keep him with you while you are in Dublin?", task: 'Answer him.', de: 'Antworte ihm.', opts: [{ t: "I'd love to! And we'll come and visit you.", re: 'Then I am a happy man. Good boy, Biscuit!' }, { t: "Yes, please! I'll look after him well.", re: 'I know you will.' }, { t: 'Yes, I look for him.', no: '“Look for” is suchen. You want: “I\'ll look after him.”' }] }] }] },
   { id: 'zuzia', who: 'Zuzia', say: '“ZOO-zha”', body: 'f', face: '👱‍♀️', icon: '🎸', about: 'comes from Poland and studies in Dublin', places: [[70, 200], [70, 200], [-18, -52]], where: ['in the big square of Trinity College', 'in the big square of Trinity College', "in O'Connell Street, near the big statue"],
-    look: { top: 'hoodie', topCol: '#2a6f86', hair: 'buns', hairCol: '#d8b06a', skin: '#f3d1b8', hat: 'none' },
+    look: FRIENDLOOK.zuzia,
     item: { icon: '📓', name: "Zuzia's notebook", at: [-141, 104], hint: "I was taking photos of the white footbridge, the Ha'penny Bridge. Maybe I put it down there." },
     gift: { prop: 'guitar', text: 'Zuzia gives you her guitar. You can carry it, and you can take it off in “My character”.' },
     parts: [
@@ -62,7 +63,11 @@ export class Friends {
   st(id) { const s = this.ui.S(); s.friends = s.friends || {}; return s.friends[id] || (s.friends[id] = { n: 0 }); }
   hearts(id) { const n = this.ui.S().friends?.[id]?.n || 0; return '❤️'.repeat(n) + '🤍'.repeat(3 - n); }
   full() { return FRIENDS.filter(f => this.ui.S().friends?.[f.id]?.n >= 3).length; }
-  cast() { return FRIENDS.map(f => ({ id: 'friend-' + f.id, who: f.who, icon: f.icon, body: f.body, face: f.face, pos: f.places[0], look: f.look, shown: () => true, place: () => f.places[Math.min(2, this.st(f.id).n)], open: () => this.open(f), isDone: () => this.st(f.id).n >= 3, info: 'A friend with a story' })); }
+  cast() { return FRIENDS.map(f => ({ id: 'friend-' + f.id, who: f.who, icon: f.icon, body: f.body, face: f.face, pos: f.places[0], look: f.look, dress: () => this.dress(f), shown: () => true, place: () => f.places[Math.min(2, this.st(f.id).n)], open: () => this.open(f), isDone: () => this.st(f.id).n >= 3, info: 'A friend with a story' })); }
+  /** What a friend wears and holds: Zuzia has her notebook in her arms again when it has been found, and later her guitar. */
+  dress(f) { const s = this.st(f.id), prop = f.id === 'zuzia' ? (s.n < 2 ? null : 'journal') : f.look.prop || null; return { body: f.body, look: { patCol: '#ffffff', ...f.look, prop } }; }
+  /** Saoirse plays while nobody is near; whoever speaks with the player moves the mouth. */
+  live(c, talking) { c.talks = talking && c.far < 4; if (c.chat.id !== 'friend-saoirse') return; const p = c.far > (c.look.prop === 'fiddle' ? 7 : 9) ? 'fiddle' : 'fiddlelow'; if (p !== c.look.prop) { c.look.prop = p; c.applyLook(); } }
   /** What is still to be found, for the markers: [friend, place]. */
   lost() { const F = this.ui.S().friends || {}; return FRIENDS.filter(f => F[f.id]?.n === 1 && !F[f.id].item); }
   open(f) {

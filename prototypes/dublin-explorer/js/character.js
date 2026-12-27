@@ -6,13 +6,14 @@ import { runPose, cadence } from './run.js';
 import { buildOutfits, slim, traits, HOLD, PAINT } from './outfits.js';
 import { skullOf, fitHair } from './hats.js';
 import { buildFigures, swing, BONES, FIGPAINT, NEWHAIR } from './figures.js';
+import { CASTPAINT, GIRTH, manner } from './cast.js';
 
 export const REG = ['HEAD', 'TORSO', 'UARM_P', 'UARM_D', 'LARM', 'HAND', 'HIPS', 'THIGH_P', 'THIGH_D', 'CALF', 'FOOT'];
 const R = Object.fromEntries(REG.map((r, i) => [r, i]));
-export const TOPS = { tee: ['TORSO', 'UARM_P'], jacket: ['TORSO', 'UARM_P', 'UARM_D', 'LARM'], hoodie: ['TORSO', 'UARM_P', 'UARM_D', 'LARM'], coat: ['TORSO', 'UARM_P', 'UARM_D', 'LARM'], hivis: ['TORSO', 'UARM_P', 'UARM_D', 'LARM'], robe: ['TORSO', 'UARM_P', 'UARM_D', 'LARM'], parka: ['TORSO', 'UARM_P', 'UARM_D', 'LARM'], long: ['TORSO', 'UARM_P', 'UARM_D', 'LARM'] };
-export const BOTTOMS = { trousers: ['HIPS', 'THIGH_P', 'THIGH_D', 'CALF'], shorts: ['HIPS', 'THIGH_P'] };
+export const TOPS = { tee: ['TORSO', 'UARM_P'], jacket: ['TORSO', 'UARM_P', 'UARM_D', 'LARM'], hoodie: ['TORSO', 'UARM_P', 'UARM_D', 'LARM'], coat: ['TORSO', 'UARM_P', 'UARM_D', 'LARM'], hivis: ['TORSO', 'UARM_P', 'UARM_D', 'LARM'], robe: ['TORSO', 'UARM_P', 'UARM_D', 'LARM'], jumper: ['TORSO', 'UARM_P', 'UARM_D', 'LARM'], pullover: ['TORSO', 'UARM_P', 'UARM_D', 'LARM'], peacoat: ['TORSO', 'UARM_P', 'UARM_D', 'LARM'], parka: ['TORSO', 'UARM_P', 'UARM_D', 'LARM'], long: ['TORSO', 'UARM_P', 'UARM_D', 'LARM'] };
+export const BOTTOMS = { trousers: ['HIPS', 'THIGH_P', 'THIGH_D', 'CALF'], shorts: ['HIPS', 'THIGH_P'], wide: ['HIPS', 'THIGH_P', 'THIGH_D', 'CALF'] };
 // how each jacket is painted (number in the shader) and which meshes it adds
-const COAT = { jacket: [1, 'tail', 'collar'], hoodie: [2, 'tail', 'hood'], coat: [4, 'coat', 'collar'], hivis: [3, 'tail', 'collar'], robe: [5, 'robe', 'hood'], parka: [6, 'parkatail', 'parkahood'] };
+const COAT = { jacket: [1, 'tail', 'collar'], hoodie: [2, 'tail', 'hood'], coat: [4, 'coat', 'collar'], hivis: [3, 'tail', 'collar'], robe: [5, 'robe', 'hood'], parka: [6, 'parkatail', 'parkahood'], jumper: [7, 'tail'], pullover: [7, 'tail', 'parkahood'], peacoat: [8, 'parkatail'] };
 export const HAIRS = { m: ['parted', 'buzz', 'long', 'buns', 'buzzf', 'none', ...NEWHAIR], f: ['long', 'buns', 'buzzf', 'parted', 'buzz', 'none', ...NEWHAIR] };
 
 function loadImage(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('image ' + src)); i.src = src; }); }
@@ -37,7 +38,7 @@ export class CharModel {
     { const P = Float32Array.from(raw.brows.P), o = kind === 'm' ? 0 : -0.041; for (let i = 0; i < P.length; i += 3) { const a = Math.min(1, Math.abs(P[i]) / 0.062), c = 1.709 + 0.005 * a + o; P[i + 1] = c + (P[i + 1] - c) * (kind === 'm' ? 0.7 : 0.68) + 0.0028 * (1 - a) + 0.002; } this.prims.brows = r.skinMesh({ ...raw.brows, P }); } // calm brows instead of a frown
     const wear = buildOutfits(raw, kind, meta.bones); for (const [name, p] of Object.entries(wear)) this.prims[name] = r.skinMesh(p);
     { const dy = kind === 'm' ? 0 : -0.045, far = skullOf(raw.body, dy); for (const h of HAIRS.m) { const o = raw['hair_' + h]; if (!o) continue; this.prims['hair_' + h] = r.skinMesh(fitHair(o, far, dy, false)); if (h !== 'buns') this.prims['hair_' + h + '_hat'] = r.skinMesh(fitHair(o, far, dy, true)); }
-      for (const [name, p] of Object.entries(buildFigures(kind, meta.bones, far, dy, wear.jacket))) this.prims[name] = r.skinMesh(p); } // hair that fits, also under a hat
+      for (const [name, p] of Object.entries(buildFigures(kind, meta.bones, far, dy, wear.jacket, raw))) this.prims[name] = r.skinMesh(p); } // hair that fits, also under a hat
     for (const [name, p] of Object.entries(this.prims)) { if (p.count > 900 && !(name + '_lo' in this.prims) && !['cloth', 'eyes', 'brows'].includes(name)) p.far = r.skinMesh(coarse(p.raw, name.endsWith('_lo') ? 0.052 : 0.034)); } for (const p of Object.values(this.prims)) { p.raw = null; if (p.far) p.far.raw = null; }
     { const E = raw.eyes.P, c = [0, 0, 0]; let n = 0; for (let i = 0; i < E.length; i += 3) if (E[i] > 0) { n++; for (let a = 0; a < 3; a++) c[a] += E[i + a]; } this.eyeAt = c.map(v => v / n); } // middle of the left eye
     this.bone = n => meta.bones.indexOf(n); this.arms = { r: ['upperarm_r', 'lowerarm_r', 'hand_r'].map(this.bone), l: ['upperarm_l', 'lowerarm_l', 'hand_l'].map(this.bone) };
@@ -99,6 +100,9 @@ export class Character {
     this.swings = !L.fine && (!!L.pack || L.top === 'parka' || NEWHAIR.includes(L.hair));
     if (!L.fine) { const put = (name, first) => { const l = FIGPAINT[name], o = new Float32Array(33); l.forEach((h, i) => o.set(hex(i === 0 && first ? first : h), i * 3)); this.extras.push([name, o, false]); }, shade = (h, k, w = 0) => '#' + hex(h).map(v => Math.round(Math.min(1, v * k + w) * 255).toString(16).padStart(2, '0')).join(''); // things of js/figures.js
       if (L.pack && L.top !== 'robe' && L.bottom !== undefined && FIGPAINT['pack_' + L.pack]) put('pack_' + L.pack); if (L.top === 'parka') put('trims', shade(L.topCol, 0.72)); if (L.cuffs && (L.bottom || 'trousers') === 'trousers') put('cuffs', shade(L.bottomCol, 0.8, 0.2)); if (L.cuffs && L.shoeCol !== L.skin) put('laces', L.shoeCol === '#f2f2f2' ? '#c9b68f' : null); if (L.rings) put('earrings'); }
+    const dyed = { lapels: L.topCol, wideleg: L.bottomCol }, more = L.fine ? [] : [...(L.extra || []), ...(L.bottom === 'wide' ? ['wideleg'] : []), ...(L.prop === 'fiddlelow' ? ['fiddlelow'] : [])]; for (const name of more) { const o = new Float32Array(33); CASTPAINT[name].forEach((h, i) => o.set(hex(i === 0 && dyed[name] ? dyed[name] : h), i * 3)); this.extras.push([name, o, false]); } if (L.prop === 'journal') { const o = new Float32Array(33); CASTPAINT.journal.forEach((h, i) => o.set(hex(h), i * 3)); this.extras.push(['journal', o, true]); }
+    if (L.bottom === 'wide') { this.lshow[R.THIGH_D] = this.lshow[R.CALF] = this.lshow[R.THIGH_P] = 0; this.own = { ...this.own, cloth: [this.own.cloth[0], 6] }; } if (L.self) this.own = { ...this.own, scarf: null, glasses: false, face: L.self.face, mood: L.self.mood, eye: L.self.eye, lid: L.self.lid, cloth: [L.top === 'peacoat' ? 3 : 0, L.bottom === 'wide' ? 6 : this.own.cloth[1]] };
+    this.girth = L.girth && GIRTH[L.girth] && !L.fine ? this.m.meta.bones.map(b => GIRTH[L.girth][b] || 1) : null; if (L.tall) this.scale = L.tall;
     if (L.hat && L.hat !== 'none' && PAINT[L.hat]) this.extras.push([L.hat, paint(L.hat, L.hat === 'cap' || L.hat === 'beanie' || L.hat === 'helmet' ? L.hatCol : null), false]);
     if (L.prop && PAINT[L.prop]) this.extras.push([L.prop, paint(L.prop, L.prop === 'bag' || L.prop === 'flag' || L.prop === 'umbrella' ? L.propCol : null), !['bag', 'hurley', 'flag', 'tricolor'].includes(L.prop)]);
   }
@@ -150,12 +154,12 @@ export class Character {
     if (this.ride) this.cycle();
     const H = HOLD[this.look.prop]; if (H && this.carries(this.look.prop)) { const s = H.strum ? Math.sin(this.cur.t * 9) * 0.045 : 0, w = H.sway ? Math.sin(this.cur.t * 5) * (this.sway || 0) : 0; for (const a of ['r', 'l']) if (H[a]) this.reach(m.arms[a], a === 'r' ? [H[a][0] + w, H[a][1] + s, H[a][2]] : H[a], H.pole); }
     if (this.swing > 0) { const t = this.swing, a = t < 0.4 ? t / 0.4 : 1, c = t < 0.4 ? 0 : Math.min(1, (t - 0.4) / 0.35), p = [-0.42 * a + 0.8 * c, 1.0 + 0.45 * a - 0.55 * Math.sin(c * 2.4), 0.3 - 0.2 * a + 0.35 * Math.sin(c * 3.1)]; this.reach(m.arms.r, p, [-0.5, -0.5, -0.5]); this.reach(m.arms.l, [p[0] + 0.12, p[1] - 0.06, p[2] + 0.04], [0.5, -0.5, -0.5]); } // striking the ball
-    if (this.footing) this.stand(dt); if (!this.look.fine && !this.ride && !(this.inRun > 0) && CHIN[this.cur.clip]) this.chin(CHIN[this.cur.clip]); this.look2(dt); swing(this, dt, this.swings && !this.ride, Character.sway); this.wink(dt);
+    if (this.footing) this.stand(dt); if (!this.look.fine && !this.ride && !(this.inRun > 0) && CHIN[this.cur.clip]) this.chin(CHIN[this.cur.clip]); if (this.look.manner && !this.ride) manner(this, dt); this.look2(dt); swing(this, dt, this.swings && !this.ride, Character.sway); this.wink(dt);
     m4.yRot(this.model, this.yaw, this.pos[0], this.pos[1], this.pos[2], this.scale);
     if (this.tilt && (Math.abs(this.tilt[0]) > 0.004 || Math.abs(this.tilt[1]) > 0.004)) { const [p, r] = this.tilt; m4.fromRT(TURN, [Math.sin(p / 2), 0, Math.sin(r / 2), Math.sqrt(Math.max(0, 1 - Math.sin(p / 2) ** 2 - Math.sin(r / 2) ** 2))], [0, 0, 0]); m4.mul(TURNED, this.model, TURN); this.model.set(TURNED); }
   }
   /** Everybody blinks now and then. */
-  wink(dt) { const next = () => (this.blinks = ((this.blinks ?? this.a.t * 0.37) + 0.618) % 1) * 4; this.lid = (this.lid ?? next()) - dt; if (this.lid < 0) this.lid = 2 + next(); this.shut = this.lid < 0.16 ? Math.sin(this.lid / 0.16 * Math.PI) : 0; }
+  wink(dt) { const next = () => (this.blinks = ((this.blinks ?? this.a.t * 0.37) + 0.618) % 1) * 4; this.lid = (this.lid ?? next()) - dt; if (this.lid < 0) this.lid = 2 + next(); this.shut = this.lid < 0.16 ? Math.sin(this.lid / 0.16 * Math.PI) : 0; if (this.own.lid) this.shut = Math.max(this.shut, this.own.lid); }
   /** Feet meet the ground where it is: on a bridge or a kerb one foot stands higher than the other. */
   stand(dt) {
     const clip = this.cur.clip; if (clip === 'sit' || clip === 'sitTalk') return; const m = this.m, W = this.world, c = Math.cos(this.yaw) * this.scale, s = Math.sin(this.yaw) * this.scale, F = this.steps ||= { r: 0, l: 0 }, { lift = 0.16, quick = 12 } = this.footing, k = Math.min(1, dt * quick);
@@ -164,20 +168,20 @@ export class Character {
     for (const e of ['r', 'l']) { const f = m.legs[e][2] * 16; this.reach(m.legs[e], [W[f + 12], W[f + 13] - drop + F[e], W[f + 14]], [e === 'r' ? -0.12 : 0.12, 0, 1]); }
   }
   /** People look at the world and not at their feet: the head is lifted a little. */
-  chin(a) {
-    const m = this.m, W = this.world, h = m.bone('Head') * 16, at = [W[h + 12], W[h + 13], W[h + 14]]; m4.fromRT(TURN, [Math.sin(-a / 2), 0, 0, Math.cos(a / 2)], [0, 0, 0]); const M = W.subarray(h, h + 16); M[12] = M[13] = M[14] = 0; m4.mul(TURNED, TURN, M); M.set(TURNED); M[12] = at[0]; M[13] = at[1]; M[14] = at[2]; this.skin(h / 16);
+  chin(a, roll = 0) {
+    const m = this.m, W = this.world, h = m.bone('Head') * 16, at = [W[h + 12], W[h + 13], W[h + 14]]; m4.fromRT(TURN, [Math.sin(-a / 2), 0, Math.sin(roll / 2), Math.sqrt(1 - Math.sin(a / 2) ** 2 - Math.sin(roll / 2) ** 2)], [0, 0, 0]); const M = W.subarray(h, h + 16); M[12] = M[13] = M[14] = 0; m4.mul(TURNED, TURN, M); M.set(TURNED); M[12] = at[0]; M[13] = at[1]; M[14] = at[2]; this.skin(h / 16);
   }
   /** Turn the head towards somebody: gaze = angle to the left of where the body faces, null = straight ahead. */
   look2(dt) {
-    const to = this.gaze == null ? 0 : Math.max(-0.95, Math.min(0.95, this.gaze)); this.head = (this.head || 0) + (to - (this.head || 0)) * Math.min(1, dt * 5); const a = this.head; if (Math.abs(a) < 0.02) return;
+    const to = this.gaze == null ? this.own.turn || 0 : Math.max(-0.95, Math.min(0.95, this.gaze)); this.head = (this.head || 0) + (to - (this.head || 0)) * Math.min(1, dt * 5); const a = this.head; if (Math.abs(a) < 0.02) return;
     const m = this.m, W = this.world, h = m.bone('Head'), at = [W[h * 16 + 12], W[h * 16 + 13], W[h * 16 + 14]]; if (!m.skull) { const set = m.skull = [h]; for (let b = 0; b < m.nb; b++) if (set.includes(m.parents[b]) && !set.includes(b)) set.push(b); }
     m4.fromRT(TURN, [0, Math.sin(a / 2), 0, Math.cos(a / 2)], [0, 0, 0]); for (const b of m.skull) { const M = W.subarray(b * 16, b * 16 + 16), p = [M[12] - at[0], M[13], M[14] - at[2]]; M[12] = M[13] = M[14] = 0; m4.mul(TURNED, TURN, M); M.set(TURNED); M[12] = at[0] + p[0] * Math.cos(a) + p[2] * Math.sin(a); M[13] = p[1]; M[14] = at[2] - p[0] * Math.sin(a) + p[2] * Math.cos(a); this.skin(b); }
   }
   /** The matrix that moves the skin of one bone, with the size of that part of the body. */
   skin(b) {
-    const m = this.m, o = this.bones.subarray(b * 16, b * 16 + 16), W = this.world.subarray(b * 16, b * 16 + 16), k = this.look.fine ? 1 : m.build[b];
-    if (k === 1) { m4.mul(o, W, m.ibm.subarray(b * 16, b * 16 + 16)); return; }
-    TURN.set(W); for (let i = 0; i < 12; i++) TURN[i] *= k; m4.mul(o, TURN, m.ibm.subarray(b * 16, b * 16 + 16));
+    const m = this.m, o = this.bones.subarray(b * 16, b * 16 + 16), W = this.world.subarray(b * 16, b * 16 + 16), k = this.look.fine ? 1 : m.build[b], g = this.girth ? this.girth[b] : 1;
+    if (k === 1 && g === 1) { m4.mul(o, W, m.ibm.subarray(b * 16, b * 16 + 16)); return; }
+    TURN.set(W); for (let i = 0; i < 12; i++) TURN[i] *= i > 3 && i < 8 ? k : k * g; m4.mul(o, TURN, m.ibm.subarray(b * 16, b * 16 + 16));
   }
   /** Feet closer together and, while standing, arms that hang down. */
   relax(dt) {
@@ -229,7 +233,7 @@ export class Character {
     gl.uniformMatrix4fv(pr.u.uBones, false, this.bones); gl.uniformMatrix4fv(pr.u.uModel, false, this.model);
     const one = ONES;
     const own = this.own, fo = m.kind === 'm' ? 0 : -0.041; const draw = (name, mode, tex, show) => {
-      let p = m.prims[name]; if (!p) return; if (lod === 2 && p.far) p = p.far; if (pr.u.uFace) { const on = mode < 3 && !this.look.fine; gl.uniform4f(pr.u.uFace, ...(on ? own.face : NOFACE)); gl.uniform4f(pr.u.uMood, on ? own.mood[0] * (m.kind === 'm' ? 1 : 0.7) : 0, name === 'brows' ? own.mood[1] : 0, fo, on ? 1 : 0); gl.uniform4f(pr.u.uEye, ...m.eyeAt, on ? Character.eyes * (m.kind === 'm' ? 1 : 0.72) : 0); gl.uniform2f(pr.u.uMore, on ? this.shut || 0 : 0, on && this.look.freckles ? 1 : 0); }
+      let p = m.prims[name]; if (!p) return; if (lod === 2 && p.far) p = p.far; if (pr.u.uFace) { const on = mode < 3 && !this.look.fine; gl.uniform4f(pr.u.uFace, ...(on ? own.face : NOFACE)); gl.uniform4f(pr.u.uMood, on ? own.mood[0] * (m.kind === 'm' ? 1 : 0.7) : 0, name === 'brows' ? own.mood[1] : 0, fo, on ? 1 : 0); gl.uniform4f(pr.u.uEye, ...m.eyeAt, on ? Character.eyes * (own.eye ?? 1) * (m.kind === 'm' ? 1 : 0.72) : 0); gl.uniform2f(pr.u.uMore, on ? this.shut || 0 : 0, on && this.look.wrinkles ? 2 : on && this.look.freckles ? 1 : 0); }
       gl.uniform1fv(pr.u.uShow, show || one);
       if (!depth) { gl.uniform1i(pr.u.uMode, mode); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(pr.u.uTex, 0); }
       gl.bindVertexArray(p.vao); gl.drawElements(gl.TRIANGLES, p.count, p.type, 0);
@@ -252,14 +256,14 @@ export class Character {
     if (this.look.fine) draw('cloth' + lo, 3, m.tex.skin, this.cshow); // statues keep their smooth shape
     else {
       draw('loose' + lo, 3, m.tex.skin, this.lshow);
-      if (this.coat) { if (!depth) gl.uniform1i(pr.u.uCoat, this.coat); draw('jacket' + lo, 3, m.tex.skin, this.tshow); const [, tail, neck] = COAT[this.look.top]; draw(tail, 3, m.tex.skin); if (!lo) draw(neck, 3, m.tex.skin); if (!depth) gl.uniform1i(pr.u.uCoat, 0); }
-      if (!lo) { gl.enable(gl.CULL_FACE); const pr2 = this.look.prop && this.carries(this.look.prop) ? this.look.prop : null, both = this.ride || this.swing > 0 || ['guitar', 'cart', 'phone', 'hurley', 'fiddle', 'bodhran'].includes(pr2); for (const e of ['l', 'r']) { const fist = both || (e === 'r' && pr2); if (this.glove && !depth) gl.uniform3fv(pr.u.uRegCol, fist ? GLOVE(this.glove) : this.glove); draw((fist ? 'fist_' : 'hand_') + e, this.glove ? 4 : 1, m.tex.skin); } gl.disable(gl.CULL_FACE); }
-      for (const [name, cols, still] of this.extras) { if (!this.carries(name)) continue; if (lo && name === 'glasses') continue; if (!depth) gl.uniform3fv(pr.u.uRegCol, cols); if (still) gl.uniformMatrix4fv(pr.u.uBones, false, STILL); draw(name, 4, m.tex.skin); if (still) gl.uniformMatrix4fv(pr.u.uBones, false, this.bones); }
+      if (this.coat) { if (!depth) gl.uniform1i(pr.u.uCoat, this.coat); draw('jacket' + lo, 3, m.tex.skin, this.tshow); const [, tail, neck] = COAT[this.look.top]; draw(tail, 3, m.tex.skin); if (!lo && neck) draw(neck, 3, m.tex.skin); if (!depth) gl.uniform1i(pr.u.uCoat, 0); }
+      if (!lo) { gl.enable(gl.CULL_FACE); const pr2 = this.look.prop && this.carries(this.look.prop) ? this.look.prop : null, both = this.ride || this.swing > 0 || ['guitar', 'cart', 'phone', 'hurley', 'fiddle', 'bodhran', 'fiddlelow'].includes(pr2); for (const e of ['l', 'r']) { if (this.pocket?.[e]) continue; const fist = both || (e === 'r' && pr2); if (this.glove && !depth) gl.uniform3fv(pr.u.uRegCol, fist ? GLOVE(this.glove) : this.glove); draw((fist ? 'fist_' : 'hand_') + e, this.glove ? 4 : 1, m.tex.skin); } gl.disable(gl.CULL_FACE); }
+      for (const [name, cols, still] of this.extras) { if (!this.carries(name)) continue; if (lo && name === 'glasses') continue; if (!depth) gl.uniform3fv(pr.u.uRegCol, cols); if (still) gl.uniformMatrix4fv(pr.u.uBones, false, STILL); draw(name, name === 'wideleg' || name === 'lapels' ? 3 : 4, m.tex.skin); if (still) gl.uniformMatrix4fv(pr.u.uBones, false, this.bones); }
     }
     if (!lo && !depth) draw('brows', 2, m.tex.hair1);
     const hat = this.look.hat && this.look.hat !== 'none' && !this.look.fine, h = hat && this.look.hair === 'buns' ? 'long' : this.look.hair; // buns do not fit under a hat
-    if (NEWHAIR.includes(h) && !hat) { if (!depth) gl.uniform3fv(pr.u.uRegCol, HAIRBAND); draw('hair_' + h, 5, m.tex.hair1); }
-    else if (h && h !== 'none') { const q = h === 'ponytail' ? 'long' : h === 'curls' ? 'parted' : h; draw('hair_' + q + (hat ? '_hat' : ''), 2, (q === 'long' || q === 'buns') ? m.tex.hair2 : m.tex.hair1); }
-    if (this.look.beard) draw('hair_beard', 2, m.tex.hair1);
+    if (h === 'silver' || NEWHAIR.includes(h) && !hat) { if (!depth) gl.uniform3fv(pr.u.uRegCol, HAIRBAND); draw('hair_' + h, 5, m.tex.hair1); }
+    else if (h && h !== 'none') { const q = h === 'ponytail' || h === 'waves' || h === 'topknots' ? 'long' : h === 'curls' ? 'parted' : h; draw('hair_' + q + (hat ? '_hat' : ''), 2, (q === 'long' || q === 'buns') ? m.tex.hair2 : m.tex.hair1); }
+    if (this.look.beard === 'full' && !lo) { draw('beard_full', 5, m.tex.hair1); } else if (this.look.beard) draw('hair_beard', 2, m.tex.hair1);
   }
 }

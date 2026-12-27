@@ -5,6 +5,7 @@
 // person's own character pictures (warm faces and small details, clear shapes and lines). Hair, parka and backpack hang on
 // three bones of their own and swing after the body. Everything is computed when the game loads; no extra files.
 import { m4 } from './math.js';
+import { buildCast } from './cast.js';
 
 const MID = [0, 1.715, -0.009]; // middle of the skull, as in hats.js
 const mix = (a, b, t) => a + (b - a) * t, sat = v => v < 0 ? 0 : v > 1 ? 1 : v, sm = (a, b, v) => { const t = sat((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -12,7 +13,7 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) =>
 
 /** Bones that are added to the 23 of the skeleton. */
 export const SWAY = { hair: 23, pack: 24, hem: 25 }, BONES = 26;
-export const NEWHAIR = ['ponytail', 'curls'];
+export const NEWHAIR = ['ponytail', 'curls', 'waves', 'topknots'];
 
 /** Smooth surfaces out of nets of points. bone(p) gives [[bone, weight], …]. */
 class Net {
@@ -53,7 +54,7 @@ export const FIGPAINT = {
 };
 
 /** Extra meshes for one character model. far = distance of the skin of the head (hats.js), jacket = mesh of the jacket (straps lie on it), dy = how much lower this body is. */
-export function buildFigures(k, bones, far, dy, jacket) {
+export function buildFigures(k, bones, far, dy, jacket, raw) {
   const B = n => bones.indexOf(n), out = {}, head = B('Head'), chest = B('spine_03'), male = k === 'm', neck = male ? 1.535 : 1.49, f = male ? 1 : 0.95;
   const dir = (a, e) => [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)];
   const on = (a, e, off) => { const d = dir(a, e), r = (far(d) || 0.085) + off; return [MID[0] + d[0] * r, MID[1] + dy + d[1] * r, MID[2] + d[2] * r]; }, path = l => l.map(p => on(...p));
@@ -118,6 +119,7 @@ export function buildFigures(k, bones, far, dy, jacket) {
   { // rolled-up trousers and laces
     const s = new Net(p => [[B(p[0] < 0 ? 'calf_r' : 'calf_l'), 1]]); for (const d of [1, -1]) s.grid((u, v) => { const a = u * Math.PI * 2, g = v * Math.PI * 2, r = 0.0815 + 0.008 * Math.cos(g); return [[d * 0.114 + Math.sin(a) * r, 0.2 + Math.sin(g) * 0.027 + 0.004 * Math.sin(a * 2 + 1), -0.064 + Math.cos(a) * (r + 0.002)]]; }, 24, 8, true); out.cuffs = s.mesh();
     const l = new Net(p => [[B(p[0] < 0 ? 'foot_r' : 'foot_l'), 1]]); for (const d of [1, -1]) for (const [y, z, w] of [[0.121, -0.022, 0.03], [0.108, 0.002, 0.031], [0.093, 0.027, 0.032]]) l.lock([[d * 0.125 - w, y - 0.017, z + 0.004], [d * 0.125 - w * 0.5, y + 0.0035, z], [d * 0.125 + w * 0.5, y + 0.0035, z], [d * 0.125 + w, y - 0.017, z + 0.004]].map(p => p.map((v, i) => i === 1 ? v : v * (male ? 1 : 0.97))), () => [0.0032, 0.0032], { n: 5, more: 2, side: [0, 0, 1] }); out.laces = l.mesh(); }
+  buildCast(out, { Net, on, dir, edge, cap, unit, cross, B, head, chest, male, neck, f, dy, jacket }, raw);
   return out;
 }
 

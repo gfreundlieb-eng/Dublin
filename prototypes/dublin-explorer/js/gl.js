@@ -187,6 +187,7 @@ float cloth(int k, vec2 q, float near, out float bulge) {
   else if (k == 2) v = 1.0 + near * 0.16 * (fract((q.x + q.y) * 210.0) - 0.5);
   else if (k == 3) { float z = abs(fract(q.x * 34.0) - 0.5) * 2.0; v = 1.0 + near * 0.2 * (step(0.5, fract(q.y * 105.0 + z * 1.4)) - 0.5); }
   else if (k == 4) { float t = fract(q.y * 12.5); bulge = (t - 0.5) * 0.95; v = 0.62 + 0.5 * pow(sin(t * 3.1416), 0.45); }
+  else if (k == 6) v = 1.0 + near * 0.3 * (smoothstep(0.1, 0.5, abs(fract(q.x * 85.0) - 0.5)) - 0.6);
   else if (k == 5) { vec2 s = step(0.5, fract(q * 11.0)); v = 0.72 + 0.2 * s.x + 0.2 * s.y; }
   return v;
 }
@@ -202,7 +203,9 @@ void main(){
     base = uSkin * (l / 0.56) * mix(vec3(1.0), t.rgb / max(l, 0.05), uMood.w > 0.0 ? 0.3 : 0.18); spec = 0.05;
     if (uMood.w > 0.0 && vR == 0 && vObj.z > 0.03) { float ax = abs(vObj.x), lip = smoothstep(0.027, 0.019, ax) * smoothstep(1.617, 1.621, fy) * smoothstep(1.637, 1.633, fy) * smoothstep(0.07, 0.085, vObj.z), cheek = exp(-pow((ax - 0.046) / 0.017, 2.0) - pow((fy - 1.658) / 0.016, 2.0));
       base = mix(base, base * vec3(1.05, 0.72, 0.7), lip * 0.75); base = mix(base, base * vec3(1.14, 0.86, 0.82), cheek * 0.55);
-      if (uMore.y > 0.0) { vec2 g = vObj.xy * 260.0, id = floor(g); float h = fract(sin(dot(id, vec2(41.3, 289.1))) * 43758.5453), h2 = fract(h * 91.7); vec2 e = fract(g) - 0.5 - (vec2(h, h2) - 0.5) * 0.5; float zone = exp(-pow((ax - 0.034) / 0.022, 2.0) - pow((fy - 1.664) / 0.012, 2.0)); base = mix(base, base * vec3(0.72, 0.5, 0.4), step(1.0 - 0.34 * zone, h2) * smoothstep(0.4, 0.1, length(e)) * 0.62); } } }
+      if (uMore.y > 1.5) { vec2 q = vec2(ax - uEye.x, vObj.y - uEye.y); float w = smoothstep(0.012, 0.018, q.x) * smoothstep(0.036, 0.026, q.x) * smoothstep(0.5, 0.95, sin(atan(q.y, q.x) * 11.0 + 1.5)) * smoothstep(0.016, 0.01, abs(q.y)); // laughing lines, lines on the forehead, a red nose
+        w += 0.8 * smoothstep(0.05, 0.03, ax) * smoothstep(1.728, 1.734, fy) * smoothstep(1.756, 1.75, fy) * smoothstep(0.75, 0.98, sin(fy * 720.0 + ax * 30.0)); base *= mix(vec3(1.0), vec3(0.72, 0.6, 0.56), min(1.0, w) * 0.75); base = mix(base, base * vec3(1.1, 0.78, 0.74), exp(-pow(ax / 0.014, 2.0) - pow((fy - 1.657) / 0.016, 2.0)) * smoothstep(0.09, 0.11, vObj.z)); }
+      else if (uMore.y > 0.0) { vec2 g = vObj.xy * 260.0, id = floor(g); float h = fract(sin(dot(id, vec2(41.3, 289.1))) * 43758.5453), h2 = fract(h * 91.7); vec2 e = fract(g) - 0.5 - (vec2(h, h2) - 0.5) * 0.5; float zone = exp(-pow((ax - 0.034) / 0.022, 2.0) - pow((fy - 1.664) / 0.012, 2.0)); base = mix(base, base * vec3(0.72, 0.5, 0.4), step(1.0 - 0.34 * zone, h2) * smoothstep(0.4, 0.1, length(e)) * 0.62); } } }
   else if (uMode == 2) { float l = dot(t.rgb, vec3(0.299, 0.587, 0.114)); base = uHair * (0.35 + 0.95 * l) * (uEve.x > 0.0 ? 0.72 : 1.0); spec = 0.08; }
   else if (uMode == 5) { // locks of hair: strands along the lock, lighter where they bend towards the light, dark in between
     if (vR > 0) base = uRegCol[vR]; else { float a = vUV.x * 6.2832, s = 0.5 + 0.5 * sin(a * 5.0 + sin(vUV.y * 5.0) * 0.8), f2 = 0.5 + 0.5 * sin(a * 13.0 + 1.7); float v = 0.62 + 0.34 * s + 0.16 * f2; base = (uHair * 1.12 + 0.012) * v; base += uHair * 0.35 * pow(max(0.0, sin(vUV.y * 3.1416)), 4.0) * s; } spec = 0.12; }
@@ -221,9 +224,11 @@ void main(){
         if (front > 0.5 && ax < w && y > 0.9) base = uCloth.z > 0.5 && uCoat == 1 && ax < 0.014 + 0.045 * (1.5 - y) - 0.09 * max(0.0, 1.13 - y) && y < 1.56 ? (fract((y + vObj.x) * 28.0) < 0.3 ? vec3(0.42, 0.2, 0.2) : vec3(0.27, 0.07, 0.1)) : uCloth.z < 0.5 && ax < 0.0035 ? uShirt * 0.55 : uShirt * (1.0 - 0.45 * smoothstep(w - 0.022, w, ax)); if (front > 0.5 && y > 0.9 && ax > w - soft) base = mix(base, mix(cloth0 * 1.35, cloth0, smoothstep(w + 0.022 - soft, w + 0.022 + soft, ax)), smoothstep(w - soft, w + soft, ax));
         if (front > 0.5 && uCoat == 4 && w < 0.0 && abs(vObj.x - 0.03) < 0.012 && fract(y * 8.0) < 0.2) base *= 0.35; }
       if (uCoat == 6 && front > 0.5 && y > 0.9) { float w = mix(0.055, 0.082, smoothstep(1.0, 1.42, y)), s = fwidth(ax) + 1e-5; vec3 coat = base; base = mix(uShirt * (1.0 - 0.5 * smoothstep(w - 0.03, w, ax)), coat, smoothstep(w - s, w + s, ax)); base *= mix(1.0, 0.55, smoothstep(0.0022 + s, 0.0022, abs(ax - w - 0.028))); } // open, with a shirt underneath
+      if (uCoat == 8 && front > 0.5 && y > 0.9) { float w = mix(0.052, 0.078, smoothstep(1.0, 1.42, y)), s = fwidth(ax) + 1e-5, rib = 0.5 + 0.5 * sin(vObj.x * 210.0), cable = 0.5 + 0.5 * sin(y * 95.0 + sin(vObj.x * 105.0) * 2.4); base = mix(uShirt * mix(0.7, 1.05, mix(rib, cable, step(0.5, fract(vObj.x * 11.0 + 0.25)))) * (1.0 - 0.5 * smoothstep(w - 0.03, w, ax)), base, smoothstep(w - s, w + s, ax)); } // a coat over a fisherman's jumper
+      if (uCoat == 7 && vR == 1 && y < 0.885) base *= 0.8 + 0.3 * smoothstep(0.2, 0.6, abs(fract((vObj.x + vObj.z * 0.6) * 60.0) - 0.5)); // the ribbed edge of a jumper
       if (uCoat == 2 && front > 0.5) { float s = fwidth(ax) + 1e-5; base *= mix(0.35, mix(1.2, 1.0, smoothstep(0.02 - s, 0.02 + s, ax)), smoothstep(0.007 - s, 0.007 + s, ax)); base = mix(base, vec3(0.7), smoothstep(0.006 + s, 0.006 - s, abs(ax - 0.035)) * smoothstep(1.355, 1.365, y)); }
       if (uCoat == 3) { float band = vR == 1 ? max(step(abs(y - 1.1), 0.028), step(abs(y - 1.27), 0.028)) : max(step(abs(ax - 0.36), 0.022), step(abs(ax - 0.56), 0.022)); base = mix(base, vec3(0.72, 0.75, 0.78), band); if (vR == 1 && y < 0.98) base = vec3(0.1, 0.13, 0.22); if (front > 0.5 && ax < 0.006) base *= 0.3; }
-      if (front > 0.5 && uCoat != 3 && uCoat != 6 && abs(y - 1.03 - ax * 0.25) < 0.006 && ax > 0.08 && ax < 0.17) base *= 0.4; // pockets
+      if (front > 0.5 && uCoat != 3 && uCoat < 6 && abs(y - 1.03 - ax * 0.25) < 0.006 && ax > 0.08 && ax < 0.17) base *= 0.4; // pockets
       if (vR == 4 && ax > (0.63)) base *= 0.78; // cuffs
     }
     if (uMode == 3 && vR <= 9) { bool sleeve = ax > 0.27 && vObj.y > 1.28; int k = top ? int(uCloth.x + 0.5) : int(uCloth.y + 0.5); float near = 1.0 - smoothstep(2.5, 9.0, length(uCam - vW)); shine = k == 4 ? 0.12 : 0.0;
@@ -242,6 +247,7 @@ void main(){
   vec3 c = light(base, n, vW, 0.35 + 0.65 * sh, spec);
   if (uMode == 1) { float ax = abs(vObj.x), thin = vR == 0 && uMood.w > 0.0 ? max(smoothstep(0.068, 0.082, ax) * smoothstep(0.03, 0.0, vObj.z), 0.5 * smoothstep(0.095, 0.112, vObj.z)) : vR == 0 ? 0.0 : 0.25 * smoothstep(0.7, 0.8, ax); c += skinDeep(base, n, vW, sh, thin) * (1.0 - smoothstep(uFog.x, uFog.y, length(vW - uCam))); }
   if (uEve.x > 0.0) { vec3 v = normalize(uCam - vW); c += base * vec3(0.34, 0.3, 0.3) * max(0.0, dot(n, v)) + WARM * 0.16 * pow(1.0 - max(0.0, dot(n, v)), 3.0) * step(uClipY, -100.0); } // people stay readable: a little light from the camera, a warm edge
+  if (uMode == 1 || uMode == 5 || uMode == 2) c /= 1.0 + 0.55 * max(0.0, dot(c, vec3(0.3, 0.59, 0.11)) - 0.42); // a face in front of a bright window keeps its features
   c += vec3(1.0, 0.85, 0.3) * uHighlight * (0.5 + 0.5 * (1.0 - abs(dot(n, normalize(uCam - vW)))));
   o = vec4(film(haze(c, normalize(vW - uCam), 1.0 / gl_FragCoord.w) + (uEve.x > 0.0 ? lampHalos(uCam, normalize(vW - uCam), length(vW - uCam)) : vec3(0.0))), 1.0);
 }`;
