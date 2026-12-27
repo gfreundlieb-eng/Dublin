@@ -100,7 +100,7 @@ export const HOLD = {
 };
 /** Colours of each thing, by the place numbers used below. */
 export const PAINT = {
-  shoe: ['#f2f2f2', '#cfcabf'], cap: ['#3b3a38'], beanie: ['#2c3a5a'], santa: ['#b5121b', '#e8e6e0'], tophat: ['#0f7a43', '#14161a', '#e3b23c'], garda: ['#141a30', '#0b0d14', '#c9ccd2'], umbrella: ['#17181d', '#8a8d92', '#3a2a1c'],
+  shoe: ['#f2f2f2', '#cfcabf'], cap: ['#3b3a38'], beanie: ['#2c3a5a'], santa: ['#b5121b', '#e8e6e0'], tophat: ['#0f7a43', '#14161a', '#e3b23c'], witch: ['#1c1824', '#e0701a'], garda: ['#141a30', '#0b0d14', '#c9ccd2'], umbrella: ['#17181d', '#8a8d92', '#3a2a1c'],
   bag: ['#a51d24', '#e2ded2'], phone: ['#16181c', '#9fc4e8'], guitar: ['#c98a45', '#3a2416', '#15120f', '#22242a'], hood: ['#ffffff'], collar: ['#ffffff'],
   helmet: ['#1b2a55', '#c9ccd2'], hurley: ['#d9b47c', '#2b2f38'], flag: ['#6fb7e6', '#8a6a44'], tricolor: ['#0f8a4d', '#8a6a44', '#f4f2ea', '#f08a24'], cup: ['#b3262e', '#efe9dc'], stout: ['#120a07', '#f0e2c0'], fiddle: ['#8a4a20', '#1b120e', '#e8dcc0'], bodhran: ['#6b3a1c', '#ead9b4', '#5a2f16'], scarf: ['#8c2f39'], glasses: ['#1c1a1a'],
 };

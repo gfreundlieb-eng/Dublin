@@ -13,9 +13,19 @@ const DUSK = { sun: [-0.898, 0.292, 0.329], sunCol: [0.62, 0.3, 0.15], sky: [0.5
   fogCol: [0.3, 0.235, 0.3], fog: [25, 330], skyTop: [0.15, 0.13, 0.27], skyHor: [0.98, 0.42, 0.15] };
 // the same evening in soft pink mist: what the picture turns to with mist_mood
 const MIST = { sunCol: [0.7, 0.37, 0.23], sky: [0.57, 0.5, 0.58], ground: [0.43, 0.34, 0.33], fogCol: [0.44, 0.29, 0.3], fog: [12, 290], skyTop: [0.3, 0.19, 0.25], skyHor: [0.96, 0.54, 0.32] };
+// other times of day; each stands in for DUSK
+const LIGHTS = {
+  day: { sun: [0.45, 0.78, 0.43], sunCol: [0.66, 0.59, 0.46], sky: [0.72, 0.77, 0.85], ground: [0.55, 0.51, 0.46], fogCol: [0.8, 0.86, 0.93], fog: [70, 460], skyTop: [0.24, 0.47, 0.8], skyHor: [0.78, 0.87, 0.95] },
+  night: { sun: [-0.62, 0.62, 0.48], sunCol: [0.27, 0.33, 0.52], sky: [0.4, 0.44, 0.66], ground: [0.27, 0.27, 0.36], fogCol: [0.075, 0.085, 0.15], fog: [25, 320], skyTop: [0.018, 0.026, 0.075], skyHor: [0.16, 0.15, 0.25] },
+  morning: { sun: [0.72, 0.4, 0.57], sunCol: [0.5, 0.45, 0.37], sky: [0.6, 0.64, 0.7], ground: [0.42, 0.42, 0.43], fogCol: [0.63, 0.66, 0.7], fog: [5, 150], skyTop: [0.56, 0.63, 0.73], skyHor: [0.9, 0.82, 0.72] },
+  storm: { sun: [-0.7, 0.55, 0.45], sunCol: [0.18, 0.19, 0.22], sky: [0.64, 0.69, 0.79], ground: [0.45, 0.46, 0.5], fogCol: [0.22, 0.25, 0.3], fog: [8, 190], skyTop: [0.12, 0.14, 0.18], skyHor: [0.34, 0.36, 0.4] },
+};
+let light = null;
+/** Another light than the usual evening: a name of LIGHTS, or null. */
+export const setLight = k => { light = LIGHTS[k] || null; };
 const mixed = {}; for (const k in DUSK) mixed[k] = [...DUSK[k]];
 /** The light of the day, or of the evening for on = true; mood = how much soft pink mist. */
-export const envFor = (day, on, mood = 0) => { if (!on || !mood) return on ? DUSK : day; for (const k in MIST) for (let i = 0; i < MIST[k].length; i++) mixed[k][i] = DUSK[k][i] + (MIST[k][i] - DUSK[k][i]) * mood; return mixed; };
+export const envFor = (day, on, mood = 0) => { if (light) return light; if (!on || !mood) return on ? DUSK : day; for (const k in MIST) for (let i = 0; i < MIST[k].length; i++) mixed[k][i] = DUSK[k][i] + (MIST[k][i] - DUSK[k][i]) * mood; return mixed; };
 
 /** For every shader that draws to the screen. */
 export const EVENING = `
@@ -53,6 +63,7 @@ vec3 duskSky(vec3 d){
   vec2 uv = d.xz / (y + 0.16) * vec2(0.9, 1.7) + uEve.w * vec2(0.006, 0.002);
   float cl = nz(uv) * 0.5 + nz(uv * 2.3 + 7.0) * 0.32 + nz(uv * 5.1) * 0.18, thick = smoothstep(0.42, 0.72, cl), rim = thick * (1.0 - smoothstep(0.55, 0.85, cl));
   c = mix(c, mix(uFogCol * vec3(0.667, 0.638, 0.8), low * 0.55, exp(-y * 5.0)), thick * 0.8) + low * rim * 0.5 * exp(-y * 2.0);
+  if (uSkyTop.b < 0.1) { vec2 s = d.xz / (abs(d.y) + 0.35) * 70.0; vec2 k = floor(s), f = fract(s) - 0.5; float a = dice(vec3(k, 5.0)); c += vec3(0.9, 0.93, 1.0) * step(0.975, a) * smoothstep(0.16, 0.0, length(f - (vec2(fract(a * 91.0), fract(a * 57.0)) - 0.5) * 0.5)) * (1.0 - thick) * smoothstep(0.06, 0.3, d.y) * (0.65 + 0.35 * sin(uEve.w * 2.0 + a * 900.0)); } // stars
   return mix(uFogCol, c, smoothstep(-0.05, 0.03, d.y));
 }`;
 

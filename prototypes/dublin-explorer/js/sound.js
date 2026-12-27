@@ -79,6 +79,7 @@ export class Sound {
     let folk = 0, fx = 0, fz = 0; for (const q of w.crowd.near) { if (q.ride) continue; const k = 1 / (1 + (q.far / 5) ** 2); folk += k; fx += q.pos[0] * k; fz += q.pos[2] * k; } this.hold('folk', 'murmur', Math.min(0.24, folk * 0.032), folk > 0 ? { x: fx / folk, z: fz / folk } : {});
     { const d = Math.hypot(x - BAY.edge.x, z - Math.max(BAY.edge.z0 - 25, Math.min(BAY.edge.z1 + 25, z))); this.hold('sea', 'sea', near(d, 28, 120) * 0.8, { x: BAY.edge.x + 6, z }); }
     // places
+    { const f = w.festival; this.hold('parade', 'garryowen', f?.near ? near(flat(p, f.head[0], f.head[1]), 14, 60) * 1.1 : 0, f?.head ? { x: f.head[0], z: f.head[1] } : {}); }
     w.crowd.groups.filter(g => g.type === 'busker').forEach((g, i) => this.hold('busker' + i, g.tune, near(g.lead.far, 13, 52) * 0.9, { x: g.lead.pos[0], z: g.lead.pos[2] }));
     { const t = w.W.trees[1]; if (t) this.hold('deck', 'deck', near(flat(p, t[0], t[1]), 14, 70) * 0.5, { x: t[0], z: t[1] }); }
     { const [a, b] = [PLACE.templeBarPub, ...(w.W.pubs || []).map(q => [q.pos[0], q.pos[2]])].sort((m, n) => flat(p, m[0], m[1]) - flat(p, n[0], n[1]))[0]; this.hold('pub', 'murmur', near(flat(p, a, b), 15, 45) * 0.6, { x: a, z: b, rate: 1.06, cut: 900 }); }

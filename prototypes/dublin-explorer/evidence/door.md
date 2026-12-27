@@ -513,3 +513,9 @@ Checked: Seven cases played by the test: each time exactly one suspect fits the 
 Asked: Ideas 13 and 14 of the list
 Changed: js/friends.js: Saoirse, Tadhg and Zuzia, three parts each, something to find, a present; js/animals.js: Biscuit the dog follows the player and understands six orders, 32 gulls fly up and come back, five seals in the bay; two new photo riddles
 Checked: All nine parts played; the dog keeps to the way of the player, walking and running; orders, rooms, gulls and seals; rooms and riddles tested again; pictures it49-friends.png and it49-animals.png
+
+## Iteration 50: changing weather and time of day, three festivals
+
+Asked: Ideas 11 and 12 of the list
+Changed: js/weather.js: rainy evening, dry evening, clear night with stars, misty morning, sunny day, heavy rain, changing by themselves or fixed in the menu; js/festivals.js: Christmas, St Patrick's Day with a parade and Halloween with pumpkins, ghosts and witches, seven hidden letters each
+Checked: All 21 letters found, all six kinds of weather, people get their own clothes back after a festival, the way of the parade is free; rooms, tram and conversations tested again; picture it50-festivals.png
