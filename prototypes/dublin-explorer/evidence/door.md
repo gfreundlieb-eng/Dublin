@@ -603,3 +603,9 @@ Checked: triangles per picture about 1,006k to 612k at the GPO, 1,026k to 588k a
 Asked: Yes to: rental bike and pocket money in the test version (the long way from the hostel must not feel like a walking simulator).
 Changed: js/bikes.js: ten stations, riding, getting off anywhere; js/purse.js: 25 euros a day, food and souvenirs with prices, polite orders, change to check, an evening talk with Sophie in the simple past, soup for free when the money is gone; two badges; map, markers, help; other players see one on the bike.
 Checked: t64 on the folder and on dist: rent, ride from the hostel to Temple Bar (53 s, up to 14 m/s), free from walls at five places in four directions, meals, change, evening, no money, old saves. All earlier tests pass. Not checked: real tablet, two real players.
+
+## Iteration 65: life on the quays, a hostel cat and Sophie in the window
+
+Asked: Life on the way along the river (coffee cart, gull, angler, barristers, a visitor who asks the way), then souvenirs in the bike basket, a cat at the hostel and Sophie at the window with cocoa.
+Changed: New js/quays.js and js/place.js. A coffee cart on Smithfield Square, an angler with a small fishing game, two barristers with wigs at the Four Courts, a boy whose chips a gull steals, a visitor with a small map. A bay window at the hostel with a sleeping cat; Sophie sits there after lunch and dinner. The last five souvenirs lie in the bike basket. Two badges. Also fixed: in a narrow gap a passer-by and the player could block each other for good; now people make way after 0.6 s (let_through).
+Checked: t65 and j65 (new), t44-t52, t55, t57-t62, t64, f6, chat, tram2, gfx, miss, m2, g62, shell, pub pass, no errors. Looked at in 1024x700 and cards in 390x780. Not tested: a real tablet, two real players; the new lines have no recorded voices.

@@ -110,6 +110,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Eine irische Erzählstimme liest die Texte der 17 Sehenswürdigkeiten vor (Challenge) (iteration 62)
 - [x] Belebte Straßen brauchen rund 40 % weniger Dreiecke pro Bild, das Aussehen bleibt gleich. (iteration 63)
 - [x] Leihräder an zehn Stationen und Taschengeld für den Tag (Essen, Souvenirs, Abendgespräch mit Sophie) (iteration 64)
+- [x] Leben an den Quays: Kaffeewagen, Angler, Anwälte mit Perücken, freche Möwe, Lucía fragt nach dem Weg; Hostel-Katze, Sophie am Fenster, Souvenirs im Fahrradkorb (iteration 65)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

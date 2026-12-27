@@ -48,6 +48,9 @@ export function buildHats(S, head, y) {
       const u = (t - 0.4) / 0.6 * Math.PI / 2, p = at(a, 1.74, 0.017), c = Math.cos(u) ** 0.8; return [p[0] * c, mix(y(1.76), y(1.848), Math.sin(u)), MID[2] + (p[2] - MID[2]) * c]; }, 10);
     s.reg = 1; for (const h of [1.63, 1.668, 1.706]) { s.rod([-0.092, y(h), 0.035], [-0.052, y(h), 0.13], 0.0035, 4); s.rod([-0.052, y(h), 0.13], [0.052, y(h), 0.13], 0.0035, 4); s.rod([0.052, y(h), 0.13], [0.092, y(h), 0.035], 0.0035, 4); }
     for (const x of [-0.04, 0.04]) s.rod([x, y(1.63), 0.131], [x, y(1.765), 0.108], 0.0035, 4); out.helmet = s.mesh(); }
+  { // the wig of a barrister: rows of small curls over the head, three rolls on each side, a tail at the neck
+    const s = new S(head), L = a => rim(a, 1.776, 1.668); skin(s, (a, t) => { const u = t * Math.PI / 2, p = at(a, Math.min(1.75, L(a)), 0.012), c = Math.cos(u) ** 0.75, w = 1 + 0.035 * Math.abs(Math.sin(t * 16)); return [p[0] * c * w, mix(y(L(a)), y(1.838), Math.sin(u)), MID[2] + (p[2] - MID[2]) * c * w]; }, 22);
+    s.reg = 1; for (const q of [-1, 1]) for (let i = 0; i < 3; i++) for (const z of [-0.052, 0.0]) { const h = 1.728 - i * 0.031; s.rod([q * 0.1, y(h), z - 0.022], [q * 0.1, y(h), z + 0.024], 0.0145, 10); } for (const x of [-0.016, 0.016]) s.rod([x, y(1.67), -0.118], [x * 1.3, y(1.56), -0.128], 0.011, 8); out.wig = s.mesh(); }
   { // the hat of a witch: a wide brim and a long point that bends to the back
     const s = new S(head), L = a => rim(a, 1.768, 1.742); skin(s, (a, t) => { const p = at(a, 1.76, 0.006), q = at(a, 1.76, 0.085), g = t < 0.5 ? t * 2 : 2 - t * 2; return [mix(p[0], q[0], g), y(L(a)) + (t < 0.5 ? 0 : 0.005) + 0.012 * g * Math.sin(a * 3), mix(p[2], q[2], g)]; }, 6);
     skin(s, (a, t) => { const p = at(a, 1.76, 0.007), k = (1 - t) ** 1.15; return [p[0] * k + 0.03 * t * t * t, y(L(a)) + 0.27 * t - 0.03 * t * t * t, MID[2] + (p[2] - MID[2]) * k - 0.09 * t * t * t]; }, 14);

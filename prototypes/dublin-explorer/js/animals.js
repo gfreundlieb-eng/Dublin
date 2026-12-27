@@ -69,6 +69,8 @@ export class Animals {
     if (goal && d.sit > 0.4) want = 0; d.v += (want - d.v) * Math.min(1, dt * (want < d.v ? 9 : 5)); d.sit += (sit - d.sit) * Math.min(1, dt * 6); let face = d.act && d.act !== 'fetch' || d.idle > 1 ? Math.atan2(p[0] - d.pos[0], p[2] - d.pos[2]) : null;
     if (goal && d.v > 0.05) { const x = goal[0] - d.pos[0], z = goal[1] - d.pos[2], q = Math.hypot(x, z) || 1, s = Math.min(q, d.v * dt); d.pos[0] += x / q * s; d.pos[2] += z / q * s; face = Math.atan2(x, z); } if (face !== null) d.yaw += turn(face - d.yaw) * Math.min(1, dt * 9); const y = this.grid.ground(d.pos[0], d.pos[2]); d.pos[1] += (y - d.pos[1]) * Math.min(1, dt * 14); d.step += dt * (4 + d.v * 2.6);
   }
+  /** One gull in the air; flap = angle of the wings. */
+  bird(r, x, y, z, yaw, f) { const m = mul(at(x, y, z), ry(yaw)), w = mul(m, at(0.03, 0.22, 0.02)); r.drawMesh(this.gull[1], m); r.drawMesh(this.gull[2], mul(w, rz(f))); r.drawMesh(this.gull[2], mul(mul(m, at(-0.03, 0.22, 0.02)), mul(ry(Math.PI), mul(rz(f), FLIP)))); }
   /** A piece of the dog at its joint. */
   draw(r, cam) {
     const d = this.d, D = this.dog; if (d.on && !d.hidden && Math.hypot(d.pos[0] - cam[0], d.pos[2] - cam[2]) < 70) {

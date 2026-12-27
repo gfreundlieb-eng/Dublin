@@ -7,6 +7,7 @@ import { Builder, C, WHITE } from './builder.js';
 import { L } from './textures.js';
 import { bicycle, spokes, crank, rod } from './traffic.js';
 import { m4 } from './math.js';
+import { site, egg } from './place.js';
 
 /** Where the stations are: near these places (the real ones stand close by, not on the same spot). */
 export const DOCKS = [
@@ -14,7 +15,15 @@ export const DOCKS = [
   { name: "St Stephen's Green", near: [-34, 380] }, { name: "St Patrick's Cathedral", near: [-480, 486] }, { name: 'Guinness Storehouse', near: [-1084, 350] }, { name: 'Croke Park', near: [156, -380] }, { name: 'Custom House Quay', near: [266, -66] },
 ];
 const SLOTS = 4, GAP = 0.85, PAINT = '#1c7f78';
-const TURN = m4.create(), BASE = m4.create();
+/** Souvenirs, small, at x, y, z. */
+const GOODS = {
+  card: (b, x, y, z) => { b.block(x, z, 0.12, 0.006, y - 0.03, y + 0.07, 0.3, L.white, C('#e9f2f4')); b.block(x, z + 0.004, 0.1, 0.004, y - 0.02, y + 0.03, 0.3, L.white, C('#3f8f58')); },
+  magnet: (b, x, y, z) => { b.block(x, z, 0.07, 0.02, y, y + 0.08, -0.4, L.white, C('#c23a2c', 0.4)); },
+  keysheep: (b, x, y, z) => { egg(b, [x, y + 0.03, z], [0.06, 0.05, 0.05], C('#f4f0e6'), 10, 7); egg(b, [x, y + 0.055, z + 0.05], [0.024, 0.028, 0.026], C('#1f1c1c'), 8, 6); },
+  socks: (b, x, y, z) => { rod(b, [x - 0.03, y, z], [x + 0.02, y + 0.11, z], 0.026, C('#1f8a4c')); rod(b, [x + 0.02, y, z + 0.03], [x + 0.05, y + 0.1, z + 0.02], 0.026, C('#f1ead8')); },
+  pen: (b, x, y, z) => { rod(b, [x, y - 0.02, z], [x + 0.03, y + 0.14, z + 0.02], 0.007, C('#d9b45a', 0.6)); },
+  tales: (b, x, y, z) => { b.block(x, z, 0.1, 0.035, y - 0.04, y + 0.1, 0.2, L.white, C('#1f6b3a', 0.2)); b.block(x, z + 0.019, 0.05, 0.004, y + 0.01, y + 0.06, 0.2, L.white, C('#e3b23c', 0.4)); },
+};
 
 export class Bikes {
   constructor({ r, W, grid, crowd, ways = [] }) {
@@ -22,20 +31,10 @@ export class Bikes {
     const mesh = f => { const b = new Builder(); b.at(0, 0); f(b); return b.finish(r)[0]; };
     this.mesh = { bike: mesh(b => { bicycle(b, false, PAINT); basket(b); }), wheel: mesh(spokes), crank: mesh(crank), stand: mesh(station) };
     const busy = [...W.stations.map(s => s.pos), ...W.luas.map(s => s.pos), ...W.pubs.map(s => [s.pos[0], s.pos[2]]), ...W.shopfronts.map(s => s.pos), ...W.dart.map(s => s.pos)];
-    for (const d of DOCKS) { const p = this.site(d.near, busy, ways); if (!p) { console.warn('no place for the bikes at', d.name); continue; } this.docks.push({ ...d, ...p }); busy.push([p.x, p.z]); }
+    for (const d of DOCKS) { const p = site(grid, d.near, busy, ways, SLOTS * GAP / 2 + 0.55); if (!p) { console.warn('no place for the bikes at', d.name); continue; } this.docks.push({ ...d, ...p }); busy.push([p.x, p.z]); }
   }
-  /** A flat free place for the stand, not on the way of a car, a tram or in front of a door. */
-  site([x0, z0], busy, ways) {
-    const g = this.grid, long = SLOTS * GAP / 2 + 0.9; let best = null, cost = 1e9;
-    for (let d = 0; d < 34; d += 1.5) for (let k = 0; k < Math.max(1, d * 2); k++) {
-      const a = k / Math.max(1, d * 2) * Math.PI * 2, x = x0 + Math.cos(a) * d, z = z0 + Math.sin(a) * d; if (d > cost) continue; if (!g.canStand(x, z, 1.4) || busy.some(q => Math.hypot(q[0] - x, q[1] - z) < 4.5) || ways.some(w => w.some(q => Math.hypot(q[0] - x, q[1] - z) < 4))) continue;
-      for (let t = 0; t < 8; t++) { const yaw = t * Math.PI / 4, c = Math.cos(yaw), s = Math.sin(yaw), at = (u, v) => [x + u * c + v * s, z - u * s + v * c]; let flat = true; const h = g.ground(x, z);
-        for (let u = -long; u <= long && flat; u += 0.45) for (const v of [-1.3, -0.6, 0, 0.6, 1.3, 2.2]) { const [px, pz] = at(u, v); if (!g.canStand(px, pz, 0.2) || Math.abs(g.ground(px, pz) - h) > 0.03) { flat = false; break; } }
-        if (!flat) continue; const [bx, bz] = at(0, -2.6), wall = !g.walkable(bx, bz), n = d + (wall ? 0 : 5) + (t % 2 ? 2 : 0); if (n < cost) { cost = n; best = { x, z, yaw, y: h, front: at(0, 1.9) }; } }
-    }
-    if (best) { const { x, z, yaw } = best, c = Math.cos(yaw), s = Math.sin(yaw), w = SLOTS * GAP / 2 + 0.55, q = [[-w, -1], [w, -1], [w, 1], [-w, 1]].map(([u, v]) => [x + u * c + v * s, z - u * s + v * c]); g.fillPoly(q, i => { g.walk[i] = 0; }); }
-    return best;
-  }
+  /** What lies in the basket: the last five souvenirs. */
+  load(ids = []) { const l = ids.slice(-5); if (!l.length) { this.goods = null; return; } const b = new Builder(); b.at(0, 0); l.forEach((id, i) => GOODS[id]?.(b, [-0.075, 0.08, 0, -0.08, 0.075][i], [0.98, 0.98, 1.05, 1.06, 1.07][i], [0.55, 0.56, 0.6, 0.65, 0.64][i])); this.goods = b.tris ? b.finish(this.r)[0] : null; }
   /** The station or the parked bike the player stands at. */
   near(p) { if (this.on) return null; if (this.parked && Math.hypot(this.parked.pos[0] - p[0], this.parked.pos[2] - p[2]) < 2.2) return { bike: true }; const i = this.docks.findIndex(d => Math.hypot(d.x - p[0], d.z - p[2]) < 3.4); return i < 0 ? null : { i, dock: this.docks[i] }; }
   mount(player, i = -1) {
@@ -54,8 +53,8 @@ export class Bikes {
   draw(cam, reach = 90, others = []) {
     for (const [i, d] of this.docks.entries()) { const far = Math.hypot(d.x - cam[0], d.z - cam[2]); if (far > reach) continue; const c = Math.cos(d.yaw), s = Math.sin(d.yaw); this.put(this.mesh.stand, [d.x, d.y, d.z], d.yaw, 0, 1);
       if (far < 55) for (let k = 0; k < SLOTS; k++) { if (k === 1 && this.from === i && (this.on || this.parked)) continue; const u = (k - (SLOTS - 1) / 2) * GAP; this.one([d.x + u * c, d.y, d.z - u * s], d.yaw, 0); } }
-    const q = this.parked; if (q && Math.hypot(q.pos[0] - cam[0], q.pos[2] - cam[2]) < reach) this.one(q.pos, q.yaw, 0.16);
-    const p = this.rider; if (p) this.one(p.pos, p.yaw, p.tilt?.[1] || 0, p.scale || 1, this.wheel, p.ride.a);
+    const q = this.parked; if (q && Math.hypot(q.pos[0] - cam[0], q.pos[2] - cam[2]) < reach) { this.one(q.pos, q.yaw, 0.16); if (this.goods) this.put(this.goods, q.pos, q.yaw, 0.16, 1); }
+    const p = this.rider; if (p) { this.one(p.pos, p.yaw, p.tilt?.[1] || 0, p.scale || 1, this.wheel, p.ride.a); if (this.goods) this.put(this.goods, p.pos, p.yaw, p.tilt?.[1] || 0, p.scale || 1); }
     for (const o of others) if (o.ride && o.far < Math.min(reach, 60)) this.one(o.pos, o.yaw, 0, o.scale || 1, o.ride.a / 0.42, o.ride.a);
   }
 }

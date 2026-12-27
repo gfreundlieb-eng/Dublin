@@ -8,6 +8,7 @@
 const it = (id, icon, name, say, cents, kind = 'snack') => ({ id, icon, name, say, cents, kind });
 const PUB = [it('stew', '🍲', 'Irish stew with brown bread', 'the Irish stew', 1450, 'meal'), it('soup', '🥣', 'Vegetable soup', 'the vegetable soup', 750, 'meal'), it('choc', '☕', 'Hot chocolate', 'a hot chocolate', 420)];
 export const MENUS = {
+  cart: [it('cocoa', '☕', 'Hot chocolate with marshmallows', 'a hot chocolate with marshmallows', 390, 'cup'), it('ctea', '🍵', 'Cup of tea', 'a cup of tea', 260, 'cup'), it('scone', '🧁', 'Warm scone with jam', 'a warm scone with jam', 320), it('cookie', '🍪', 'Oat cookie', 'an oat cookie', 220)],
   corner: [it('roll', '🥖', 'Chicken fillet roll', 'a chicken fillet roll', 550, 'meal'), it('sandwich', '🥪', 'Cheese sandwich', 'a cheese sandwich', 420, 'meal'), it('apple', '🍎', 'Apple', 'an apple', 80), it('water', '💧', 'Bottle of water', 'a bottle of water', 160), it('bar', '🍫', 'Chocolate bar', 'a chocolate bar', 190)],
   supermacs: [it('burger', '🍔', 'Burger and chips', 'a burger and chips', 980, 'meal'), it('curry', '🍟', 'Curry chips', 'the curry chips', 560, 'meal'), it('lemonade', '🥤', 'Lemonade', 'a lemonade', 290)],
   chipper: [it('cod', '🐟', 'Cod and chips', 'the cod and chips', 1350, 'meal'), it('chips', '🍟', 'Bag of chips', 'a bag of chips', 520, 'meal')],
@@ -38,7 +39,7 @@ export class Purse {
   meals() { return this.day.log.filter(l => l[2] === 'meal'); }
   shown() { this.ui.show(eur(this.day.left)); }
   days() { return this.ui.S().days || 0; }
-  pay(i) { const d = this.day; if (i.cents > d.left) return false; d.left -= i.cents; d.log.push([i.id, i.cents, i.kind, i.say]); this.ui.save(); this.shown(); this.ui.did('spend'); return true; }
+  pay(i) { const d = this.day; if (i.cents > d.left) return false; d.left -= i.cents; d.log.push([i.id, i.cents, i.kind, i.say]); this.ui.paid?.(i); this.ui.save(); this.shown(); this.ui.did('spend'); return true; }
   /** What one can eat or buy in this house. */
   menu(id, pub, title) {
     const { openModal, head, esc } = this.ui, l = menuOf(id, pub), left = this.day.left;
@@ -64,7 +65,7 @@ export class Purse {
   /** One line of a person and three answers, the first is right. */
   quiz(q, next) {
     const { openModal, head, esc, answers, sound, canSpeak, say } = this.ui;
-    openModal(`${head(q.icon, q.title, q.sub)}<div class="body"><div class="tour"><div class="av">${q.face || '🧑‍💼'}</div><div class="bubble"><span>“${esc(q.say)}”</span></div></div><div class="q"><h3>${esc(q.ask)}</h3>${q.hint ? `<p>${esc(q.hint)}</p>` : ''}<div class="ans">${answers(q.a, q.key)}</div><div class="fb" aria-live="polite"></div></div><div class="btnrow"><button class="btn hide" id="pNext">Go on ➜</button><button class="btn sec" id="pBack">${q.back ? 'Back' : 'Later'}</button></div></div>`, c => {
+    openModal(`${head(q.icon, q.title, q.sub)}<div class="body"><div class="tour"><div class="av">${q.face || '🧑‍💼'}</div><div class="bubble"><span>“${esc(q.say)}”</span></div></div><div class="q"><h3>${esc(q.ask)}</h3>${q.hint ? `<p>${esc(q.hint)}</p>` : ''}${q.extra || ''}<div class="ans">${answers(q.a, q.key)}</div><div class="fb" aria-live="polite"></div></div><div class="btnrow"><button class="btn hide" id="pNext">Go on ➜</button><button class="btn sec" id="pBack">${q.back ? 'Back' : 'Later'}</button></div></div>`, c => {
       const fb = c.querySelector('.fb'), go = c.querySelector('#pNext'); let over = false; if (canSpeak()) say(q.say, { body: q.body || 'f' }); c.querySelector('#pBack').onclick = () => q.back ? q.back() : this.ui.closeModal();
       c.querySelectorAll('.ans button').forEach(b => b.onclick = () => { if (over) return; if (+b.dataset.i) { sound.play('wrong', 0.6); b.classList.add('no'); fb.textContent = '✗ ' + q.no; return; } over = true; sound.play('right', 0.6); b.classList.add('ok'); fb.textContent = '✓ Correct!'; go.classList.remove('hide'); go.focus(); go.onclick = next; });
     });
@@ -81,7 +82,8 @@ export class Purse {
     const { openModal, head, esc, home, food, lead, closeModal } = this.ui, d = this.day, m = this.meals(), at = home(), row = (ok, icon, t, x = '') => `<li>${ok ? '✓' : '○'} ${icon} <b style="display:inline">${t}</b>${x ? ` – ${x}` : ''}</li>`, full = m.length > 1;
     const near = full ? [] : food();
     openModal(`${head('💶', 'My pocket money', `Day ${d.n} in Dublin · ${eur(d.left)} left`)}<div class="body">
-      <div class="note"><h3>Today</h3><ul style="list-style:none;padding-left:4px">${row(true, '🥣', 'Breakfast', 'free at the hostel')}${row(m.length > 0, '🥪', 'Lunch', m[0] ? `${esc(m[0][3])}, ${eur(m[0][1])}` : 'buy something to eat')}${row(m.length > 1, '🍲', 'Dinner', m[1] ? `${esc(m[1][3])}, ${eur(m[1][1])}` : 'buy a second meal')}${row(full && false, '💬', 'In the evening', 'tell Sophie at the hostel what you spent')}</ul><p class="small" style="margin:6px 0 0">If you like: rent a bike 🚲 (${eur(TICKET.cents)}) or buy a souvenir 🎁.</p></div>
+      <div class="note"><h3>Today</h3><ul style="list-style:none;padding-left:4px">${row(true, '🥣', 'Breakfast', 'free at the hostel')}${row(m.length > 0, '🥪', 'Lunch', m[0] ? `${esc(m[0][3])}, ${eur(m[0][1])}` : 'buy something to eat')}${row(m.length > 1, '🍲', 'Dinner', m[1] ? `${esc(m[1][3])}, ${eur(m[1][1])}` : 'buy a second meal')}${row(full && false, '💬', 'In the evening', 'find Sophie in the window of the hostel')}</ul><p class="small" style="margin:6px 0 0">If you like: rent a bike 🚲 (${eur(TICKET.cents)}) or buy a souvenir 🎁.</p></div>
+      ${this.ui.S().souvenirs?.length ? `<p class="small">🧺 In your bike basket: ${this.ui.S().souvenirs.length} souvenir${this.ui.S().souvenirs.length > 1 ? 's' : ''}</p>` : ''}
       ${d.log.length ? `<div class="note"><h3>What I paid for</h3><ul>${d.log.map(l => `<li>${esc(l[3])}: ${eur(l[1])}</li>`).join('')}</ul></div>` : ''}
       ${near.length ? `<div class="note"><h3>Where can I eat?</h3><div class="btnrow" style="flex-direction:column;align-items:stretch;margin:0">${near.map(p => `<button class="btn sec" data-go="${p.go}">${esc(p.name)} · ${p.m} m</button>`).join('')}</div></div>` : ''}
       <div class="btnrow">${full ? at ? '<button class="btn" id="pEve">💬 Tell Sophie about your day</button>' : '<button class="btn" data-go="home:0">🏠 Show me the way to the hostel</button>' : at ? '<button class="btn sec" id="pFree">🥣 Eat soup and toast here (free)</button>' : ''}<button class="btn sec" data-close>Close</button></div></div>`, c => {

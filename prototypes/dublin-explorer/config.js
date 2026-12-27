@@ -52,6 +52,8 @@ window.CONFIG = {
   bike_turn: { value: 2.8, min: 0.8, max: 5, step: 0.1 }, // how fast a bike takes a curve
   bike_push: { value: 1.3, min: 0.3, max: 5, step: 0.1 }, // how fast it gets going
   pocket_money: { value: 25, min: 10, max: 60, step: 1 }, // euros for each day of the trip
+  let_through: { value: 0.6, min: 0.2, max: 3, step: 0.1 }, // seconds until people make way when somebody is stuck behind them
+  points_quay: { value: 10, min: 0, max: 50, step: 5 }, // for each small meeting on the way along the river
   points_evening: { value: 25, min: 0, max: 100, step: 5 }, // for telling Sophie about the day
   tram_speed: { value: 8.5, min: 0, max: 16, step: 0.5 }, // Luas: metres per second, 0 = the trams stand still
   tram_camera: { value: 14, min: 6, max: 24, step: 0.5 }, // Luas: how far the camera stays away during a ride, in metres
