@@ -104,6 +104,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Lockereres Gehen und Stehen (iteration 56)
 - [x] Mehr verschiedene Autos, LOOK LEFT und LOOK RIGHT auf der Straße (iteration 57)
 - [x] Die Four Courts am Nordkai (iteration 58)
+- [x] Das Glas-Kaufhaus am St Stephen's Green (iteration 59)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

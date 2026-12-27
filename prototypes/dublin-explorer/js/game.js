@@ -58,7 +58,7 @@ const voice = new Voice(), sound = new Sound(tune);
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SAVE_KEY = 'dublinExplorer.v1';
-const ORDER = ['hapenny', 'templebar', 'trinity', 'kells', 'oconnell', 'gpo', 'spire', 'castle', 'patricks', 'guinness', 'croke', 'fortyfoot', 'molly', 'green', 'famine', 'fourcourts'];
+const ORDER = ['hapenny', 'templebar', 'trinity', 'kells', 'oconnell', 'gpo', 'spire', 'castle', 'patricks', 'guinness', 'croke', 'fortyfoot', 'molly', 'green', 'famine', 'fourcourts', 'centre'];
 
 // ---------------------------------------------------------------- look options
 const SKINS = ['#f3d1b8', '#e8b896', '#d49a6a', '#b07447', '#8d5a3b', '#5a3825'];

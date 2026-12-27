@@ -567,3 +567,9 @@ Checked: no way of the cars is blocked, nobody is stuck in two minutes of traffi
 Asked: an iconic court building on the long way from the hostel to Temple Bar, as a landmark for the pupils
 Changed: js/courts.js: portico with six columns, drum and green dome, two screens of arches with courtyards and Christmas trees, wings, five statues; sight number 16 with info board, texts for both levels, a visitor with a question, quiz question, treasure hunt clue, pin on both maps
 Checked: one can walk from the hostel to the board, onto the steps and past the building; t44 to t52, t55, t57, t58, chat, tram2, miss pass; pictures looked at; facts from a web search (discoverireland.ie, buildingsofireland.ie, courts.ie, gov.ie), pages themselves not reachable from here; not tried on a real tablet
+
+## Iteration 59: the glass shopping centre at St Stephen's Green
+
+Asked: the iconic glass department store next to St Stephen's Green
+Changed: js/mall.js: shop windows behind iron columns, arches of glass, balcony, round corner with a glass dome, long glass roof, all lit from inside; in place of some houses; sight number 17 with info board, texts, visitor, quiz question, clue and pins
+Checked: 2.5 percent more triangles in the whole city than before iteration 57; the board is reachable; t44 to t52, t55, t57 to t59, chat, tram2, miss, friends pass; shared copy: an old saved game goes on, 4 players online, no errors; opening day, nickname, plans and the U2 concerts from a web search; not tried on a real tablet

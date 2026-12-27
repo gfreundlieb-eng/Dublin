@@ -175,9 +175,21 @@ export const SIGHTS = {
     facts: ['The Four Courts got their name from four old courts under one roof.', 'In 1922 the building was destroyed, and hundreds of years of old papers burned.', 'It opened again in 1932. The Supreme Court of Ireland works here.'],
     check: { q: 'Why is the building called “Four Courts”?', a: ['Because four different courts worked under one roof.', 'Because there are four tennis courts behind it.', 'Because it took four years to build it.'], correct: 0 },
   },
+  centre: {
+    title: "Stephen's Green Shopping Centre", irish: 'Ionad Siopadóireachta Fhaiche Stiabhna', icon: '🛍️',
+    text: [
+      "A palace of glass and white [[iron]]! This [[shopping centre]] stands at the top of Grafton Street, right next to St Stephen's Green. It looks very old, but it is not: it opened in November 1988.",
+      "Dubliners sometimes call it “the Wedding Cake”. Do you understand the [[nickname]]? Look at the white arches and the round corner with its dome.",
+      "Before that, the Dandelion [[Market]] was here. Young people came at the weekend to buy records and [[second-hand]] clothes. In 1979 four teenagers from Dublin played some of their first [[concerts]] at the market. Their [[band]] was called U2. A few years later the whole world knew them.",
+      "There are [[plans]] to change the building. Some people like the new ideas, but many Dubliners want to keep the glass and the white iron. What would you do?",
+    ],
+    facts: ['The shopping centre opened in November 1988.', 'Some Dubliners call it “the Wedding Cake”.', 'U2 played some of their first concerts at the market here in 1979.'],
+    check: { q: 'Who played here at the Dandelion Market in 1979?', a: ['Molly Malone', 'The band U2', 'The Dublin hurling team'], correct: 1 },
+  },
 };
 
 export const GLOSSARY = {
+  'shopping centre': 'Einkaufszentrum', 'iron': 'Eisen', 'nickname': 'Spitzname', 'market': 'Markt', 'second-hand': 'gebraucht', 'band': 'Band', 'concerts': 'Konzerte', 'plans': 'Pläne', 'pull down': 'abreißen',
   'court': 'Gericht', 'judges': 'Richterinnen und Richter', 'lawyers': 'Anwältinnen und Anwälte', 'dome': 'Kuppel', 'landmark': 'Wahrzeichen, Orientierungspunkt', 'civil war': 'Bürgerkrieg', 'occupied': 'besetzte', 'records': 'Urkunden, Akten', 'justice': 'Gerechtigkeit', 'mercy': 'Gnade', 'restored': 'wiederhergestellt',
   'bronze': 'Bronze', 'quay': 'Kai, Uferstraße (sprich: „ki“)', 'hungry': 'hungrig', 'hunger': 'Hunger', 'Famine': 'Hungersnot', 'disease': 'Krankheit', 'illnesses': 'Krankheiten', 'crowded': 'überfüllt', 'survived': 'überlebt', 'replica': 'Nachbau', 'fishmonger': 'Fischverkäuferin', 'wheelbarrow': 'Schubkarre', 'cockles': 'Herzmuscheln', 'mussels': 'Miesmuscheln', 'fever': 'Fieber', 'ghost': 'Geist', 'proof': 'Beweis', 'tram': 'Straßenbahn', 'Luas': 'Straßenbahn in Dublin (irisch: Geschwindigkeit, sprich: „Lu-es“)', 'busker': 'Straßenmusiker',
   'fountain': 'Springbrunnen', 'bandstand': 'Musikpavillon', 'Fusiliers': 'Füsiliere (Soldaten)', 'park keeper': 'Parkwächter', 'feed': 'füttern',
@@ -211,6 +223,7 @@ export const TOURISTS = [
   { id: 't15', name: 'Ben', from: 'England', at: 'green', about: 'green', look: 'm', q: 'What a lovely park! Who paid for it?', a: ['Sir Arthur Guinness. It opened for everybody in 1880.', 'Jonathan Swift. He wrote a book here.', 'The ducks.'], correct: 0, thanks: "Cheers! I'm going to feed the ducks now." },
   { id: 't16', name: 'Emily', from: 'Canada', at: 'famine', about: 'famine', look: 'f', q: 'My family came to Canada from Ireland in 1847. Why did so many people leave?', a: ["Because they didn't like the rain.", "Because the potatoes were destroyed and they had nothing to eat.", "Because they wanted to see the world."], correct: 1, thanks: 'Yes. My great-great-grandparents were two of them. Thank you for telling me.' },
   { id: 't17', name: 'Priya', from: 'India', at: 'fourcourts', about: 'fourcourts', look: 'f', q: 'What a beautiful green dome! Is it a church?', a: ['Yes, it is the biggest church in Ireland.', 'No, it is a court building. Judges and lawyers work there.', 'No, it is a hotel for sailors.'], correct: 1, thanks: 'A court! Now I know. I will use the dome to find my way back.' },
+  { id: 't18', name: 'Marco', from: 'Austria', at: 'centre', about: 'centre', look: 'm', q: 'Wow, is this glass building from the time of Queen Victoria?', a: ['Yes, it is almost 200 years old.', 'No, it only looks old. It opened in 1988.', 'No, they built it last week.'], correct: 1, thanks: 'From 1988? My mum is older than that!' },
 ];
 
 export const QUIZ = [
@@ -232,6 +245,7 @@ export const QUIZ = [
   { q: 'What happens at the Forty Foot on Christmas Day?', a: ['A horse race', 'A cold swim in the sea', 'A football match', 'A fish market'], c: 1, s: 'fortyfoot' },
   { q: 'Who is Molly Malone?', a: ['A famous writer', 'A queen', 'The girl from a famous Dublin song', 'The first student at Trinity College'], c: 2, s: 'molly' },
   { q: "When did St Stephen's Green open for everybody?", a: ['1880', '1204', '1988', '2014'], c: 0, s: 'green' },
+  { q: 'Why do people call the shopping centre at St Stephen\'s Green “the Wedding Cake”?', a: ['You can only buy cakes there.', 'It is white and looks like a big cake.', 'It has no windows.', 'A king got married there.'], c: 1, s: 'centre' },
   { q: 'What was destroyed at the Four Courts in 1922?', a: ['A ship', 'Hundreds of years of old papers', 'A famous painting', 'A zoo'], c: 1, s: 'fourcourts' },
   { q: 'When did the Great Famine in Ireland begin?', a: ['In 1916', 'In 1592', 'In 1845', 'In 1988'], c: 2, s: 'famine' },
 ];

@@ -6,6 +6,7 @@ import { rng } from './math.js';
 import * as LAY from './layout.js';
 import { crossings } from './cars.js';
 import { buildCourts } from './courts.js';
+import { buildMall } from './mall.js';
 import { buildLandmarks } from './landmarks.js';
 import { terraceHouse } from './terrace.js';
 import { buildCroke } from './croke.js';
@@ -122,7 +123,7 @@ export function buildWorld(r, kenney) {
     const cl = offset(riv, side * (rh + 2.5 + 4.5));
     quays.push({ id: side > 0 ? 'quayN' : 'quayS', name: side > 0 ? 'North Quays' : 'South Quays', pts: side > 0 ? cl : cl.slice().reverse(), cw: 9, pwL: 3, pwR: 2.5, surf: 'asphalt', style: 'quay', riverSide: true });
   }
-  const streets = [...LAY.STREETS.map(s => ({ ...s, pwL: s.pw, pwR: s.pw })), ...quays, { ...LAY.MERRION, pwL: LAY.MERRION.pw, pwR: LAY.MERRION.pw }, { ...LAY.JONES, pwL: LAY.JONES.pw, pwR: LAY.JONES.pw }, { ...LAY.SANDYCOVE, pwL: LAY.SANDYCOVE.pw, pwR: LAY.SANDYCOVE.pw }, { ...LAY.GREENST, pwL: LAY.GREENST.pw, pwR: LAY.GREENST.pw }]; const R4 = rng(1762), R5 = rng(1913), R6 = rng(1880), early = new Set(), split = new Set(); let doors = 0;
+  const streets = [...LAY.STREETS.map(s => ({ ...s, pwL: s.pw, pwR: s.pw })), ...quays, { ...LAY.MERRION, pwL: LAY.MERRION.pw, pwR: LAY.MERRION.pw }, { ...LAY.JONES, pwL: LAY.JONES.pw, pwR: LAY.JONES.pw }, { ...LAY.SANDYCOVE, pwL: LAY.SANDYCOVE.pw, pwR: LAY.SANDYCOVE.pw }, { ...LAY.GREENST, pwL: LAY.GREENST.pw, pwR: LAY.GREENST.pw }]; const R4 = rng(1762), R5 = rng(1913), R6 = rng(1880), early = new Set(), split = new Set(), razed = []; let doors = 0;
   W.streets = streets;
 
   // ---------- walk grid: pavements first, then carriageways ----------
@@ -285,12 +286,13 @@ export function buildWorld(r, kenney) {
           const shrink = shrinkPoly(pts, 0.35);
           if (!g.free(shrink)) continue;
           let to = b, deep = depth; if (onDawson(pts)) { if (s.id === 'grafton') { deep = Math.min(depth, westSide(A.p[1]) - A.p[0], westSide(B.p[1]) - B.p[0]); if (deep < 1.5) to = bare; } else to = bare; } // in the way of Dawson Street: less deep, or left out
+          const gone = s.id === 'green' && A.p[0] < -60 && B.p[0] < -60 && (A.p[1] + B.p[1]) / 2 < LAY.MALL, smoke = CHIMNEYS.length; if (gone) to = bare; // the shopping centre stands here
           const pub = pubFor(s.id, A.p, B.p), was = SHOP_DOORS.length; if (pub) to = bare; // a pub stands here instead, see pubs.js
           const h = style === 'doors' ? terraceHouse(to, A.p, B.p, inward, depth, doors++, s.id === 'green' ? R6 : R4) : makeHouse(to, style, A.p, B.p, inward, deep, s.id === 'jones' || s.id === 'sandycove' ? R5 : R, kenney, s);
           if (pub) { (plots[pub.id] = plots[pub.id] || []).push({ A: A.p, B: B.p, inward, depth: deep }); for (const o of SHOP_DOORS.slice(was)) o.swap = pub.id; }
           if (!pub && to === b) fronts.push({ street: s.id, A: A.p, B: B.p, inward });
           g.occupy(pts, h); if (style === 'kenney' && !pub) g.loosen(pts);
-          houses.push({ pts, h, style }); placed = true; d += w + (style !== 'doors' && R() < 0.08 ? 3 : 0.0);
+          if (gone) { razed.push(A.p, B.p); CHIMNEYS.length = smoke; g.fillPoly(pts, k => { g.occ[k] = 0; g.tall[k] = 0; }); } else houses.push({ pts, h, style }); placed = true; d += w + (style !== 'doors' && R() < 0.08 ? 3 : 0.0);
         }
         if (!placed) d += 2;
       }
@@ -300,6 +302,7 @@ export function buildWorld(r, kenney) {
   { const line = offset(riv, rh + 7 + 4.5 + 3 + 0.05), l = LAY.COURTS.w, on = x => { const i = line.findIndex(p => p[0] > x), [p, q] = [line[i - 1], line[i]]; return [x, p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0])]; }, a = on(LAY.COURTS.x - l / 2), e = on(LAY.COURTS.x + l / 2), at = [(a[0] + e[0]) / 2, Math.min((a[1] + e[1]) / 2, on(LAY.COURTS.x)[1])], yaw = Math.atan2(a[1] - e[1], e[0] - a[0]), s = Math.sin(yaw), c = Math.cos(yaw), box = [[-l / 2, 0.4], [l / 2, 0.4], [l / 2, -28], [-l / 2, -28]].map(([u, v]) => [at[0] + u * c + v * s, at[1] - u * s + v * c]);
     for (let z = LAY.OLD_NORTH; z < LAY.BOUNDS.z1; z += 6) for (let x = LAY.BOUNDS.x0; x < LAY.OLD_EAST; x += 6) if (Math.abs(x + 3 - at[0]) < l / 2 + 12 && Math.abs(z + 3 - at[1]) < 40 && g.free([[x, z], [x + 6, z], [x + 6, z + 6], [x, z + 6]])) { early.add(x + ',' + z); split.add(z); }
     buildCourts(b, g, W, { at, w: l, yaw }); houses.push({ pts: box, h: 13, style: 'stone' }); }
+  { const z = razed.map(p => p[1]), a = Math.min(...z), e = Math.max(...z), x = razed[0][0]; buildMall(b, g, W, { at: [x, (a + e) / 2], w: e - a, yaw: Math.PI / 2 }); houses.push({ pts: [[x, a], [x, e], [x - 17, e], [x - 17, a]], h: 14, style: 'stone' }); } // the shopping centre
   // ---------- Dawson Street: its ground is cleared, then new fronts on both sides ----------
   { for (let z = 198; z < 352; z += 6) for (let x = -30; x < 60; x += 6) if (g.free([[x, z], [x + 6, z], [x + 6, z + 6], [x, z + 6]])) early.add(x + ',' + z);
     const s = { ...D, pwL: D.pw, pwR: D.pw }, L1 = offset(D.pts, half), L2 = offset(D.pts, -half); g.fillPoly([...L1, ...L2.slice().reverse()], k => { g.occ[k] = 0; g.tall[k] = 0; }); streets.push(s); markWalk(s); markRoad(s); const R7 = rng(1854);

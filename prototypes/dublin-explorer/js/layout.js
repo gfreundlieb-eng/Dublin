@@ -76,6 +76,8 @@ export const GREENST = { id: 'green', name: "St Stephen's Green", pts: [[-36, 35
 // Dawson Street, for the Luas; built last, the houses in its way are left out
 export const DAWSON = { id: 'dawson', name: 'Dawson Street', pts: [[-10, 213], [-8.5, 218], [-3.7, 229], [-4, 262], [3, 300], [8, 345]], cw: 7.2, pw: 2.3, surf: 'asphalt', style: 'none' };
 
+// Stephen's Green Shopping Centre (js/mall.js) stands west of the Green; the houses north of this z make room for it
+export const MALL = 398;
 // The Four Courts on the north quay (js/courts.js): middle and width
 export const COURTS = { x: -578, w: 84 };
 // Famine Memorial and the ship on Custom House Quay (in reality 40 m further east). edge = the quay wall
@@ -133,6 +135,7 @@ export const STATIONS = [
   { id: 'green', pos: [-29, 375], look: [-41, 369], title: "St Stephen's Green" },
   { id: 'famine', pos: [272.5, -67.5], look: [283, -63], title: 'Famine Memorial' },
   { id: 'fourcourts', pos: [-566, 88.6], look: [-580, 80], title: 'The Four Courts' },
+  { id: 'centre', pos: [-63.6, 386], look: [-68, 386], title: "Stephen's Green Shopping Centre" },
 ];
 
 // Pubs with a front of their own (js/pubs.js). on + take = they stand where the houses of that street at these points would be;

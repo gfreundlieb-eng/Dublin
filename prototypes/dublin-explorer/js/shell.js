@@ -29,7 +29,7 @@ const READING={
  "Can you hear the [[busker]] next to her? He is playing her song!":"In the 3D city, a [[busker]] plays her song.",
  "Go to the edge of the lake and stand still. The ducks will come to you.":"What would you like to do in the park?"
 };
-const KEYS={famine:['famine'],oconnell:['connell'],gpo:['gpo','post office'],spire:['spire'],croke:['croke'],hapenny:['penny'],templebar:['temple bar'],molly:['molly'],trinity:['trinity'],kells:['kells'],guinness:['guinness','storehouse'],patricks:['patrick'],castle:['castle'],green:['green','park'],fortyfoot:['forty foot'],fourcourts:['four courts']};
+const KEYS={famine:['famine'],oconnell:['connell'],gpo:['gpo','post office'],spire:['spire'],croke:['croke'],hapenny:['penny'],templebar:['temple bar'],molly:['molly'],trinity:['trinity'],kells:['kells'],guinness:['guinness','storehouse'],patricks:['patrick'],castle:['castle'],green:['green','park'],fortyfoot:['forty foot'],fourcourts:['four courts'],centre:['shopping centre']};
 const icons={
  compass:'<circle cx="12" cy="12" r="9.5"/><path d="M17 7 14 14 7 17 10 10Z" fill="currentColor"/><circle cx="12" cy="12" r=".7" fill="#fff" stroke="none"/>',
  map:'<path d="m3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15m6-12v15"/>',
@@ -193,18 +193,19 @@ Object.assign(icons,{
  fortyfoot:'<path d="M2 13q2.5 3 5 0t5 0 5 0 5 0M2 19q2.5 3 5 0t5 0 5 0 5 0M3 8h5m8 0h5"/><circle cx="12" cy="6" r="3"/>',
  guinness:'<path d="M3 21V4h4v8l7-4v4l7-4v13zM7 16h1m4 0h1m4 0h1"/>',
  fourcourts:'<path d="M3 21h18M4 18h16M6 18v-6m4 6v-6m4 6v-6m4 6v-6M4 12h16M6 9a6 6 0 0 1 12 0zM12 3V1"/>',
+ centre:'<path d="M3 21V11h10v10M13 21V9a4 4 0 0 1 8 0v12M2 21h20M6 21v-6a2 2 0 0 1 4 0v6M13 13h8M17 5V2M3 11q5-4 10 0"/>',
  croke:'<circle cx="12" cy="12" r="10"/><path d="m12 7-5 4 2 5h6l2-5zM12 7V2m5 9 4-2M7 11 3 9m6 7-2 4m8-4 2 4"/>'
 });
 
 let noGL=false;
 try{const probe=document.createElement('canvas'),gl=probe.getContext('webgl2');noGL=!gl;gl?.getExtension('WEBGL_lose_context')?.loseContext()}catch{noGL=true}
 const markers=[
- ['guinness',10,66,'Storehouse'],['patricks',29,86,'St Patrick’s'],['castle',33,66,'Castle'],['templebar',24,48,'Temple Bar'],['hapenny',39,38,'Ha’penny'],['molly',49,69,'Molly'],['trinity',62,55,'Trinity'],['kells',77,65,'Book of Kells'],['green',57,86,'The Green'],['fortyfoot',89,87,'Forty Foot'],['oconnell',56,32,'O’Connell'],['spire',50,10,'Spire'],['gpo',36,20,'GPO'],['croke',75,11,'Croke Park'],['famine',84,34,'Memorial'],['fourcourts',15,30,'Four Courts']
+ ['guinness',10,66,'Storehouse'],['patricks',29,86,'St Patrick’s'],['castle',33,66,'Castle'],['templebar',24,48,'Temple Bar'],['hapenny',39,38,'Ha’penny'],['molly',49,69,'Molly'],['trinity',62,55,'Trinity'],['kells',77,65,'Book of Kells'],['green',57,86,'The Green'],['fortyfoot',89,87,'Forty Foot'],['oconnell',56,32,'O’Connell'],['spire',50,10,'Spire'],['gpo',36,20,'GPO'],['croke',75,11,'Croke Park'],['famine',84,34,'Memorial'],['fourcourts',15,30,'Four Courts'],['centre',44,86,'Glass centre']
 ];
 const placeById=id=>markers.find(x=>x[0]===id);
 let activePoint='',miss=null;
-const clues={hapenny:'Find a white bridge that used to cost half a penny to cross.',templebar:'Look for the district famous for live music and a red pub.',molly:'Find a woman who sells seafood in a Dublin song.',trinity:'Visit the university where Oscar Wilde studied.',kells:'Find a book written by monks.',famine:'Find the memorial to people who died or had to leave Ireland in the 1840s.',oconnell:'Find a street named after the man known as the Liberator.',gpo:'Find the post office that was at the heart of the Easter Rising.',spire:'Find a very tall steel needle.',croke:'Find the stadium where you can watch hurling.',guinness:'Find a museum at a brewery.',patricks:'Find the cathedral where a famous writer is buried.',castle:'Find the castle near a dark pool.',green:'Visit a green park with a lake.',fortyfoot:'Find a place to swim by the sea.',fourcourts:'Find the building with a green dome where judges work.'};
-const sequence=['hapenny','templebar','molly','trinity','kells','spire','gpo','oconnell','famine','croke','castle','patricks','guinness','green','fortyfoot','fourcourts'];
+const clues={hapenny:'Find a white bridge that used to cost half a penny to cross.',templebar:'Look for the district famous for live music and a red pub.',molly:'Find a woman who sells seafood in a Dublin song.',trinity:'Visit the university where Oscar Wilde studied.',kells:'Find a book written by monks.',famine:'Find the memorial to people who died or had to leave Ireland in the 1840s.',oconnell:'Find a street named after the man known as the Liberator.',gpo:'Find the post office that was at the heart of the Easter Rising.',spire:'Find a very tall steel needle.',croke:'Find the stadium where you can watch hurling.',guinness:'Find a museum at a brewery.',patricks:'Find the cathedral where a famous writer is buried.',castle:'Find the castle near a dark pool.',green:'Visit a green park with a lake.',fortyfoot:'Find a place to swim by the sea.',fourcourts:'Find the building with a green dome where judges work.',centre:'Find a shopping centre that looks like a wedding cake.'};
+const sequence=['hapenny','templebar','molly','trinity','kells','spire','gpo','oconnell','famine','croke','castle','patricks','guinness','green','fortyfoot','fourcourts','centre'];
 function mapMode(){
  try{history.replaceState(null,'','#map')}catch{}
  mode='map';let log=d.stamps??={};for(const t of TOURISTS)if(saved().helped?.[t.id]&&!log[t.about]){log[t.about]=true;store()}
@@ -216,7 +217,7 @@ function mapMode(){
  <g fill="#9dcc8b" stroke="#faf2ce" stroke-width="7"><path d="M0 0H212L165 127 0 170Z"/><rect x="503" y="443" width="175" height="110" rx="10"/><path d="M279 359l96-13 9 44-98 17Z"/><rect x="691" y="16" width="132" height="85" rx="36"/><rect x="673" y="265" width="127" height="67" rx="15"/></g>
  <path d="M0 178C215 186 278 274 489 237S727 201 980 230" fill="none" stroke="#7abec7" stroke-width="37"/><path d="M1000 119Q916 134 920 244T832 550H1000" fill="#7abec7"/>
  <g stroke="#fff9e6" fill="none" stroke-width="17"><path d="M35 404 320 359 555 294 691 401 853 369M167 0 566 211 850 164M415 0 544 219 473 346 507 550M118 177 180 0M396 162 380 280 201 525M719 0 709 212 551 308 467 353 395 550M33 282 344 321 487 286 663 239 919 268M210 530 338 404 472 357 800 520"/></g><g stroke="#a58866" stroke-width="3"><path d="M376 216 370 259m21-42-5 41m141-45 21 41m-6-48 21 41m136-59 2 43m16-43 1 43"/></g>
- <g fill="#067459" opacity=".8"><circle cx="31" cy="80" r="13"/><circle cx="76" cy="43" r="17"/><circle cx="118" cy="99" r="12"/><circle cx="40" cy="48" r="10"/><circle cx="86" cy="109" r="15"/><circle cx="644" cy="461" r="14"/><circle cx="629" cy="481" r="10"/><circle cx="520" cy="482" r="10"/><circle cx="749" cy="284" r="13"/></g><text x="84" y="196" transform="rotate(13 84 196)" fill="#09424b" font-size="17" font-weight="bold" letter-spacing="3">LIFFEY</text></svg>
+ <g fill="#067459" opacity=".8"><circle cx="31" cy="80" r="13"/><circle cx="76" cy="43" r="17"/><circle cx="118" cy="99" r="12"/><circle cx="40" cy="48" r="10"/><circle cx="86" cy="109" r="15"/><circle cx="644" cy="461" r="14"/><circle cx="629" cy="481" r="10"/><circle cx="520" cy="482" r="10"/><circle cx="749" cy="284" r="13"/></g><text x="14" y="183" transform="rotate(4 14 183)" fill="#09424b" font-size="17" font-weight="bold" letter-spacing="3">LIFFEY</text></svg>
  ${markers.map(([id,x,y,name],i)=>`<button class="pin ${log[id]?'collected':''}" data-a="visit:${id}" aria-label="${E(title(id))}${log[id]?', stamp collected':''}" style="left:${x}%;top:${y}%"><span>${log[id]?I('tick'):I(id)}</span><b>${name}</b></button>`).join('')}</div></div>
  <div class="tiny spacer">Game map · Distances and locations are simplified. Swipe sideways on a small screen.</div>
  <details><summary>All places</summary><div class="flex">${sequence.map(id=>B('visit:'+id,(log[id]?'✓ ':'')+E(title(id)),'','chip')).join('')}</div></details>`,'routes','mapwrap');

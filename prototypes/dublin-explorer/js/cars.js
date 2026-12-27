@@ -8,8 +8,8 @@ import { L } from './textures.js';
 
 const UV = [[0, 0], [1, 0], [1, 1], [0, 1]], DARK = C('#16181d', 0.15), GLASS = C('#1b222c', 0.45), LIT = C('#fff3c4'), RED = C('#c81e1e', 0.6), CHROME = C('#c3c8ce', 0.7), PLATE = C('#eeeee8'), EU = C('#1d3f9a');
 /** Rows of the sign picture (textures.js, layer signs2), from row 3 on. */
-export const BOARD = { garda: 3, bread: 4, fish: 5 };
-const boardUV = k => { const t = BOARD[k] / 8, e = 0.004; return [[e, t + 0.125 - e], [1 - e, t + 0.125 - e], [1 - e, t + e], [e, t + e]]; };
+export const BOARD = { garda: 3, bread: 4, fish: 5, mall: 6 };
+export const boardUV = k => { const t = BOARD[k] / 8, e = 0.004; return [[e, t + 0.125 - e], [1 - e, t + 0.125 - e], [1 - e, t + e], [e, t + e]]; };
 
 /** A skin over cross-sections (rows of points from the left sill over the top to the right one); paint(i, j) = colour of a field or null. */
 function skin(b, rows, paint) {
@@ -70,7 +70,7 @@ export const halfOf = k => { const o = CARS[k]; return [o.w + 0.07, o.body[o.bod
 /** The signs on vans and on the Garda car. row(i, background, colour, text, font) draws one of the eight rows. */
 export function paintBoards(g, S) {
   const row = (i, bg, fg, text, font) => { g.fillStyle = bg; g.fillRect(0, i * 64, S, 64); g.fillStyle = fg; g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, S / 2, i * 64 + 34); };
-  row(BOARD.garda, '#f1f2f4', '#1d3f9a', 'G A R D A', '900 54px Arial, sans-serif'); row(BOARD.bread, '#f0e6cf', '#7a3b22', "Nora's Soda Bread", 'bold 46px Georgia, serif'); row(BOARD.fish, '#2c6f86', '#ffffff', 'FRESH FISH · HOWTH', '900 40px Arial, sans-serif');
+  row(BOARD.garda, '#f1f2f4', '#1d3f9a', 'G A R D A', '900 54px Arial, sans-serif'); row(BOARD.bread, '#f0e6cf', '#7a3b22', "Nora's Soda Bread", 'bold 46px Georgia, serif'); row(BOARD.fish, '#2c6f86', '#ffffff', 'FRESH FISH · HOWTH', '900 40px Arial, sans-serif'); row(BOARD.mall, '#1f4a35', '#ffe9b0', "STEPHEN'S GREEN CENTRE", 'bold 34px Georgia, serif');
 }
 
 // ------------------------------------------------------------------ LOOK LEFT, LOOK RIGHT

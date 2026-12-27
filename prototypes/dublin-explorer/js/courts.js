@@ -7,7 +7,7 @@
 import { C, WHITE } from './builder.js';
 import { L } from './textures.js';
 
-const STONE = C('#d9d1bf'), PALE = C('#e6dfd0'), DARK = C('#a8a192'), SLATE = C('#8d9196'), PATINA = C('#5fae8f', 0.25), PANE = [[0.1, 0.7], [0.9, 0.7], [0.9, 0.28], [0.1, 0.28]], IRON = C('#15171b', 0.3), LIT = C('#ffe3a6'), GREENS = ['#2f5a34', '#376a3c', '#2a5230'].map(c => C(c));
+const STONE = C('#d9d1bf'), PALE = C('#e6dfd0'), DARK = C('#a8a192'), SLATE = C('#8d9196'), PATINA = C('#5fae8f', 0.25), PANE = [[0.1, 0.7], [0.9, 0.7], [0.9, 0.28], [0.1, 0.28]], IRON = C('#15171b', 0.3), LIT = C('#fff3c4'), ROOM = C('#ffcc80'), GREENS = ['#2f5a34', '#376a3c', '#2a5230'].map(c => C(c));
 /** A body turned round the y axis: rows = [radius, height] from the bottom to the top. */
 export function lathe(b, x, z, rows, seg, layer, col, ur = 1, vr = 1) {
   const n = rows.length, ring = rows.map(([r, y], i) => { const p = rows[Math.max(0, i - 1)], q = rows[Math.min(n - 1, i + 1)], dr = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dr, dy) || 1; return Array.from({ length: seg + 1 }, (_, k) => { const a = k / seg * 6.28318, c = Math.cos(a), s = Math.sin(a); return b.v([x + c * r, y, z + s * r], [c * dy / l, -dr / l, s * dy / l], [k / seg * ur, (1 - i / (n - 1)) * vr], layer, col); }); });
@@ -32,7 +32,7 @@ export function buildCourts(b, g, W, { at, w, yaw }) {
   for (const u of [-8.5, 8.5]) block(u, -4.8, 1.1, 0.5, 0.48, 10.2, PALE);
   block(0, -2.75, 19.2, 5.1, 10.25, 11.7, PALE); block(0, -2.65, 19.9, 5.6, 11.7, 12.1, STONE); b.prism(...P(0, -2.65), 19.9, 5.6, 12.1, 15.3, yaw, L.portland, PALE, L.slate, SLATE); block(0, 0.02, 15.5, 0.12, 10.65, 11.35, C('#c9c0ad'));
   // the big door, open and warm, two lanterns
-  quad(-1.7, 1.7, 0.48, 5.6, -4.96, [[0, 1], [1, 1], [1, 0], [0, 0]], L.white, LIT); for (const u of [-1.95, 1.95]) block(u, -4.9, 0.5, 0.35, 0.48, 6, PALE); block(0, -4.85, 4.8, 0.5, 6, 6.5, PALE); for (const u of [-1.72, 1.72]) block(u * 0.97, -4.3, 0.12, 1.4, 0.48, 5.4, C('#3b2a1e', 0.15), L.wood);
+  quad(-1.7, 1.7, 0.48, 5.6, -4.96, [[0, 1], [1, 1], [1, 0], [0, 0]], L.white, ROOM); for (const u of [-1.95, 1.95]) block(u, -4.9, 0.5, 0.35, 0.48, 6, PALE); block(0, -4.85, 4.8, 0.5, 6, 6.5, PALE); for (const u of [-1.72, 1.72]) block(u * 0.97, -4.3, 0.12, 1.4, 0.48, 5.4, C('#3b2a1e', 0.15), L.wood);
   for (const u of [-5.1, 5.1]) { const p = P(u, -4.6); block(u, -4.8, 0.12, 0.5, 3.75, 3.85, IRON, L.white); b.cyl(...p, 3.1, 3.7, 0.17, 0.22, 8, L.white, LIT); b.cyl(...p, 3.7, 3.95, 0.26, 0.03, 8, L.white, IRON); b.lights.push([...Q(u, 3.2, -3.4), 0.4]); }
   // drum, columns all round, dome
   const [X, Z] = P(0, -16), R = 9.4; b.at(X, Z); b.cyl(X, Z, 13, 15, R + 1.5, R + 1.4, 48, L.portland, STONE, 18, 0.7); b.cyl(X, Z, 15, 22.4, R, R, 48, L.classicBay, PALE, 24, 2, false);
