@@ -55,14 +55,16 @@ export class Shots {
 // ------------------------------------------------------------------ behind the counter
 const DRINKS = [['🍵', 'a cup of tea'], ['☕', 'a coffee'], ['🍫', 'a hot chocolate'], ['🧃', 'an apple juice'], ['💧', 'a glass of water']], FOOD = [['🧁', 'a cherry bun'], ['🥪', 'a cheese sandwich'], ['🍞', 'some toast'], ['🍰', 'a piece of apple cake'], ['🍲', 'a bowl of soup']], EXTRA = [['🥛', 'milk'], ['🍬', 'sugar'], ['🍋', 'lemon'], ['🧈', 'butter'], ['🍓', 'jam']];
 const TO_DRINK = [[0, 1, 2], [0, 1], [0, 1], [2, 1], [2, 1]], TO_EAT = [[3, 4], [3, 3], [3, 4], [4, 0], [3, 3]]; // what goes with what: places in EXTRA
-const WHO = ['👵', '👨', '👩‍🦰', '👴', '👩‍🎓', '🧔', '👩‍💼', '👦'];
+const WHO = ['👩‍🦰', '👨', '👩‍🎓', '👴'], VOICE = ['sinead', 'brian', 'shauna', 'seamus'];
 /** One order: what stands on the tray (indices 0-14) and how the guest says it. */
 export function orderFor(R, n) {
-  const pick = a => Math.floor(R() * a.length), d = pick(DRINKS), f = pick(FOOD), eat = n === 3 || n >= 6, list = (eat ? TO_EAT : TO_DRINK)[eat ? f : d], e = list[pick(list)], e2 = list.find(q => q !== e) ?? 4; const D = DRINKS[d][1], F = FOOD[f][1], E = EXTRA[e][1], G = EXTRA[e2][1];
+  const pick = a => Math.floor(R() * a.length), d = pick(DRINKS), f = pick(FOOD), eat = n === 3 || n >= 6, list = (eat ? TO_EAT : TO_DRINK)[eat ? f : d], q0 = list[pick(list)], e = !eat && d > 2 ? 2 : q0, e2 = list.find(q => q !== e) ?? 4; const D = DRINKS[d][1], F = FOOD[f][1], E = EXTRA[e][1], G = EXTRA[e2][1];
   const kinds = [() => [[d], `Could I have ${D}, please?`], () => [[d, 5 + f], `I'd like ${D} and ${F}, please.`], () => [[d, 10 + e], `${D[0].toUpperCase() + D.slice(1)} with ${E}, please. Nothing to eat, thanks.`], () => [[5 + f, 10 + e], `Can I get ${F} with ${E}, please? I don't need a drink.`],
     () => [[d, 5 + f, 10 + e], `${F[0].toUpperCase() + F.slice(1)}, please, and ${D} with ${E}, but no ${G}.`], () => [[d, 5 + f], `I'd love ${F}. And ${D}, but without ${E}, please.`], () => [[5 + f, d, 10 + e], `Do you have ${F}? Great! Then I'll take that, and ${D}. Oh, and some ${E}, please!`]];
-  const [need, say] = kinds[Math.min(kinds.length - 1, n)](); return { need, say, who: WHO[pick(WHO)] };
+  const [need, say] = kinds[Math.min(kinds.length - 1, n)](); return { need, say };
 }
+/** The guests of the café: four for each of the six places in the queue. Their sentences are recorded, so nobody speaks with the voice of the tablet. */
+export function guestOf(n, k) { const R = rng(4242 + n * 7919 + k * 104729); for (let i = 0; i < 7; i++) R(); const w = (n + k) % 4; return { ...orderFor(R, n), who: WHO[w], voice: VOICE[w], body: w % 2 ? 'm' : 'f' }; }
 export class Games {
   /** ui: the helpers of game.js; ui.shoot() puts the player on the pitch. */
   constructor(ui) { this.ui = ui; this.shots = new Shots({ ...ui, done: (...a) => this.done(...a) }); }
@@ -78,15 +80,16 @@ export class Games {
   hurl() { this.intro('hurl', ['The coach of the Dublin team needs you! You have five shots.', 'Listen to the coach. Tap once to choose left or right, and tap again to choose how high.', 'Under the bar is a goal: 3 points. Over the bar is 1 point. If you do what the coach says, you get 3 points more.'], () => { this.ui.closeModal(); this.ui.shoot(this.shots); }); }
   cafe() { this.intro('cafe', ['It is very busy today. Can you help behind the counter?', 'Listen to the guests or read what they say. Put the right things on the tray. Careful: “no sugar” means that you must not take sugar!', 'Six guests are waiting. If you are quick, they give you a tip.'], () => this.serve()); }
   serve() {
+    this.ui.warm('till');
     const { openModal, head, esc, sound, canSpeak, say, S, easy } = this.ui, all = [...DRINKS, ...FOOD, ...EXTRA], R = rng(77 + (S().points || 0) * 13 + (this.round = (this.round || 0) + 1) * 101); for (let i = 0; i < 5; i++) R(); let n = 0, score = 0, right = 0;
     const guest = () => {
-      const o = orderFor(R, n), tray = new Set(), long = easy() ? 40 : 24; let t = 0, over = false, last = performance.now();
+      const o = guestOf(n, Math.floor(R() * 4)), tray = new Set(), long = easy() ? 40 : 24; let t = 0, over = false, last = performance.now();
       openModal(`${head('☕', `Guest ${n + 1} of 6`, `${score} points`)}<div class="body"><div class="tour"><div class="av">${o.who}</div><div class="bubble"><span>“${esc(o.say)}”</span></div></div><div class="prog late"><i style="width:100%"></i></div><div class="menu15">${all.map(([i, w], k) => `<button data-k="${k}" aria-pressed="false"><b>${i}</b>${esc(w.replace(/^(a cup of|a glass of|a bowl of|a piece of|some|an|a) /, ''))}</button>`).join('')}</div><div class="fb" aria-live="polite"></div><div class="btnrow" style="margin-top:6px"><button class="btn" id="gServe">Here you are! ➜</button>${canSpeak() ? '<button class="btn sec" id="gSay">🔊 Again, please</button>' : ''}</div></div>`, c => {
-        const talk = () => canSpeak() && say(o.say, { own: true, body: '👵👩‍🦰👩‍🎓👩‍💼'.includes(o.who) ? 'f' : 'm' }), bar = c.querySelector('.late i'), fb = c.querySelector('.fb'); talk(); c.querySelector('#gSay')?.addEventListener('click', talk);
+        const talk = () => canSpeak() && say(o.say, { body: o.body, who: o.voice }), bar = c.querySelector('.late i'), fb = c.querySelector('.fb'); talk(); c.querySelector('#gSay')?.addEventListener('click', talk);
         const run = now => { if (!bar.isConnected || over) return; t += Math.min(0.2, (now - last) / 1000); last = now; bar.style.width = Math.max(0, 1 - t / long) * 100 + '%'; requestAnimationFrame(run); }; requestAnimationFrame(run);
         c.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { if (over) return; const k = +b.dataset.k; if (tray.has(k)) tray.delete(k); else tray.add(k); b.setAttribute('aria-pressed', tray.has(k)); });
         c.querySelector('#gServe').onclick = e => { if (over) { n++; return n < 6 ? guest() : this.done('cafe', score, `${right} of 6 guests got the right things at once.`); } if (!tray.size) { fb.textContent = 'The tray is still empty.'; return; } over = true; const ok = tray.size === o.need.length && o.need.every(k => tray.has(k)), tip = ok ? Math.ceil(Math.max(0, 1 - t / long) * 2) : 0; if (ok) { right++; score += 2 + tip; } sound.play(ok ? 'right' : 'wrong', 0.6);
-          c.querySelectorAll('[data-k]').forEach(b => { const k = +b.dataset.k; if (o.need.includes(k)) b.classList.add('ok'); else if (tray.has(k)) b.classList.add('no'); }); const re = ok ? tip ? 'Lovely, and so quick! Keep the change.' : 'Thanks a million!' : 'Sorry, that is not what I ordered.'; fb.textContent = `${ok ? '✓' : '✗'} “${re}”${ok ? ` +${2 + tip}` : ' The green things were right.'}`; if (canSpeak()) say(re, {}); e.target.textContent = n < 5 ? 'Next guest ➜' : 'Finish ➜'; };
+          c.querySelectorAll('[data-k]').forEach(b => { const k = +b.dataset.k; if (o.need.includes(k)) b.classList.add('ok'); else if (tray.has(k)) b.classList.add('no'); }); const re = ok ? tip ? 'Lovely, and so quick! Keep the change.' : 'Thanks a million!' : 'Sorry, that is not what I ordered.'; fb.textContent = `${ok ? '✓' : '✗'} “${re}”${ok ? ` +${2 + tip}` : ' The green things were right.'}`; if (canSpeak()) say(re, { body: o.body, who: o.voice }); e.target.textContent = n < 5 ? 'Next guest ➜' : 'Finish ➜'; };
       }); };
     guest();
   }

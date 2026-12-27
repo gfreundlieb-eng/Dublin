@@ -3,6 +3,7 @@
 // Date: 2026-12-26
 // Things one can buy with points in the shops and wear in the city. The points of the rank stay as they are:
 // S.spent counts what has been paid, S.own = { id: 1 } what one has. One asks for each thing in English.
+import { tillOf } from './purse.js';
 export const ITEMS = [
   { id: 'aran', shop: 'gifts', icon: '🧶', name: 'Aran jumper', say: 'an Aran jumper', price: 60, info: 'A warm, white jumper from the Aran Islands.', set: { top: 'long', topCol: '#e9e1cc', pattern: 5 } },
   { id: 'shirt', shop: 'gifts', icon: '👕', name: 'Shamrock T-shirt', say: 'a T-shirt with a shamrock', price: 30, info: 'Green, with a white shamrock.', set: { top: 'tee', topCol: '#0f7a43', pattern: 6 } },
@@ -44,16 +45,16 @@ export class Wardrobe {
   /** Chips for what one has, for the character screen. */
   chips() { const own = ITEMS.filter(i => this.has(i.id)); return own.length ? `<div class="row"><b>My things</b><div class="chips">${own.map(i => `<button class="chip" data-own="${i.id}" aria-pressed="${this.on(i)}">${i.icon} ${i.name}</button>`).join('')}</div></div>` : ''; }
   open(shop) {
-    const { openModal, head, esc } = this.ui, l = ITEMS.filter(i => i.shop === shop), w = this.wallet();
+    const { openModal, head, esc } = this.ui, l = ITEMS.filter(i => i.shop === shop), w = this.wallet(); this.ui.warm('till');
     openModal(`${head('🛍️', 'Would you like to buy something?', `You can spend ${w} points. Your rank stays the same.`)}<div class="body"><div class="wares">${l.map(i => { const own = this.has(i.id), on = own && this.on(i); return `<div class="${own ? 'own' : ''}"><b>${i.icon}</b><strong>${esc(i.name)}</strong><span>${esc(i.info)}</span><button class="btn ${own ? 'sec' : ''}" data-i="${i.id}" ${!own && i.price > w ? 'disabled' : ''}>${own ? on ? 'Take off' : 'Put on' : i.price > w ? `🔒 ${i.price} points` : `${i.price} points`}</button></div>`; }).join('')}</div>
       <div class="btnrow"><button class="btn sec" data-close>Bye! Thanks!</button></div></div>`, c => c.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { if (this.has(b.dataset.i)) { this.toggle(b.dataset.i); this.open(shop); } else this.ask(shop, b.dataset.i); }));
   }
   ask(shop, id) {
     const { openModal, head, esc, answers, sound, canSpeak, say, S, save } = this.ui, i = ITEMS.find(x => x.id === id), q = ASK[ITEMS.indexOf(i) % ASK.length], a = q.a.map(t => t.replace('X', i.say));
     openModal(`${head(i.icon, i.name, 'At the counter')}<div class="body"><div class="tour"><div class="av">🧑‍💼</div><div class="bubble"><span>“Hiya! Can I help you?”</span></div></div><div class="q"><h3>What do you say?</h3><div class="ans">${answers(a, id)}</div><div class="fb" aria-live="polite"></div></div><div class="btnrow"><button class="btn hide" id="wOk">Put it on ➜</button><button class="btn sec" id="wNo">Back</button></div></div>`, c => {
-      const fb = c.querySelector('.fb'); let over = false; if (canSpeak()) say('Hiya! Can I help you?', {}); c.querySelector('#wNo').onclick = () => this.open(shop);
+      const fb = c.querySelector('.fb'); let over = false; if (canSpeak()) say('Hiya! Can I help you?', tillOf(shop)); c.querySelector('#wNo').onclick = () => this.open(shop);
       c.querySelectorAll('.ans button').forEach(b => b.onclick = () => { if (over) return; if (+b.dataset.i) { sound.play('wrong', 0.6); b.classList.add('no'); fb.textContent = '✗ ' + q.no; return; } over = true; b.classList.add('ok'); const s = S(); s.spent = (s.spent || 0) + i.price; (s.own = s.own || {})[id] = 1; save(); sound.play('found', 0.6); this.ui.did('order');
-        const re = `Of course! That's ${i.price} points, please. Here you are!`; fb.textContent = `✓ “${re}”`; if (canSpeak()) say(re, {}); const ok = c.querySelector('#wOk'); ok.classList.remove('hide'); ok.focus(); ok.onclick = () => { this.toggle(id); this.open(shop); }; });
+        const re = `Of course! That's ${i.price} points, please. Here you are!`; fb.textContent = `✓ “${re}”`; if (canSpeak()) say(re, tillOf(shop)); const ok = c.querySelector('#wOk'); ok.classList.remove('hide'); ok.focus(); ok.onclick = () => { this.toggle(id); this.open(shop); }; });
     });
   }
 }

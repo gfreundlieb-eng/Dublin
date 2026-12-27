@@ -17,6 +17,9 @@ export const MENUS = {
   gifts: [it('card', '💌', 'Postcard', 'a postcard', 120, 'gift'), it('magnet', '🧲', 'Fridge magnet', 'a fridge magnet', 450, 'gift'), it('keysheep', '🐑', 'Sheep key ring', 'a sheep key ring', 550, 'gift'), it('socks', '🧦', 'Shamrock socks', 'the shamrock socks', 700, 'gift')],
   eason: [it('card', '💌', 'Postcard', 'a postcard', 120, 'gift'), it('pen', '🖊️', 'Harp pen', 'a pen with a harp', 250, 'gift'), it('tales', '📗', 'Irish fairy tales', 'a book of Irish fairy tales', 800, 'gift')],
 };
+/** Who stands behind the counter: the same voice that takes the order there (js/roomlore.js). */
+const TILL = { cart: 'kate f', bakery: 'jd m', corner: 'grit m', supermacs: 'jordan f', chipper: 'grit m', bewleys: 'louise f', gifts: 'cleo f', eason: 'thomas m', palace: 'seand m', gogarty: 'sinead f', auld: 'brian m', quays: 'jeremy m', brazen: 'robyn f', cobble: 'jemmy m', oval: 'jordan f', stag: 'patrick m', odon: 'stephenn m', tbar: 'zoey f' };
+export const tillOf = id => { const [who, body] = (TILL[id] || 'kate f').split(' '); return { who, body }; };
 export const menuOf = (id, pub) => MENUS[id] || (pub ? PUB : null);
 const FREE = { id: 'free', icon: '🥣', name: 'Soup and toast in the hostel kitchen', say: 'soup and toast', cents: 0, kind: 'meal' }, TICKET = { id: 'bike', icon: '🚲', name: 'Bike ticket for one day', say: 'a bike for one day', cents: 350, kind: 'bike' };
 export const eur = c => '€' + (c / 100).toFixed(2);
@@ -43,7 +46,7 @@ export class Purse {
   pay(i) { const d = this.day; if (i.cents > d.left) return false; d.left -= i.cents; d.log.push([i.id, i.cents, i.kind, i.say]); this.ui.paid?.(i); this.ui.save(); this.shown(); this.ui.did('spend'); return true; }
   /** What one can eat or buy in this house. */
   menu(id, pub, title) {
-    this.at = id === 'cart' ? 'kate' : '';
+    this.at = tillOf(id); this.ui.warm('till');
     const { openModal, head, esc } = this.ui, l = menuOf(id, pub), left = this.day.left;
     openModal(`${head('💶', title, `You have ${eur(left)} left today.`)}<div class="body"><div class="wares">${l.map(i => `<div><b>${i.icon}</b><strong>${esc(i.name)}</strong><span>${eur(i.cents)}${i.kind === 'meal' ? ' · a meal' : ''}</span><button class="btn" data-i="${i.id}" ${i.cents > left ? 'disabled' : ''}>${i.cents > left ? '🔒 Too expensive' : 'Order'}</button></div>`).join('')}</div>
       <p class="small">Your money has to last for lunch and dinner. What you save is yours tomorrow, too.</p><div class="btnrow"><button class="btn sec" data-close>Not now, thanks</button></div></div>`, c => c.querySelectorAll('[data-i]').forEach(b => b.onclick = () => this.order(l.find(i => i.id === b.dataset.i), () => this.menu(id, pub, title))));
@@ -51,13 +54,13 @@ export class Purse {
   /** Say it politely, then pay. done = what comes after that, back = where the card came from. */
   order(i, back, done = null) {
     const n = this.day.log.length + this.days(), q = ASK[n % ASK.length];
-    this.quiz({ icon: i.icon, title: i.name, sub: `${eur(i.cents)} · at the counter`, say: 'Hiya! What can I get you?', who: this.at, ask: 'What do you say?', a: q.a(i.say), no: q.no, key: i.id + n, back }, () => this.counter(i, done));
+    this.quiz({ icon: i.icon, title: i.name, sub: `${eur(i.cents)} · at the counter`, say: 'Hiya! What can I get you?', ...this.at, face: this.at?.body === 'm' ? '👨‍💼' : '👩‍💼', ask: 'What do you say?', a: q.a(i.say), no: q.no, key: i.id + n, back }, () => this.counter(i, done));
   }
   /** The price, a note, and the change to check. */
   counter(i, done) {
     const d = this.day, note = [500, 1000, 2000, 5000].find(v => v >= i.cents), back = note - i.cents, exact = !back || note > d.left, end = () => { this.pay(i); this.receipt(i, done); }; if (exact) return end();
     const wrong = [back + 100, back >= 100 ? back - 50 : back + 50], easy = this.ui.easy();
-    this.quiz({ icon: '💶', title: 'Check your change', sub: i.name, say: `That's ${eur(i.cents)}, please.`, who: this.at, ask: `You pay with a ${eur(note).replace('.00', '')} note. How much change do you get?`, hint: easy ? `${eur(note)} − ${eur(i.cents)} = ?` : '', a: [back, ...wrong].map(eur), no: `Work it out: ${eur(note)} minus ${eur(i.cents)}.`, key: 'change' + i.id + d.log.length }, end);
+    this.quiz({ icon: '💶', title: 'Check your change', sub: i.name, say: `That's ${eur(i.cents)}, please.`, ...this.at, face: this.at?.body === 'm' ? '👨‍💼' : '👩‍💼', ask: `You pay with a ${eur(note).replace('.00', '')} note. How much change do you get?`, hint: easy ? `${eur(note)} − ${eur(i.cents)} = ?` : '', a: [back, ...wrong].map(eur), no: `Work it out: ${eur(note)} minus ${eur(i.cents)}.`, key: 'change' + i.id + d.log.length }, end);
   }
   receipt(i, done) {
     const { openModal, head, esc, sound, hold } = this.ui, left = this.day.left, m = this.meals().length; sound.play('found', 0.5); if (i.kind !== 'bike' && i.kind !== 'coin') hold(i.kind === 'gift' ? 'bag' : i.kind === 'meal' ? 'bag' : 'cup');
@@ -74,10 +77,10 @@ export class Purse {
   }
   /** At a station. ride = get on. The first time somebody explains it, later one only pays. */
   rent(name, ride) {
-    const { openModal, head, S, save } = this.ui; if (this.bike) return ride();
+    const { openModal, head, S, save } = this.ui; if (this.bike) return ride(); this.at = { who: 'john', body: 'm' }; this.ui.warm('till');
     if (this.day.left < TICKET.cents) return openModal(`${head('🚲', `Bike station: ${name}`)}<div class="body"><p>A bike costs ${eur(TICKET.cents)} for one day. You only have ${eur(this.day.left)} left.</p><p>Walking is free, and the Luas is waiting in O'Connell Street!</p><div class="btnrow"><button class="btn" data-close>OK, I'll walk</button></div></div>`);
     if (S().biker) return this.order(TICKET, null, ride);
-    const step = k => k === RENT.length ? (S().biker = 1, save(), this.counter(TICKET, ride)) : this.quiz({ ...RENT[k], icon: '🚲', title: `Bike station: ${name}`, sub: `${eur(TICKET.cents)} for one day`, ask: 'What do you say?', face: '👨‍🔧', body: 'm', key: 'rent' + k }, () => step(k + 1)); step(0);
+    const step = k => k === RENT.length ? (S().biker = 1, save(), this.counter(TICKET, ride)) : this.quiz({ ...RENT[k], icon: '🚲', title: `Bike station: ${name}`, sub: `${eur(TICKET.cents)} for one day`, ask: 'What do you say?', face: '👨‍🔧', body: 'm', who: 'john', key: 'rent' + k }, () => step(k + 1)); step(0);
   }
   /** The card behind the money in the top bar. */
   open() {
@@ -100,7 +103,7 @@ export class Purse {
     qs.push(paid(Y) ? { say: 'And how much did you pay for dinner?', a: [`I paid ${paid(Y)} for ${Y[3]}.`, `I payed ${paid(Y)} for ${Y[3]}.`, `I did paid ${paid(Y)} for ${Y[3]}.`], no: 'pay – paid. Look at the spelling.' } : { say: 'And what did you eat for dinner?', a: [`I ate ${Y[3]} at the hostel. It was free!`, `I eated ${Y[3]} at the hostel. It was free!`, `I eat ${Y[3]} at the hostel. It were free!`], no: 'eat – ate. And: it was.' });
     const spent = d.log.reduce((n, l) => n + l[1], 0); qs.push({ say: 'How much money did you spend today?', hint: easy() ? d.log.map(l => eur(l[1])).join(' + ') : `Your purse: ${eur(d.left + spent)} in the morning, ${eur(d.left)} now.`, a: [`I spent ${eur(spent)}.`, `I spent ${eur(spent + 200)}.`, `I spent ${eur(Math.max(50, spent - 150))}.`], no: 'Work it out again.' });
     const end = () => { const s = S(); s.days = (s.days || 0) + 1; s.purse = { n: d.n + 1, left: d.left + Math.round(tune.pocket_money * 100), log: [] }; addPoints(tune.points_evening); save(); this.shown(); this.ui.did('day'); this.night(d); };
-    const step = k => k === qs.length ? easy() ? end() : this.write(end) : this.quiz({ ...qs[k], icon: '💬', title: 'An evening with Sophie', sub: `Question ${k + 1} of ${qs.length}`, face, ask: 'What do you say?', key: 'eve' + d.n + k }, () => step(k + 1)); step(0);
+    const step = k => k === qs.length ? easy() ? end() : this.write(end) : this.quiz({ ...qs[k], icon: '💬', title: 'An evening with Sophie', sub: `Question ${k + 1} of ${qs.length}`, face, who: 'zoey', ask: 'What do you say?', key: 'eve' + d.n + k }, () => step(k + 1)); step(0);
   }
   /** Challenge: two or three sentences of one's own. */
   write(end) {

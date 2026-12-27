@@ -633,3 +633,9 @@ Checked: t69 (six flows and the recordings), counts in t61 and t65 raised after 
 Asked: Build me into the game from photos as Mr. G, who sits at the bar of every pub; moustache down to the lip, no chin beard, a mullet with a middle parting.
 Changed: js/mrg.js: his figure (hair, moustache, open hooded jacket over a striped shirt without real logos, wide jeans, boots), a slow sip every few seconds, ten talks, one per pub, the last one in the last pub. No marker, no entry in help or notes: one has to notice him. The photos are not in the repository. No voice yet.
 Checked: t70 (all ten pubs: reachable, talks, glass in the hand, saved), sit, the earlier tests on the shared copy, the artifact shell.
+
+## Iteration 70: no tablet voice at the till, and the bridge sign hangs on its arch
+
+Asked: no computer voice when paying or when picking up the present near Temple Bar; the Ha'penny Bridge sign floated in the air
+Changed: recorded prices, orders, bike rental, evening talk and cafe guests (pack till), festival facts, shamrocks, sayings and pub stories (pack facts); recordings are fetched when a letter or shamrock is near; the sign hangs from a bar in the first and last lamp arch
+Checked: t71 opens every counter, wardrobe item, letter, shamrock and pub story: each has a recording by the right person; ten regression tests, chat, gfx, miss and shell on the shared copy; nobody has listened to the recordings; signs in rooms still need a tablet voice

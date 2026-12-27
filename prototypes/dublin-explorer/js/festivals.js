@@ -63,6 +63,7 @@ export class Festivals {
   update(dt, player) {
     this.t += dt; const p = player.pos, k = this.now; if (k === 'patrick') { const L0 = this.t * 1.05; for (const ch of this.people) { const [x, z, yaw] = onWay(L0 - ch.back, ch.o), d = Math.hypot(x - p[0], z - p[2]); ch.pos[0] = x; ch.pos[2] = z; if (d < 70) ch.pos[1] = this.grid.ground(x, z); ch.yaw = yaw; ch.play(ch.dancer ? 'dance' : 'walk', 0.2); ch.speedMul = ch.dancer ? 1 : 0.72; } this.head = onWay(L0 - 5); this.cartAt = onWay(L0 - 12.9); this.near = Math.hypot(this.head[0] - p[0], this.head[1] - p[2]) < 60; } else this.near = false;
     if (k === 'halloween') for (const ch of this.people) { if (ch.far > 40) continue; ch.play(ch.far < 5 ? 'wave' : 'idle', 0.3); if (ch.far < 6) ch.yaw = Math.atan2(p[0] - ch.pos[0], p[2] - ch.pos[2]); }
+    if (k && this.t > (this.look || 0)) { this.look = this.t + 1; if (this.left(p)[0]?.d < this.ui.tune.voice_near) this.ui.warm('facts'); }
     this.sayT -= dt; if (this.sayT <= 0) { this.sayT = 5 + this.R() * 4; const near = this.people.filter(q => q.far < 13); if (near.length) this.crowd.say(near[Math.floor(this.R() * near.length)], k === 'patrick' ? ["Happy St Patrick's Day!", 'Are you wearing something green?', 'Lá Fhéile Pádraig sona duit!', 'Come and dance with us!'] : ['Trick or treat!', 'Are you afraid of ghosts?', 'Boo!', 'I am a witch. Can you tell?']); }
   }
   /** The nearest letter that is still to be found. */

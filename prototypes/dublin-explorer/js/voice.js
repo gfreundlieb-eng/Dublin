@@ -33,7 +33,7 @@ export class Voice {
   /** The recordings for these sentences, in as few pieces of the same voice as possible: [[recording, first sentence, sentences], ...], or null. */
   find(parts, body, who) {
     if (!this.index) return null; const one = (a, b) => { const l = this.index.lines[key(parts.slice(a, b).join(''))]; return l && [...l].sort((p, q) => fit(q) - fit(p))[0]; }, V = this.index.voices, fit = e => (who && V[e[1]] === who ? 4 : 0) + (e[2] === body ? 2 : 0);
-    const n = parts.length, from = (i, v) => { for (let k = n; k > i; k--) { const a = one(i, k); if (!a || (v >= 0 && a[1] !== v)) continue; if (k === n) return [[a, i, k - i]]; const b = from(k, a[1]); if (b) return [[a, i, k - i], ...b]; } return null; }; return from(0, -1);
+    const n = parts.length, from = (i, v, mixed) => { for (let k = n; k > i; k--) { const a = one(i, k); if (!a || (!mixed && v >= 0 && a[1] !== v)) continue; if (k === n) return [[a, i, k - i]]; const b = from(k, a[1], mixed); if (b) return [[a, i, k - i], ...b]; } return null; }; return from(0, -1) || from(0, -1, true); // better two people of the city than the voice of the tablet
   }
   /** Has this text (a list of paragraphs) been recorded? */
   knows(text) { return !!this.find(text.flatMap(t => sentences(t.replace(/\[\[|\]\]/g, ''))), 'm'); }

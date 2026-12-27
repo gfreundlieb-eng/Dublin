@@ -360,9 +360,12 @@ function buildBridge(b, br) {
         prev = [p[0], p[1], y]; }
       const top = pt(s, 0); b.lights.push([top[0], yb + 3.8, top[1], 0.8]); b.block(top[0], top[1], 0.38, 0.38, yb + 3.55, yb + 4.05, 0, L.white, C('#fff3c4')); b.pyramid(top[0], top[1], 0.5, 0.5, yb + 4.05, yb + 4.35, 0, L.white, IRON);
     }
-    // name plate
-    const P = (lx, lz) => pt(lz, lx); const yaw = Math.atan2(-n[0], -n[1]);
-    const e = pt(-len + 0.3, -w + 0.05), f2 = pt(-len + 0.3, -w + 2.2);
-    b.quad([e[0], 2.0, e[1]], [f2[0], 2.0, f2[1]], [f2[0], 2.55, f2[1]], [e[0], 2.55, e[1]], [[0.02, 4 * 64 / 512], [0.98, 4 * 64 / 512], [0.98, 3 * 64 / 512], [0.02, 3 * 64 / 512]], L.signs, WHITE, [-n[0], 0, -n[1]]);
+    // the name of the bridge on an iron frame between the posts of the first and the last lamp arch, to be read from both banks
+    for (const e of [-1, 1]) {
+      const s = e * len * 0.5, y = prof(s) + 2.98, side = Math.atan2(t[0], t[1]), q = pt(s, 0), at = (u, o) => pt(s + e * o, u * e), nn = [n[0] * e, 0, n[1] * e]; // a bar from post to post, two short hangers, the plate below
+      b.block(q[0], q[1], 0.07, 2 * w - 0.2, y - 0.04, y + 0.04, side, L.white, IRON, false); b.block(q[0], q[1], 0.05, 2.36, y - 0.7, y - 0.12, side, L.white, IRON, false);
+      for (const u of [-0.95, 0.95]) { const h = pt(s, u); b.block(h[0], h[1], 0.05, 0.05, y - 0.14, y, side, L.white, IRON, false); }
+      const A = at(1.1, 0.032), B = at(-1.1, 0.032); b.quad([A[0], y - 0.67, A[1]], [B[0], y - 0.67, B[1]], [B[0], y - 0.15, B[1]], [A[0], y - 0.15, A[1]], [[0.02, 4 * 64 / 512], [0.98, 4 * 64 / 512], [0.98, 3 * 64 / 512], [0.02, 3 * 64 / 512]], L.signs, WHITE, nn);
+    }
   }
 }

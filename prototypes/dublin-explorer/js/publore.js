@@ -23,7 +23,7 @@ export class PubLore {
   count() { return LORE_IDS.filter(i => this.found(i)).length; }
   open(id) {
     const { S, openModal, head, esc, answers, sayRow, bindSay, addPoints, tune, save, sound } = this.ui, p = LORE[id], old = this.found(id); if (S().target === 'pub:' + id) { S().target = null; save(); }
-    openModal(`${head('🍀', p.title, p.where)}<div class="body">${old ? '<div class="stamp">✓ Pub spotted</div>' : ''}${sayRow()}<div class="txt">${p.text.map(t => `<p>${esc(t)}</p>`).join('')}</div>${p.near ? `<p class="small">📍 ${esc(p.near)}</p>` : ''}
+    openModal(`${head('🍀', p.title, p.where)}<div class="body">${old ? '<div class="stamp">✓ Pub spotted</div>' : ''}${sayRow(true)}<div class="txt">${p.text.map(t => `<p>${esc(t)}</p>`).join('')}</div>${p.near ? `<p class="small">📍 ${esc(p.near)}</p>` : ''}
       <div class="q"><h3>${esc(p.q)}</h3><div class="ans">${answers(p.a, id)}</div><div class="fb" aria-live="polite"></div></div><div class="btnrow"><button class="btn" data-close>Back to the street</button></div></div>`, c => {
       bindSay(c, '.txt p', 'm'); const fb = c.querySelector('.fb'); let over = false;
       c.querySelectorAll('.ans button').forEach(b => b.onclick = () => { if (over) return; if (+b.dataset.i) { sound.play('wrong', 0.6); b.classList.add('no'); fb.textContent = '✗ ' + p.no; return; }
