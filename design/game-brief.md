@@ -124,6 +124,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Tagesausflug nach Howth mit Hafen, Robben, Klippenweg und zwei Pubs (iteration 76)
 - [x] Howth: Der Gehweg vor den Häusern ist frei, man kommt zu Fuß in beide Pubs (iteration 77)
 - [x] Nach dem Neuladen beginnt man an der Tür, durch die man gegangen ist, nicht an der O'Connell Bridge (iteration 78)
+- [x] Howth: Hafenkatze, Seemannsknoten, Postkarte fürs Hostel und die Rückfahrt im DART mit der schlafenden Sophie (iteration 79)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

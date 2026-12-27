@@ -101,6 +101,9 @@ window.CONFIG = {
   points_find: { value: 3, min: 0, max: 50, step: 1 }, // something found inside a house, once
   room_light: { value: 1, min: 0.3, max: 2, step: 0.05 }, // how bright the lamps inside the houses are
   trips_need: { value: 17, min: 0, max: 17, step: 1 }, // so many sights have to be visited before the day trips open
+  ride_speed: { value: 17, min: 4, max: 30, step: 1 }, // how fast the train home drives, metres per second
+  ride_leg: { value: 210, min: 60, max: 600, step: 10 }, // from one station to the next, metres
+  ride_stop: { value: 5, min: 2, max: 20, step: 1 }, // how long the train waits at a station, seconds
   seal_reach: { value: 26, min: 8, max: 60, step: 1 }, // how near a seal has to be for a photo of it, metres
   sea_volume: { value: 0.55, min: 0, max: 1.5, step: 0.05 }, // the waves on a day trip to the sea
   sea_drizzle: { value: 0.3, min: 0, max: 1, step: 0.05 }, // how much of Dublin's rain falls on a day trip to the sea

@@ -10,17 +10,20 @@ import { kit } from './pubs.js';
 import { rng } from './math.js';
 import { pelts } from './animals.js';
 import { signUV } from './tripart.js';
-import { ROOMS } from './roomlore.js';
+import { ROOMS, finds } from './roomlore.js';
 import './triplore.js';
+import { Harbour } from './harbour.js';
+import { rideUV } from './rideart.js';
 
 const PACKED = "I've made some sandwiches for your trip!";
 /** Stones to choose from: a superlative each. */
 const STONES = { round: ['#8f959b', "I'll take the roundest one.", 'grey and perfectly round, with a white ring'], green: ['#5f8a72', "I'll take the greenest one.", 'green like the hills'], smooth: ['#b0705c', "I'll take the smoothest one.", 'red and as smooth as an egg'] };
+const CARD = [-0.87, 1.38], ROPE = [-0.87, 2.3]; // postcard and rope: to the side of the poster, height
 const WALL = [-2.1, 6.5], SILL = [-4.16, 6.5]; // the poster and the shelf under the window, in the room of the hostel (rooms.js)
 
 export class Trips {
   /** ui: the helpers of inside.js; also sights() = [visited, all]. */
-  constructor(ui, inside) { this.ui = ui; this.inside = inside; this.key = ''; this.meshes = []; }
+  constructor(ui, inside) { this.ui = ui; this.inside = inside; this.key = ''; this.meshes = []; this.harbour = new Harbour(this); }
   get st() { const S = this.ui.S(); return S.trips = S.trips || {}; }
   get need() { return Math.min(this.ui.sights()[1], this.ui.tune.trips_need); }
   get open() { return this.ui.sights()[0] >= this.need; }
@@ -29,7 +32,7 @@ export class Trips {
 
   // ---------------------------------------------------------------- the poster
   poster() {
-    const { openModal, head, sights } = this.ui, [n] = sights(), open = this.open, k = this.inside.count('howth'), all = Object.values(ROOMS.howth.spots).length - 1, card = (icon, name, text, more) => `<div style="border:2px solid #0002;border-radius:14px;padding:12px 14px;margin:0 0 10px"><h3 style="margin:0 0 4px">${icon} ${name}</h3><p style="margin:0">${text}</p>${more}</div>`; if (open) this.ui.warm('howth');
+    const { openModal, head, sights } = this.ui, [n] = sights(), open = this.open, k = this.inside.count('howth'), all = finds('howth').length, card = (icon, name, text, more) => `<div style="border:2px solid #0002;border-radius:14px;padding:12px 14px;margin:0 0 10px"><h3 style="margin:0 0 4px">${icon} ${name}</h3><p style="margin:0">${text}</p>${more}</div>`; if (open) this.ui.warm('howth');
     openModal(`${head('🎒', 'Day trips from Dublin', open ? 'Where would you like to go?' : 'For people who know the city')}<div class="body">${open ? '' : `<p>First see all the sights of Dublin, then the countryside is waiting for you.</p><p><b>${n} of ${this.need} sights visited</b></p><div class="pbar" style="height:10px;border-radius:6px;background:#0002;overflow:hidden;margin-bottom:14px"><i style="display:block;height:100%;width:${Math.round(n / this.need * 100)}%;background:#1f8a4c"></i></div>`}${card('🌊', 'Howth', 'A fishing harbour with seals, a path along the cliffs, and a lighthouse at the end of it. By DART, about half an hour.', open ? `${k ? `<p class="small">${k === all ? '✓ You have found everything there.' : `${k} of ${all} things found`}</p>` : ''}<div class="btnrow"><button class="btn" id="tGo">🚆 ${k ? 'Go to Howth again' : 'Go to Howth'}</button></div>` : '')}${card('⛰️', 'Glendalough', 'Two lakes and a round tower in the mountains. By bus.', '<p class="small">The bus timetable is not ready yet.</p>')}${card('🌅', 'The Cliffs of Moher', 'On the other side of Ireland, where the sun goes down.', '<p class="small">The bus timetable is not ready yet.</p>')}<div class="btnrow"><button class="btn sec" data-close>Not today</button></div></div>`, c => c.querySelector('#tGo')?.addEventListener('click', () => this.leave()));
   }
   /** Out of the door: the first time Sophie comes after the player with a paper bag. */
@@ -62,12 +65,14 @@ export class Trips {
     const w = -SILL[0]; k.box(w - 1.05, w + 1.05, 0.86, 0.92, 0, 0.27, L.wood, wood); for (const x of [-0.85, 0.85]) k.box(w + x - 0.03, w + x + 0.03, 0.72, 0.86, 0, 0.2, L.wood, wood);
     const n = STONES[this.st.stone]; if (n) { const p = k.P(w - 0.25, 0.965, 0.15), s = this.st.stone === 'smooth' ? [0.1, 0.048, 0.07] : [0.078, 0.055, 0.074]; e(b, p, s, C(n[0], 0.35), 20, 14); if (this.st.stone === 'round') for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2; e(b, [p[0] + Math.cos(a) * s[0], p[1] + Math.sin(a) * s[1], p[2]], [0.0065, 0.0065, 0.006], C('#f6f3ea', 0.3), 6, 4); } const q = k.P(w + 0.08, 0.98, 0.14); b.cyl(q[0], q[2], 0.92, 0.925, 0.05, 0.05, 16, L.white, C('#e8e2d2')); e(b, [q[0], 0.945, q[2]], [0.04, 0.022, 0.034], C('#efd9c0', 0.3), 12, 8); }
     if (this.st.seal) { const q = kit(b, 0, WALL[1], Math.PI); q.box(w + 0.32, w + 0.74, 0.92, 1.25, 0.1, 0.12, L.wood, wood); q.quad(w + 0.35, w + 0.71, 0.95, 1.22, 0.125, L.trips, WHITE, [[0.63, 0.99], [0.77, 0.99], [0.77, 0.99], [0.63, 0.99]]); q.quad(w + 0.35, w + 0.71, 0.95, 1.05, 0.127, L.white, C('#2f7a92', 0.4)); q.quad(w + 0.35, w + 0.71, 1.05, 1.22, 0.127, L.white, C('#bcd9e6')); const c = q.P(w + 0.53, 1.07, 0.13); e(b, c, [0.05, 0.055, 0.006], C('#5d6068', 0.3), 14, 10); for (const s of [-1, 1]) e(b, [c[0] + s * 0.02, c[1] + 0.012, c[2] - 0.006], [0.008, 0.009, 0.003], C('#0c0d10', 0.8), 8, 6); e(b, [c[0], c[1] - 0.012, c[2] - 0.006], [0.009, 0.006, 0.003], C('#0c0d10', 0.8), 8, 6); }
+    if (this.st.card) { const x = u + CARD[0], y = CARD[1]; k.box(x - 0.215, x + 0.215, y - 0.155, y + 0.155, 0, 0.012, L.white, C('#fbf8ee')); k.quad(x - 0.2, x + 0.2, y - 0.133, y + 0.133, 0.016, L.ride, WHITE, rideUV('card' + this.st.card[0])); e(b, k.P(x, y + 0.14, 0.022), [0.014, 0.014, 0.012], C('#c2333a', 0.5), 9, 7); }
+    if (this.st.knot) { const x = u + ROPE[0], y = ROPE[1], c = [C('#d9b777'), C('#b8904e')], put = (a, i) => e(b, k.P(x + a[0], y + a[1], 0.045 + (a[2] || 0)), [0.02, 0.02, 0.02], c[i % 2], 7, 5); e(b, k.P(x, y + 0.02, 0.03), [0.016, 0.016, 0.04], C('#8a6a2c', 0.6), 9, 7); for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; put([Math.sin(a) * 0.115, -0.13 + Math.cos(a) * 0.15], i); } for (let j = 0; j < 3; j++) for (let i = 0; i < 6; i++) put([-0.045 + i * 0.018, -0.27 - j * 0.032 + i * 0.004, 0.018], i + j); for (let i = 0; i < 14; i++) put([0.012 * Math.sin(i * 0.6), -0.36 - i * 0.022], i); for (let i = 0; i < 4; i++) put([-0.04 - i * 0.006, -0.36 - i * 0.02], i); }
     return b.finish(this.ui.ctx().r);
   }
-  draw(r, room) { if (room.id !== 'hostel') return; const key = `${this.st.stone} ${this.st.seal ? 1 : 0}`; if (key !== this.key) { if (this.meshes.length) this.ui.drop(this.meshes); this.key = key; this.meshes = this.build(); } for (const m of this.meshes) r.drawMesh(m); }
-  places(room) { return room.id !== 'hostel' ? [] : [{ id: 'tPoster', pos: [WALL[0], WALL[1] - 1], at: [WALL[0], 2.45, WALL[1] - 0.1], icon: this.open ? '🎒' : '🔒', done: false }]; }
-  spot(room, p, reach) { const s = this.places(room)[0]; return s && Math.hypot(s.pos[0] - p[0], s.pos[1] - p[2]) < Math.min(1.6, reach) ? { id: s.id } : null; }
-  what(id) { return id === 'tPoster' ? '🎒 Look at the poster: Day trips' : ''; }
+  draw(r, room) { if (room.id === 'dart') return this.harbour.draw(r, room); if (room.id !== 'hostel') return; const key = `${this.st.stone} ${this.st.seal ? 1 : 0} ${this.st.card?.[0]} ${this.st.knot}`; if (key !== this.key) { if (this.meshes.length) this.ui.drop(this.meshes); this.key = key; this.meshes = this.build(); } for (const m of this.meshes) r.drawMesh(m); }
+  places(room) { return room.id !== 'hostel' ? [] : [{ id: 'tPoster', pos: [WALL[0], WALL[1] - 1], at: [WALL[0], 2.45, WALL[1] - 0.1], icon: this.open ? '🎒' : '🔒', done: false }, ...(this.st.card ? [{ id: 'tCard', pos: [WALL[0] - CARD[0], WALL[1] - 1], at: [WALL[0] - CARD[0], 1.95, WALL[1] - 0.1], icon: '🏞️' }] : [])]; }
+  spot(room, p, reach) { const d = s => Math.hypot(s.pos[0] - p[0], s.pos[1] - p[2]), s = this.places(room).sort((a, b) => d(a) - d(b))[0]; return s && d(s) < Math.min(1.6, reach) ? { id: s.id } : null; }
+  what(id) { return id === 'tPoster' ? '🎒 Look at the poster: Day trips' : id === 'tCard' ? '🏞️ Read your postcard' : ''; }
   marks(room, p) { return this.places(room).map(s => ({ key: s.id, x: s.at[0], y: s.at[1], z: s.at[2], cls: 'mk', icon: s.icon, label: '', d: Math.hypot(s.pos[0] - p[0], s.pos[1] - p[2]) })); }
-  note() { const { esc } = this.ui, t = this.st, n = this.inside.count('howth'); if (!t.went) return ''; const all = Object.values(ROOMS.howth.spots).length - 1; return `<div class="note"><h3>🌊 Howth (${n}/${all})</h3>${t.seal ? `<img src="${t.seal}" alt="Your photo of a seal in the harbour" style="width:100%;max-width:300px;border:6px solid #fff;box-shadow:0 2px 8px #0004;transform:rotate(-1.2deg)">` : ''}${t.stone ? `<p>My stone from the beach is ${esc(STONES[t.stone][2])}.</p>` : ''}<p class="mine"><b>Dublin English</b><br>${['fisher', 'pup', 'walker'].filter(k => this.inside.has('howth', k)).map(k => ROOMS.howth.spots[k]).map(s => `${esc(s.phrase)} = ${esc(s.means)}`).join('<br>') || 'Talk to the people in Howth.'}</p></div>`; }
+  note() { const { esc } = this.ui, t = this.st, n = this.inside.count('howth'); if (!t.went) return ''; const all = finds('howth').length, small = [t.cat && '🐈 Skipper the cat has had her fish.', t.knot && '🪢 I can tie a bowline.', t.card && '🏞️ My postcard hangs in the hostel.', t.rug && '💤 Sophie slept all the way home.'].filter(Boolean); return `<div class="note"><h3>🌊 Howth (${n}/${all})</h3>${t.seal ? `<img src="${t.seal}" alt="Your photo of a seal in the harbour" style="width:100%;max-width:300px;border:6px solid #fff;box-shadow:0 2px 8px #0004;transform:rotate(-1.2deg)">` : ''}${t.stone ? `<p>My stone from the beach is ${esc(STONES[t.stone][2])}.</p>` : ''}${small.length ? `<p>${small.join('<br>')}</p>` : ''}<p class="mine"><b>Dublin English</b><br>${['fisher', 'pup', 'walker'].filter(k => this.inside.has('howth', k)).map(k => ROOMS.howth.spots[k]).map(s => `${esc(s.phrase)} = ${esc(s.means)}`).join('<br>') || 'Talk to the people in Howth.'}</p></div>`; }
 }

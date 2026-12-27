@@ -12,6 +12,7 @@ import { Character } from './character.js';
 import { dress } from './outfits.js';
 import { rng } from './math.js';
 import { mul, at, rx, ry, rz, pelts } from './animals.js';
+import { rideUV } from './rideart.js';
 import { signUV, tavernUV } from './tripart.js';
 
 const PI = Math.PI, S = 2, X0 = -126, X1 = 134, Z1 = 200, SEA = -2.4, NX = (X1 - X0) / S, NZ = Z1 / S, UV = [[0, 1], [1, 1], [1, 0], [0, 0]];
@@ -233,7 +234,13 @@ export class Howth {
     // and along the harbour
     for (const [z, from, to, dir, speed, look] of [[5.2, 4, 82, 1, 1, {}], [6.6, 20, 90, -1, 0.8, { hat: 'santa' }], [12.6, 8, 60, 1, 0.9, { prop: 'bag', propCol: '#8a2a30' }], [13.6, 40, 96, -1, 1.05, { pack: true }], [4.4, 50, 98, 1, 0.8, {}]]) { const c = this.who(-88 + from, z, 0, 'walk', { prop: null, ...look }); c.route = { s: from, a: from, e: to, dir, side: 0.01, line: this.quay ||= Array.from({ length: 101 }, (_, i) => [i - 88, 0]) }; c.route.line = this.quay.map(([x]) => [x, z]); c.speedMul = 0.8 * speed; }
     this.track = [0]; this.line = along(PATH, 1).filter(p => p[0] > 20); for (const c of this.people) if (c.route) c.play('walk', 0.01);
-    const f = [['name', -86.8, 11.5, 2.7, -88, 13], ['castle', -30, 14.4, 2, -30, 15.9], ['fisher', -55.8, -27.8, 2.3, -55.4, -26.5], ['order', -59.6, -11, 2.6, -61.6, -11], ['seals', -53.4, -10.6, 1.2, -52.2, -10.6], ['king', -60, -53.9, 1, -60, -55.2], ['eye', 12.4, -11.9, 1.9, 13, -13], ['yeats', 24, 15.5, 2.4, 25.8, 22.2], ['stone', 34.5, 10.2, 0.6], ['pup', 41.2, 11.7, 2.3, 42.2, 12.6], ['fork', 76.4, 55.6, 2], ['gorse', 77.6, 41, 1.8, 74.5, 42], ['bog', 49.8, 69.4, 1.3, 46, 70.5], ['lunch', 83.8, 82, 1.5, 82.7, 82], ['walker', 77.1, 101.7, 2.3, 75.9, 101], ['light', 113.8, 169, 2.4, 116.8, 172.4]]; for (const [id, x, z, up, X, Z] of f) this.spot(id, x, z, up, X, Z);
+    this.keepsakes(); const f = [['knot', -55.6, -22.6, 1.5, -54.1, -22.6], ['card', -59.8, -5.2, 2.35, -61.3, -5.2], ['cat', -73, 6.4, 0.8], ['name', -86.8, 11.5, 2.7, -88, 13], ['castle', -30, 14.4, 2, -30, 15.9], ['fisher', -55.8, -27.8, 2.3, -55.4, -26.5], ['order', -59.6, -11, 2.6, -61.6, -11], ['seals', -53.4, -10.6, 1.2, -52.2, -10.6], ['king', -60, -53.9, 1, -60, -55.2], ['eye', 12.4, -11.9, 1.9, 13, -13], ['yeats', 24, 15.5, 2.4, 25.8, 22.2], ['stone', 34.5, 10.2, 0.6], ['pup', 41.2, 11.7, 2.3, 42.2, 12.6], ['fork', 76.4, 55.6, 2], ['gorse', 77.6, 41, 1.8, 74.5, 42], ['bog', 49.8, 69.4, 1.3, 46, 70.5], ['lunch', 83.8, 82, 1.5, 82.7, 82], ['walker', 77.1, 101.7, 2.3, 75.9, 101], ['light', 113.8, 169, 2.4, 116.8, 172.4]]; for (const [id, x, z, up, X, Z] of f) this.spot(id, x, z, up, X, Z);
+  }
+
+  /** A bollard with a rope to practise, and a rack of postcards beside the chip shop. */
+  keepsakes() {
+    const b = this.b, { e } = pelts(rng(12)), I = C('#2c3a44', 0.35), T = [C('#d9b777'), C('#b8904e')]; { const x = -54.1, z = -22.6; b.at(x, z); b.cyl(x, z, 0, 0.16, 0.34, 0.3, 18, L.white, I); b.cyl(x, z, 0.16, 0.62, 0.19, 0.17, 18, L.white, I); b.cyl(x, z, 0.62, 0.74, 0.27, 0.24, 18, L.white, I); for (let j = 0; j < 3; j++) for (let i = 0; i < 30; i++) { const a = i / 30 * 6.283; e(b, [x + Math.sin(a) * 0.215, 0.3 + j * 0.062 + i * 0.002, z + Math.cos(a) * 0.215], [0.034, 0.034, 0.034], T[i % 2], 7, 5); } for (let j = 0; j < 3; j++) for (let i = 0; i < 46; i++) { const a = i / 46 * 6.283, q = 0.42 - j * 0.09; e(b, [x + 0.15 + Math.sin(a) * q, 0.05 + j * 0.05, z + 0.85 + Math.cos(a) * q], [0.038, 0.038, 0.038], T[i % 2], 7, 5); } this.shut(x, z, 0.4); this.shut(x + 0.15, z + 0.85, 0.5); }
+    { const x = -61.3, z = -5.2; b.at(x, z); b.cyl(x, z, 0, 0.06, 0.32, 0.3, 18, L.white, I); b.cyl(x, z, 0.06, 2.0, 0.025, 0.025, 10, L.white, I); for (let s = 0; s < 4; s++) { const k = this.k(x, z, s * PI / 2); for (let j = 0; j < 3; j++) { const y = 0.55 + j * 0.47, n = (s + j) % 3; k.box(-0.25, 0.25, y - 0.05, y - 0.02, 0.2, 0.32, L.white, I); k.quad(-0.24, 0.24, y, y + 0.32, 0.25, L.ride, WHITE, rideUV('card' + n)); k.quad(-0.27, 0.27, y - 0.03, y + 0.35, 0.243, L.white, C('#f6f2e8')); } } b.ball(x, 2.05, z, 0.07, L.white, C('#c2333a', 0.4)); this.shut(x, z, 0.5); }
   }
 
   // ---------------------------------------------------------------- what moves
@@ -274,7 +281,7 @@ export class Howth {
     { const [x, z] = this.seat, y = this.ground(x, z) + 0.92; if (d(x, z) < 22) r.drawMesh(M.robin, mul(at(x - 0.29, y + Math.abs(Math.sin(t * 5)) * 0.03 * (Math.sin(t * 0.7) > 0.8 ? 1 : 0), z + 0.45), ry(1.2 + Math.round(Math.sin(t * 0.9) * 2) * 0.5))); } if (d(POND[0], POND[1]) < 24) for (const [i, a] of [0.2, 5.9, 1.1].entries()) { const h = Math.max(0, Math.sin(t * 0.8 + i * 2) - 0.94) * 6; r.drawMesh(M.frog, mul(at(POND[0] + Math.cos(a) * 3.1, this.pondY + h, POND[1] + Math.sin(a) * 3.1), ry(1.2 + i))); }
     const flash = Math.sin(t * 6.283 / 15) > 0.985 || Math.sin(t * 6.283 / 15 + 0.35) > 0.985; this.beam[3] = flash ? 3 : 0.8;
     if (small) return; if (Math.sin(t * 6.283 / 15) > 0.985 || Math.sin(t * 6.283 / 15 + 0.35) > 0.985) r.drawMesh(M.flash, at(...this.lamp));
-    if (animals) { for (const g of this.gulls) { const a = g.a + t * g.v, x = g.c[0] + Math.sin(a) * g.r, z = g.c[1] + Math.cos(a) * g.r; if (d(x, z) < 110) animals.bird(r, x, g.y + Math.sin(t * 0.5 + g.w) * 1.2, z, a + PI / 2, Math.sin(t * 5 + g.w) * (Math.sin(t * 0.4 + g.w) > 0 ? 0.5 : 0.08) + 0.12); } for (const g of this.perched) if (d(g.x, g.z) < 60) r.drawMesh(animals.gull[0], mul(at(g.x, g.y, g.z), ry(g.yaw + Math.sin(t * 0.3 + g.x) * 0.5))); }
+    this.cat?.draw(r, cam); if (animals) { for (const g of this.gulls) { const a = g.a + t * g.v, x = g.c[0] + Math.sin(a) * g.r, z = g.c[1] + Math.cos(a) * g.r; if (d(x, z) < 110) animals.bird(r, x, g.y + Math.sin(t * 0.5 + g.w) * 1.2, z, a + PI / 2, Math.sin(t * 5 + g.w) * (Math.sin(t * 0.4 + g.w) > 0 ? 0.5 : 0.08) + 0.12); } for (const g of this.perched) if (d(g.x, g.z) < 60) r.drawMesh(animals.gull[0], mul(at(g.x, g.y, g.z), ry(g.yaw + Math.sin(t * 0.3 + g.x) * 0.5))); }
   }
 }
 const BIG = new Float32Array([1.35, 0, 0, 0, 0, 1.35, 0, 0, 0, 0, 1.35, 0, 0, 0, 0, 1]);

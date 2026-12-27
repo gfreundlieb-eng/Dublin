@@ -687,3 +687,9 @@ Checked: A new test walks: all 33 doors in Dublin and both doors in Howth are re
 Asked: The test did not begin at the hostel but near O'Connell Bridge.
 Changed: Closing the page inside a house or in Howth stored the place in that room as if it were a place in the city, and the middle of every room is the middle of the city map: O'Connell Bridge. Now the door stays stored. An old save with this mistake is brought to the hostel once.
 Checked: New test: reload after Howth begins at the door of the hostel, an old wrong save begins at the start, a reload in the street begins where one stood.
+
+## Iteration 79: a cat, a knot, a postcard and the train home
+
+Asked: Four cosy ideas for Howth: a harbour cat that follows, a postcard for the hostel wall, Sophie asleep on the train home, a fisherman's knot.
+Changed: New: the harbour cat Skipper walks behind the player to the chip shop and gets a little fish; Christy teaches the bowline in three steps; a rack of postcards, the chosen card hangs in the lounge beside the rope; the way back from Howth is a DART carriage with the lights of the bay outside, nine stations, announcements, and Sophie asleep at the window. New recordings for all of it.
+Checked: New test: the cat follows on foot to the shop, knot, card, all stations, card on the wall, every line recorded. All earlier tests of the trip and the regression pass. Nobody has listened to the recordings.

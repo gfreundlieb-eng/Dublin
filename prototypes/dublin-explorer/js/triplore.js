@@ -24,7 +24,13 @@ const HOWTH = { title: 'Howth', icon: '🌊', inside: 'hostel', trip: true, spot
   bog: read('🐸', 'The Bog of Frogs', ['A bog is soft, wet ground. This one is called the Bog of Frogs. In winter most frogs sleep in the [[mud]].', 'But today the sun is out, and somebody has got up early. Can you see them?'], 'What is a bog?', ['Soft, wet ground.', 'A small boat.', 'A very loud frog.'], 'It is in the first sentence.'),
   lunch: read('🥪', "Sophie's packed lunch", ["You sit down and open the brown paper bag from Sophie: two cheese sandwiches, an apple, and a note. “Eat slowly. Look at the sea. Don't share with the gulls!”", 'A robin sits down beside you and looks at your [[crumbs]]. Far below, a fishing boat is coming home.'], 'Who would like some of your lunch?', ['A robin.', 'A seal.', 'Sophie.'], 'Somebody sits down beside you.'),
   walker: say('Fintan', 'm', "You're flying it!", 'Say “flyin\' it”, without the g.', 'You are doing really well!', '“I walked up here from the harbour in half an hour!” – “Fair play, you\'re flying it!” You say it to somebody who does something well or fast.', ['You are doing really well!', 'You are sitting in a plane.', 'You are much too late.']),
+  knot: { kind: 'knot', icon: '🪢', title: 'Learn a knot' }, card: { kind: 'card', icon: '🏞️', title: 'Choose a postcard' }, cat: { kind: 'petCat', icon: '🐈', title: 'Stroke the harbour cat' },
   light: read('💡', 'The Baily Lighthouse', ['This lighthouse was built in 1814. It helps the ships to find their way into Dublin Bay.', 'In March 1997 the last [[keepers]] packed their bags. It was the last lighthouse in Ireland where people looked after the light. Now a computer does it.'], 'Who looks after the light today?', ['A computer.', 'A family with a dog.', 'The fishermen of Howth.'], 'Read the last sentence again.'),
+} };
+const DART = { title: 'The DART', icon: '🚆', inside: 'hostel', pack: 'howth', spots: {
+  sleep: { kind: 'sleep', icon: '💤', title: 'Look after Sophie' },
+  line: read('🚆', 'The green train', ['DART means Dublin Area Rapid Transit. The first green trains ran between Howth and Bray in July 1984.', 'The line follows the curve of the bay, so you can often see the water from your seat. Many people take the DART to work, and at weekends they take it to the beach.'], 'What do many people do at the weekend?', ['They take the train to the beach.', 'They go to work by boat.', 'They paint the trains green.'], 'Read the last sentence again.'),
+  safe: say('Noreen', 'f', 'Safe home!', 'People say it when you leave.', 'Have a good trip home!', '“We get off here. Bye now, and safe home!” Irish people say it to friends and to strangers. It means that they want you to arrive safely.', ['Have a good trip home!', 'Lock your front door!', 'Your house is not dangerous.']),
 } };
 const order = (who, by, body, ask, a, then, no) => ({ kind: 'order', icon: '🥣', title: 'Order at the counter', who, by, body, ask, a, then, no }), band = { kind: 'band', icon: '🎻', title: 'Ask for a song' }, dance = { kind: 'dance', icon: '💃', title: 'Join the dance' };
 /** Two pubs in Howth. Nobody has to find anything here: they do not count for Dublin. */
@@ -40,4 +46,4 @@ const PUBS = {
 };
 Object.assign(GLOSSARY, { turf: 'Torf', battle: 'Schlacht', headland: 'Landspitze, die ins Meer ragt', nests: 'Nester', tread: 'treten, gehen', blossom: 'Blüte', mud: 'Schlamm', crumbs: 'Krümel', keepers: 'Wärter' });
 // not in the lists of all houses: nobody sees a trip before it is there
-for (const [k, value] of Object.entries({ howth: HOWTH, ...PUBS })) Object.defineProperty(ROOMS, k, { value, configurable: true, enumerable: false });
+for (const [k, value] of Object.entries({ howth: HOWTH, dart: DART, ...PUBS })) Object.defineProperty(ROOMS, k, { value, configurable: true, enumerable: false });

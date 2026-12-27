@@ -115,14 +115,7 @@ export class QuayLife {
     if (goal && c.v > 0.05) { const x = goal[0] - c.pos[0], z = goal[1] - c.pos[2], q = Math.hypot(x, z) || 1, s = Math.min(q, c.v * dt); c.pos[0] += x / q * s; c.pos[2] += z / q * s; face = Math.atan2(x, z); }
     if (face !== null) { const a = face - c.yaw; c.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 8); } c.pos[1] += (this.grid.ground(c.pos[0], c.pos[2]) - c.pos[1]) * Math.min(1, dt * 14); c.step += dt * (3 + c.v * 3.4);
   }
-  /** Pangur on her feet, or sitting. */
-  drawCat() {
-    const c = this.cat, M = this.mesh, s = Math.sin(c.yaw), k = Math.cos(c.yaw), go = Math.min(1, c.v / 1.2), sit = c.sit, lift = Math.abs(Math.sin(c.step)) * 0.008 * go, back = -0.95 * sit, D = (mesh, x, y, z, rx, yaw = 0, rz = 0) => { m4.fromRT(PART, quat(rx, yaw, rz), [x, y, z]); m4.mul(this.model, BASE, PART); this.r.drawMesh(mesh, this.model); }; BASE.set([k, 0, -s, 0, 0, 1, 0, 0, s, 0, k, 0, c.pos[0], c.pos[1] + lift, c.pos[2], 1]);
-    // the body turns round the hips, the hips sink when she sits
-    const hip = [0, 0.17 - 0.09 * sit, -0.11], a = 0.75 * sit, on = (y, z) => [hip[1] + y * Math.cos(a) + z * Math.sin(a), hip[2] - y * Math.sin(a) + z * Math.cos(a)]; D(M.body, 0, hip[1], hip[2], -a); const [hy, hz] = on(0.075, 0.27); D(M.head, 0, hy, hz, c.nod || 0, (c.look ?? Math.sin(this.t * 0.8) * 0.25 * (1 - go * 0.7))); if (c.eyes) D(c.eyes, 0, hy, hz, c.nod, c.look);
-    for (const [i, [x, z]] of [[0.045, 0.2], [-0.045, 0.2], [0.05, 0], [-0.05, 0]].entries()) { const f = i < 2, [y, w] = on(0, z), g = Math.sin(c.step + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.5 * go * (1 - sit); D(M.leg, x * (f ? 1 : 1 + 0.5 * sit), f ? y : hip[1] + 0.02 * sit, w, f ? g - (i ? 0 : 1.3 * (c.paw || 0)) : g + 1.35 * -sit); }
-    D(M.tail, 0, hip[1] + 0.03 - 0.06 * sit, hip[2] - 0.08, -0.35 - 1.1 * sit + Math.sin(this.t * 2) * 0.1, 0, Math.sin(this.t * 1.6) * 0.25);
-  }
+  drawCat() { poseCat(this.r, this.mesh, this.cat, this.t); }
   update(dt, player, room, still) {
     dt = Math.min(dt, 0.06); this.t += dt; this.songT = Math.max(0, (this.songT || 0) - dt); if (this.wasWet !== this.wet) { this.wasWet = this.wet; this.ui.stage(); } if (!room) this.walk(dt, player, still && this.cat.out !== 1 ? true : this.ui.riding() || this.evening);
     { const a = this.people.arch; if (a) this.ui.music(!room && !a.away ? a : null, this.songT > 0); } if (this.cupT > 0 && (this.cupT -= dt) <= 0) this.ui.put(null); if (room) return; const p = player.pos; this.petT = Math.max(0, (this.petT || 0) - dt); this.lamp[3] = this.evening ? 1 : 0.8;
@@ -179,11 +172,21 @@ function bay(b) {
 }
 /** Pangur, white with ginger spots, curled up; the head is its own piece. */
 function cat(b) { const k = C('#f3efe6'), w = C('#fbf8f2'), g = C('#d08a48'); egg(b, [-0.02, 0.165, -0.03], [0.09, 0.055, 0.09], g, 10, 7); egg(b, [0.02, 0.115, 0], [0.2, 0.1, 0.135], k, 16, 10); egg(b, [0.13, 0.12, -0.01], [0.115, 0.1, 0.12], k, 14, 9); egg(b, [-0.12, 0.05, 0.09], [0.075, 0.035, 0.035], w, 10, 7); egg(b, [-0.07, 0.045, 0.125], [0.07, 0.03, 0.03], w, 10, 7); let l = [0.21, 0.06, 0.03]; for (let i = 1; i <= 8; i++) { const a = i / 8 * 2.3, q = [0.02 + Math.cos(a) * 0.2, 0.045, 0.03 + Math.sin(a) * 0.14]; rod(b, l, q, 0.026, i > 5 ? g : k); l = q; } }
-function catHead(b) { const k = C('#f3efe6'), w = C('#fbf8f2'), p = C('#d98f8f'); egg(b, [0, 0.03, 0], [0.066, 0.058, 0.06], k, 14, 9); egg(b, [0, 0.008, 0.047], [0.032, 0.024, 0.026], w, 10, 7); egg(b, [0, 0.02, 0.073], [0.008, 0.006, 0.005], p, 6, 5); for (const s of [-1, 1]) { egg(b, [s * 0.042, 0.088, -0.005], [0.018, 0.034, 0.012], C('#d08a48'), 8, 6); egg(b, [s * 0.042, 0.083, 0.005], [0.01, 0.02, 0.006], p, 6, 5); rod(b, [s * 0.017, 0.039, 0.056], [s * 0.038, 0.036, 0.05], 0.0035, C('#4a3a2c')); for (const y of [0.004, 0.013]) rod(b, [s * 0.02, y, 0.068], [s * 0.085, y + 0.006, 0.058], 0.0012, w); } }
+const MODEL = m4.create();
+/** A cat on her feet, or sitting: M = its meshes, c = { pos, yaw, v, step, sit, ... }. */
+export function poseCat(r, M, c, t) {
+  const s = Math.sin(c.yaw), k = Math.cos(c.yaw), go = Math.min(1, c.v / 1.2), sit = c.sit, lift = Math.abs(Math.sin(c.step)) * 0.008 * go, back = -0.95 * sit, D = (mesh, x, y, z, rx, yaw = 0, rz = 0) => { m4.fromRT(PART, quat(rx, yaw, rz), [x, y, z]); m4.mul(MODEL, BASE, PART); r.drawMesh(mesh, MODEL); }; BASE.set([k, 0, -s, 0, 0, 1, 0, 0, s, 0, k, 0, c.pos[0], c.pos[1] + lift, c.pos[2], 1]);
+  // the body turns round the hips, the hips sink when she sits
+  const hip = [0, 0.17 - 0.09 * sit, -0.11], a = 0.75 * sit, on = (y, z) => [hip[1] + y * Math.cos(a) + z * Math.sin(a), hip[2] - y * Math.sin(a) + z * Math.cos(a)]; D(M.body, 0, hip[1], hip[2], -a); const [hy, hz] = on(0.075, 0.27); D(M.head, 0, hy, hz, c.nod || 0, (c.look ?? Math.sin(t * 0.8) * 0.25 * (1 - go * 0.7))); if (c.eyes) D(c.eyes, 0, hy, hz, c.nod, c.look);
+  for (const [i, [x, z]] of [[0.045, 0.2], [-0.045, 0.2], [0.05, 0], [-0.05, 0]].entries()) { const f = i < 2, [y, w] = on(0, z), g = Math.sin(c.step + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.5 * go * (1 - sit); D(M.leg, x * (f ? 1 : 1 + 0.5 * sit), f ? y : hip[1] + 0.02 * sit, w, f ? g - (i ? 0 : 1.3 * (c.paw || 0)) : g + 1.35 * -sit); }
+  D(M.tail, 0, hip[1] + 0.03 - 0.06 * sit, hip[2] - 0.08, -0.35 - 1.1 * sit + Math.sin(t * 2) * 0.1, 0, Math.sin(t * 1.6) * 0.25);
+}
+const PANGUR = { fur: '#f3efe6', patch: '#d08a48', ear: '#d08a48', soft: '#fbf8f2' };
+export function catHead(b, o = PANGUR) { const k = C(o.fur), w = C(o.soft), p = C('#d98f8f'); egg(b, [0, 0.03, 0], [0.066, 0.058, 0.06], k, 14, 9); egg(b, [0, 0.008, 0.047], [0.032, 0.024, 0.026], w, 10, 7); egg(b, [0, 0.02, 0.073], [0.008, 0.006, 0.005], p, 6, 5); for (const s of [-1, 1]) { egg(b, [s * 0.042, 0.088, -0.005], [0.018, 0.034, 0.012], C(o.ear), 8, 6); egg(b, [s * 0.042, 0.083, 0.005], [0.01, 0.02, 0.006], p, 6, 5); rod(b, [s * 0.017, 0.039, 0.056], [s * 0.038, 0.036, 0.05], 0.0035, C('#4a3a2c')); for (const y of [0.004, 0.013]) rod(b, [s * 0.02, y, 0.068], [s * 0.085, y + 0.006, 0.058], 0.0012, w); } }
 /** Pangur on her feet: the body from the hips forward, one leg from its joint down, the tail from its root. */
-function catBody(b) { const w = C('#f3efe6'), g = C('#d08a48'); egg(b, [0, 0, 0], [0.066, 0.075, 0.095], w, 14, 9); egg(b, [0, 0.008, 0.11], [0.06, 0.066, 0.15], w, 14, 9); egg(b, [0, 0.012, 0.2], [0.056, 0.068, 0.075], w, 12, 8); egg(b, [0, 0.05, 0.245], [0.042, 0.055, 0.05], w, 12, 8); egg(b, [0.012, 0.045, 0.03], [0.05, 0.036, 0.085], g, 12, 8); }
-function catLeg(b) { const w = C('#f3efe6'); egg(b, [0, -0.035, 0], [0.028, 0.06, 0.036], w, 9, 7); egg(b, [0, -0.1, 0.003], [0.017, 0.06, 0.02], w, 8, 6); egg(b, [0, -0.156, 0.013], [0.02, 0.014, 0.029], C('#fbf8f2'), 8, 6); }
-function catTail(b) { let l = [0, 0, 0]; for (let i = 1; i <= 8; i++) { const a = i / 8, q = [0, 0.27 * a, -0.09 * Math.sin(a * 2.6)]; egg(b, q, [0.021 - a * 0.005, 0.03, 0.021 - a * 0.005], C(i > 5 ? '#d08a48' : '#f3efe6'), 8, 6); l = q; } }
+export function catBody(b, o = PANGUR) { const w = C(o.fur), g = C(o.patch); egg(b, [0, 0, 0], [0.066, 0.075, 0.095], w, 14, 9); egg(b, [0, 0.008, 0.11], [0.06, 0.066, 0.15], w, 14, 9); egg(b, [0, 0.012, 0.2], [0.056, 0.068, 0.075], w, 12, 8); egg(b, [0, 0.05, 0.245], [0.042, 0.055, 0.05], w, 12, 8); egg(b, [0.012, 0.045, 0.03], [0.05, 0.036, 0.085], g, 12, 8); }
+export function catLeg(b, o = PANGUR) { const w = C(o.fur); egg(b, [0, -0.035, 0], [0.028, 0.06, 0.036], w, 9, 7); egg(b, [0, -0.1, 0.003], [0.017, 0.06, 0.02], w, 8, 6); egg(b, [0, -0.156, 0.013], [0.02, 0.014, 0.029], C(o.soft), 8, 6); }
+export function catTail(b, o = PANGUR) { let l = [0, 0, 0]; for (let i = 1; i <= 8; i++) { const a = i / 8, q = [0, 0.27 * a, -0.09 * Math.sin(a * 2.6)]; egg(b, q, [0.021 - a * 0.005, 0.03, 0.021 - a * 0.005], C(i > 5 ? o.patch : o.fur), 8, 6); l = q; } }
 /** What reminds of a catch, small enough for the window sill; i as in CATCH. */
 function trophy(b, i) {
   const wood = C('#8a6038', 0.2), glass = [150, 190, 170, 170], brown = C('#5b3d28', 0.15), red = C('#c4452e', 0.2);

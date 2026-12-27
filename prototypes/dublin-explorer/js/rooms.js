@@ -6,6 +6,8 @@
 // somebody opens the door. The door is in the wall at +z. They are simplified: what is known about the real rooms and
 // what is made up stands in evidence/door.md, iteration 31. Who does what in them: inside.js; the texts: roomlore.js.
 import { Howth } from './howth.js';
+import { carriage, CAR } from './ride.js';
+import { MISSION } from './story.js';
 import { MRG, LINES } from './mrg.js';
 import { SIGN_UV, matUV } from './mats.js';
 import { WALL_UV } from './scrawl.js';
@@ -288,8 +290,9 @@ function cell(m) {
   { const q = m.wall('n', true); q.box(0.6, 2.2, 0, 0.98, 0, 0.55, L.wood, OAK); q.box(1.1, 1.5, 0.98, 1.3, 0.15, 0.4, L.white, C('#26282f', 0.3)); m.pic(m.wall('n'), 2, -1.9, -1.1, 1.5, 2.3); m.cup(0.95, 0.98, -d / 2 + 0.3); } m.b.cyl(-w / 2 + 0.45, d / 2 - 0.5, 0, 0.3, 0.13, 0.17, 14, L.white, grey);
   m.stand(-0.25, z - 0.75, 0, 'talk', { ...GARDA, body: 'm', skin: '#e8b896', beard: true, prop: 'cup' }); m.pendant(0, 0.5, 2.3, C('#5d6a62'), 0.7); m.light(0, 2.4, -2.3, 0.5); m.murmur = 0; m.quiet = true;
 }
+SIZE.dart = CAR; HALL.dart = m => carriage(m, MISSION.steps[0].look);
 const TRIP = { howth: Howth }; // whole landscapes, for the day trips
-export const ROOM_IDS = [...Object.keys(PUB), ...Object.keys(SIZE)];
+export const ROOM_IDS = [...Object.keys(PUB), ...Object.keys(SIZE)].filter(id => id !== 'dart'); // the way home is no house
 export const PUBS = Object.keys(PUB).length;
 export const isPub = id => !!(PUB[id] || TAVERN[id]);
 /** Build a room; ctx = { r, models, randomLook }. */
