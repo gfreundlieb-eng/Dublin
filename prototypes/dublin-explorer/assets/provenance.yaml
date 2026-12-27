@@ -102,3 +102,51 @@
 - path: assets/sounds.bin.json
   sha256: 6c902184b7939afe1cbc6f83ef27083c7ad6e4e215e63316fd58a36e1a64ad2e
   origin: ai # 28 sounds (rain, city, voices, steps, bells, animals, vehicles, fire), tool: ElevenLabs eleven_text_to_sound_v3, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices.json
+  sha256: d0c4e10afbaa3f78a3491a381aad35a85cccd6988433e6a9ddb1938d7abdd1c0
+  origin: ai # index of the recorded voices, made by script
+- path: assets/voices_byrne.bin.json
+  sha256: 5cf499b63ca1a8f088428cf4f8f566e29fd381a905dc25a662ac9395d15bac35
+  origin: ai # recorded lines of the people in the game, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_case.bin.json
+  sha256: a7da41747cae77290684f7a181e9337d3e6e7c2971fe47b53a36ba4604ab5630
+  origin: ai # recorded lines of the people in the game, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_ciara.bin.json
+  sha256: bf5323961ddbc5d50315763fe52b35e14bfa5b80c4dbc01be17297aa1403851f
+  origin: ai # recorded lines of the people in the game, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_declan.bin.json
+  sha256: 84e3187818e468d4d65bc116c36bb269762d85aea8c66361f361bdf34454898e
+  origin: ai # recorded lines of the people in the game, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_fitzgerald.bin.json
+  sha256: 279c620d31eb55c1cba8a946c1788f206a33faab4970ba76196ab5b2ba299eb7
+  origin: ai # recorded lines of the people in the game, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_kavanagh.bin.json
+  sha256: a434f766f76f0fcb98710629b9033c92f275a4a92e4eb04956b3ae1b92d2ad3c
+  origin: ai # recorded lines of the people in the game, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_mission.bin.json
+  sha256: 136552d3ee4e4d2b9085e082d6980248ad39d53fbd817df0213c901cc257c724
+  origin: ai # recorded lines of the people in the game, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_nolan.bin.json
+  sha256: 107ce6c16b61a3da7d0345c3362722877a14635221d5ebeb6cec379ad41bc8b8
+  origin: ai # recorded lines of the people in the game, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_post.bin.json
+  sha256: aa0a0f8660efa1561f70671a07eaf043cc95cfbed74da679d218500cbedf6251
+  origin: ai # recorded lines of the people in the game, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_pubs.bin.json
+  sha256: 10080890df4553c02a55a1c8b3233432378d1b6107dde1c35715b103b0db7abd
+  origin: ai # recorded lines of the people in the game, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_saoirse.bin.json
+  sha256: 00016b8a2eecb2ea6aeaaa3b9de93d609e770094a2d193cd591319bae1a1222b
+  origin: ai # recorded lines of the people in the game, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_shops.bin.json
+  sha256: a7b1246daa4674648f2ac80b01f793af242ddbba483351da0dbbc11f6830e47c
+  origin: ai # recorded lines of the people in the game, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_tadhg.bin.json
+  sha256: 83184112d9a7763399e7829a883062c326a3b46b26e9c308abfce6837dbce6b8
+  origin: ai # recorded lines of the people in the game, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_tourists.bin.json
+  sha256: 939bc049b01139223ecb7a32caf3612b9e1c4d679949222d3e5f0fa263176f6b
+  origin: ai # recorded lines of the people in the game, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_zuzia.bin.json
+  sha256: cc62ccc5d554153a32a2089a89538493881c335eeeec7ba88fbdf25ce4488c91
+  origin: ai # recorded lines of the people in the game, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg

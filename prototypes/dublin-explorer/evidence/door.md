@@ -579,3 +579,9 @@ Checked: 2.5 percent more triangles in the whole city than before iteration 57; 
 Asked: Use ElevenLabs for sound effects that are better and more realistic
 Changed: 28 sounds made with ElevenLabs (assets/sounds.bin.json): rain, city, voices, cafe, stadium, sea, engine, tyres, fire, cheer, groan, gull, splash, bells, tram bell, bark, quack, train, shop bell, four dry and four wet steps. js/sound.js unpacks each one when it is first heard; the calculated sounds stay as a fallback. New: a shop bell when entering, a cafe with cups, a fire that crackles, a tram bell of its own. Music stays calculated. Credits name ElevenLabs.
 Checked: 28 of 28 sounds decode; no jump where loops start again; steps never repeat; cafe, pub, shops and fire play the right sound; tests t44-t52, t55, t57-t60, chat, tram2, f6 without errors. Not listened to by ear; not tested on real devices.
+
+## Iteration 61: own recorded voices for the people of the city
+
+Asked: better voices from ElevenLabs instead of the computer voice, a different one for each person
+Changed: 49 AI voices (ElevenLabs eleven_v4) speak 386 lines: friends, everyday talks, mission, tourists, pubs, shops, post, the case, the hurling coach. Stored per person, fetched when the player comes near; the sentence being spoken is marked; Slowly stretches the time and keeps the pitch; the voice of the device stays for signs, sights, words and cafe guests, and steps in if a recording does not come
+Checked: all 386 recordings found and decoded; cuts compared with word times; marks, Slowly, stop, fallback, thief's voice; t44-t52, t55, t57-t61, chat, tram2, f6, miss, m2, pub on dist without errors. Not listened to, no real device

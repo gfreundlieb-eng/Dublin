@@ -52,6 +52,9 @@ window.CONFIG = {
   tram_wait: { value: 6, min: 1, max: 30, step: 1 }, // Luas: seconds at a stop
   traffic_speed: { value: 1, min: 0, max: 2, step: 0.1 }, // how fast taxis, the bus and bicycles go, 0 = they stand still
   sound_volume: { value: 0.8, min: 0, max: 1, step: 0.05 }, // loudness of everything; the player can also switch it off
+  voice_volume: { value: 0.95, min: 0, max: 1.5, step: 0.05 }, // loudness of the recorded voices
+  voice_slow: { value: 0.74, min: 0.5, max: 1, step: 0.02 }, // speed of the recorded voices after a tap on Slowly
+  voice_wait: { value: 4, min: 1, max: 15, step: 0.5 }, // seconds until the voice of the tablet reads instead, if a recording does not come
   music_volume: { value: 0.7, min: 0, max: 1, step: 0.05 }, // loudness of the buskers, the bells in Smithfield and the title tune
   match_speed: { value: 1, min: 0, max: 2, step: 0.1 }, // how fast the hurling match in Croke Park is played, 0 = it stands still
   final_tasks_sights: { value: 6, min: 0, max: 12, step: 1 }, // sights found before quiz and postcard open

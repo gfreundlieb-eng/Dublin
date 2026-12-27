@@ -106,6 +106,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Die Four Courts am Nordkai (iteration 58)
 - [x] Das Glas-Kaufhaus am St Stephen's Green (iteration 59)
 - [x] Echte Klänge aus ElevenLabs: Regen, Schritte, Möwen, Kamin, Café, Ladenglocke. (iteration 60)
+- [x] Eigene Stimmen für 49 Figuren aus ElevenLabs statt der Computerstimme. (iteration 61)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

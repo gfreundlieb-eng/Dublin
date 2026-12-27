@@ -7,12 +7,12 @@
 const base = { top: 'coat', beard: false, prop: null, scarf: null }, GREEN = '#2f6b45', BLUE = '#28509c';
 /** f = woman; green = colour of the coat (else blue); gl = glasses; hat. The four together fit only one person. */
 export const SUSPECTS = [
-  { name: 'Fiona Daly', job: 'a painter', f: 1, green: 1, gl: 0, hat: 1, face: '👩‍🎨', why: 'I wanted to paint like the monks. I only needed the book for one night!' },
-  { name: 'Conor Walsh', job: 'a bookseller', f: 0, green: 1, gl: 1, hat: 0, face: '👨‍💼', why: 'All my life I have sold books, but never such a beautiful one. I just wanted to hold it.' },
-  { name: 'Emily Hart', job: 'a tourist', f: 1, green: 0, gl: 1, hat: 0, face: '👱‍♀️', why: 'You can only see two pages a day! I wanted to know what was on the other pages.' },
-  { name: 'Sean Murphy', job: 'a street musician', f: 0, green: 1, gl: 0, hat: 1, face: '🧑‍🎤', why: 'I was writing a song about the book. I needed some ideas!' },
-  { name: 'Grace Burke', job: 'a teacher', f: 1, green: 0, gl: 1, hat: 1, face: '👩‍🏫', why: 'My students never believed me that the book was real. I wanted to show it to them.' },
-  { name: 'Professor Quinn', job: 'a historian', f: 0, green: 0, gl: 0, hat: 0, face: '👨‍🏫', why: 'I found a mistake in my own book about it. I had to check one page!' },
+  { name: 'Fiona Daly', voice: 'louise', job: 'a painter', f: 1, green: 1, gl: 0, hat: 1, face: '👩‍🎨', why: 'I wanted to paint like the monks. I only needed the book for one night!' },
+  { name: 'Conor Walsh', voice: 'daniel', job: 'a bookseller', f: 0, green: 1, gl: 1, hat: 0, face: '👨‍💼', why: 'All my life I have sold books, but never such a beautiful one. I just wanted to hold it.' },
+  { name: 'Emily Hart', voice: 'laura', job: 'a tourist', f: 1, green: 0, gl: 1, hat: 0, face: '👱‍♀️', why: 'You can only see two pages a day! I wanted to know what was on the other pages.' },
+  { name: 'Sean Murphy', voice: 'sean', job: 'a street musician', f: 0, green: 1, gl: 0, hat: 1, face: '🧑‍🎤', why: 'I was writing a song about the book. I needed some ideas!' },
+  { name: 'Grace Burke', voice: 'orna', job: 'a teacher', f: 1, green: 0, gl: 1, hat: 1, face: '👩‍🏫', why: 'My students never believed me that the book was real. I wanted to show it to them.' },
+  { name: 'Professor Quinn', voice: 'alan', job: 'a historian', f: 0, green: 0, gl: 0, hat: 0, face: '👨‍🏫', why: 'I found a mistake in my own book about it. I had to check one page!' },
 ];
 const lookOf = s => ({ ...base, topCol: s.green ? GREEN : BLUE, shirtCol: '#e9e6df', hair: s.f ? 'long' : 'parted', hairCol: '#4a2f1d', skin: '#e8b896', hat: s.hat ? 'cap' : 'none', hatCol: '#4a4a52', wear: { glasses: !!s.gl }, bottom: 'trousers', bottomCol: '#2a2d38', shoeCol: '#1b1a1a' });
 const HIDE = [{ at: [142, 2], name: 'Tara Street station', say: 'the station in Tara Street' }, { at: [98, 474], name: 'the bandstand in the park', say: "the bandstand in St Stephen's Green" }, { at: [-324, 264], name: 'the castle gate', say: 'the gate of Dublin Castle' }, { at: [-141, 104], name: "the Ha'penny Bridge", say: "the Ha'penny Bridge" }];
@@ -47,7 +47,7 @@ export class Case {
   }
   next() { const s = this.st, i = [0, 1, 2, 3].find(k => !s.seen.includes(k)); return !s.on ? null : s.caught ? 'case:thief' : i === undefined ? 'case:chief' : 'case:' + i; }
   go(t) { this.ui.S().target = t; this.ui.save(); this.ui.stage(); this.ui.closeModal(); }
-  talk(el, text, body) { const { canSpeak, say } = this.ui; if (canSpeak()) say(text, { body, el }); }
+  talk(el, text, body, who) { const { canSpeak, say } = this.ui; if (canSpeak()) say(text, { body, el, who }); }
   open() {
     const { openModal, head, esc, canSpeak } = this.ui, s = this.st; if (s.on) return this.file();
     const t = s.n ? 'You again! I am so glad. You won\'t believe it: somebody has taken the book AGAIN. Will you help me?' : "Thank goodness, you're here! I'm Inspector Moore. The Book of Kells has disappeared. It is 1,200 years old, and it is raining outside! I need somebody with good ears and good eyes.";
@@ -77,7 +77,7 @@ export class Case {
   confront() {
     const { openModal, head, esc, answers, sound, easy, canSpeak } = this.ui, T = this.thief, s = this.st, b = T.f ? 'f' : 'm'; const hi = 'Me? Oh … good evening. I am just … er … enjoying the rain.';
     openModal(`${head(T.face, T.name, T.job[0].toUpperCase() + T.job.slice(1))}<div class="body"><div class="tour"><div class="av">${T.face}</div><div class="bubble"><span>“${esc(hi)}”</span></div></div><h3>What do you ask? Choose the correct question.${easy() ? '<br><span class="de">🇩🇪 Du willst wissen: Warum haben Sie das Buch genommen?</span>' : ''}</h3><div class="ans">${answers(['Why did you take the book?', 'Why did you took the book?', 'Why you have taken the book?'], 'conf' + s.n)}</div><div class="fb" aria-live="polite"></div></div>`, c => {
-      this.talk(c.querySelector('.bubble span'), hi, b); c.querySelectorAll('.ans button').forEach(q => q.onclick = () => { if (+q.dataset.i) { s.slips++; q.classList.add('no'); sound.play('wrong', 0.6); c.querySelector('.fb').textContent = '✗ After “did” the verb stays in its first form: did … take.'; return; } this.solved(); }); });
+      this.talk(c.querySelector('.bubble span'), hi, b, T.voice); c.querySelectorAll('.ans button').forEach(q => q.onclick = () => { if (+q.dataset.i) { s.slips++; q.classList.add('no'); sound.play('wrong', 0.6); c.querySelector('.fb').textContent = '✗ After “did” the verb stays in its first form: did … take.'; return; } this.solved(); }); });
   }
   solved() {
     const { openModal, head, esc, addPoints, tune, save, sound, did, cheer, S } = this.ui, T = this.thief, s = this.st, gain = Math.max(10, tune.points_case - s.wrong * 10 - s.slips * 2); s.n++; s.on = false; s.caught = false; if (S().target?.startsWith('case:')) S().target = null; addPoints(gain); did('case'); save(); this.ui.stage(); sound.play('found', 0.8); cheer('🔎', 'Case solved!', 'The Book of Kells is safe');
