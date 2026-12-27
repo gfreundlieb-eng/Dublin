@@ -15,7 +15,8 @@ import { DEEP } from './skin.js';
 import { PHOTO, PhotoSky } from './sky.js';
 import { Evening, EVENING, DUSK_SKY, WET } from './evening.js';
 
-const HEATH = 46; // short grass and sand: the one solid, tinted layer behind the leaves (textures.js)
+const HEATH = 47; // short grass and sand: the one solid, tinted layer behind the leaves (textures.js)
+const TUFT = 46; // long grass: bends in the wind (moher.js)
 export const CUT_LAYER = 24; // layers >= this are alpha-cutout (foliage); below, alpha is a tint mask: 1 = keep texture colour, 0.5 = fully tinted by vertex colour
 
 const COMMON = `
@@ -77,9 +78,9 @@ vec3 light(vec3 base, vec3 n, vec3 wp, float sh, float spec){
 
 const STATIC_VS = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNrm; layout(location=2) in vec2 aUV; layout(location=3) in float aLayer; layout(location=4) in vec4 aCol;
-uniform mat4 uVP, uModel, uLightVP;
+uniform mat4 uVP, uModel, uLightVP; uniform vec3 uWind;
 out vec3 vW; out vec3 vN; out vec2 vUV; flat out float vL; out vec4 vC; out vec4 vSh; flat out float vTop;
-void main(){ vTop = aPos.y; vec4 w = uModel * vec4(aPos, 1.0); vW = w.xyz; vN = mat3(uModel) * aNrm; vUV = aUV; vL = aLayer; vC = aCol; vSh = uLightVP * w; gl_Position = uVP * w; }`;
+void main(){ vTop = aPos.y; vec4 w = uModel * vec4(aPos, 1.0); if (aLayer == ${TUFT}.0) { float k = (1.0 - aUV.y) * (0.55 + 0.45 * sin(uWind.z * 2.3 - w.x * 0.35 - w.z * 0.2) + 0.12 * sin(uWind.z * 11.0 + w.x * 3.0)); w.xz += uWind.xy * k * 0.34; w.y -= length(uWind.xy) * k * k * 0.12; } vW = w.xyz; vN = mat3(uModel) * aNrm; vUV = aUV; vL = aLayer; vC = aCol; vSh = uLightVP * w; gl_Position = uVP * w; }`;
 // Two programs from one text. Solid things (cut = false) never throw a point away, so the graphics chip can skip all that lies
 // behind something else before it works out colours. Leaves and railings (cut = true), and mirrors, need the slow way.
 const staticFS = cut => `#version 300 es
@@ -537,7 +538,7 @@ export class Renderer {
   /** depth = only distances. On the screen the solid part of each mesh is drawn first; drawCut() adds leaves and railings. */
   useStatic(depth, cut = this.evening.drawing) {
     const gl = this.gl, pr = depth ? this.progs.dst : cut ? this.progs.cut : this.progs.st; this.whole = depth || cut; if (!this.whole) this.later.length = 0; gl.useProgram(pr.p);
-    if (!depth) { this.setEnv(pr); gl.uniform4f(pr.u.uTint, 1, 1, 1, 1);
+    if (!depth) { this.setEnv(pr); gl.uniform4f(pr.u.uTint, 1, 1, 1, 1); gl.uniform3fv(pr.u.uWind, this.wind || [0, 0, 0]);
       gl.uniform1f(pr.u.uRelief, this.relief); gl.uniform1f(pr.u.uRecess, this.recess); gl.uniform1f(pr.u.uGloss, this.gloss); gl.uniform2fv(pr.u.uWear, this.dirt); gl.uniform3fv(pr.u.uSkyTop, this.env.skyTop); gl.uniform3fv(pr.u.uSkyHor, this.env.skyHor); gl.uniform1fv(pr.u.uReliefIx, this.reliefIx);
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.nrmArr); gl.uniform1i(pr.u.uNrm, 2);
     } else gl.uniformMatrix4fv(pr.u.uLightVP, false, this.depthVP);

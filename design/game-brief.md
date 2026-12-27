@@ -127,6 +127,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Howth: Hafenkatze, Seemannsknoten, Postkarte fürs Hostel und die Rückfahrt im DART mit der schlafenden Sophie (iteration 79)
 - [x] Tagesausflug nach Glendalough: Busfahrt durch die Wicklow Mountains, Rundturm, zwei Seen, Wasserfall und zwei Pubs (iteration 80)
 - [x] Glendalough gemütlich: Stempelheft, nasse Socken und Bramble, Kakao unter Sternen, Handschuhe von Breda (iteration 81)
+- [x] Tagesausflug zu den Cliffs of Moher: Busfahrt nach Westen, Klippenweg mit Wind, O'Brien's Tower, zwei Pubs in Doolin und Sonnenuntergang mit allen (iteration 82)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

@@ -61,6 +61,11 @@ export class Sound {
   beat(low) {
     const c = this.ctx; if (!this.on || !c || c.state !== 'running') return; const t = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(low ? 150 : 270, t); o.frequency.exponentialRampToValueAtTime(low ? 72 : 170, t + 0.07); g.gain.setValueAtTime(low ? 0.9 : 0.45, t); g.gain.exponentialRampToValueAtTime(0.001, t + (low ? 0.28 : 0.12)); o.connect(g); g.connect(this.out); o.start(t); o.stop(t + 0.3); o.onended = () => g.disconnect();
   }
+  /** One note of a tin whistle. */
+  whistle(f, len = 0.42) {
+    const c = this.ctx; if (!this.on || !c || c.state !== 'running') return; const t = c.currentTime + 0.01, g = c.createGain(), lfo = c.createOscillator(), deep = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.2, t + 0.035); g.gain.setValueAtTime(0.17, t + len * 0.7); g.gain.exponentialRampToValueAtTime(0.0008, t + len); g.connect(this.world); lfo.frequency.value = 5.4; deep.gain.value = f * 0.006; lfo.connect(deep); lfo.start(t); lfo.stop(t + len);
+    for (const [k, v] of [[1, 1], [2, 0.32], [3, 0.09]]) { const o = c.createOscillator(), a = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f * k * 1.02, t); o.frequency.exponentialRampToValueAtTime(f * k, t + 0.04); deep.connect(o.frequency); a.gain.value = v; o.connect(a); a.connect(g); o.start(t); o.stop(t + len + 0.02); }
+  }
   /** A robin: n quick notes that slide up or down; at = [x, z]. */
   chirp(at, n = 3) {
     const c = this.ctx; if (!this.on || !c || c.state !== 'running') return; const k = near(flat(this.ear, at[0], at[1]), 7, 40); if (k < 0.02) return; let t = c.currentTime + 0.02;
@@ -88,7 +93,8 @@ export class Sound {
   }
   /** A day by the sea: waves, gulls, voices at the harbour, steps on stone or gravel. */
   seaside(dt, w) {
-    const m = w.room, p = w.player.pos, R = this.R, mine = ['sea', 'folk', 'tavern', 'fall'], glen = m.lake; for (const id of Object.keys(this.loops)) if (!mine.includes(id)) this.hold(id, this.loops[id].name, 0);
+    const m = w.room, p = w.player.pos, R = this.R, mine = ['sea', 'folk', 'tavern', 'fall', 'wind'], glen = m.lake; for (const id of Object.keys(this.loops)) if (!mine.includes(id)) this.hold(id, this.loops[id].name, 0);
+    if (m.gust) { const g = m.gust(...p) * this.tune.wind; this.hold('wind', 'rain', 0.05 + g * 0.34, { rate: 0.34 + g * 0.16, cut: 420 + g * 620 }); }
     if (glen) { const F = m.fall, d = Math.hypot(F.x - p[0], F.z - p[2]); this.hold('fall', 'rain', 0.75 / (1 + (d / 11) ** 2), { x: F.x, z: F.z, rate: 0.62 }); this.hold('sea', 'rain', this.tune.sea_volume * 0.13, { rate: 0.4, cut: 700 }); } else this.hold('sea', 'sea', this.tune.sea_volume * (0.45 + 0.55 / (1 + Math.max(0, p[1]) * 0.05)) * (p[0] < 20 ? 0.6 : 1)); let folk = 0; for (const c of m.people) folk += 1 / (1 + (c.far / 5) ** 2); this.hold('folk', 'murmur', Math.min(0.16, folk * 0.03));
     { let v = 0, name = 'jig'; for (const d of m.doors) { const q = 1 / (1 + (Math.hypot(d.pos[0] - p[0], d.pos[1] - p[2]) / 6) ** 2); if (q > v) { v = q; name = d.tune; } } if (v > 0.06) this.hold('tavern', name, v * 0.3); else if (this.loops.tavern) this.hold('tavern', this.loops.tavern.name, 0); } // music through the door of the pub
     this.gullT -= dt; if (this.gullT <= 0) { this.gullT = (glen ? 2 : 4) + R() * 9; const a = R() * 6.283, d = (glen ? 5 : 12) + R() * 24, at = [p[0] + Math.sin(a) * d, p[2] + Math.cos(a) * d]; if (glen) { R() < 0.16 ? this.play('baa', 0.3, { at: [58, -10], end: 60, ref: 9, rate: 0.85 + R() * 0.3 }) : this.chirp(at, 2 + Math.floor(R() * 5)); } else this.play('gull', 0.42, { at: [p[0] + Math.sin(a) * d, p[2] + Math.cos(a) * d], end: 90, ref: 22, rate: 0.88 + R() * 0.26 }); }

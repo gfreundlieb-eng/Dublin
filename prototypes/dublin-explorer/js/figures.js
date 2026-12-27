@@ -142,9 +142,9 @@ export function swing(ch, dt, on, amount) {
     else {
       const v = w.map((q, j) => (q - s.p[j]) / dt), q = Math.min(1, dt * 14), n = v.map((u, j) => s.v[j] + (u - s.v[j]) * q), acc = n.map((u, j) => (u - s.v[j]) / dt); s.v = n; s.p = w;
       const loc = u => [u[0] * c - u[2] * e, u[1], u[0] * e + u[2] * c], lv = loc(n), la = loc(acc).map(u => Math.max(-30, Math.min(30, u)));
-      const wind = Math.min(1, Math.abs(lv[2]) / 7) * Math.sign(lv[2]) * h.wind * 9, up = -la[1] * h.push * 0.6;
+      const W = ch.constructor.breeze, B = W ? loc([W[0], 0, W[1]]).map(u => u * h.wind * 9 * (0.8 + 0.3 * Math.sin(W[2] * 7.3 + (ch.uid || 0) * 2.1) + 0.14 * Math.sin(W[2] * 17 + (ch.uid || 0)))) : null, wind = Math.min(1, Math.abs(lv[2]) / 7) * Math.sign(lv[2]) * h.wind * 9 - (B ? B[2] : 0), side = B ? B[0] * amount : 0, up = -la[1] * h.push * 0.6;
       for (let left = Math.min(dt, 0.1); left > 1e-5; left -= 0.012) { const t = Math.min(left, 0.012); // x > 0 swings back, z > 0 to the left
-        s.dx += (h.k * (wind * amount - s.x) - h.c * s.dx + (la[2] * h.push + up * (0.4 + Math.abs(s.x))) * h.k * 0.3 * amount) * t; s.dz += (-h.k * s.z - h.c * s.dz - la[0] * h.push * h.k * 0.3 * amount) * t; s.x += s.dx * t; s.z += s.dz * t;
+        s.dx += (h.k * (wind * amount - s.x) - h.c * s.dx + (la[2] * h.push + up * (0.4 + Math.abs(s.x))) * h.k * 0.3 * amount) * t; s.dz += (h.k * (side - s.z) - h.c * s.dz - la[0] * h.push * h.k * 0.3 * amount) * t; s.x += s.dx * t; s.z += s.dz * t;
         const x = Math.max(-h.lim[0], Math.min(h.lim[1], s.x)), z = Math.max(-h.lim[2], Math.min(h.lim[2], s.z)); if (x !== s.x) { s.x = x; s.dx *= -0.2; } if (z !== s.z) { s.z = z; s.dz *= -0.2; } }
     }
     m4.fromRT(ROT, [Math.sin(s.x / 2), 0, Math.sin(s.z / 2), Math.sqrt(Math.max(0, 1 - Math.sin(s.x / 2) ** 2 - Math.sin(s.z / 2) ** 2))], [0, 0, 0]); TMP.set(O.subarray(from, from + 16)); TMP[12] -= A[0]; TMP[13] -= A[1]; TMP[14] -= A[2];

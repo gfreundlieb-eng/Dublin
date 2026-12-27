@@ -104,6 +104,9 @@ window.CONFIG = {
   ride_speed: { value: 17, min: 4, max: 30, step: 1 }, // how fast the train home drives, metres per second
   ride_leg: { value: 210, min: 60, max: 600, step: 10 }, // from one station to the next, metres
   bus_speed: { value: 16, min: 4, max: 30, step: 1 }, // how fast the bus to Glendalough drives, metres per second
+  break_wait: { value: 40, min: 10, max: 120, step: 5 }, // how long the bus to the west waits at the rest stop, seconds
+  sunset_wait: { value: 48, min: 10, max: 180, step: 2 }, // from sitting down on the last bench until the sun has gone, seconds
+  wind: { value: 1, min: 0, max: 2, step: 0.05 }, // the wind on the Cliffs of Moher: hair, jackets, grass, its sound
   bus_leg: { value: 360, min: 80, max: 900, step: 10 }, // from one stop of the bus to the next, metres
   sheep_wait: { value: 45, min: 5, max: 120, step: 5 }, // after so many seconds the sheep on the road go away alone
   bird_wait: { value: 5, min: 2, max: 15, step: 1 }, // so long one has to stand still until the blackbird comes, seconds

@@ -71,7 +71,7 @@ const CHIN = { idle: 0.16, talk: 0.1, walk: 0.08 }; // how far the head is lifte
 const CALM = { idle: 1, talk: 0.45 }; // how far the wide, tense poses are brought to a relaxed one
 const ONE = [1, 1], TURN = m4.create(), TURNED = m4.create();
 export class Character {
-  static ink = 1; static eyes = 0; static sway = 1; static loose = [1, 1]; // set by game.js from config.js
+  static ink = 1; static eyes = 0; static sway = 1; static breeze = null; static loose = [1, 1]; // set by game.js from config.js
   constructor(model, look) {
     this.m = model; this.look = { ...look };
     this.pos = [0, 0, 0]; this.yaw = 0; this.scale = 1;
