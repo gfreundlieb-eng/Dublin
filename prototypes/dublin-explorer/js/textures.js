@@ -1,4 +1,5 @@
 // Procedural texture array (512x512 layers). Non-cutout layers: alpha 1 = keep colour, alpha 0.5 = tinted by vertex colour.
+import { paintBoards } from './cars.js';
 import { rng } from './math.js';
 import { paintPubs } from './pubsigns.js';
 import { paintRooms } from './roomart.js';
@@ -288,7 +289,7 @@ export function buildTextures(kenneyImg) {
     row(0, '#1b1b1b', '#ffffff', 'GENERATOR', '900 44px Arial, sans-serif');
     row(1, '#111111', '#e8d9a8', 'GUINNESS STOREHOUSE', 'bold 34px Georgia, serif');
     row(2, '#f4f4f0', '#1d6b3a', 'Smithfield', 'bold 30px Arial, sans-serif', 'Margadh na Feirme');
-    layers[L.signs2] = c; // canvas alpha is 1 everywhere
+    paintBoards(g, S); layers[L.signs2] = c; // canvas alpha is 1 everywhere
   }
   // autumn leaves: a cluster on a tree and single ones on the ground; own numbers, so that the layers above stay as they were
   const q = rng(1010), tone = () => { const v = q(); return v < 0.4 ? `rgb(${170 + q() * 50 | 0},${75 + q() * 35 | 0},25)` : v < 0.75 ? `rgb(${190 + q() * 40 | 0},${120 + q() * 40 | 0},35)` : `rgb(${120 + q() * 40 | 0},${45 + q() * 25 | 0},25)`; };

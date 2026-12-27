@@ -555,3 +555,9 @@ Checked: t55 (sizes, saving, other players, swimming), t44 to t52, chat, tram2, 
 Asked: make the movements looser
 Changed: js/move.js: hips turn and drop with the steps, shoulders turn against them, straighter back, arms swing like pendulums, the foot in the air is lifted less; standing people shift their weight from leg to leg and breathe; a soft lean when somebody starts, stops or takes a curve; loose_walk and loose_stand in config.js
 Checked: measured: feet on the ground stay where they were; no jumps between frames, teleport and stopping fine; 18 microseconds more per person within 20 m; t44 to t52, t55, chat, tram2, miss and the friends test pass; pictures before and after compared (above before, below after); not tried on a real tablet
+
+## Iteration 57: more kinds of cars, LOOK LEFT and LOOK RIGHT on the road
+
+Asked: more varied cars, and the words for tourists on the ground
+Changed: js/cars.js: small cars, saloon, estate, SUV, two vans with signs and a Garda car, all calculated; 32 vehicles instead of 14, new one-way traffic along both quays; crossings with studs, LOOK RIGHT and LOOK LEFT with an arrow at 22 places; a short hint when somebody walks over them
+Checked: no way of the cars is blocked, nobody is stuck in two minutes of traffic, cars stop for the player; t44 to t52, t55, t57, chat, tram2 pass; pictures looked at; not tried on a real tablet

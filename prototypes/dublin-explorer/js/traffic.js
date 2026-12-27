@@ -11,6 +11,7 @@ import { m4, rng } from './math.js';
 import { Builder, C, WHITE } from './builder.js';
 import { L } from './textures.js';
 import { signUV } from './festive.js';
+import { CARS, vehicle, halfOf } from './cars.js';
 
 const UV = [[0, 0], [1, 0], [1, 1], [0, 1]], LIT = C('#fff3c4'), ROOM = C('#ffcc80'), TYRE = C('#15161a'), RED = C('#c81e1e', 0.6);
 const SKIN = ['#f3d1b8', '#e8b896', '#d9a27c', '#a8744e'];
@@ -80,7 +81,7 @@ const loop = (pts, off, r) => route([...offset(pts, off), ...offset(pts.slice().
 export class Traffic {
   constructor({ r, crowd, models, grid, W, tune }) {
     Object.assign(this, { r, crowd, grid, tune }); const R = this.R = rng(1987), pick = a => a[Math.floor(R() * a.length)]; let uid = 8000; this.sayT = 3;
-    const mesh = f => { const b = new Builder(); b.at(0, 0); f(b); return b.finish(r)[0]; }; this.mesh = { taxi: mesh(taxi), bus: mesh(bus), post: mesh(b => bicycle(b, true)), bike: mesh(b => bicycle(b, false)), wheel: mesh(spokes), crank: mesh(crank) };
+    const mesh = f => { const b = new Builder(); b.at(0, 0); f(b); return b.finish(r)[0]; }; this.mesh = { taxi: mesh(taxi), bus: mesh(bus), post: mesh(b => bicycle(b, true)), bike: mesh(b => bicycle(b, false)), wheel: mesh(spokes), crank: mesh(crank) }; for (const k in CARS) this.mesh[k] = mesh(b => vehicle(b, CARS[k])); this.look = W.look; this.lookT = 0; this.looked = { true: 0, false: 0 };
     const add = (look, x, z, yaw, clip, body = R() < 0.5 ? 'm' : 'f') => { const ch = new Character(models[body], { body, skin: pick(SKIN), beard: body === 'm' && R() < 0.3, patCol: '#ffffff', ...dress(R, body, 'stand'), ...look }); Object.assign(ch, { uid: uid++, greetT: 0, far: 1e9, animAcc: 0, kind: 'static', pos: [x, grid.ground(x, z), z], yaw }); ch.a.t = R() * 2; ch.play(clip, 0.01); crowd.all.push(ch); return ch; };
     this.people = [];
     /** Another person takes the place of the seller at a stall; the customer in the middle makes room. */
@@ -94,8 +95,11 @@ export class Traffic {
     const S = id => STREETS.find(s => s.id === id).pts, north = [[-60, -222], PLACE.spire, [0, -18]], west = [[2, 22], [-6, 154], [-30, 187], [-64, 193.4], [-92, 199.6], [-200, 220], [-312, 247.6]], back = a => a.slice().reverse();
     const city = route([...offset(north, 6.4), ...offset(west, 2.6), ...offset(back(west), 2.6), ...offset(back(north), 6.4)], 9);
     this.routes = { city, dame: loop([[-84, 200.1], [-200, 220], [-306, 246]], 5.1, 5), merrion: loop([[194.5, 236], [196, 262], [196, 420]], 2.5, 2.5), thomas: loop([[-672, 284], [-866, 283], [-985, 285]], 4, 4), green: route([[-55, 354.2], [135.8, 354.2], [135.8, 525.8], [-55.8, 525.8]].map(([x, z]) => [x > 0 ? x + 4.4 : x - 4.4, z > 400 ? z + 4.4 : z - 4.4]), 7) }; // round the Green, clockwise
-    this.cars = []; const car = (kind, way, s, v, rider) => this.cars.push({ kind, way, s, v: 0, max: v, rider, half: kind === 'bus' ? [1.3, 4.7] : kind === 'taxi' ? [0.95, 2.25] : [0.3, 0.9], pos: [0, 0, 0], yaw: 0, wait: 0, lamp: null });
-    for (let i = 0; i < 10; i++) car(i % 5 === 3 ? 'bus' : 'taxi', city, city.len * (i + 0.15) / 10, i % 5 === 3 ? 5.4 : 6 + (i % 3) * 0.2); car('taxi', this.routes.thomas, 40, 6); car('taxi', this.routes.thomas, 330, 5.8); car('taxi', this.routes.green, 60, 5.6); car('taxi', this.routes.green, 420, 5.8);
+    { const lane = (o, a, z) => { const l = offset(W.river, o).filter(p => p[0] > a && p[0] < z); return l.filter((_, i) => i % 6 === 0 || i === l.length - 1); }, n = lane(23.2, -845, -338), s = lane(-23.2, -845, -338).reverse(), e = -329.4, w = z => -851.3 - (z - 42) * 0.23, zs = s[s.length - 1][1] - 1, zn = n[0][1] + 1; // the quays are one-way streets: towards the city in the north, away from it in the south
+      this.routes.quays = route([...n, [e, n[n.length - 1][1] - 0.5], [e, s[0][1] + 0.5], ...s, [w(zs), zs], [w(zn), zn]], 6.5); }
+    this.cars = []; const car = (kind, way, s, v, rider) => this.cars.push({ kind, way, s, v: 0, max: v, rider, half: kind === 'bus' ? [1.3, 4.7] : kind === 'taxi' ? [0.95, 2.25] : CARS[kind] ? halfOf(kind) : [0.3, 0.9], pos: [0, 0, 0], yaw: 0, wait: 0, lamp: null });
+    const fleet = (way, kinds) => kinds.forEach((k, i) => car(k, way, way.len * (i + 0.15) / kinds.length, k === 'bus' ? 5.4 : 5.7 + (i * 7 % 5) * 0.12));
+    fleet(city, ['taxi', 'hatchred', 'mini', 'bus', 'saloon', 'bread', 'taxi', 'jeep', 'bus', 'miniyellow', 'garda', 'estate']); fleet(this.routes.quays, ['hatchblue', 'taxi', 'fish', 'jeepgreen', 'miniyellow', 'saloon', 'bus', 'hatchred', 'garda', 'estate', 'mini', 'bread']); fleet(this.routes.thomas, ['estate', 'taxi', 'hatchblue', 'fish']); fleet(this.routes.green, ['mini', 'taxi', 'jeep', 'hatchred']);
     for (const [way, s, look, v] of [['merrion', 20, POSTMAN, 3.4], ['merrion', 210, {}, 4.2], ['dame', 60, {}, 4], ['dame', 300, {}, 4.4], ['thomas', 200, {}, 4.1], ['green', 250, {}, 4.2]]) { const post = look === POSTMAN, c = add({ prop: null, ...look }, 0, 0, 0, 'sit', post ? 'm' : undefined); c.ride = { a: 0 }; if (!post) { c.look.hat = pick(['none', 'beanie', 'cap']); c.applyLook(); } car(post ? 'post' : 'bike', this.routes[way], s, v, c); }
     // the taxi rank by the chip shop
     this.rank = []; { const l = offset(S('dame'), 6.9), d0 = W.chips ? W.chips.d - 9 : 60; for (let i = 0; i < 4; i++) { const A = along(l, d0 + i * 5.6), x = A.p[0], z = A.p[1], yaw = Math.atan2(A.d[0], A.d[1]), c = Math.cos(yaw), s = Math.sin(yaw), q = [[-1, -2.3], [1, -2.3], [1, 2.3], [-1, 2.3]].map(([a, f]) => [x + a * c + f * s, z - a * s + f * c]); grid.fillPoly(q, k => { grid.walk[k] = 0; }); this.rank.push({ pos: [x, grid.ground(x, z), z], yaw }); } }
@@ -126,6 +130,8 @@ export class Traffic {
       if (c.rider && far < 7 && free < 2 && !(c.said > 0)) { c.said = 9; this.crowd.say(c.rider, c.kind === 'post' ? SAY.post : SAY.bike); } c.said = (c.said || 0) - dt;
       if (far < c.half[1] + 1) { const s = Math.sin(c.yaw), k = Math.cos(c.yaw), x = player.pos[0] - c.pos[0], z = player.pos[2] - c.pos[2], a = x * k - z * s, f = x * s + z * k, w = c.half[0] + 0.32; if (Math.abs(a) < w && Math.abs(f) < c.half[1] + 0.3) { const o = (a < 0 ? -w : w) - a, nx = player.pos[0] + o * k, nz = player.pos[2] - o * s; if (this.grid.canStand(nx, nz, 0.2)) { player.pos[0] = nx; player.pos[2] = nz; } } }
     }
+    // the words on the road: a friendly hint, at most twice for each side
+    this.lookT -= dt; if (this.lookT <= 0) { this.lookT = 0.4; const m = this.look.find(q => Math.hypot(q[0] - player.pos[0], q[1] - player.pos[2]) < 1.6); if (m && this.looked[m[2]] < 2 && this.onLook) { this.looked[m[2]]++; this.lookT = 25; this.onLook(m[2], m[3]); } }
     this.sayT -= dt; if (this.sayT <= 0) { this.sayT = 5 + this.R() * 4; const f = this.people.filter(q => q.far < 9); if (f.length) { const q = f[Math.floor(this.R() * f.length)]; this.crowd.say(q, q.say); } }
   }
   /** Draw everything near the camera; the same call serves the picture, the shadow and the mirror. */

@@ -102,6 +102,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Saoirse, Tadhg, Zuzia und Biscuit im neuen Stil, mit eigenen Gesichtern, Staturen und Gesten (iteration 54)
 - [x] Körpergröße und Statur im Editor (iteration 55)
 - [x] Lockereres Gehen und Stehen (iteration 56)
+- [x] Mehr verschiedene Autos, LOOK LEFT und LOOK RIGHT auf der Straße (iteration 57)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

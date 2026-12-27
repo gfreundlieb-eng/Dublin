@@ -4,6 +4,7 @@ import { Builder, C, WHITE } from './builder.js';
 import { L } from './textures.js';
 import { rng } from './math.js';
 import * as LAY from './layout.js';
+import { crossings } from './cars.js';
 import { buildLandmarks } from './landmarks.js';
 import { terraceHouse } from './terrace.js';
 import { buildCroke } from './croke.js';
@@ -196,6 +197,7 @@ export function buildWorld(r, kenney) {
       for (let i = 0; i + 1 < pts.length; i++) { b.at(pts[i][0], pts[i][1]); b.poly([M2[i], M2[i + 1], M1[i + 1], M1[i]], 0.15, L.paving, WHITE, 3); curbAlong(b, M1[i], M1[i + 1], 0, 0.15); curbAlong(b, M2[i + 1], M2[i], 0, 0.15); }
     }
   });
+  W.look = crossings(b, streets, (x, z) => !W.bridges.some(q => pointInPoly(x, z, q.poly)));
   // pavements in 2 m pieces, skipping pieces that fall on other carriageways / plazas / river
   const onOther = (x, z, s) => {
     for (const c of carriage) if (c.s !== s && pointInPoly(x, z, c.poly)) return true;
