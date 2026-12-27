@@ -163,9 +163,22 @@ export const SIGHTS = {
     facts: ['The Great Famine began in 1845. A plant disease destroyed the potatoes.', 'About one million people died, and at least one million left Ireland.', 'The artist Rowan Gillespie made the memorial. It has been in Dublin since 1997.'],
     check: { q: 'What destroyed the potatoes?', a: ['A big fire', 'A plant disease', 'The cold sea'], correct: 1 },
   },
+  fourcourts: {
+    title: 'The Four Courts', irish: 'Na Ceithre Cúirteanna', icon: '⚖️',
+    text: [
+      "Look for the big green [[dome]] and you will always know where you are! The Four Courts are a [[landmark]] on the north side of the river. If you walk from your hostel to Temple Bar along the quay, you pass them halfway.",
+      "This is the most important [[court]] building in Ireland. [[Judges]] and [[lawyers]] work here every day. The Supreme Court, the highest court in the country, sits here.",
+      "The architect James Gandon finished the building around 1800. Why “Four” Courts? In the past there were four different courts under one roof: Chancery, King's Bench, Exchequer and Common Pleas.",
+      "In April 1922 a group of armed men [[occupied]] the building. They were against the new treaty with Britain. In June the army of the new state fired at them with big guns. That was the beginning of the Irish [[civil war]]. There was a huge explosion, and hundreds of years of old [[records]] burned.",
+      "The building was [[restored]] and opened again in 1932. Look up at the roof! The man in the middle is Moses. Next to him stand [[Justice]] and [[Mercy]].",
+    ],
+    facts: ['The Four Courts got their name from four old courts under one roof.', 'In 1922 the building was destroyed, and hundreds of years of old papers burned.', 'It opened again in 1932. The Supreme Court of Ireland works here.'],
+    check: { q: 'Why is the building called “Four Courts”?', a: ['Because four different courts worked under one roof.', 'Because there are four tennis courts behind it.', 'Because it took four years to build it.'], correct: 0 },
+  },
 };
 
 export const GLOSSARY = {
+  'court': 'Gericht', 'judges': 'Richterinnen und Richter', 'lawyers': 'Anwältinnen und Anwälte', 'dome': 'Kuppel', 'landmark': 'Wahrzeichen, Orientierungspunkt', 'civil war': 'Bürgerkrieg', 'occupied': 'besetzte', 'records': 'Urkunden, Akten', 'justice': 'Gerechtigkeit', 'mercy': 'Gnade', 'restored': 'wiederhergestellt',
   'bronze': 'Bronze', 'quay': 'Kai, Uferstraße (sprich: „ki“)', 'hungry': 'hungrig', 'hunger': 'Hunger', 'Famine': 'Hungersnot', 'disease': 'Krankheit', 'illnesses': 'Krankheiten', 'crowded': 'überfüllt', 'survived': 'überlebt', 'replica': 'Nachbau', 'fishmonger': 'Fischverkäuferin', 'wheelbarrow': 'Schubkarre', 'cockles': 'Herzmuscheln', 'mussels': 'Miesmuscheln', 'fever': 'Fieber', 'ghost': 'Geist', 'proof': 'Beweis', 'tram': 'Straßenbahn', 'Luas': 'Straßenbahn in Dublin (irisch: Geschwindigkeit, sprich: „Lu-es“)', 'busker': 'Straßenmusiker',
   'fountain': 'Springbrunnen', 'bandstand': 'Musikpavillon', 'Fusiliers': 'Füsiliere (Soldaten)', 'park keeper': 'Parkwächter', 'feed': 'füttern',
   'footbridge': 'Fußgängerbrücke', 'cast iron': 'Gusseisen', 'toll': 'Gebühr (Brückenzoll)', 'pedestrians': 'Fußgänger',
@@ -197,6 +210,7 @@ export const TOURISTS = [
   { id: 't14', name: 'Anna', from: 'Poland', at: 'molly', about: 'molly', look: 'f', q: 'Who is this woman with the wheelbarrow?', a: ["She was a queen of Ireland.", "She built Grafton Street.", "That's Molly Malone. She is from a famous song about Dublin."], correct: 2, thanks: 'Cockles and mussels, alive, alive, oh! Now I know the song. Thanks!' },
   { id: 't15', name: 'Ben', from: 'England', at: 'green', about: 'green', look: 'm', q: 'What a lovely park! Who paid for it?', a: ['Sir Arthur Guinness. It opened for everybody in 1880.', 'Jonathan Swift. He wrote a book here.', 'The ducks.'], correct: 0, thanks: "Cheers! I'm going to feed the ducks now." },
   { id: 't16', name: 'Emily', from: 'Canada', at: 'famine', about: 'famine', look: 'f', q: 'My family came to Canada from Ireland in 1847. Why did so many people leave?', a: ["Because they didn't like the rain.", "Because the potatoes were destroyed and they had nothing to eat.", "Because they wanted to see the world."], correct: 1, thanks: 'Yes. My great-great-grandparents were two of them. Thank you for telling me.' },
+  { id: 't17', name: 'Priya', from: 'India', at: 'fourcourts', about: 'fourcourts', look: 'f', q: 'What a beautiful green dome! Is it a church?', a: ['Yes, it is the biggest church in Ireland.', 'No, it is a court building. Judges and lawyers work there.', 'No, it is a hotel for sailors.'], correct: 1, thanks: 'A court! Now I know. I will use the dome to find my way back.' },
 ];
 
 export const QUIZ = [
@@ -218,6 +232,7 @@ export const QUIZ = [
   { q: 'What happens at the Forty Foot on Christmas Day?', a: ['A horse race', 'A cold swim in the sea', 'A football match', 'A fish market'], c: 1, s: 'fortyfoot' },
   { q: 'Who is Molly Malone?', a: ['A famous writer', 'A queen', 'The girl from a famous Dublin song', 'The first student at Trinity College'], c: 2, s: 'molly' },
   { q: "When did St Stephen's Green open for everybody?", a: ['1880', '1204', '1988', '2014'], c: 0, s: 'green' },
+  { q: 'What was destroyed at the Four Courts in 1922?', a: ['A ship', 'Hundreds of years of old papers', 'A famous painting', 'A zoo'], c: 1, s: 'fourcourts' },
   { q: 'When did the Great Famine in Ireland begin?', a: ['In 1916', 'In 1592', 'In 1845', 'In 1988'], c: 2, s: 'famine' },
 ];
 

@@ -29,7 +29,7 @@ const READING={
  "Can you hear the [[busker]] next to her? He is playing her song!":"In the 3D city, a [[busker]] plays her song.",
  "Go to the edge of the lake and stand still. The ducks will come to you.":"What would you like to do in the park?"
 };
-const KEYS={famine:['famine'],oconnell:['connell'],gpo:['gpo','post office'],spire:['spire'],croke:['croke'],hapenny:['penny'],templebar:['temple bar'],molly:['molly'],trinity:['trinity'],kells:['kells'],guinness:['guinness','storehouse'],patricks:['patrick'],castle:['castle'],green:['green','park'],fortyfoot:['forty foot']};
+const KEYS={famine:['famine'],oconnell:['connell'],gpo:['gpo','post office'],spire:['spire'],croke:['croke'],hapenny:['penny'],templebar:['temple bar'],molly:['molly'],trinity:['trinity'],kells:['kells'],guinness:['guinness','storehouse'],patricks:['patrick'],castle:['castle'],green:['green','park'],fortyfoot:['forty foot'],fourcourts:['four courts']};
 const icons={
  compass:'<circle cx="12" cy="12" r="9.5"/><path d="M17 7 14 14 7 17 10 10Z" fill="currentColor"/><circle cx="12" cy="12" r=".7" fill="#fff" stroke="none"/>',
  map:'<path d="m3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15m6-12v15"/>',
@@ -192,24 +192,25 @@ Object.assign(icons,{
  green:'<path d="M12 22v-9m-4 5a5 5 0 0 1-3-9A7 7 0 0 1 19 9a5 5 0 0 1-3 9Zm0-6 4 3 4-4M7 22h10"/>',
  fortyfoot:'<path d="M2 13q2.5 3 5 0t5 0 5 0 5 0M2 19q2.5 3 5 0t5 0 5 0 5 0M3 8h5m8 0h5"/><circle cx="12" cy="6" r="3"/>',
  guinness:'<path d="M3 21V4h4v8l7-4v4l7-4v13zM7 16h1m4 0h1m4 0h1"/>',
+ fourcourts:'<path d="M3 21h18M4 18h16M6 18v-6m4 6v-6m4 6v-6m4 6v-6M4 12h16M6 9a6 6 0 0 1 12 0zM12 3V1"/>',
  croke:'<circle cx="12" cy="12" r="10"/><path d="m12 7-5 4 2 5h6l2-5zM12 7V2m5 9 4-2M7 11 3 9m6 7-2 4m8-4 2 4"/>'
 });
 
 let noGL=false;
 try{const probe=document.createElement('canvas'),gl=probe.getContext('webgl2');noGL=!gl;gl?.getExtension('WEBGL_lose_context')?.loseContext()}catch{noGL=true}
 const markers=[
- ['guinness',10,66,'Storehouse'],['patricks',29,86,'St Patrick’s'],['castle',33,66,'Castle'],['templebar',24,48,'Temple Bar'],['hapenny',39,38,'Ha’penny'],['molly',49,69,'Molly'],['trinity',62,55,'Trinity'],['kells',77,65,'Book of Kells'],['green',57,86,'The Green'],['fortyfoot',89,87,'Forty Foot'],['oconnell',56,32,'O’Connell'],['spire',50,10,'Spire'],['gpo',36,20,'GPO'],['croke',75,11,'Croke Park'],['famine',84,34,'Memorial']
+ ['guinness',10,66,'Storehouse'],['patricks',29,86,'St Patrick’s'],['castle',33,66,'Castle'],['templebar',24,48,'Temple Bar'],['hapenny',39,38,'Ha’penny'],['molly',49,69,'Molly'],['trinity',62,55,'Trinity'],['kells',77,65,'Book of Kells'],['green',57,86,'The Green'],['fortyfoot',89,87,'Forty Foot'],['oconnell',56,32,'O’Connell'],['spire',50,10,'Spire'],['gpo',36,20,'GPO'],['croke',75,11,'Croke Park'],['famine',84,34,'Memorial'],['fourcourts',15,30,'Four Courts']
 ];
 const placeById=id=>markers.find(x=>x[0]===id);
 let activePoint='',miss=null;
-const clues={hapenny:'Find a white bridge that used to cost half a penny to cross.',templebar:'Look for the district famous for live music and a red pub.',molly:'Find a woman who sells seafood in a Dublin song.',trinity:'Visit the university where Oscar Wilde studied.',kells:'Find a book written by monks.',famine:'Find the memorial to people who died or had to leave Ireland in the 1840s.',oconnell:'Find a street named after the man known as the Liberator.',gpo:'Find the post office that was at the heart of the Easter Rising.',spire:'Find a very tall steel needle.',croke:'Find the stadium where you can watch hurling.',guinness:'Find a museum at a brewery.',patricks:'Find the cathedral where a famous writer is buried.',castle:'Find the castle near a dark pool.',green:'Visit a green park with a lake.',fortyfoot:'Find a place to swim by the sea.'};
-const sequence=['hapenny','templebar','molly','trinity','kells','spire','gpo','oconnell','famine','croke','castle','patricks','guinness','green','fortyfoot'];
+const clues={hapenny:'Find a white bridge that used to cost half a penny to cross.',templebar:'Look for the district famous for live music and a red pub.',molly:'Find a woman who sells seafood in a Dublin song.',trinity:'Visit the university where Oscar Wilde studied.',kells:'Find a book written by monks.',famine:'Find the memorial to people who died or had to leave Ireland in the 1840s.',oconnell:'Find a street named after the man known as the Liberator.',gpo:'Find the post office that was at the heart of the Easter Rising.',spire:'Find a very tall steel needle.',croke:'Find the stadium where you can watch hurling.',guinness:'Find a museum at a brewery.',patricks:'Find the cathedral where a famous writer is buried.',castle:'Find the castle near a dark pool.',green:'Visit a green park with a lake.',fortyfoot:'Find a place to swim by the sea.',fourcourts:'Find the building with a green dome where judges work.'};
+const sequence=['hapenny','templebar','molly','trinity','kells','spire','gpo','oconnell','famine','croke','castle','patricks','guinness','green','fortyfoot','fourcourts'];
 function mapMode(){
  try{history.replaceState(null,'','#map')}catch{}
  mode='map';let log=d.stamps??={};for(const t of TOURISTS)if(saved().helped?.[t.id]&&!log[t.about]){log[t.about]=true;store()}
  let n=Object.keys(log).length,goal=sequence.find(id=>!log[id]);
- render(`<div class="lead" style="margin-bottom:15px"><div><div class="cap">City map · ${n}/15 stamps</div><h2>Help the visitors</h2></div><div class="flex">${B('3d','3D city','cube','chip')}${B('maplevel',easy()?'Easy':'Challenge','','chip')}</div></div>
- <div class="maptask"><div>${goal?`<b>Clue · </b>${E(clues[goal])} Visit any pin to collect a stamp.`:'<b>All 15 stamps collected!</b> Choose a place and retell its story to a partner.'}</div>${goal?B('clue','Show pin','','chip'):B('plan','Plan a trip','','chip')}</div>
+ render(`<div class="lead" style="margin-bottom:15px"><div><div class="cap">City map · ${n}/${markers.length} stamps</div><h2>Help the visitors</h2></div><div class="flex">${B('3d','3D city','cube','chip')}${B('maplevel',easy()?'Easy':'Challenge','','chip')}</div></div>
+ <div class="maptask"><div>${goal?`<b>Clue · </b>${E(clues[goal])} Visit any pin to collect a stamp.`:'<b>All ${markers.length} stamps collected!</b> Choose a place and retell its story to a partner.'}</div>${goal?B('clue','Show pin','','chip'):B('plan','Plan a trip','','chip')}</div>
  <div class="mapscroll"><div class="board"><svg viewBox="0 0 1000 550" aria-hidden="true" preserveAspectRatio="none"><defs><pattern id="bld" patternTransform="rotate(-10)" patternUnits="userSpaceOnUse" width="100" height="70"><rect width="100" height="70" fill="#fcf5dd"/><rect width="90" height="60" rx="8" fill="#e7d5b9"/><rect width="77" height="46" x="6" y="6" rx="5" fill="#ecddc6"/><path d="M37 0v60" stroke="#fcf5dd" stroke-width="5"/></pattern></defs>
  <rect width="1000" height="550" fill="url(#bld)"/>
  <g fill="#9dcc8b" stroke="#faf2ce" stroke-width="7"><path d="M0 0H212L165 127 0 170Z"/><rect x="503" y="443" width="175" height="110" rx="10"/><path d="M279 359l96-13 9 44-98 17Z"/><rect x="691" y="16" width="132" height="85" rx="36"/><rect x="673" y="265" width="127" height="67" rx="15"/></g>
@@ -225,7 +226,7 @@ function visit(id){
  mode='visit';activePoint=id;const tr=TOURISTS.find(t=>t.about===id),s=read(id,d.level),ok=d.stamps[id];
  render(`<div class="lead" style="margin-bottom:16px"><div><div class="cap">Dublin · City map</div><h2>${E(title(id))}</h2></div>${B('map','Back to map','map','chip')}</div><div class="lesson"><div class="block prose"><div class="cap">Travel guide</div>${s.text.map(p=>`<p>${wtext(p)}</p>`).join('')}<div class="tiny">Tap a highlighted word for the German meaning.</div><div class="meaning" id="meaning" role="status"></div></div><div class="block"><div class="cap">${E(tr.name)} · ${E(tr.from)}</div><h3>${E(tr.q)}</h3>
  ${choice(tr,id+'visit',ok?tr.correct:miss,tr.correct)}
- ${ok?`<p class="feed">✓ ${E(tr.thanks)}<br>Stamp collected · ${Object.keys(d.stamps).length}/15</p>${B('map','Find another visitor','map')}`:miss!=null?'<p role="status" class="warn">Read the guide again. Which reply fits the question?</p>':''}</div></div>`)
+ ${ok?`<p class="feed">✓ ${E(tr.thanks)}<br>Stamp collected · ${Object.keys(d.stamps).length}/${markers.length}</p>${B('map','Find another visitor','map')}`:miss!=null?'<p role="status" class="warn">Read the guide again. Which reply fits the question?</p>':''}</div></div>`)
 }
 function mapAction(act,arg){
  if(act==='map'){mapMode();return true}

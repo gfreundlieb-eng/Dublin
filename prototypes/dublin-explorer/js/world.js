@@ -5,6 +5,7 @@ import { L } from './textures.js';
 import { rng } from './math.js';
 import * as LAY from './layout.js';
 import { crossings } from './cars.js';
+import { buildCourts } from './courts.js';
 import { buildLandmarks } from './landmarks.js';
 import { terraceHouse } from './terrace.js';
 import { buildCroke } from './croke.js';
@@ -121,7 +122,7 @@ export function buildWorld(r, kenney) {
     const cl = offset(riv, side * (rh + 2.5 + 4.5));
     quays.push({ id: side > 0 ? 'quayN' : 'quayS', name: side > 0 ? 'North Quays' : 'South Quays', pts: side > 0 ? cl : cl.slice().reverse(), cw: 9, pwL: 3, pwR: 2.5, surf: 'asphalt', style: 'quay', riverSide: true });
   }
-  const streets = [...LAY.STREETS.map(s => ({ ...s, pwL: s.pw, pwR: s.pw })), ...quays, { ...LAY.MERRION, pwL: LAY.MERRION.pw, pwR: LAY.MERRION.pw }, { ...LAY.JONES, pwL: LAY.JONES.pw, pwR: LAY.JONES.pw }, { ...LAY.SANDYCOVE, pwL: LAY.SANDYCOVE.pw, pwR: LAY.SANDYCOVE.pw }, { ...LAY.GREENST, pwL: LAY.GREENST.pw, pwR: LAY.GREENST.pw }]; const R4 = rng(1762), R5 = rng(1913), R6 = rng(1880), early = new Set(); let doors = 0;
+  const streets = [...LAY.STREETS.map(s => ({ ...s, pwL: s.pw, pwR: s.pw })), ...quays, { ...LAY.MERRION, pwL: LAY.MERRION.pw, pwR: LAY.MERRION.pw }, { ...LAY.JONES, pwL: LAY.JONES.pw, pwR: LAY.JONES.pw }, { ...LAY.SANDYCOVE, pwL: LAY.SANDYCOVE.pw, pwR: LAY.SANDYCOVE.pw }, { ...LAY.GREENST, pwL: LAY.GREENST.pw, pwR: LAY.GREENST.pw }]; const R4 = rng(1762), R5 = rng(1913), R6 = rng(1880), early = new Set(), split = new Set(); let doors = 0;
   W.streets = streets;
 
   // ---------- walk grid: pavements first, then carriageways ----------
@@ -295,6 +296,10 @@ export function buildWorld(r, kenney) {
       }
     }
   }
+  // ---------- the Four Courts, on the north quay ----------
+  { const line = offset(riv, rh + 7 + 4.5 + 3 + 0.05), l = LAY.COURTS.w, on = x => { const i = line.findIndex(p => p[0] > x), [p, q] = [line[i - 1], line[i]]; return [x, p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0])]; }, a = on(LAY.COURTS.x - l / 2), e = on(LAY.COURTS.x + l / 2), at = [(a[0] + e[0]) / 2, Math.min((a[1] + e[1]) / 2, on(LAY.COURTS.x)[1])], yaw = Math.atan2(a[1] - e[1], e[0] - a[0]), s = Math.sin(yaw), c = Math.cos(yaw), box = [[-l / 2, 0.4], [l / 2, 0.4], [l / 2, -28], [-l / 2, -28]].map(([u, v]) => [at[0] + u * c + v * s, at[1] - u * s + v * c]);
+    for (let z = LAY.OLD_NORTH; z < LAY.BOUNDS.z1; z += 6) for (let x = LAY.BOUNDS.x0; x < LAY.OLD_EAST; x += 6) if (Math.abs(x + 3 - at[0]) < l / 2 + 12 && Math.abs(z + 3 - at[1]) < 40 && g.free([[x, z], [x + 6, z], [x + 6, z + 6], [x, z + 6]])) { early.add(x + ',' + z); split.add(z); }
+    buildCourts(b, g, W, { at, w: l, yaw }); houses.push({ pts: box, h: 13, style: 'stone' }); }
   // ---------- Dawson Street: its ground is cleared, then new fronts on both sides ----------
   { for (let z = 198; z < 352; z += 6) for (let x = -30; x < 60; x += 6) if (g.free([[x, z], [x + 6, z], [x + 6, z + 6], [x, z + 6]])) early.add(x + ',' + z);
     const s = { ...D, pwL: D.pw, pwR: D.pw }, L1 = offset(D.pts, half), L2 = offset(D.pts, -half); g.fillPoly([...L1, ...L2.slice().reverse()], k => { g.occ[k] = 0; g.tall[k] = 0; }); streets.push(s); markWalk(s); markRoad(s); const R7 = rng(1854);
@@ -306,7 +311,7 @@ export function buildWorld(r, kenney) {
   const FS = 6, R0 = R;
   for (const [from, to, R] of [[LAY.OLD_NORTH, LAY.BOUNDS.z1, R0], [LAY.OLD_NORTH - FS * 40, LAY.OLD_NORTH, R5]]) for (let z = from; z < to; z += FS) {
     let run = null;
-    const flush = () => { if (run && early.size && z > 197) { const all = run, on = x => g.free([[x, z], [x + FS, z], [x + FS, z + FS], [x, z + FS]]); for (let x = all.x0; x < all.x1; x += FS) { if (!on(x)) continue; let e = x + FS; while (e < all.x1 && on(e)) e += FS; run = { ...all, x0: x, x1: e }; block(); x = e; } run = null; } else block(); };
+    const flush = () => { if (run && (early.size && z > 197 || split.has(z))) { const all = run, on = x => g.free([[x, z], [x + FS, z], [x + FS, z + FS], [x, z + FS]]); for (let x = all.x0; x < all.x1; x += FS) { if (!on(x)) continue; let e = x + FS; while (e < all.x1 && on(e)) e += FS; run = { ...all, x0: x, x1: e }; block(); x = e; } run = null; } else block(); };
     const block = () => { if (run) { const h = run.h; const w = run.x1 - run.x0; b.at((run.x0 + run.x1) / 2, z + FS / 2);
       b.box((run.x0 + run.x1) / 2, z + FS / 2, w, FS, 0, h, 0, plain(run, w, h)); gable(b, (run.x0 + run.x1) / 2, z + FS / 2, w, FS, h, 1.7, 0, L.brick, run.col);
       g.occupy([[run.x0, z], [run.x1, z], [run.x1, z + FS], [run.x0, z + FS]], h, true); run = null; } };

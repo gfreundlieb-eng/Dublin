@@ -561,3 +561,9 @@ Checked: measured: feet on the ground stay where they were; no jumps between fra
 Asked: more varied cars, and the words for tourists on the ground
 Changed: js/cars.js: small cars, saloon, estate, SUV, two vans with signs and a Garda car, all calculated; 32 vehicles instead of 14, new one-way traffic along both quays; crossings with studs, LOOK RIGHT and LOOK LEFT with an arrow at 22 places; a short hint when somebody walks over them
 Checked: no way of the cars is blocked, nobody is stuck in two minutes of traffic, cars stop for the player; t44 to t52, t55, t57, chat, tram2 pass; pictures looked at; not tried on a real tablet
+
+## Iteration 58: the Four Courts on the north quay
+
+Asked: an iconic court building on the long way from the hostel to Temple Bar, as a landmark for the pupils
+Changed: js/courts.js: portico with six columns, drum and green dome, two screens of arches with courtyards and Christmas trees, wings, five statues; sight number 16 with info board, texts for both levels, a visitor with a question, quiz question, treasure hunt clue, pin on both maps
+Checked: one can walk from the hostel to the board, onto the steps and past the building; t44 to t52, t55, t57, t58, chat, tram2, miss pass; pictures looked at; facts from a web search (discoverireland.ie, buildingsofireland.ie, courts.ie, gov.ie), pages themselves not reachable from here; not tried on a real tablet
