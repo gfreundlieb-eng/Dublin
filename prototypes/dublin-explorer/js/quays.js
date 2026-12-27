@@ -13,6 +13,7 @@ import { rod } from './traffic.js';
 import { site, block, egg } from './place.js';
 import { BUSKER } from './outfits.js';
 import { Cosy } from './cosy.js';
+import { Nook } from './nook.js';
 
 const PART = m4.create(), BASE = m4.create(), quat = (x, y, z) => { const [a, b, c, d, e, f] = [Math.sin(x / 2), Math.cos(x / 2), Math.sin(y / 2), Math.cos(y / 2), Math.sin(z / 2), Math.cos(z / 2)]; return [a * d * f + b * c * e, b * c * f - a * d * e, b * d * e + a * c * f, b * d * f - a * c * e]; };
 const LAW = { top: 'robe', topCol: '#17171c', shirtCol: '#ffffff', bottomCol: '#1c1c22', shoeCol: '#141416', hat: 'wig', prop: null }, UV = [[0, 0], [1, 0], [1, 1], [0, 1]];
@@ -58,7 +59,7 @@ export class QuayLife {
       one('angler', [ax, az, 0], { top: 'coat', topCol: '#4d5a3a', hair: 'buzz', hairCol: '#c9c6be', skin: '#e2ab88', hat: 'cap', hatCol: '#5b5346', beard: true }, { still: true }),
       one('law', [...law, 1.2], { ...LAW, hair: 'long', hairCol: '#6b4528', skin: '#f0cdb2' }), one('mate', [law[0] + 1.25, law[1] + 0.35, -1.9], { ...LAW, hair: 'buzz', hairCol: '#2a201a', skin: '#8a5a3c' }, { who: 'Mr Doyle', icon: '⚖️', body: 'm', mate: true, isDone: () => true, open: () => this.open('law') }),
       one('boy', [...boy, 0.4], { top: 'hoodie', topCol: '#2e6fa8', hair: 'curls', hairCol: '#8c4a22', skin: '#f3d1b8', hat: 'none' }, { scale: 0.86 }), one('way', [wx, wz, 0], { top: 'parka', topCol: '#d9822b', hair: 'long', hairCol: '#1d1410', skin: '#d9a57c', hat: 'none', prop: null }, { who: 'Lucía', icon: '🧭', body: 'f' }), one('arch', [...arch, -0.35], { ...BUSKER, top: 'coat', topCol: '#5a3f2c', hair: 'waves', hairCol: '#7a3f1c', beard: true, hat: 'cap', hatCol: '#3b4a3a', skin: '#efc6a8' }, { info: "Merchant's Arch", shown: () => this.wet })].filter(Boolean);
-    this.cosy = new Cosy(this, { W, edge }); this.list.push(...this.cosy.list);
+    this.cosy = new Cosy(this, { W, edge }); this.nook = new Nook(this, this.cosy, W); this.list.push(...this.cosy.list, ...this.nook.list);
   }
   get st() { const S = this.ui.S(); const q = S.quay = S.quay || {}; q.done = q.done || {}; q.fish = q.fish || []; return q; }
   cast() { return this.list; }
@@ -126,13 +127,13 @@ export class QuayLife {
     dt = Math.min(dt, 0.06); this.t += dt; this.songT = Math.max(0, (this.songT || 0) - dt); if (this.wasWet !== this.wet) { this.wasWet = this.wet; this.ui.stage(); } if (!room) this.walk(dt, player, still && this.cat.out !== 1 ? true : this.ui.riding() || this.evening);
     { const a = this.people.arch; if (a) this.ui.music(!room && !a.away ? a : null, this.songT > 0); } if (this.cupT > 0 && (this.cupT -= dt) <= 0) this.ui.put(null); if (room) return; const p = player.pos; this.petT = Math.max(0, (this.petT || 0) - dt); this.lamp[3] = this.evening ? 1 : 0.8;
     if (this.sophie) { this.sophie.far = Math.hypot(this.sophie.pos[0] - p[0], this.sophie.pos[2] - p[2]); if (this.evening && this.sophie.far < 60) this.sophie.update(dt); }
-    this.cosy.update(dt, player); const h = this.thief, b = this.people.boy; if (!b) return;
+    this.cosy.update(dt, player); this.nook.update(dt, player, still); const h = this.thief, b = this.people.boy; if (!b) return;
     if (h.t < 0) { if (h.has && b.far < 9 && !still) { h.t = 0; h.a = Math.atan2(p[0] - b.pos[0], p[2] - b.pos[2]) + 1.1; this.ui.sound.play('gull', 0.7); } else if (!h.has && b.far > 70) h.has = true; }
     else { h.t += dt; if (h.has && h.t >= 1.35) { h.has = false; this.ui.sound.play('gull', 0.8, { rate: 1.12 }); this.crowd.sayText(b, 'Hey! My chips!', 3.4); this.talk('Hey! My chips!', 'm', 'rory'); } if (h.t > 6) h.t = -1; } b.grip = h.has ? { r: [-0.07, 1.12, 0.27], l: [0.07, 1.1, 0.27] } : null;
   }
   put(mesh, x, y, z, yaw, k = 1, ky = k) { const s = Math.sin(yaw), c = Math.cos(yaw); this.model.set([c * k, 0, -s * k, 0, 0, ky, 0, 0, s * k, 0, c * k, 0, x, y, z, 1]); this.r.drawMesh(mesh, this.model); }
   draw(cam, reach = 80) {
-    this.cosy.draw(cam, reach); const M = this.mesh, on = (o, r = reach) => o && Math.hypot(o.x - cam[0], o.z - cam[2]) < r, g = this.cart, a = this.angler, b = this.people.boy, w = this.bay;
+    this.cosy.draw(cam, reach); this.nook.draw(cam, reach); const M = this.mesh, on = (o, r = reach) => o && Math.hypot(o.x - cam[0], o.z - cam[2]) < r, g = this.cart, a = this.angler, b = this.people.boy, w = this.bay;
     if (on(g)) this.put(M.cart, g.x, g.y, g.z, g.yaw);
     if (on(a, Math.min(reach, 60))) { this.put(M.rod, a.x, a.y, a.z, 0); this.put(M.float, a.x + 0.21, -2.42 + Math.sin(this.t * 1.7) * 0.03, a.z + 3.05, this.t * 0.3); }
     if (on(w)) { const y = w.y, at = (u, v) => this.at(w, u, v); this.put(M.bay, w.x, y, w.z, w.yaw); if (on(w, 40)) { for (const [j, i] of this.st.fish.entries()) if (M.sill[i] && j < 7) { const q = at([-0.42, 0.22, -0.2, 1.08, -1.04, -0.82, 0.02][i], [0.9, 0.93, 0.93, 0.86, 0.92, 0.96, 0.95][i]); this.put(M.sill[i], q[0], y + 0.655, q[1], w.yaw + [0.2, -0.5, 0, 0.3, 0.1, 0.4, -0.2][i]); } if (this.evening) { const m = at(-0.04, 0.84); this.put(M.mug, m[0], y + 0.66, m[1], w.yaw); } if (this.wet) this.cosy.rain(reach); if (this.cat.out) return this.rest(cam, reach); if (this.wet && !(this.petT > 0)) { this.cosy.watch(); return this.rest(cam, reach); } const c = at(0.62, 0.66), n = Math.sin(this.t * 1.5) * 0.02, up = this.petT > 0 ? 1 : 0; this.lift = (this.lift || 0) + (up - (this.lift || 0)) * 0.08; this.put(M.cat, c[0], y + 0.66, c[1], w.yaw + 0.25, 1, 1 + n); const s = Math.sin(w.yaw + 0.25), k = Math.cos(w.yaw + 0.25); this.put(M.head, c[0] + k * -0.17 + s * 0.07, y + 0.74 + this.lift * 0.09, c[1] - s * -0.17 + k * 0.07, w.yaw + 0.25 - this.lift * 0.3); } }

@@ -57,6 +57,7 @@ window.CONFIG = {
   cat_walk: { value: 45, min: 10, max: 150, step: 5 }, // how far from the hostel Pangur the cat walks with you (metres in the game)
   let_through: { value: 0.6, min: 0.2, max: 3, step: 0.1 }, // seconds until people make way when somebody is stuck behind them
   points_quay: { value: 10, min: 0, max: 50, step: 5 }, // for each small meeting on the way along the river
+  robin_wait: { value: 2.5, min: 0.5, max: 10, step: 0.5 }, // seconds to stand still before the robin comes, with crumbs of a scone
   points_book: { value: 5, min: 0, max: 30, step: 5 }, // for a book from the shelf, a joke of the baker, water for the flowers
   points_evening: { value: 25, min: 0, max: 100, step: 5 }, // for telling Sophie about the day
   tram_speed: { value: 8.5, min: 0, max: 16, step: 0.5 }, // Luas: metres per second, 0 = the trams stand still

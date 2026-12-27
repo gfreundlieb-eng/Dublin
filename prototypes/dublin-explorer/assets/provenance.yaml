@@ -103,7 +103,7 @@
   sha256: 6c902184b7939afe1cbc6f83ef27083c7ad6e4e215e63316fd58a36e1a64ad2e
   origin: ai # 28 sounds (rain, city, voices, steps, bells, animals, vehicles, fire), tool: ElevenLabs eleven_text_to_sound_v3, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices.json
-  sha256: 940857a73e4ec172afa42e8b5af735f342eef412e21aaf9b5cd181cbbda6996d
+  sha256: 3df2b1fbd6e3466c378a92bf221d22bb4f86997887039997e7c923c402eff929
   origin: ai # index of the recorded voices, made by script
 - path: assets/voices_byrne.bin.json
   sha256: 5cf499b63ca1a8f088428cf4f8f566e29fd381a905dc25a662ac9395d15bac35
@@ -206,4 +206,7 @@
   origin: ai # recorded lines of the people on the quays, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices_cosy.bin.json
   sha256: 9de12520750be42506a0ff2e4e30d2d1e5ee7e792db64ed92c60c63cf9f996d6
+  origin: ai # recorded lines of the people on the quays, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_nook.bin.json
+  sha256: 81750ba8c27f56c850593c5d10b53f0eabc028c23561dce6c3215307661b6d4f
   origin: ai # recorded lines of the people on the quays, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg

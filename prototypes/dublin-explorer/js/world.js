@@ -317,7 +317,7 @@ export function buildWorld(r, kenney) {
     let run = null;
     const flush = () => { if (run && (early.size && z > 197 || split.has(z))) { const all = run, on = x => g.free([[x, z], [x + FS, z], [x + FS, z + FS], [x, z + FS]]); for (let x = all.x0; x < all.x1; x += FS) { if (!on(x)) continue; let e = x + FS; while (e < all.x1 && on(e)) e += FS; run = { ...all, x0: x, x1: e }; block(); x = e; } run = null; } else block(); };
     const block = () => { if (run) { const h = run.h; const w = run.x1 - run.x0; b.at((run.x0 + run.x1) / 2, z + FS / 2);
-      b.box((run.x0 + run.x1) / 2, z + FS / 2, w, FS, 0, h, 0, plain(run, w, h)); gable(b, (run.x0 + run.x1) / 2, z + FS / 2, w, FS, h, 1.7, 0, L.brick, run.col);
+      b.box((run.x0 + run.x1) / 2, z + FS / 2, w, FS, 0, h, 0, plain(run, w, h)); { const n = Math.max(1, Math.round(w / 3)), F = Math.round(h / 3.3); for (let f = 0; f < F; f++) for (let i = 0; i < n; i++) WINDOWS.push({ p: [run.x0 + (i + 0.5) * w / n, (f + 0.166) * h / F, z + FS + 0.075], n: [0, 1] }); } gable(b, (run.x0 + run.x1) / 2, z + FS / 2, w, FS, h, 1.7, 0, L.brick, run.col);
       g.occupy([[run.x0, z], [run.x1, z], [run.x1, z + FS], [run.x0, z + FS]], h, true); run = null; } };
     for (let x = LAY.BOUNDS.x0; x < LAY.OLD_EAST; x += FS) {
       const cell = [[x, z], [x + FS, z], [x + FS, z + FS], [x, z + FS]];
@@ -416,6 +416,7 @@ function gable(b, cx, cz, w, d, y, rise, yaw, layer, col) {
 const RENDERS = ['#e3c16f', '#c75b39', '#6d9dc5', '#8fbf9f', '#d98fa0', '#f2e3c6', '#b5a3d1', '#e07a5f', '#81b29a', '#f4a261'];
 const SHOPS = ['#1b4332', '#7f1d1d', '#1e3a5f', '#3f3f46', '#78350f', '#14532d', '#831843', '#0f172a'];
 export const SHOP_DOORS = []; // where people go in and out
+export const WINDOWS = []; // window sills of the brick houses: p = middle of the sill, n = [x, z] out of the wall
 const CHIMNEYS = []; // the tops of those that smoke
 // A,B on the facade line (left to right seen from street), inward = into the block
 const FAR = {}; // simple versions of the model houses
@@ -458,6 +459,7 @@ function makeHouse(b, style, A, B, inward, depth, R, kenney, street) {
   const doorCol = C(DOORS[Math.floor(R() * DOORS.length)]);
   const gc = gLayer === L.door ? doorCol : gLayer === L.portland ? C('#e2dacb') : gcol;
   b.box(cx, cz, w, depth, 0, gh, yaw, { front: { layer: gLayer, col: gc, ur: gur, vr: gLayer === L.portland ? gh / 3 : 1 }, back: { ...o, vr: gh / 3 }, left: { ...o, vr: gh / 3 }, right: { ...o, vr: gh / 3 } });
+  if (style !== 'stone') for (let f = 0; f < floors; f++) for (let i = 0; i < bays; i++) { const u = ((i + 0.5) / bays - 0.5) * w, k = 0.075; WINDOWS.push({ p: [(A[0] + B[0]) / 2 + u * Math.cos(yaw) - inward[0] * k, gh + (f + (style === 'render' ? 0.188 : 0.166)) * fh, (A[1] + B[1]) / 2 - u * Math.sin(yaw) - inward[1] * k], n: [-inward[0], -inward[1]] }); }
   dressFront(b, [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], yaw, w, { layer: upLayer, gh, fh, bays, floors, ground: gLayer, gur, col: gc });
   // in the evening the lit shop or pub shines onto the street
   if (gLayer === L.shop || gLayer === L.pub) { const pub = gLayer === L.pub, k = Math.floor(gur / 2), u = (k + (pub ? 0.508 : 0.824)) / gur, p = [(A[0] + B[0]) / 2 - inward[1] * (u - 0.5) * w, (A[1] + B[1]) / 2 + inward[0] * (u - 0.5) * w]; SHOP_DOORS.push({ p, n: [-inward[0], -inward[1]], kind: pub ? 'pub' : 'shop' });

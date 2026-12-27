@@ -113,6 +113,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Leben an den Quays: Kaffeewagen, Angler, Anwälte mit Perücken, freche Möwe, Lucía fragt nach dem Weg; Hostel-Katze, Sophie am Fenster, Souvenirs im Fahrradkorb (iteration 65)
 - [x] Aufgenommene Stimmen am Kai; Pangur läuft mit, Fundstücke am Fenster, Musiker im Regen, Rauch und Lichter (iteration 66)
 - [x] Fuenf gemuetliche Ecken; Sitzende und Musiker ohne Durchdringen (iteration 67)
+- [x] Verlorene Socke, Kerzen in den Fenstern, Rotkehlchen, Postkarte nach Hause, Tee mit Mrs Kinsella (iteration 68)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

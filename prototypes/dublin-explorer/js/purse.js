@@ -68,7 +68,7 @@ export class Purse {
   quiz(q, next) {
     const { openModal, head, esc, answers, sound, canSpeak, say } = this.ui;
     openModal(`${head(q.icon, q.title, q.sub)}<div class="body"><div class="tour"><div class="av">${q.face || '🧑‍💼'}</div><div class="bubble"><span>“${esc(q.say)}”</span></div></div><div class="q"><h3>${esc(q.ask)}</h3>${q.hint ? `<p>${esc(q.hint)}</p>` : ''}${q.extra || ''}<div class="ans">${answers(q.a, q.key)}</div><div class="fb" aria-live="polite"></div></div><div class="btnrow"><button class="btn hide" id="pNext">Go on ➜</button><button class="btn sec" id="pBack">${q.back ? 'Back' : 'Later'}</button></div></div>`, c => {
-      const fb = c.querySelector('.fb'), go = c.querySelector('#pNext'); let over = false; if (canSpeak()) say(q.say, { body: q.body || 'f', who: q.who || '' }); c.querySelector('#pBack').onclick = () => q.back ? q.back() : this.ui.closeModal();
+      const fb = c.querySelector('.fb'), go = c.querySelector('#pNext'); let over = false; if (canSpeak() && !q.mute) say(q.say, { body: q.body || 'f', who: q.who || '' }); c.querySelector('#pBack').onclick = () => q.back ? q.back() : this.ui.closeModal();
       c.querySelectorAll('.ans button').forEach(b => b.onclick = () => { if (over) return; if (+b.dataset.i) { sound.play('wrong', 0.6); b.classList.add('no'); fb.textContent = '✗ ' + q.no; return; } over = true; sound.play('right', 0.6); b.classList.add('ok'); fb.textContent = '✓ Correct!'; go.classList.remove('hide'); go.focus(); go.onclick = next; });
     });
   }

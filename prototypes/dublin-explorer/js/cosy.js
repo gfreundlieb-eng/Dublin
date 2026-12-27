@@ -56,10 +56,10 @@ export class Cosy {
   get hand() { return this.lent && this.Q.wet ? { prop: 'umbrella', propCol: YELLOW } : null; }
   meet() { const p = this.Q.people; if (p.lady) p.lady.scale = 0.93; }
   /** What stands here for somebody at p: 'umbrella' or 'shelf'. */
-  near(p) { const d = o => Math.hypot(o.x - p[0], o.z - p[2]); return this.Q.wet && !this.lent && !this.Q.evening && d(this.stand) < 1.9 ? 'umbrella' : d(this.shelf) < 2.6 ? 'shelf' : null; }
-  label(k) { return k === 'shelf' ? '📚 Look at the books' : "☂️ Take Sophie's umbrella"; }
-  act(k) { return k === 'shelf' ? this.books() : this.borrow(); }
-  marks() { const l = [[this.shelf, 'cs', '📚', 'Book swap', 2.5, this.st.books?.length === BOOKS.length]]; if (this.Q.wet && !this.lent && !this.Q.evening) l.push([this.stand, 'cu', '☂️', "Sophie's umbrella", 1.7, false]); return l; }
+  near(p) { const own = this.Q.nook?.near(p); if (own) return own; const d = o => Math.hypot(o.x - p[0], o.z - p[2]); return this.Q.wet && !this.lent && !this.Q.evening && d(this.stand) < 1.9 ? 'umbrella' : d(this.shelf) < 2.6 ? 'shelf' : null; }
+  label(k) { return this.Q.nook.label(k) || (k === 'shelf' ? '📚 Look at the books' : "☂️ Take Sophie's umbrella"); }
+  act(k) { return this.Q.nook.label(k) ? this.Q.nook.act(k) : k === 'shelf' ? this.books() : this.borrow(); }
+  marks() { const l = [[this.shelf, 'cs', '📚', 'Book swap', 2.5, this.st.books?.length === BOOKS.length]]; if (this.Q.wet && !this.lent && !this.Q.evening) l.push([this.stand, 'cu', '☂️', "Sophie's umbrella", 1.7, false]); return [...l, ...this.Q.nook.marks()]; }
   say(t, body, who) { this.Q.talk(t, body, who); }
 
   // ---------------------------------------------------------------- Mrs Kinsella
@@ -70,8 +70,8 @@ export class Cosy {
   /** The card with the flowers: once a day they get water. */
   flowers(hello) {
     const { openModal, head, esc, sound, save, toast, addPoints, tune, easy, closeModal } = this.ui, st = this.st, n = st.bloom || 0, wet = st.water === this.day, full = n >= 3;
-    openModal(`${head('🌺', 'The window boxes', 'Mrs Kinsella')}<div class="body"><div class="tour"><div class="av">👵</div><div class="bubble"><span>“${esc(hello.replace('love!', this.name + '!'))}”</span></div></div>${picture(n)}<p style="text-align:center;font-weight:800">${GROW[n][0]}</p><p class="small" style="text-align:center">${full ? 'A small pot with one of her flowers stands in your window at the hostel.' : wet ? 'They have had enough water for today. Come back tomorrow!' : easy() ? 'to water = gießen, a watering can = eine Gießkanne' : 'Her watering can is full.'}</p><div class="btnrow">${full || wet ? '' : '<button class="btn" id="cWater">💧 Water the flowers</button>'}<button class="btn sec" data-close>Goodbye!</button></div></div>`, c => {
-      this.say(hello, 'f', 'beckie'); const b = c.querySelector('#cWater'); if (b) b.onclick = () => { st.bloom = n + 1; st.water = this.day; addPoints(tune.points_book); save(); sound.play('splash', 0.35); closeModal(); const t = GROW[n + 1][1]; this.say(t, 'f', 'beckie'); toast(`${n + 1 > 2 ? '🌺' : '🌱'} “${t}” +${tune.points_book} points`, 5200); }; });
+    openModal(`${head('🌺', 'The window boxes', 'Mrs Kinsella')}<div class="body"><div class="tour"><div class="av">👵</div><div class="bubble"><span>“${esc(hello.replace('love!', this.name + '!'))}”</span></div></div>${picture(n)}<p style="text-align:center;font-weight:800">${GROW[n][0]}</p><p class="small" style="text-align:center">${full ? 'A small pot with one of her flowers stands in your window at the hostel.' : wet ? 'They have had enough water for today. Come back tomorrow!' : easy() ? 'to water = gießen, a watering can = eine Gießkanne' : 'Her watering can is full.'}</p><div class="btnrow">${full || wet ? '' : '<button class="btn" id="cWater">💧 Water the flowers</button>'}${full ? '<button class="btn" id="cTea">🫖 Have tea with her</button>' : ''}<button class="btn sec" data-close>Goodbye!</button></div></div>`, c => {
+      this.say(hello, 'f', 'beckie'); const tea = c.querySelector('#cTea'); if (tea) tea.onclick = () => this.Q.nook.tea(); const b = c.querySelector('#cWater'); if (b) b.onclick = () => { st.bloom = n + 1; st.water = this.day; addPoints(tune.points_book); save(); sound.play('splash', 0.35); closeModal(); const t = GROW[n + 1][1]; this.say(t, 'f', 'beckie'); toast(`${n + 1 > 2 ? '🌺' : '🌱'} “${t}” +${tune.points_book} points`, 5200); }; });
   }
 
   // ---------------------------------------------------------------- the bakery
@@ -107,7 +107,7 @@ export class Cosy {
     const Q = this.Q, p = player.pos, st = this.st, now = !!this.hand; if (now !== this.held) { this.held = now; this.ui.hands(); }
     if (st.lent && st.lent !== this.day) { delete st.lent; this.ui.save(); this.ui.toast("☂️ Sophie's umbrella is back in its stand.", 3600); }
     if ([this.stand, this.shelf].some(o => Math.hypot(o.x - p[0], o.z - p[2]) < 14)) this.ui.warm('cosy');
-    const a = Q.people.lady; if (a) { a.grip = { r: [-0.1, 1.0, 0.3], l: null }; if (a.far > 34) this.hi = false; else if (a.far < 7 && !this.hi && st.lady && !this.busy) { this.hi = true; Q.crowd.sayText(a, `Hello again, ${this.name}!`, 4); } }
+    const a = Q.people.lady; if (a && this.Q.nook.seated) a.grip = null; else if (a) { a.grip = { r: [-0.1, 1.0, 0.3], l: null }; if (a.far > 34) this.hi = false; else if (a.far < 7 && !this.hi && st.lady && !this.busy) { this.hi = true; Q.crowd.sayText(a, `Hello again, ${this.name}!`, 4); } }
     if (Q.wet) for (const [i, d] of this.run.entries()) { d.w -= dt; if (d.w > 0) continue; const go = Math.sin(d.y * 23 + i * 2) > -0.35 ? 1 : 0.12; d.y -= dt * d.v * go; if (d.y < 0.72) { d.y = 1.95; d.w = 0.3 + (i * 0.37 + this.Q.t) % 1.6; if (i) d.u = -1.15 + Q.R() * 2.3; else d.u = 0.35 + Q.R() * 0.55; } }
   }
   /** Pangur sits in the window and follows a raindrop; now and then she tries to catch it. */
@@ -119,7 +119,7 @@ export class Cosy {
     const Q = this.Q, M = this.mesh, on = (o, r) => Math.hypot(o.x - cam[0], o.z - cam[2]) < Math.min(r, reach), it = (m, o) => Q.put(m, o.x, o.y, o.z, o.yaw), st = this.st;
     if (on(this.box, 90)) { it(M.box, this.box); if (on(this.box, 60)) it(M.bloom[st.bloom || 0], this.box); } if (on(this.shop, 90)) it(M.shop, this.shop); if (on(this.board, 50)) it(M.board[this.pun], this.board); if (on(this.shelf, 60)) it(M.shelf, this.shelf);
     if (on(this.stand, 45)) { it(M.stand, this.stand); if (!this.lent) it(M.brolly, this.stand); if ((st.bloom || 0) > 2) { const p = Q.at(Q.bay, 0.2, 0.92); Q.put(M.pot, p[0], Q.bay.y + 0.655, p[1], Q.bay.yaw, 0.8); } }
-    const a = Q.people.lady; if (a && a.far < 40) { const s = Math.sin(a.yaw), c = Math.cos(a.yaw), k = a.scale || 1, x = -0.1, z = 0.34; Q.put(M.can, a.pos[0] + (x * c + z * s) * k, a.pos[1] + 0.98 * k, a.pos[2] + (z * c - x * s) * k, a.yaw, k); }
+    const a = Q.people.lady; if (a && a.far < 40 && !Q.nook.seated) { const s = Math.sin(a.yaw), c = Math.cos(a.yaw), k = a.scale || 1, x = -0.1, z = 0.34; Q.put(M.can, a.pos[0] + (x * c + z * s) * k, a.pos[1] + 0.98 * k, a.pos[2] + (z * c - x * s) * k, a.yaw, k); }
   }
 }
 

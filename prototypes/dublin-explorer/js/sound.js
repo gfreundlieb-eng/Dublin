@@ -61,6 +61,11 @@ export class Sound {
   beat(low) {
     const c = this.ctx; if (!this.on || !c || c.state !== 'running') return; const t = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(low ? 150 : 270, t); o.frequency.exponentialRampToValueAtTime(low ? 72 : 170, t + 0.07); g.gain.setValueAtTime(low ? 0.9 : 0.45, t); g.gain.exponentialRampToValueAtTime(0.001, t + (low ? 0.28 : 0.12)); o.connect(g); g.connect(this.out); o.start(t); o.stop(t + 0.3); o.onended = () => g.disconnect();
   }
+  /** A robin: n quick notes that slide up or down; at = [x, z]. */
+  chirp(at, n = 3) {
+    const c = this.ctx; if (!this.on || !c || c.state !== 'running') return; const k = near(flat(this.ear, at[0], at[1]), 7, 40); if (k < 0.02) return; let t = c.currentTime + 0.02;
+    for (let i = 0; i < n; i++) { const o = c.createOscillator(), g = c.createGain(), f = 3100 + this.R() * 2400, d = 0.05 + this.R() * 0.11; o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * (0.72 + this.R() * 0.7), t + d); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.07 * k, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0008, t + d); o.connect(g); g.connect(this.world); o.start(t); o.stop(t + d + 0.02); t += d + 0.02 + this.R() * 0.06; }
+  }
   /** Stops a long sound that play() has started. */
   halt(name) { for (const s of this.long || []) if (s.name === name) { try { s.s.stop(); } catch (e) { } } this.long = []; }
   /** A sound that goes on while its loudness is above zero. */

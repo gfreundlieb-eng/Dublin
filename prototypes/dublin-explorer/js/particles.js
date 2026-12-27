@@ -6,7 +6,7 @@
 // sparks over a fire. All live in one list and are drawn with one call, after everything solid.
 import { rng } from './math.js';
 
-const MAX = 520, SIZE = 12; // numbers for each particle: place, size, colour, cover, kind, turn, stretch, glow
+const MAX = 520, GLOWS = 90, SIZE = 12; // numbers for each particle: place, size, colour, cover, kind, turn, stretch, glow
 const PUFF = 0, LEAF = 1, DROP = 2, MOTE = 3;
 const VS = `#version 300 es
 precision highp float; layout(location=0) in vec4 aAt; layout(location=1) in vec4 aCol; layout(location=2) in vec4 aKind;
@@ -31,20 +31,21 @@ void main(){ float r = length(vQ), a = 0.0; vec3 c = vCol.rgb;
 /** r is the Renderer. */
 export class Particles {
   constructor(r) {
-    this.r = r; const gl = r.gl; this.pr = r.prog(VS, FS); this.live = []; this.R = rng(9001); this.data = new Float32Array(MAX * SIZE); this.due = {}; this.vao = gl.createVertexArray(); this.buf = gl.createBuffer(); gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.bufferData(gl.ARRAY_BUFFER, this.data.byteLength, gl.DYNAMIC_DRAW);
+    this.r = r; const gl = r.gl; this.pr = r.prog(VS, FS); this.live = []; this.R = rng(9001); this.data = new Float32Array((MAX + GLOWS) * SIZE); this.glows = []; this.due = {}; this.vao = gl.createVertexArray(); this.buf = gl.createBuffer(); gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.bufferData(gl.ARRAY_BUFFER, this.data.byteLength, gl.DYNAMIC_DRAW);
     for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, SIZE * 4, i * 16); gl.vertexAttribDivisor(i, 1); } gl.bindVertexArray(null);
   }
   /** One new particle: kind, place, speed, seconds, size from and to, colour, cover, extras. */
   add(kind, p, v, life, s0, s1, col, a, o = {}) { if (this.live.length < MAX) this.live.push({ kind, x: p[0], y: p[1], z: p[2], vx: v[0], vy: v[1], vz: v[2], t: 0, life, s0, s1, col, a, seed: this.R(), turn: this.R() * 6.28, spin: 0, fall: 0, wind: 0, ...o }); }
   /** How many are due after dt seconds at n a second. */
   tick(key, n, dt) { const v = (this.due[key] || 0) + n * dt, k = Math.floor(v); this.due[key] = v - k; return Math.min(k, 40); }
-  clear() { this.live.length = 0; }
+  clear() { this.live.length = 0; this.glows = []; }
   /**
-   * s = what is going on: { amount, room, grid, cam, look (yaw of the camera), player, people, cold, rain, wet, smoke (places), steam (places), park(x, z), env }
+   * s = what is going on: { amount, room, grid, cam, look (yaw of the camera), player, people, cold, rain, wet, smoke (places), steam (places), glows (flames of candles), park(x, z), env }
    */
   update(dt, s) {
     const R = this.R, P = s.cam, n = s.amount, fog = s.env.fogCol; if (n <= 0) return this.clear(); if (s.room !== this.room) { this.clear(); this.room = s.room; }
     const near = (d0, d1, spread) => { const a = s.look + Math.PI + (R() - 0.5) * spread, d = d0 + (d1 - d0) * Math.sqrt(R()); return [P[0] + Math.sin(a) * d, P[2] + Math.cos(a) * d]; };
+    this.time = (this.time || 0) + dt; this.glows = s.room ? [] : (s.glows || []).filter(q => Math.abs(q[0] - P[0]) < 80 && Math.abs(q[2] - P[2]) < 80).map(q => [(q[0] - P[0]) ** 2 + (q[2] - P[2]) ** 2, q]).sort((a, b) => a[0] - b[0]).slice(0, GLOWS).map(q => q[1]);
     if (s.room) {
       const m = s.room; while (this.live.length < 70 * n) this.add(MOTE, [(R() - 0.5) * m.w, 0.3 + R() * (Math.min(m.h, 4) - 0.4), (R() - 0.5) * m.d], [(R() - 0.5) * 0.05, (R() - 0.4) * 0.03, (R() - 0.5) * 0.05], 5 + R() * 9, 0.013, 0.016, [1, 0.8, 0.5], 0.75, { sway: 0.05 });
       for (const [i] of m.fires || []) for (let l = m.lights[i], k = this.tick('fire' + i, 5 * n, dt); k > 0; k--) this.add(MOTE, [l[0] + (R() - 0.5) * 0.4, 0.3, l[2] + (R() - 0.5) * 0.15], [(R() - 0.5) * 0.12, 0.5 + R() * 0.5, (R() - 0.5) * 0.08], 0.5 + R() * 0.7, 0.022, 0.008, [1.8, 0.75, 0.2], 1, { sway: 0.35 });
@@ -64,10 +65,11 @@ export class Particles {
     this.live.length = k;
   }
   draw() {
-    const r = this.r, gl = r.gl, D = this.data, c = r.cam; if (!this.live.length) return; const far = q => (q.x - c[0]) ** 2 + (q.y - c[1]) ** 2 + (q.z - c[2]) ** 2; for (const q of this.live) q.d = far(q); this.live.sort((a, b) => b.d - a.d); // the far ones first
+    const r = this.r, gl = r.gl, D = this.data, c = r.cam; if (!this.live.length && !this.glows.length) return; const N = this.live.length + this.glows.length; const far = q => (q.x - c[0]) ** 2 + (q.y - c[1]) ** 2 + (q.z - c[2]) ** 2; for (const q of this.live) q.d = far(q); this.live.sort((a, b) => b.d - a.d); // the far ones first
     this.live.forEach((q, i) => { const k = q.t / q.life, fade = q.kind === LEAF ? Math.min(1, (1 - k) * 5, q.t * 3) : q.kind === MOTE ? Math.sin(k * Math.PI) : q.kind === DROP ? 1 - k * 0.6 : Math.min(1, k * 6) * (1 - k) ** 1.4;
       D.set([q.x, q.y, q.z, q.s0 + (q.s1 - q.s0) * (q.kind === PUFF ? Math.sqrt(k) : k), q.col[0], q.col[1], q.col[2], q.a * fade, q.kind, q.turn, q.kind === LEAF ? 0.35 + 0.65 * Math.abs(Math.cos(q.turn * 1.3 + q.seed * 9)) : q.kind === DROP ? 1.8 : 1, q.seed], i * SIZE); });
-    gl.useProgram(this.pr.p); gl.uniformMatrix4fv(this.pr.u.uVP, false, r.vp); gl.uniform3fv(this.pr.u.uCam, c); gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, D, 0, this.live.length * SIZE);
-    gl.disable(gl.CULL_FACE); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, this.live.length); gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null);
+    this.glows.forEach((q, i) => { const d = c.map((v, k) => v - q[k]), l = Math.hypot(...d) || 1, e = Math.min(0.3, l * 0.3), f = 0.72 + Math.sin(this.time * 9 + i * 2.4) * 0.05 + Math.sin(this.time * 23 + i) * 0.03; D.set([q[0] + d[0] / l * e, q[1] + d[1] / l * e, q[2] + d[2] / l * e, 0.9, 1.5, 0.72, 0.22, f, MOTE, 0, 1, 0], (this.live.length + i) * SIZE); });
+    gl.useProgram(this.pr.p); gl.uniformMatrix4fv(this.pr.u.uVP, false, r.vp); gl.uniform3fv(this.pr.u.uCam, c); gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, D, 0, N * SIZE);
+    gl.disable(gl.CULL_FACE); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, N); gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null);
   }
 }

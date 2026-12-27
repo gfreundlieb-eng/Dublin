@@ -621,3 +621,9 @@ Checked: t66, v66, t65, j65, t44-t52, t55, t57-t62, t64, f6, chat, tram2, gfx, m
 Asked: Build the five cosy ideas; people on the hostel sofa vanish into it; the guitarist's arm goes through the guitar.
 Changed: Mrs Kinsella and her window boxes that grow day by day, a bakery with six jokes, a book-swap shelf with six Dublin books, Sophie's yellow umbrella, raindrops that Pangur follows; 23 recordings. Seats: sitters moved forward in all rooms, on park benches and in the bay window, new sofas; arms at the guitar, drum and fiddle.
 Checked: t67 (six flows), sit (187 seated people in 16 rooms, 70 were wrong before, 0 now), t68 (arms and instruments, 43 on benches), all earlier tests on the shared copy, the artifact shell.
+
+## Iteration 68: a lost sock, candles, a robin, a postcard and tea
+
+Asked: Build the five new cosy ideas one after the other.
+Changed: Washing line with Nuala and three lost socks, a candle that lights the windows along the river house by house with a soft light around each flame, a robin that comes when you stand still with a scone, postcards home into the green post box with an answer the next day, tea with Mrs Kinsella when all flowers bloom; 16 recordings, five badges. Fixed on the way: a cosy label hid every new action, a talk nearby hid the sock.
+Checked: t69 (six flows and the recordings), counts in t61 and t65 raised after checking, all earlier tests on the shared copy, the artifact shell, cards at phone size.
