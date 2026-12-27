@@ -15,6 +15,7 @@ import { DEEP } from './skin.js';
 import { PHOTO, PhotoSky } from './sky.js';
 import { Evening, EVENING, DUSK_SKY, WET } from './evening.js';
 
+const HEATH = 46; // short grass and sand: the one solid, tinted layer behind the leaves (textures.js)
 export const CUT_LAYER = 24; // layers >= this are alpha-cutout (foliage); below, alpha is a tint mask: 1 = keep texture colour, 0.5 = fully tinted by vertex colour
 
 const COMMON = `
@@ -82,7 +83,7 @@ void main(){ vTop = aPos.y; vec4 w = uModel * vec4(aPos, 1.0); vW = w.xyz; vN = 
 // Two programs from one text. Solid things (cut = false) never throw a point away, so the graphics chip can skip all that lies
 // behind something else before it works out colours. Leaves and railings (cut = true), and mirrors, need the slow way.
 const staticFS = cut => `#version 300 es
-#define CUT ${cut ? `(vL >= ${CUT_LAYER}.0)` : 'false'}
+#define CUT ${cut ? `(vL >= ${CUT_LAYER}.0 && vL < ${HEATH}.0)` : 'false'}
 precision highp float; precision highp sampler2DArray;
 in vec3 vW; in vec3 vN; in vec2 vUV; flat in float vL; in vec4 vC; in vec4 vSh; flat in float vTop; uniform float uClipY;
 uniform sampler2DArray uTex; uniform vec4 uTint; uniform sampler2DArray uNrm; uniform float uRelief, uGloss; uniform vec3 uSkyTop, uSkyHor; uniform float uReliefIx[${CUT_LAYER}];
@@ -141,7 +142,7 @@ void main(){
     if (vN.y > 0.9 && (abs(vL - 13.0) < 1.5 || vL == 22.0)) wet = uEve.y * (vL == 22.0 ? 0.3 : 1.0) * (vW.y < 9.0 ? 1.0 : 0.0);
     base *= 1.0 - 0.38 * wet;
   }
-  if (uRelief + uGloss + uEve.x > 0.0 && !CUT) { float ix = uReliefIx[int(vL + 0.5)];
+  if (uRelief + uGloss + uEve.x > 0.0 && !CUT) { int li = int(vL + 0.5); float ix = li < ${CUT_LAYER} ? uReliefIx[li] : -1.0;
     if (ix >= 0.0 && !inner) { vec4 m = textureGrad(uNrm, vec3(st, ix), ux, uy); rough = m.b;
       if (uEve.x > 0.0) lit = m.a * step(dice(vec3(floor(vUV), floor(vTop * 10.0))), vL == 5.0 || vL == 7.0 ? 0.92 : uHome) * (0.7 + 0.5 * dice(vec3(floor(vUV) + 9.0, vTop))); n = bump(n, px, py, ux, uy, (m.rg * 255.0 - 128.0) / 127.0); } }
   if (!inner && !CUT && lit < 0.05) base = wear(base, normalize(vN), vL, rough, length(vW - uCam));
@@ -262,7 +263,7 @@ uniform mat4 uLightVP, uModel; out vec2 vUV; flat out float vL;
 void main(){ vUV = aUV; vL = aLayer; gl_Position = uLightVP * (uModel * vec4(aPos, 1.0)); }`;
 const DEPTH_STATIC_FS = `#version 300 es
 precision mediump float; precision mediump sampler2DArray; in vec2 vUV; flat in float vL; uniform sampler2DArray uTex; out vec4 o;
-void main(){ if (vL >= ${CUT_LAYER}.0 && texture(uTex, vec3(vUV, vL)).a < 0.5) discard; o = vec4(1.0); }`;
+void main(){ if (vL >= ${CUT_LAYER}.0 && vL < ${HEATH}.0 && texture(uTex, vec3(vUV, vL)).a < 0.5) discard; o = vec4(1.0); }`;
 const DEPTH_SKIN_VS = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=3) in float aReg; layout(location=5) in uvec4 aJ; layout(location=6) in vec4 aW;
 uniform mat4 uBones[26]; uniform mat4 uLightVP, uModel; uniform float uShow[11];
@@ -333,19 +334,20 @@ float swell(vec2 p){ return vn(p * vec2(0.16, 0.07) + vec2(uTime * 0.22, 0.0)) *
 vec3 bay(vec3 c, float d){
   vec2 p = vW.xz; float s = swell(p), near = exp(-d * 0.012); c *= 0.72 + 0.42 * s * mix(0.6, 1.0, near);
   float f = smoothstep(1.32, 1.6, s + 0.35 * vn(p * 1.7 + uTime * 0.3)) * near * 0.55;
-  if (abs(p.x - 420.0) < 90.0 && abs(p.y - 322.0) < 85.0) { float e = 1e3; vec2 a = LAND[0]; for (int i = 1; i < 12; i++) { vec2 q = LAND[i], ab = q - a, ap = p - a; e = min(e, length(ap - ab * clamp(dot(ap, ab) / dot(ab, ab), 0.0, 1.0))); a = q; }
+  if (uMirrorSet.x < 0.5 && abs(p.x - 420.0) < 90.0 && abs(p.y - 322.0) < 85.0) { float e = 1e3; vec2 a = LAND[0]; for (int i = 1; i < 12; i++) { vec2 q = LAND[i], ab = q - a, ap = p - a; e = min(e, length(ap - ab * clamp(dot(ap, ab) / dot(ab, ab), 0.0, 1.0))); a = q; }
     float w = 2.2 + 1.6 * sin(uTime * 0.9 + vn(p * 0.2) * 6.0); f = max(f, smoothstep(w, w * 0.25, e) * smoothstep(0.25, 0.6, vn(p * 1.9 + vec2(uTime * 0.5, 0.0))) * 0.85); }
   for (int i = 0; i < 12; i++) { vec4 q = uFoam[i]; if (q.w <= 0.0) continue; float e = length(p - q.xy) / q.z + (vn(p * 3.5 + uTime) - 0.5) * 0.5; f = max(f, q.w * (1.0 - smoothstep(0.75, 1.05, e)) * (0.35 + 0.65 * smoothstep(0.3, 0.85, e)) * smoothstep(0.15, 0.55, vn(p * 5.0 - uTime * 0.7))); }
   return mix(c, (uEve.x > 0.0 ? vec3(0.62, 0.52, 0.58) : vec3(0.85, 0.9, 0.93)), f);
 }
 void main(){
+  bool open = uMirrorSet.x > 0.5 || vW.x > 360.0; // the open sea: the bay, or a day trip
   vec2 p = vW.xz; float t = uTime;
   vec3 n = normalize(vec3(
     sin(p.x * 0.9 + t * 1.3) * 0.06 + sin(p.x * 2.3 - p.y * 1.7 + t * 2.1) * 0.04 + sin(p.y * 3.7 + t * 2.9) * 0.025,
     1.0,
     cos(p.y * 1.1 - t * 1.1) * 0.06 + cos(p.x * 1.9 + p.y * 2.9 - t * 1.7) * 0.04));
-  if (vW.x > 360.0) { float k = exp(-length(vW - uCam) * 0.03); vec2 e = vec2(0.5, 0.0); float s = swell(p); n = normalize(vec3((s - swell(p + e.xy)) * 0.5 + n.x * k, 1.0, (s - swell(p + e.yx)) * 0.5 + n.z * k)); }
-  bool lake = vW.x < 360.0 && vW.z > 360.0; // the park in St Stephen's Green: small calm ripples
+  if (open) { float k = exp(-length(vW - uCam) * 0.03); vec2 e = vec2(0.5, 0.0); float s = swell(p); n = normalize(vec3((s - swell(p + e.xy)) * 0.5 + n.x * k, 1.0, (s - swell(p + e.yx)) * 0.5 + n.z * k)); }
+  bool lake = !open && vW.z > 360.0; // the park in St Stephen's Green: small calm ripples
   if (lake) { float k = exp(-length(vW - uCam) * 0.05); n = normalize(vec3((vn(p * 1.6 + t * 0.35) - 0.5) * 0.16 * k + n.x * 0.12, 1.0, (vn(p * 1.6 - t * 0.3 + 40.0) - 0.5) * 0.16 * k + n.z * 0.12)); }
   vec3 v = normalize(uCam - vW);
   float fr = pow(1.0 - max(dot(n, v), 0.0), 3.0);
@@ -354,13 +356,13 @@ void main(){
   float hold = 0.0; if (uMirrorSet.z > 0.0) { hold = uMirrorSet.z * (1.0 - smoothstep(0.25, 0.5, abs(vW.y - uMirrorSet.w)));
     vec4 w = uMirrorVP * vec4(vW, 1.0); vec2 at = w.xy / w.w * 0.5 + 0.5, sway = n.xz * vec2(0.30, 0.55) * (1.0 - 0.75 * smoothstep(4.0, 70.0, length(vW - uCam))); vec3 m = vec3(0.0);
     for (int i = 0; i < 4; i++) m += texture(uMirror, clamp(at + sway * (0.7 + 0.2 * float(i)) + vec2(0.0, (float(i) - 1.5) * 0.005), 0.002, 0.998)).rgb * 0.25; sky = mix(sky, m, hold); }
-  vec3 deep = vec3(0.10, 0.17, 0.15);
+  vec3 deep = uMirrorSet.x > 0.5 ? vec3(0.05, 0.19, 0.25) : vec3(0.10, 0.17, 0.15);
   float sh = uShadowOn > 0.5 ? shadowAt(vSh, true) : 1.0;
   vec3 c = mix(deep * (0.6 + 0.4 * sh), sky, 0.25 + 0.6 * fr + 0.12 * hold);
   vec3 hh = normalize(v + uSun); c += uSunCol * pow(max(dot(n, hh), 0.0), 120.0) * 1.2 * sh;
   if (uEve.x > 0.0) c = mix(vec3(0.05, 0.05, 0.09), mix(uFogCol * 1.1, uSkyHor, 0.3 + 0.4 * max(0.0, dot(-v.xz, uSun.xz))), 0.12 + 0.6 * fr); if (uEve.x > 0.0) c = mix(c, sky * vec3(0.92, 0.9, 0.98), hold * (0.38 + 0.5 * fr)); if (uEve.x > 0.0) c = c + lampStreaks(vW, normalize(n * vec3(0.55, 1.0, 0.55)), v, 0.01);
   float d = length(vW - uCam);
-  if (vW.x > 360.0) c = bay(c, d);
+  if (open) c = bay(c, d);
   if (lake) c = mix(c, uEve.x > 0.0 ? vec3(0.055, 0.12, 0.15) : vec3(0.13, 0.27, 0.27), (0.62 - 0.3 * fr) * (1.0 - 0.55 * hold)); // blue-green, with trees around it
   o = vec4(film(haze(mix(c, uFogCol, smoothstep(uFog.x, uFog.y, d)), -v, 1.0 / gl_FragCoord.w)), 1.0);
 }`;
@@ -447,7 +449,7 @@ export class Renderer {
       gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, type, norm, 0, 0); };
     buf(a.pos, 0, 3, gl.FLOAT, false); buf(a.nrm, 1, 3, gl.FLOAT, false); buf(a.uv, 2, 2, gl.FLOAT, false);
     buf(a.layer, 3, 1, gl.UNSIGNED_BYTE, false); buf(a.col, 4, 4, gl.UNSIGNED_BYTE, true);
-    const ib = gl.createBuffer(); all.push(ib); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); const I = a.idx, F = a.far || [], order = new Uint32Array(I.length + F.length), cut = i => a.layer[i] >= CUT_LAYER; let k = 0;
+    const ib = gl.createBuffer(); all.push(ib); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); const I = a.idx, F = a.far || [], order = new Uint32Array(I.length + F.length), cut = i => a.layer[i] >= CUT_LAYER && a.layer[i] < HEATH; let k = 0;
     // in this order: only far | always | only nearby | leaves and railings: from nearby one draws from the second part on, from far away all but the third
     const close = new Uint8Array(I.length / 3); for (const [p, q] of a.near || []) close.fill(1, p / 3, q / 3); const add = (S, ok) => { for (let i = 0; i < S.length; i += 3) if (ok(i)) { order[k++] = S[i]; order[k++] = S[i + 1]; order[k++] = S[i + 2]; } return k; };
     const from = add(F, () => true), always = add(I, i => !cut(I[i]) && !close[i / 3]), solid = add(I, i => !cut(I[i]) && close[i / 3]); add(I, i => cut(I[i]));
@@ -548,7 +550,7 @@ export class Renderer {
   }
   drawWater(m) {
     const gl = this.gl, pr = this.progs.water; gl.useProgram(pr.p); this.setEnv(pr); if (this.foam) gl.uniform4fv(pr.u.uFoam, this.foam);
-    { const e = this.evening, on = e.waterOn && e.slots[1]; gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, on ? e.slots[1].tex : this.photo.empty); gl.uniform1i(pr.u.uMirror, 6); gl.uniform4f(pr.u.uMirrorSet, 0, 0, on ? e.waterOn : 0, e.waterY); if (on) gl.uniformMatrix4fv(pr.u.uMirrorVP, false, e.slots[1].vp); }
+    { const e = this.evening, on = e.waterOn && e.slots[1]; gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, on ? e.slots[1].tex : this.photo.empty); gl.uniform1i(pr.u.uMirror, 6); gl.uniform4f(pr.u.uMirrorSet, this.openSea ? 1 : 0, 0, on ? e.waterOn : 0, e.waterY); if (on) gl.uniformMatrix4fv(pr.u.uMirrorVP, false, e.slots[1].vp); }
     gl.uniform1f(pr.u.uTime, this.time); gl.uniform3fv(pr.u.uSkyTop, this.env.skyTop); gl.uniform3fv(pr.u.uSkyHor, this.env.skyHor);
     gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_INT, 0);
   }

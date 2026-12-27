@@ -103,7 +103,7 @@
   sha256: 6c902184b7939afe1cbc6f83ef27083c7ad6e4e215e63316fd58a36e1a64ad2e
   origin: ai # 28 sounds (rain, city, voices, steps, bells, animals, vehicles, fire), tool: ElevenLabs eleven_text_to_sound_v3, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices.json
-  sha256: 59a77ec64667576c0755d14987a050e0e9088c1da6c33b1d4a719963a79fe1a1
+  sha256: 94be9c8c6fb52b1649313f371d10443f739866512e6360081be8f7214dd8d543
   origin: ai # index of the recorded voices, made by script
 - path: assets/voices_byrne.bin.json
   sha256: 5cf499b63ca1a8f088428cf4f8f566e29fd381a905dc25a662ac9395d15bac35
@@ -225,3 +225,6 @@
 - path: assets/voices_home.bin.json
   sha256: 6b946c57b8ccd726db6e4ee5f8f6bde99049b2c48b187736252090badb1f3838
   origin: ai # the usual at the bar, knitting, the verses of Molly Malone (traditional song), tool: ElevenLabs eleven_v4 with voices from its library and, for one guest, the maker's own cloned voice at their wish, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_howth.bin.json
+  sha256: 2907a55337292b820fc57b0b91fba5b55946c420385b9e12f1f6306207c496dc
+  origin: ai # the day trip to Howth, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg

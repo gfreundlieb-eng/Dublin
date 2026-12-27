@@ -66,6 +66,12 @@ const T = [
   ["“One day I'll write a book: All the Pubs of Dublin. I've been working on it for years. Very hard work.”", 'What has he been doing for years?', ['He has been “working” on his book.', 'He has been cleaning the pub.', 'He has been learning to swim.'], 'What does he want to write?', 'mrg9'],
   ["“That's it. You have found me in every single pub in Dublin. Nobody has ever done that. Respect! The next hot chocolate is on me.”", '“… is on me” means:', ['He is going to pay for it.', 'It has fallen on his shirt.', 'He wants to drink it.'], 'If something is “on me”, you do not need money.', 'mrg10'],
 ];
+/** By the sea: what he says, a question, answers (the first is right), help, what happens then. */
+const AWAY = {
+  abbey: ["“If anybody asks: you haven't seen me here. I told them that I was at the dentist.”", 'What do you promise?', ["Don't worry. I haven't seen you.", "Don't worry. I haven't saw you.", "Don't worry. I didn't saw you."], 'HAVE + third form: see, saw, SEEN.', 'He winks at you.'],
+  stream: ['“I wanted to walk to the lighthouse. But the lighthouse is so far, and the pub is so near.”', 'What do you suggest?', ["Why don't we go together tomorrow?", "Why we don't go together tomorrow?", "Why don't we going together tomorrow?"], "Why DON'T WE + go?", '“Tomorrow! Great idea.” He orders another one.'],
+};
+const LINES_AWAY = ["Even the seals know me here.", "Sea air makes me thirsty."];
 export const LINES = ['Only one more …', 'Sláinte!', 'This seat is taken. By me.', 'Have we met before?', "Ah, it's a grand evening.", 'No, I was here first!'];
 /** What one learns about the dog, one after the other. */
 const DOG = ['🐶 “That\'s Crisps. He sleeps more than I drink.”', '🐶 Crisps lifts his head, looks at you and yawns.', '🐶 “I gave him one crisp, once. Now that\'s his name.”', '🐶 Crisps wags his tail and goes back to sleep.'];
@@ -95,7 +101,15 @@ export class MrG {
   man(room) { return room?.people.find(c => c.look.manner === 'mrg'); }
   /** Is he next to the player? */
   near(room, p) { const c = this.man(room); return !!c && Math.hypot(c.pos[0] - p[0], c.pos[2] - p[2]) < 1.75; }
+  /** In a pub on a day trip. He is not really there, he says: it does not count for his round of Dublin. */
+  away(id, room) {
+    const { S: get, openModal, head, esc, gloss, answers, sound, addPoints, save, tune } = this.ui, S = get(), c = this.man(room), T = S.trips = S.trips || {}, done = T.mrg?.[id], q = AWAY[id], name = this.met.length ? 'Mr. G' : 'A man with a pint', old = done && LINES_AWAY[(T.line = (T.line || 0) + 1) % LINES_AWAY.length], text = old ? `“${old}”` : q[0]; if (c) { c.talks = true; c.sip && (c.sip.met = 1); setTimeout(() => { c.talks = false; }, 4200); }
+    openModal(`${head('🍺', name, 'At the bar, by the sea')}<div class="body"><div class="tour"><div class="av">🥸</div><div class="bubble"><span>${old ? esc(text) : gloss(text)}</span></div></div>${this.ui.sayRow(true)}${old ? '' : `<div class="q"><h3>${esc(q[1])}</h3><div class="ans">${answers(q[2], 'away' + id)}</div><div class="fb" aria-live="polite"></div></div>`}<div class="btnrow"><button class="btn${old ? '' : ' sec'}" data-close>See you!</button><button class="btn sec" id="gPup">🐶 Stroke the dog</button></div></div>`, k => {
+      this.ui.bindSay(k, '.bubble span', 'm', HIS); this.speak(text); k.querySelector('#gPup').onclick = () => { this.ui.closeModal(); this.pup.pet(); this.ui.toast('🐶 The dog has the smell of the sea in his fur. He is very proud of it.', 4600); };
+      const fb = k.querySelector('.fb'); let over = false; k.querySelectorAll('.ans button').forEach(b => b.onclick = () => { if (over) return; if (+b.dataset.i) { sound.play('wrong', 0.6); b.classList.add('no'); fb.textContent = '✗ ' + q[3]; return; } over = true; b.classList.add('ok'); T.mrg = { ...T.mrg, [id]: 1 }; addPoints(tune.points_find); save(); sound.play('right', 0.6); fb.textContent = `✓ ${q[4]} +${tune.points_find} points`; }); });
+  }
   talk(id, room) {
+    if (AWAY[id]) return this.away(id, room);
     const { S: get, openModal, head, esc, gloss, answers, sound, addPoints, save, tune, toast } = this.ui, S = get(), c = this.man(room), old = this.met.includes(id), n = old ? -1 : this.met.length, last = this.met.length + 1 >= this.pubs, q = old ? null : last ? T[T.length - 1] : T[Math.min(n, T.length - 2)];
     if (c) { c.talks = true; c.sip && (c.sip.met = 1); } const quiet = () => { if (c) c.talks = false; }; setTimeout(quiet, 4200);
     if (old) { const l = LINES[(S.mrgLine = (S.mrgLine || 0) + 1) % LINES.length]; save(); return openModal(`${head('🍺', 'Mr. G', 'At the bar, as always')}<div class="body"><div class="tour"><div class="av">🥸</div><div class="bubble"><span>${esc(`“${l}”`)}</span></div></div>${this.ui.sayRow(true)}<div class="btnrow"><button class="btn" data-close>See you, Mr. G!</button>${this.row(id)}</div></div>`, k => { this.ui.late().knock(k.querySelector('.av')); this.extras(k, id); this.ui.bindSay(k, '.bubble span', 'm', HIS); this.speak(l); }); }

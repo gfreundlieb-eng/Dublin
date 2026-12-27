@@ -669,3 +669,9 @@ Checked: a held back download played through: no tablet voice, his own afterward
 Asked: Build the four cosy ideas one after the other.
 Changed: js/homely.js: Mrs Kinsella knits a scarf for the dog under the stool; a music box over the fireplace of every pub plays Molly Malone, one verse with a question each; barmen remember the last order and every third usual is on the house; a guest book in the hostel lounge takes one sentence a day and somebody writes back. New recordings in assets/voices_home.bin.json.
 Checked: t90 (all four), t93 (window boxes, recordings), t70-t73, t79, t80, t81 on the shared copy, no errors (t79 failed once while three tests ran at the same time and passed alone); pictures looked at. Nobody has listened to the recordings.
+
+## Iteration 76: a day trip to Howth
+
+Asked: Day trips once Dublin is finished, Howth first: cliff walk, harbour, seals; as beautiful, cosy and lively as Dublin, with one or two pubs and Mr. G in them, who must not count for Dublin.
+Changed: New open-air world Howth (js/howth.js, js/triplore.js, js/trips.js, js/tripart.js) reached by DART from the hostel once all sights are visited (config trips_need); fifteen things to find, seals, packed lunch, a stone to take home; December dusk with lit windows, garlands, lobster-pot Christmas tree, storm lanterns on the cliff path; two pubs to enter (js/rooms.js), their guest is kept apart from the Dublin list; recordings in assets/voices_howth.bin.json.
+Checked: t95 (all paths reachable), t96 (whole day out), t97 (both pubs in and out, cards, menus, Dublin list unchanged), t98 (recordings, draw cost: harbour 488-687 calls against 801 in Dublin), and t70-t73, t79-t81, t90, t93, miss on the shared copy; errors none. Not heard by a person, not tried on a real tablet.

@@ -86,13 +86,21 @@ export class Sound {
     if (m.fires.length) { const l = m.lights[m.fires[0][0]], d = Math.hypot(p[0] - l[0], p[2] - l[2]); if (this.buf('fire')) this.hold('fire', 'fire', 1.1 / (1 + d * d * 0.05), { x: l[0], z: l[2] }); else { this.crack = (this.crack ?? 0.4) - dt; if (this.crack <= 0) { this.crack = 0.15 + this.R() * 0.9; this.play('clack', 0.09 / (1 + d * d * 0.12), { rate: 1.6 + this.R() * 1.4 }); } } }
     if (w.air && !this.air) this.play('step1', 0.35); if (!w.air && this.air) this.play('land', 0.45); this.air = w.air; const s = this.last ? Math.min(1, flat(this.last, p[0], p[2])) : 0; this.last = [p[0], 0, p[2]]; if (!w.air && s > 0) { this.walked += s; if (this.walked > (w.fast || 0.95)) { this.walked = 0; this.tread('step', 0.24, 0.86 + this.R() * 0.1); } }
   }
+  /** A day by the sea: waves, gulls, voices at the harbour, steps on stone or gravel. */
+  seaside(dt, w) {
+    const m = w.room, p = w.player.pos, R = this.R, mine = ['sea', 'folk', 'tavern']; for (const id of Object.keys(this.loops)) if (!mine.includes(id)) this.hold(id, this.loops[id].name, 0);
+    this.hold('sea', 'sea', this.tune.sea_volume * (0.45 + 0.55 / (1 + Math.max(0, p[1]) * 0.05)) * (p[0] < 20 ? 0.6 : 1)); let folk = 0; for (const c of m.people) folk += 1 / (1 + (c.far / 5) ** 2); this.hold('folk', 'murmur', Math.min(0.16, folk * 0.03));
+    { let v = 0, name = 'jig'; for (const d of m.doors) { const q = 1 / (1 + (Math.hypot(d.pos[0] - p[0], d.pos[1] - p[2]) / 6) ** 2); if (q > v) { v = q; name = d.tune; } } if (v > 0.06) this.hold('tavern', name, v * 0.3); else if (this.loops.tavern) this.hold('tavern', this.loops.tavern.name, 0); } // music through the door of the pub
+    this.gullT -= dt; if (this.gullT <= 0) { this.gullT = 4 + R() * 9; const a = R() * 6.283, d = 12 + R() * 24; this.play('gull', 0.42, { at: [p[0] + Math.sin(a) * d, p[2] + Math.cos(a) * d], end: 90, ref: 22, rate: 0.88 + R() * 0.26 }); }
+    if (w.air && !this.air) this.play('step1', 0.4); if (!w.air && this.air) this.play('land', 0.55); this.air = w.air; const s = this.last ? Math.min(1, flat(this.last, p[0], p[2])) : 0; this.last = [p[0], 0, p[2]]; if (!w.air && s > 0) { this.walked += s; if (this.walked > (w.fast || 0.95)) { this.walked = 0; this.tread('step', w.fast ? 0.32 : 0.22, (p[0] > 24 ? 0.78 : 0.94) + R() * 0.12); } }
+  }
   /** Once per picture. w: everything the game knows (see game.js). */
   update(dt, w) {
     const c = this.ctx; if (!c || c.state !== 'running') return; this.dt = dt; this.work(w.mode === 'game' && !w.reading ? 3 : 9);
     const T = this.tune, now = c.currentTime; this.out.gain.setTargetAtTime(this.on ? T.sound_volume : 0, now, 0.1); if (!this.on) { if (!this.offT) this.offT = now; if (now - this.offT > 0.6) c.suspend(); return; } this.offT = 0;
     const p = w.player.pos, x = p[0], z = p[2], bay = x > 330, R = this.R, creator = w.mode === 'creator'; this.ear = p; this.yaw = w.yaw; this.world.gain.setTargetAtTime(w.reading ? 0.3 : 1, now, 0.3);
     if (creator) { for (const id of Object.keys(this.loops)) if (id !== 'title') this.hold(id, this.loops[id].name, 0); this.hold('title', 'molly', 0.35); return; } this.hold('title', 'molly', 0);
-    if (w.room) return this.indoors(dt, w); for (const id of ['band', 'guests', 'fire']) if (this.loops[id]) this.hold(id, this.loops[id].name, 0);
+    if (w.room?.open) return this.seaside(dt, w); if (w.room) return this.indoors(dt, w); for (const id of ['band', 'guests', 'fire']) if (this.loops[id]) this.hold(id, this.loops[id].name, 0);
     // all around
     const rainy = T.evening > 0 ? T.rain : 0; this.hold('rain', 'rain', Math.min(0.4, rainy * 0.17)); const [gx0, gz0, gx1, gz1] = GREEN.park, park = x > gx0 && x < gx1 && z > gz0 && z < gz1; this.hold('hum', 'hum', bay ? 0.05 : park ? 0.1 : 0.22);
     let folk = 0, fx = 0, fz = 0; for (const q of w.crowd.near) { if (q.ride) continue; const k = 1 / (1 + (q.far / 5) ** 2); folk += k; fx += q.pos[0] * k; fz += q.pos[2] * k; } this.hold('folk', 'murmur', Math.min(0.24, folk * 0.032), folk > 0 ? { x: fx / folk, z: fz / folk } : {});

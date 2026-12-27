@@ -17,8 +17,9 @@ export const MENUS = {
   gifts: [it('card', '💌', 'Postcard', 'a postcard', 120, 'gift'), it('magnet', '🧲', 'Fridge magnet', 'a fridge magnet', 450, 'gift'), it('keysheep', '🐑', 'Sheep key ring', 'a sheep key ring', 550, 'gift'), it('socks', '🧦', 'Shamrock socks', 'the shamrock socks', 700, 'gift')],
   eason: [it('card', '💌', 'Postcard', 'a postcard', 120, 'gift'), it('pen', '🖊️', 'Harp pen', 'a pen with a harp', 250, 'gift'), it('tales', '📗', 'Irish fairy tales', 'a book of Irish fairy tales', 800, 'gift')],
 };
+MENUS.howth = MENUS.chipper; // The Hungry Seal sells the same good things
 /** Who stands behind the counter: the same voice that takes the order there (js/roomlore.js). */
-const TILL = { cart: 'kate f', bakery: 'jd m', corner: 'grit m', supermacs: 'jordan f', chipper: 'grit m', bewleys: 'louise f', gifts: 'cleo f', eason: 'thomas m', palace: 'seand m', gogarty: 'sinead f', auld: 'brian m', quays: 'jeremy m', brazen: 'robyn f', cobble: 'jemmy m', oval: 'jordan f', stag: 'patrick m', odon: 'stephenn m', tbar: 'zoey f' };
+const TILL = { cart: 'kate f', bakery: 'jd m', corner: 'grit m', supermacs: 'jordan f', chipper: 'grit m', howth: 'grit m', abbey: 'jemmy m', stream: 'robyn f', bewleys: 'louise f', gifts: 'cleo f', eason: 'thomas m', palace: 'seand m', gogarty: 'sinead f', auld: 'brian m', quays: 'jeremy m', brazen: 'robyn f', cobble: 'jemmy m', oval: 'jordan f', stag: 'patrick m', odon: 'stephenn m', tbar: 'zoey f' };
 export const tillOf = id => { const [who, body] = (TILL[id] || 'kate f').split(' '); return { who, body }; };
 export const menuOf = (id, pub) => MENUS[id] || (pub ? PUB : null);
 const FREE = { id: 'free', icon: '🥣', name: 'Soup and toast in the hostel kitchen', say: 'soup and toast', cents: 0, kind: 'meal' }, TICKET = { id: 'bike', icon: '🚲', name: 'Bike ticket for one day', say: 'a bike for one day', cents: 350, kind: 'bike' };

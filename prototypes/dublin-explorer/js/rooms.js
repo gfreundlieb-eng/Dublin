@@ -5,6 +5,7 @@
 // museum with its bar in the sky, a cafe and the hostel. Every room is a small world of its own around 0, 0, built when
 // somebody opens the door. The door is in the wall at +z. They are simplified: what is known about the real rooms and
 // what is made up stands in evidence/door.md, iteration 31. Who does what in them: inside.js; the texts: roomlore.js.
+import { Howth } from './howth.js';
 import { MRG, LINES } from './mrg.js';
 import { SIGN_UV, matUV } from './mats.js';
 import { WALL_UV } from './scrawl.js';
@@ -122,6 +123,11 @@ const PUB = {
   odon: { w: 11, d: 16, h: 3.1, door: 2, wall: '#b98d4e', wood: '#4a2c1c', ceil: '#d6bd8c', floor: ['wood', '#7a4e30'], cloth: '#2c4a3a', band: ['guitar', 'fiddle', 'guitar', 'bodhran'], dance: 5, cells: [2, 3, 5, 2, 2], beams: 5, tune: 'reel' },
   tbar: { w: 14, d: 16, h: 3.5, door: 0, wall: '#86201f', wood: '#3a1a12', ceil: '#c9a36a', floor: ['wood', '#80502f'], cloth: '#8c1820', band: ['guitar', 'fiddle', 'bodhran'], dance: 7, flags: 1, lights: 1, beams: 7, cells: [3, 11, 2, 4], tune: 'reel' },
 };
+/** The pubs of the day trips. They are not in the lists of Dublin: nobody has to go there. */
+const TAVERN = {
+  abbey: { seed: 41, w: 13, d: 15, h: 3, door: 2.2, wall: '#b3a78e', layer: 'rubble', wood: null, ceil: '#8f7454', floor: ['granite', '#625c54'], cloth: '#23483a', band: ['fiddle', 'guitar', 'bodhran'], dance: 4, beams: 8, turf: 1, cells: [7, 2, 5, 11], tune: 'jig' },
+  stream: { seed: 42, w: 12, d: 16, h: 3.2, door: -2.2, flip: 1, wall: '#e6dcc4', wood: '#23465e', ceil: '#d8cba6', floor: ['wood', '#80583a'], cloth: '#7a2a26', band: ['guitar', 'fiddle'], dance: 4, ship: 1, beams: 6, lights: 1, cells: [4, 2, 11], tune: 'reel' },
+};
 /** A high table where people stand. */
 function high(m, x, z, n, col) { const b = m.b; b.cyl(x, z, 0, 0.05, 0.25, 0.2, 16, L.white, DARK); b.cyl(x, z, 0.05, 1.03, 0.045, 0.045, 12, L.white, DARK, 1, 1, false); b.cyl(x, z, 1.03, 1.08, 0.34, 0.34, 20, L.wood, col, 3); m.shut(x, z, 0.5); const t = []; for (let i = 0; i < n; i++) { const a = i / n * PI * 2 + 0.7; t.push(m.stand(x + Math.sin(a) * 0.72, z + Math.cos(a) * 0.72, a + PI, 'idle')); m.serve(x + Math.sin(a) * 0.2, 1.08, z + Math.cos(a) * 0.2, i === 1 ? 'juice' : 'stout'); } m.team(t, TALK); }
 /** Numbers and capital letters made of shining tubes. */
@@ -129,7 +135,7 @@ const SEG = { H: 'fbgec', E: 'afgde', L: 'fed', O: 'abcdef', 1: 'bc', 7: 'abc', 
 function neon(k, text, u, y, w, h, col, v = 0.05) { const g = w * 0.13; [...text].forEach((ch, i) => { const x = u + i * w * 1.5, at = { a: [0, h - g, w, g], d: [0, 0, w, g], g: [0, h / 2 - g / 2, w, g], f: [0, h / 2, g, h / 2], e: [0, 0, g, h / 2], b: [w - g, h / 2, g, h / 2], c: [w - g, 0, g, h / 2] }; for (const s of SEG[ch]) { const [a, b, c, d] = at[s]; k.box(x + a, x + a + c, y + b, y + b + d, v, v + 0.06, L.white, col); } }); }
 const TALK = ['Ha ha ha! No way!', "What's the craic?", 'Sláinte!', 'I love this song!', 'That was a great match!', 'Is it still raining?', 'Happy Christmas!', 'Sing us another one!', "It's my birthday today!", 'You are gas!', 'This is great fun!'];
 function pub(id, m) {
-  const o = PUB[id], { w, d, h } = m, f = o.flip ? -1 : 1, wood = C(o.wood || '#5b3a22', 0.15), cloth = C(o.cloth), oak = C(o.wood === null ? '#5b3a22' : '#7a4a2a', 0.15);
+  const o = PUB[id] || TAVERN[id], { w, d, h } = m, f = o.flip ? -1 : 1, wood = C(o.wood || '#5b3a22', 0.15), cloth = C(o.cloth), oak = C(o.wood === null ? '#5b3a22' : '#7a4a2a', 0.15);
   if (o.floor[0] === 'tiles') { m.floor(L.white, C('#a89878', 0.1)); let i = 0; for (let x = -w / 2 + 0.25; x < w / 2; x += 0.5) for (let z = -d / 2 + 0.25; z < d / 2; z += 0.5) m.mat(x, z, 0.3, 0.3, 0.005, L.white, C(['#7a4634', '#3c4f48', '#5f4a3a'][i++ % 3], 0.1)); } else o.floor[0] === 'granite' ? m.floor(L.paving, C(o.floor[1]), 2.4) : m.floor(L.plank, C(o.floor[1], 0.08), 0.62, 3);
   m.walls(C(o.wall), o.wood ? wood : null, o.wood ? 1.25 : 0, L[o.layer || 'white'], 2.4); m.ceil(C(o.ceil)); if (o.beams) m.beams(o.beams, C('#3d2618')); m.door(oak);
   const bx = -f * (w / 2 - 1.62), len = d * 0.52, bz = -d * 0.14, motif = o.stag ? (k, u, v, q, y) => k.art('stag', u - q, u + q, y - q, y + q, v) : (k, u, v, q, y) => { for (let i = 0; i < 20; i++) { const a = i / 20 * PI * 2, e = (i + 1) / 20 * PI * 2, P = (t, r) => k.P(u + Math.cos(t) * q * r, y + Math.sin(t) * q * r, v); m.b.quad(P(a, 0.82), P(a, 1), P(e, 1), P(e, 0.82), UV, L.white, GOLD); } };
@@ -153,7 +159,7 @@ function pub(id, m) {
   if (o.stag) { const k = m.wall(side), u = U(thing[2]), P = k.P, horn = C('#d9c49a'); k.box(u - 0.35, u + 0.35, 1.5, 2.4, 0, 0.06, L.wood, C('#3a2015')); const c = P(u, 2.0, 0.34); m.b.ball(...P(u, 1.95, 0.16), 0.2, L.white, C('#6b4326'), 1.2, 12, 8); m.b.ball(...c, 0.15, L.white, C('#7a4e2c'), 1.15, 12, 8); m.b.ball(...P(u, 1.88, 0.5), 0.085, L.white, C('#4a2e1a'), 0.8, 12, 8); for (const e of [-1, 1]) { m.b.ball(...P(u + e * 0.07, 2.03, 0.45), 0.02, L.white, DARK); m.b.ball(...P(u + e * 0.2, 2.1, 0.3), 0.06, L.white, C('#7a4e2c'), 0.5); let p = [u + e * 0.08, 2.12, 0.3]; for (const q of [[u + e * 0.28, 2.4, 0.26], [u + e * 0.42, 2.72, 0.3], [u + e * 0.34, 3.0, 0.36]]) { k.bar(p, q, 0.022, horn); k.bar(q, [q[0] + e * 0.17, q[1] + 0.16, q[2] + 0.05], 0.016, horn); p = q; } } const n = m.wall('s'); for (const e of [-1, 1]) n.art('stag', e * w * 0.33 - 0.42, e * w * 0.33 + 0.42, 2.85, 3.69, 0.05, SHINE); }
   if (o.ship) { const k = m.wall(side), u = U(thing[2]), P = (a, r) => [u + Math.cos(a) * r, 1.95 + Math.sin(a) * r, 0.12]; for (let i = 0; i < 24; i++) { const a = i / 24 * PI * 2, e = (i + 1) / 24 * PI * 2; for (const [r0, r1] of [[0.42, 0.52], [0.06, 0.14]]) m.s.quad(k.P(...P(a, r0)), k.P(...P(a, r1)), k.P(...P(e, r1)), k.P(...P(e, r0)), UV, L.white, C('#8a5a30')); } for (let i = 0; i < 8; i++) k.bar(P(i * PI / 4, 0.1), P(i * PI / 4, 0.68), 0.022, C('#7a4a26')); }
   if (o.notes) { const k = m.wall(side), u = U(thing[2]); for (let i = 0; i < 6; i++) m.pic(k, 7, u - 1.2 + (i % 3) * 0.8, u - 0.4 + (i % 3) * 0.8, 0.95 + (i > 2) * 0.8, 1.75 + (i > 2) * 0.8, 0.05); }
-  if (!o.sky && !o.stag && !o.ship && !o.notes && !o.mural) { const k = m.wall(side), u = U(thing[2]), c = o.cells[0]; m.pic(k, c, u - 0.62, u + 0.62, 1.35, 2.59); }
+  if (o.turf) thing = [fx, 1.55, -d / 2 + 0.7]; else if (!o.sky && !o.stag && !o.ship && !o.notes && !o.mural) { const k = m.wall(side), u = U(thing[2]), c = o.cells[0]; m.pic(k, c, u - 0.62, u + 0.62, 1.35, 2.59); }
   const bar = kit({ quad() { } }, bx, bz, f * PI / 2); { const p = bar.P(f * len * 0.52, 0, 0.9); m.spot('order', p[0], p[2], 1.9); } m.spot('band', at[0], at[1] + 0.1, 2.3); m.spot('dance', dx, dz + 1.7, 2.1); m.spot('thing', thing[0], thing[2], thing[1] + 0.25); m.spot('local', f * -0.4, d * 0.13 + 1.35, 2.1); m.murmur = 0.42;
 }
 
@@ -282,8 +288,9 @@ function cell(m) {
   { const q = m.wall('n', true); q.box(0.6, 2.2, 0, 0.98, 0, 0.55, L.wood, OAK); q.box(1.1, 1.5, 0.98, 1.3, 0.15, 0.4, L.white, C('#26282f', 0.3)); m.pic(m.wall('n'), 2, -1.9, -1.1, 1.5, 2.3); m.cup(0.95, 0.98, -d / 2 + 0.3); } m.b.cyl(-w / 2 + 0.45, d / 2 - 0.5, 0, 0.3, 0.13, 0.17, 14, L.white, grey);
   m.stand(-0.25, z - 0.75, 0, 'talk', { ...GARDA, body: 'm', skin: '#e8b896', beard: true, prop: 'cup' }); m.pendant(0, 0.5, 2.3, C('#5d6a62'), 0.7); m.light(0, 2.4, -2.3, 0.5); m.murmur = 0; m.quiet = true;
 }
+const TRIP = { howth: Howth }; // whole landscapes, for the day trips
 export const ROOM_IDS = [...Object.keys(PUB), ...Object.keys(SIZE)];
 export const PUBS = Object.keys(PUB).length;
-export const isPub = id => !!PUB[id];
+export const isPub = id => !!(PUB[id] || TAVERN[id]);
 /** Build a room; ctx = { r, models, randomLook }. */
-export function buildRoom(id, ctx) { const p = PUB[id], m = new Room(id, { ...(p || SIZE[id] || CELL), seed: ROOM_IDS.indexOf(id) }, ctx); if (p) pub(id, m); else (HALL[id] || cell)(m); return m.finish(ctx.r); }
+export function buildRoom(id, ctx) { if (TRIP[id]) return new TRIP[id](id, ctx); const p = PUB[id] || TAVERN[id], m = new Room(id, { ...(p || SIZE[id] || CELL), seed: TAVERN[id]?.seed ?? ROOM_IDS.indexOf(id) }, ctx); if (p) pub(id, m); else (HALL[id] || cell)(m); return m.finish(ctx.r); }
