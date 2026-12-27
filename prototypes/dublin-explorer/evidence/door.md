@@ -639,3 +639,9 @@ Checked: t70 (all ten pubs: reachable, talks, glass in the hand, saved), sit, th
 Asked: no computer voice when paying or when picking up the present near Temple Bar; the Ha'penny Bridge sign floated in the air
 Changed: recorded prices, orders, bike rental, evening talk and cafe guests (pack till), festival facts, shamrocks, sayings and pub stories (pack facts); recordings are fetched when a letter or shamrock is near; the sign hangs from a bar in the first and last lamp arch
 Checked: t71 opens every counter, wardrobe item, letter, shamrock and pub story: each has a recording by the right person; ten regression tests, chat, gfx, miss and shell on the shared copy; nobody has listened to the recordings; signs in rooms still need a tablet voice
+
+## Iteration 71: beer mats, a reserved seat and a dog under the stool
+
+Asked: the cosy ideas around Mr. G: beer mats with doodles to collect, a sign for his seat, a pub dog
+Changed: ten beer mats, each with a drawn English saying to explain (js/mats.js), collected in the notebook; a RESERVED sign and the mat on the bar; Crisps, a wheaten terrier who sleeps beside the stool and lifts his head when stroked (js/pubdog.js); the tufts of fur of both dogs face outwards now, before they were lit from the wrong side
+Checked: t72 plays all ten pubs: dog placed free, Mr. G reachable from the door, ten different mats kept, notebook; t70, t71, t49, sit, t62, gfx, miss and shell on the shared copy

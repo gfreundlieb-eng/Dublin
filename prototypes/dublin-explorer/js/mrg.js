@@ -4,6 +4,7 @@
 // Mr. G: a regular who sits at the bar of every pub, always there before you. His looks (a mullet, a
 // moustache, an open hooded jacket over a striped shirt, wide jeans, brown boots), how he drinks, and what he says.
 import { m4 } from './math.js';
+import { MATS, paintMat } from './mats.js';
 const mix = (a, b, t) => a + (b - a) * t, sat = v => v < 0 ? 0 : v > 1 ? 1 : v, sm = (a, b, v) => { const t = sat((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 
 export const MRG = { body: 'm', top: 'openhood', topCol: '#4b4c50', shirt: '#d6ea2e', pattern: 0, bottom: 'wide', bottomCol: '#33424f', denim: true, shoeCol: '#5a2f22', hair: 'swept', hairCol: '#4d3524', skin: '#e2b193', hat: 'none', beard: false, extra: ['tache'], prop: 'pint', tall: 1.02,
@@ -66,9 +67,27 @@ const T = [
   ["“That's it. You have found me in every single pub in Dublin. Nobody has ever done that. Respect! The next hot chocolate is on me.”", '“… is on me” means:', ['He is going to pay for it.', 'It has fallen on his shirt.', 'He wants to drink it.'], 'If something is “on me”, you do not need money.', 'mrg10'],
 ];
 export const LINES = ['Only one more …', 'Sláinte!', 'This seat is taken. By me.', 'Have we met before?', "Ah, it's a grand evening.", 'No, I was here first!'];
+/** What one learns about the dog, one after the other. */
+const DOG = ['🐶 “That\'s Crisps. He sleeps more than I drink.”', '🐶 Crisps lifts his head, looks at you and yawns.', '🐶 “I gave him one crisp, once. Now that\'s his name.”', '🐶 Crisps wags his tail and goes back to sleep.'];
 export class MrG {
   /** ui: the helpers of inside.js. */
-  constructor(ui, pubs) { this.ui = ui; this.pubs = pubs; }
+  constructor(ui, pubs, pup) { this.ui = ui; this.pubs = pubs; this.pup = pup; }
+  /** His beer mats that the player keeps: { pub: 1 }. */
+  get mats() { return this.ui.S().mats || {}; }
+  row(id) { return `<button class="btn sec" id="gMat">${this.mats[id] ? '🟩 Look at the beer mat' : '🖊️ What are you drawing?'}</button><button class="btn sec" id="gPup">🐶 Stroke the dog</button>`; }
+  /** The buttons of row(). */
+  extras(k, id) {
+    const { closeModal, toast, sound } = this.ui; k.querySelector('#gMat')?.addEventListener('click', () => this.mat(id)); k.querySelector('#gPup')?.addEventListener('click', () => { closeModal(); this.pup.pet(); sound.play('fur', 0.5); toast(DOG[this.dogs = ((this.dogs ?? -1) + 1) % DOG.length], 5000); });
+  }
+  /** One mat: what does the saying mean? */
+  mat(id) {
+    const { S: get, openModal, head, esc, answers, sound, addPoints, save, tune, toast } = this.ui, [say, means, wrong, example] = MATS[id], had = this.mats[id], all = Object.keys(MATS).length, full = `<p style="margin:10px 0 0"><b>${esc(say)}</b><br>= ${esc(means)}</p><p class="small">${esc(example)}</p>`;
+    openModal(`${head('🖊️', had ? "Mr. G's beer mat" : 'Mr. G is drawing', had ? 'It is yours.' : '“I only draw when I have to wait. So, always.”')}<div class="body"><canvas id="gCv" width="480" height="480" style="display:block;width:min(220px,60vw);margin:0 auto;transform:rotate(-3deg)" role="img" aria-label="${esc(say)}"></canvas>${had ? full : `<div class="q"><h3>${esc(`“${say}”`)} What does he mean?</h3><div class="ans">${answers([means, ...wrong], 'mat' + id)}</div><div class="fb" aria-live="polite"></div></div><div id="gEx" class="hide">${full}</div>`}<div class="btnrow"><button class="btn" data-close>${had ? 'Close' : 'Go on'}</button></div></div>`, k => {
+      paintMat(k.querySelector('#gCv'), id); const fb = k.querySelector('.fb'); let over = false; k.querySelectorAll('.ans button').forEach(b => b.onclick = () => { if (over) return; if (+b.dataset.i) { sound.play('wrong', 0.6); b.classList.add('no'); fb.textContent = '✗ Look at the drawing, and think of the example: ' + example; return; }
+        over = true; b.classList.add('ok'); const S = get(); S.mats = { ...this.mats, [id]: 1 }; addPoints(tune.points_find); save(); const n = Object.keys(S.mats).length; sound.play(n === all ? 'found' : 'right', 0.6); fb.textContent = `✓ “Well done! Here, you can keep it.” Beer mat ${n} of ${all}. +${tune.points_find} points`; k.querySelector('#gEx').classList.remove('hide'); if (n === all) toast('🖊️ You have all his drawings now. He looks for a new pen.', 5000); }); });
+  }
+  /** The collection in the notebook. */
+  note() { const { esc } = this.ui, l = Object.keys(MATS).filter(id => this.mats[id]); return l.length ? `<div class="note"><h3>🖊️ Mr. G's beer mats (${l.length}/${Object.keys(MATS).length})</h3><ul>${l.map(id => `<li><b style="display:inline">${esc(MATS[id][0])}</b> = ${esc(MATS[id][1])}</li>`).join('')}</ul></div>` : ''; }
   get met() { return this.ui.S().mrg || []; }
   man(room) { return room?.people.find(c => c.look.manner === 'mrg'); }
   /** Is he next to the player? */
@@ -76,9 +95,9 @@ export class MrG {
   talk(id, room) {
     const { S: get, openModal, head, esc, gloss, answers, sound, addPoints, save, tune, toast } = this.ui, S = get(), c = this.man(room), old = this.met.includes(id), n = old ? -1 : this.met.length, last = this.met.length + 1 >= this.pubs, q = old ? null : last ? T[T.length - 1] : T[Math.min(n, T.length - 2)];
     if (c) { c.talks = true; c.sip && (c.sip.met = 1); } const quiet = () => { if (c) c.talks = false; }; setTimeout(quiet, 4200);
-    if (old) { const l = LINES[(S.mrgLine = (S.mrgLine || 0) + 1) % LINES.length]; save(); return openModal(`${head('🍺', 'Mr. G', 'At the bar, as always')}<div class="body"><div class="tour"><div class="av">🥸</div><div class="bubble"><span>${esc(`“${l}”`)}</span></div></div><div class="btnrow"><button class="btn" data-close>See you, Mr. G!</button></div></div>`); }
-    openModal(`${head('🍺', 'Mr. G', 'At the bar')}<div class="body"><div class="tour"><div class="av">🥸</div><div class="bubble"><span>${gloss(q[0])}</span></div></div><div class="q"><h3>${esc(q[1])}</h3><div class="ans">${answers(q[2], q[4])}</div><div class="fb" aria-live="polite"></div></div><div class="btnrow"><button class="btn sec" data-close>See you!</button></div></div>`, k => {
+    if (old) { const l = LINES[(S.mrgLine = (S.mrgLine || 0) + 1) % LINES.length]; save(); return openModal(`${head('🍺', 'Mr. G', 'At the bar, as always')}<div class="body"><div class="tour"><div class="av">🥸</div><div class="bubble"><span>${esc(`“${l}”`)}</span></div></div><div class="btnrow"><button class="btn" data-close>See you, Mr. G!</button>${this.row(id)}</div></div>`, k => this.extras(k, id)); }
+    openModal(`${head('🍺', 'Mr. G', 'At the bar')}<div class="body"><div class="tour"><div class="av">🥸</div><div class="bubble"><span>${gloss(q[0])}</span></div></div><div class="q"><h3>${esc(q[1])}</h3><div class="ans">${answers(q[2], q[4])}</div><div class="fb" aria-live="polite"></div></div><div class="btnrow" id="gRow"><button class="btn sec" data-close>See you!</button></div></div>`, k => {
       const fb = k.querySelector('.fb'); let over = false; k.querySelectorAll('.ans button').forEach(b => b.onclick = () => { if (over) return; if (+b.dataset.i) { sound.play('wrong', 0.6); b.classList.add('no'); fb.textContent = '✗ ' + q[3]; return; }
-        over = true; b.classList.add('ok'); S.mrg = [...this.met, id]; const pts = tune.points_find; addPoints(pts); save(); sound.play(last ? 'found' : 'right', 0.6); fb.textContent = last ? `✓ Sláinte! He lifts his glass to you. +${pts} points` : `✓ ${['Sláinte!', 'Good answer!', 'You are gas!', 'Fair play to you!'][n % 4]} +${pts} points`; if (last) toast('🍺 Mr. G has never bought anybody a drink before.', 5000); }); });
+        over = true; b.classList.add('ok'); k.querySelector('#gRow').insertAdjacentHTML('beforeend', this.row(id)); this.extras(k, id); S.mrg = [...this.met, id]; const pts = tune.points_find; addPoints(pts); save(); sound.play(last ? 'found' : 'right', 0.6); fb.textContent = last ? `✓ Sláinte! He lifts his glass to you. +${pts} points` : `✓ ${['Sláinte!', 'Good answer!', 'You are gas!', 'Fair play to you!'][n % 4]} +${pts} points`; if (last) toast('🍺 Mr. G has never bought anybody a drink before.', 5000); }); });
   }
 }

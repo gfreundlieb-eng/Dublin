@@ -116,6 +116,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Verlorene Socke, Kerzen in den Fenstern, Rotkehlchen, Postkarte nach Hause, Tee mit Mrs Kinsella (iteration 68)
 - [x] Easter Egg: Mr. G sitzt in jedem Pub an der Bar (iteration 69)
 - [x] Aufgenommene Stimmen beim Bezahlen, bei Fundstuecken und Pub-Geschichten; Brueckenschild haengt am Laternenbogen (iteration 70)
+- [x] Mr. G verschenkt zehn bekritzelte Bierdeckel mit Redensarten; Stammplatz-Schild und Pub-Hund Crisps (iteration 71)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

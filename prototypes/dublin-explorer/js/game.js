@@ -538,6 +538,7 @@ function render() {
     r.updateShadow([p[0], p[1], p[2]], room ? 14 : 45);
     r.simple = true; r.beginShadow(); r.useStatic(true); const lit = frustumPlanes(r.lightVP); // only what can throw a shadow into the map
     for (const m of solid) if (Math.abs((m.min[0] + m.max[0]) / 2 - p[0]) < 110 && Math.abs((m.min[2] + m.max[2]) / 2 - p[2]) < 110 && boxVisible(lit, m.min, m.max)) r.drawMesh(m);
+    if (room) inside.pup.draw(r, room);
     if (!room) { traffic.draw(r, p, 60); bikes.draw(p, 40, multi.chars); quay.draw(p, 40); luas.draw(r, p, 60); }
     let n = 0; for (const c of chars) if (c === player || (c.far < 32 && n++ < 14)) c.draw(r, true, c === player || c.far < 8 ? 1 : 2);
     r.endShadow(); r.simple = false;
@@ -561,7 +562,7 @@ function render() {
   r.simple = false; r.beginMain(w, h); r.useStatic(false);
   const far = quality.far + 70;
   for (const m of near) { if (m.hid && !room) continue; const cx = (m.min[0] + m.max[0]) / 2, cz = (m.min[2] + m.max[2]) / 2; if (Math.hypot(cx - cam.pos[0], cz - cam.pos[2]) > far + 45) continue; if (boxVisible(pl, m.min, m.max)) r.drawMesh(m); }
-  if (!room) { traffic.draw(r, cam.pos); bikes.draw(cam.pos, 90, multi.chars); quay.draw(cam.pos); luas.draw(r, cam.pos); life.draw(cam.pos); match.draw(r); swim.draw(r); ducks.draw(r); animals.draw(r, cam.pos); festival.draw(r, cam.pos); clovers.draw(r, cam.pos); hide.ask(near); } r.drawCut(); if (!room) r.drawWater(W.water);
+  if (!room) { traffic.draw(r, cam.pos); bikes.draw(cam.pos, 90, multi.chars); quay.draw(cam.pos); luas.draw(r, cam.pos); life.draw(cam.pos); match.draw(r); swim.draw(r); ducks.draw(r); animals.draw(r, cam.pos); festival.draw(r, cam.pos); clovers.draw(r, cam.pos); hide.ask(near); } else inside.pup.draw(r, room); r.drawCut(); if (!room) r.drawWater(W.water);
   for (const c of chars) c.draw(r, false, c.lod);
   if (!room || room.sky) r.drawSky();
   if (dusk && tune.rain > 0 && !room) eve.drawRain(tune.rain * (quality.shadows ? 1 : 0.5));
@@ -576,7 +577,7 @@ function project(x, y, z) { const v = r.vp; const cw = v[3] * x + v[7] * y + v[1
   return [(nx * 0.5 + 0.5) * innerWidth, (1 - (ny * 0.5 + 0.5)) * innerHeight]; }
 function updateMarkers() {
   const box = $('marks'); const want = [];
-  if (inside.room) { want.push(...inside.marks(player.pos)); for (const b of inside.bubbles) want.push({ key: 'b' + b.ch.uid, x: b.ch.pos[0], y: b.ch.pos[1] + (b.ch.clip === 'sit' ? 1.5 : 2.05), z: b.ch.pos[2], cls: 'bub', text: b.text, d: b.ch.far }); } else {
+  if (inside.room) { want.push(...inside.marks(player.pos)); for (const b of inside.bubbles) want.push({ key: 'b' + b.ch.uid, x: b.ch.pos[0], y: b.ch.pos[1] + (b.ch.low || (b.ch.clip === 'sit' ? 1.5 : 2.05)), z: b.ch.pos[2], cls: 'bub', text: b.text, d: b.ch.far }); } else {
   for (const d of inside.doors) if (d.own) { const q = Math.hypot(d.pos[0] - player.pos[0], d.pos[1] - player.pos[2]); if (q < 36) want.push({ key: 'd' + d.id + (d.name || '') + Math.round(d.pos[1]), x: d.pos[0], y: W.grid.ground(d.pos[0], d.pos[1]) + 2.4, z: d.pos[1], cls: S.rooms?.[d.id] && inside.done(d.id) ? 'mk done' : 'mk', icon: '🚪', label: q < 18 ? d.name || ROOMS[d.id].title : '', d: q }); }
   for (const st of W.stations) { const d = Math.hypot(st.pos[0] - player.pos[0], st.pos[1] - player.pos[2]); if (d > 220) continue;
     want.push({ key: 's' + st.id, x: st.pos[0], y: 3.4, z: st.pos[1], cls: S.visited[st.id] ? 'mk done' : 'mk', icon: S.visited[st.id] ? '✓' : 'i', label: d < 60 ? SIGHTS[st.id].title : '', d }); }

@@ -7,11 +7,12 @@ import { MrG } from './mrg.js';
 import { buildRoom, isPub, PUBS, ROOM_IDS } from './rooms.js';
 import { ROOMS, finds, mark, TUNE_NAMES } from './roomlore.js';
 import { rng } from './math.js';
+import { PubDog } from './pubdog.js';
 
 const turn = (a, b) => { let d = a - b; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
 export class Inside {
   /** ui: what the cards and the way in and out need from the game. */
-  constructor(ui) { this.ui = ui; this.mrg = new MrG(ui, PUBS); this.room = null; this.kept = {}; this.doors = []; this.R = rng(1204); this.bubbles = []; this.party = 0; }
+  constructor(ui) { this.ui = ui; this.pup = new PubDog(); this.mrg = new MrG(ui, PUBS, this.pup); this.room = null; this.kept = {}; this.doors = []; this.R = rng(1204); this.bubbles = []; this.party = 0; }
   /** Doors in the city: { id, pos: [x, z], yaw: the way one looks when coming out, own: has a sign of its own (not a pub) }. */
   setDoors(W, layout) {
     const g = W.grid, add = (id, x, z, yaw, own = true) => this.doors.push({ id, pos: [x, z], yaw, own });
@@ -40,6 +41,7 @@ export class Inside {
   }
   update(dt, player) {
     const m = this.room, p = player.pos; this.t += dt; for (const f of m.fires) m.lights[f[0]][3] = f[1] * (0.85 + 0.12 * Math.sin(this.t * 9) + 0.1 * Math.sin(this.t * 23.7)); if (this.party > 0) this.party -= dt;
+    this.pup.update(dt, m, p, (c, t) => this.tell(c, t));
     for (const c of m.people) {
       c.far = Math.hypot(c.pos[0] - p[0], c.pos[2] - p[2]) + Math.abs(c.pos[1] - p[1]) * 0.5; if (c.bronze) { c.speedMul = 0; if (!c.set) { c.set = true; c.update(0.01); } continue; }
       if (c.cheer > 0) { c.cheer -= dt; if (c.cheer <= 0) c.play(c.clip, 0.3); }
@@ -74,5 +76,5 @@ export class Inside {
     });
   }
   note() { const { esc } = this.ui, S = this.ui.S(), seen = ROOM_IDS.filter(i => S.rooms?.[i]), all = ROOM_IDS.length, said = seen.flatMap(i => Object.entries(ROOMS[i].spots).filter(([k, s]) => s.kind === 'say' && this.has(i, k)).map(([, s]) => s));
-    return `<div class="note"><h3>🚪 Inside (${seen.length}/${all})</h3><p class="small" style="margin:0 0 8px">Look for “Go inside” at the doors of pubs, shops and famous houses.</p>${seen.length ? `<ul>${seen.map(i => `<li>${this.done(i) ? '✓ ' : ''}<b style="display:inline">${esc(ROOMS[i].title)}</b> – ${this.count(i)} of ${finds(i).length} found</li>`).join('')}</ul>` : ''}${said.length ? `<p style="margin:8px 0 4px"><b style="display:inline">Dublin English</b></p><ul>${said.map(s => `<li>${esc(s.phrase)} = ${esc(s.means)}</li>`).join('')}</ul>` : ''}</div>`; }
+    return `<div class="note"><h3>🚪 Inside (${seen.length}/${all})</h3><p class="small" style="margin:0 0 8px">Look for “Go inside” at the doors of pubs, shops and famous houses.</p>${seen.length ? `<ul>${seen.map(i => `<li>${this.done(i) ? '✓ ' : ''}<b style="display:inline">${esc(ROOMS[i].title)}</b> – ${this.count(i)} of ${finds(i).length} found</li>`).join('')}</ul>` : ''}${said.length ? `<p style="margin:8px 0 4px"><b style="display:inline">Dublin English</b></p><ul>${said.map(s => `<li>${esc(s.phrase)} = ${esc(s.means)}</li>`).join('')}</ul>` : ''}</div>${this.mrg.note()}`; }
 }
