@@ -132,4 +132,11 @@ function* pub(name, R) {
   for (let e = 0; e < notes.end; e++) { const s = (e - T.up + T.bar * 4) % T.bar, big = s === 0 || s === T.bar / 2; hit(0.05 + e * T.beat, big ? 0.4 : s % 2 ? 0.1 : 0.17, big ? 78 : 104); if (e % 8 === 0) yield; }
   const end = Math.min(out.length, len(0.05 + notes.end * T.beat)), y = out.slice(0, end), tail = out.length - end; for (let i = 0; i < Math.min(tail, len(0.4)); i++) y[i] += out[end + i] * (1 - i / len(0.4)); return firm(y); // the end runs into the beginning
 }
-export const LATE = { reel: () => pub('mcleod', rng(S + 24)), jig: () => pub('garryowen', rng(S + 25)) };
+/** A music box: thin steel tongues, slower towards the end when the spring runs down. */
+function* comb(name, R) {
+  const T = TUNES[name], notes = melody(T.abc), slow = e => { const q = Math.max(0, e / notes.end - 0.8) / 0.2; return e * T.beat + q * q * 2.6; }, sec = slow(notes.end) + 3, out = buf(sec), ding = (t, f, g) => { for (const [m, d, k] of [[1, 1.9, 1], [2.02, 0.9, 0.22], [5.4, 0.22, 0.16]]) tone(out, t, f * m, d, g * k, 0.0015); };
+  for (const [i, [at, l, n]] of notes.entries()) { ding(0.3 + slow(at) + R() * 0.012, HZ(n + 24), at % (T.bar / 2) === 0 ? 0.5 : 0.38); if (i % 8 === 0) yield; }
+  const c = T.chords.split(' '); for (let b = 0; b < c.length; b++) { const e = T.up + b * T.bar; [1, 2, 3].forEach((k, j) => { const s = e + j * 2; if (s < notes.end - 2) ding(0.3 + slow(s), HZ(CHORD[c[b]][k] + 24), 0.16); }); if (b % 4 === 0) yield; }
+  return peak(out, 0.7);
+}
+export const LATE = { box: () => comb('molly', rng(S + 44)), reel: () => pub('mcleod', rng(S + 24)), jig: () => pub('garryowen', rng(S + 25)) };

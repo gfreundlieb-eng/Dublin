@@ -77,10 +77,10 @@ export class MrG {
   speak(t) { const { voice, canSpeak } = this.ui; if (canSpeak() && voice.knows([t])) voice.say(t, HIS); }
   /** His beer mats that the player keeps: { pub: 1 }. */
   get mats() { return this.ui.S().mats || {}; }
-  row(id) { return `${this.morning.row()}<button class="btn sec" id="gMat">${this.mats[id] ? '🟩 Look at the beer mat' : '🖊️ What are you drawing?'}</button><button class="btn sec" id="gPup">🐶 Stroke the dog</button>${this.ui.late().open ? '<button class="btn" id="gKey">🔑 “Fancy a lock-in?”</button>' : ''}`; }
+  row(id) { return `${this.morning.row()}${this.home.row()}<button class="btn sec" id="gMat">${this.mats[id] ? '🟩 Look at the beer mat' : '🖊️ What are you drawing?'}</button><button class="btn sec" id="gPup">🐶 Stroke the dog</button>${this.ui.late().open ? '<button class="btn" id="gKey">🔑 “Fancy a lock-in?”</button>' : ''}`; }
   /** The buttons of row(). */
   extras(k, id) {
-    const { closeModal, toast } = this.ui, late = this.ui.late(); this.morning.extras(k); k.querySelector('#gKey')?.addEventListener('click', () => { closeModal(); this.speak('Fancy a lock-in?'); late.start(); }); k.querySelector('#gMat')?.addEventListener('click', () => this.mat(id)); k.querySelector('#gPup')?.addEventListener('click', () => { closeModal(); this.pup.pet(); const t = DOG[this.dogs = ((this.dogs ?? -1) + 1) % DOG.length]; toast(t, 5000); this.speak(t.replace('🐶 ', '')); });
+    const { closeModal, toast } = this.ui, late = this.ui.late(); this.morning.extras(k); this.home.extras(k); k.querySelector('#gKey')?.addEventListener('click', () => { closeModal(); this.speak('Fancy a lock-in?'); late.start(); }); k.querySelector('#gMat')?.addEventListener('click', () => this.mat(id)); k.querySelector('#gPup')?.addEventListener('click', () => { closeModal(); this.pup.pet(); if (this.home.stroked()) return; const t = DOG[this.dogs = ((this.dogs ?? -1) + 1) % DOG.length]; toast(t, 5000); this.speak(t.replace('🐶 ', '')); });
   }
   /** One mat: what does the saying mean? */
   mat(id) {

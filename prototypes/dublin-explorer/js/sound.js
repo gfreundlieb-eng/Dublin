@@ -11,7 +11,7 @@ import { fetchPacked } from './assets.js';
 import { BAY, CROKE, GREEN, P as PLACE } from './layout.js';
 
 const KEY = 'dublinExplorer.sound', FIRST = ['tap', 'rain', 'hum', 'wet0', 'wet1', 'step0', 'step1', 'murmur', 'molly', 'land', 'found', 'right', 'wrong'];
-const MUSIC = new Set(['molly', 'garryowen', 'mcleod', 'deck', 'reel', 'jig']);
+const MUSIC = new Set(['box', 'molly', 'garryowen', 'mcleod', 'deck', 'reel', 'jig']);
 const flat = (a, x, z) => Math.hypot(a[0] - x, a[2] - z), near = (d, ref, end) => d >= end ? 0 : (1 - d / end) / (1 + (d / ref) ** 2);
 
 const CAFE = new Set(['bewleys', 'supermacs', 'chipper', 'hostel', 'trinity', 'gravity']); // houses with cups and plates

@@ -96,6 +96,8 @@ window.CONFIG = {
   loose_walk: { value: 1, min: 0, max: 2, step: 0.1 }, // how much hips, shoulders and arms swing while walking, 0 = just the clip
   loose_stand: { value: 1, min: 0, max: 2, step: 0.1 }, // how much people shift their weight and breathe while standing, 0 = just the clip
   swing: { value: 1, min: 0, max: 2, step: 0.1 }, // how much hair, parka and backpack swing after the body, 0 = stiff
+  usual_free: { value: 3, min: 2, max: 10, step: 1 }, // every how many times “the usual” is on the house
+  box_volume: { value: 0.4, min: 0, max: 1, step: 0.05 }, // the music box over the fireplace
   points_find: { value: 3, min: 0, max: 50, step: 1 }, // something found inside a house, once
   room_light: { value: 1, min: 0.3, max: 2, step: 0.05 }, // how bright the lamps inside the houses are
   room_camera: { value: 3.6, min: 1.5, max: 6, step: 0.1 }, // how far behind you the camera stays inside a house

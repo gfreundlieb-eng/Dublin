@@ -663,3 +663,9 @@ Checked: each part played through in all ten pubs in the shared copy, pictures l
 Asked: after the right answer about a beer mat the tablet voice was heard
 Changed: his recordings are fetched soon after the start, and if they come late he speaks later instead of the tablet
 Checked: a held back download played through: no tablet voice, his own afterwards; ten older tests again, no errors (picture: from iteration 73, nothing visible changed)
+
+## Iteration 75: a scarf for Crisps, a music box, the usual and a guest book
+
+Asked: Build the four cosy ideas one after the other.
+Changed: js/homely.js: Mrs Kinsella knits a scarf for the dog under the stool; a music box over the fireplace of every pub plays Molly Malone, one verse with a question each; barmen remember the last order and every third usual is on the house; a guest book in the hostel lounge takes one sentence a day and somebody writes back. New recordings in assets/voices_home.bin.json.
+Checked: t90 (all four), t93 (window boxes, recordings), t70-t73, t79, t80, t81 on the shared copy, no errors (t79 failed once while three tests ran at the same time and passed alone); pictures looked at. Nobody has listened to the recordings.
