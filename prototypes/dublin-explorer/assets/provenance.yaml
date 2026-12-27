@@ -103,7 +103,7 @@
   sha256: 6c902184b7939afe1cbc6f83ef27083c7ad6e4e215e63316fd58a36e1a64ad2e
   origin: ai # 28 sounds (rain, city, voices, steps, bells, animals, vehicles, fire), tool: ElevenLabs eleven_text_to_sound_v3, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices.json
-  sha256: e6f5f0d49db7924f412fee811ce6608076beecb9a5137ca49b03464aa2622a1e
+  sha256: 5206cb41d17fa54b84bd17c29b35a7ed805497ebc595ab84997dbfed66ff7d8a
   origin: ai # index of the recorded voices, made by script
 - path: assets/voices_byrne.bin.json
   sha256: 5cf499b63ca1a8f088428cf4f8f566e29fd381a905dc25a662ac9395d15bac35
@@ -235,5 +235,5 @@
   sha256: 5cbb48790a8538c5c6b38ea3f71d19a278acfabe2292ac679f870b11a3154d59
   origin: ai # the four comforts of the trip to Glendalough, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices_moher.bin.json
-  sha256: 9e6e0eb2036c2188d26f0346afb98f8d23735573417ef2cd67123dc5db34b9ee
+  sha256: 2afe1c6faf91bba6765df2bbd0bed1f416cecce299e0b8158c0ec6958eaffe57
   origin: ai # the day trip to the Cliffs of Moher, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg

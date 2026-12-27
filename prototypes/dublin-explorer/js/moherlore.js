@@ -2,7 +2,7 @@
 // Question: none; added to a game brought in (evidence/door.md)
 // Date: 2026-12-27
 // What there is to read, say and do at the Cliffs of Moher, on the bus and in the two pubs of Doolin. Same kinds as in
-// roomlore.js; 'scope', 'kite', 'sunset', 'whistle', 'hank', 'spy', 'break' and 'best' belong to moherday.js. `only` = never
+// roomlore.js; 'scope', 'kite', 'sunset', 'whistle', 'hank', 'spy', 'break' and 'best' belong to moherday.js, 'cow', 'pebble' and 'along' to moherhome.js. `only` = never
 // read by the voice of the tablet. Sources and what is made up: evidence/door.md, iteration 82. The first answer is right.
 import { ROOMS } from './roomlore.js';
 import { GLOSSARY } from './content.js';
@@ -24,10 +24,11 @@ const MOHER = { title: 'Cliffs of Moher', place: 'at the Cliffs of Moher', icon:
   chough: read('🐦', 'A crow with red shoes', ['Look, there in the grass: black [[feathers]], but a red beak and red legs! This is a chough. You say it like “chuff”.', 'Choughs live here all year round. They need short grass, because they look for insects in it. So the cows of the farmers help the birds.'], 'Why do cows help the choughs?', ['They keep the grass short.', 'They warm the nests.', 'They carry them on their backs.'], 'What do cows eat all day?'),
   aran: read('🏝️', 'Three islands', ['Can you see the three long islands on the [[horizon]]? They are the Aran Islands. Many people there speak Irish at home every day.', 'The islands are also famous for their thick white jumpers. After these islands there is only water until you reach America!'], 'What do many people on the islands speak at home?', ['Irish.', 'Spanish.', 'American English.'], 'Read the first part again.'),
   hag: read('🏚️', "Hag's Head", ['The cliffs go on for about 14 kilometres, as far as that last [[headland]] in the south. It is called Hag\'s Head.', 'People say that the rock looks like the face of an old woman. She is lying there and looking out to sea. The small ruin on top is an old watchtower.'], 'What do people see in the rock?', ['The face of an old woman.', 'A sleeping dog.', 'A ship with two sails.'], 'Read the second part again.'),
+  cow: { kind: 'cow', icon: '🐄', title: 'A cow on the path' }, pebble: { kind: 'pebble', icon: '🪨', title: 'Flat stones' },
   sunset: { kind: 'sunset', icon: '🌅', title: 'Sit down and wait for the sunset' },
 } };
 const COACHLINE = { title: 'The bus to the west', icon: '🚌', inside: 'hostel', pack: 'moher', spots: {
-  hank: { kind: 'hank', icon: '📷', title: 'Say hello to the man with the photo' }, spy: { kind: 'spy', icon: '👀', title: 'Look out of the window' }, break: { kind: 'break', icon: '☕', title: 'Get two teas' }, best: { kind: 'best', icon: '💬', title: 'Talk to Carmel' },
+  hank: { kind: 'hank', icon: '📷', title: 'Say hello to the man with the photo' }, spy: { kind: 'spy', icon: '👀', title: 'Look out of the window' }, break: { kind: 'break', icon: '☕', title: 'Get two teas' }, best: { kind: 'best', icon: '💬', title: 'Talk to Carmel' }, along: { kind: 'along', icon: '🎵', title: 'Listen to Carmel' },
   line: read('🗺️', 'Right across Ireland', ['Dublin is on the east coast, the Cliffs of Moher are on the west coast. So this bus crosses the whole country! It takes about three hours.', 'On the way you cross the Shannon, the longest river in Ireland. In Moneygall many buses stop for a break. Some of Barack Obama\'s ancestors came from there.'], 'What does the bus cross on the way?', ["Ireland's longest river.", 'The border to Scotland.', 'A desert.'], 'Read the second part again.'),
 } };
 /** Two pubs in Doolin. They do not count for Dublin. */

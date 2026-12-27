@@ -146,4 +146,11 @@ function* mumble(name, bars, R) {
   for (const [i, [at, l, n]] of notes.entries()) { const o = len(0.1 + at * beat), m = Math.min(out.length - o, len(l * beat)), goal = HZ(n - 12) * (1 + (R() - 0.5) * 0.008); for (let k = 0; k < m; k++) { const t = k / RATE; hz += (goal - hz) * 0.0016; env += ((k < m - 900 ? 1 : 0.35) - env) * 0.0022; ph += hz * (1 + Math.sin(TAU * 5.1 * t) * 0.006 * Math.min(1, t * 2.5)) / RATE; if (ph >= 1) ph -= 1; const s = ((ph < 0.3 ? ph / 0.3 : (1 - ph) / 0.7) * 2 - 1 + (R() - 0.5) * 0.05) * env; out[o + k] = A.run(s) + B.run(s) * 0.1 + s * 0.3; } if (i % 4 === 0) yield; }
   return peak(low(out, 1500), 0.75);
 }
-export const LATE = { hum_molly: () => mumble('molly', 8, rng(S + 51)), hum_deck: () => mumble('deck', 8, rng(S + 52)), box: () => comb('molly', rng(S + 44)), reel: () => pub('mcleod', rng(S + 24)), jig: () => pub('garryowen', rng(S + 25)) };
+/** A lullaby of the six notes of the whistle, hummed by a woman; made up for this game. Start, length, tone above C4, in eighths. */
+const LULL = [[0, 2, 2], [2, 2, 9], [4, 2, 11], [6, 4, 9], [10, 2, 6], [12, 5, 2], [18, 2, 4], [20, 2, 6], [22, 2, 9], [24, 4, 11], [28, 2, 9], [30, 5, 6], [36, 2, 9], [38, 2, 11], [40, 2, 9], [42, 2, 6], [44, 4, 4], [48, 6, 2]];
+function* lull(R) {
+  const beat = 0.31, out = buf(55 * beat + 1), A = new Reson(), B = new Reson(); A.set(330, 100); B.set(1300, 280); let ph = 0, hz = HZ(2), env = 0;
+  for (const [i, [at, l, n]] of LULL.entries()) { const o = len(0.1 + at * beat), m = Math.min(out.length - o, len(l * beat)), goal = HZ(n) * (1 + (R() - 0.5) * 0.007); for (let k = 0; k < m; k++) { const t = k / RATE; hz += (goal - hz) * 0.0013; env += ((k < m - 1400 ? 1 : 0.12) - env) * 0.0016; ph += hz * (1 + Math.sin(TAU * 5.3 * t) * 0.005 * Math.min(1, t * 2)) / RATE; if (ph >= 1) ph -= 1; const s = ((ph < 0.4 ? ph / 0.4 : (1 - ph) / 0.6) * 2 - 1 + (R() - 0.5) * 0.06) * env; out[o + k] = A.run(s) + B.run(s) * 0.08 + s * 0.22; } if (i % 3 === 0) yield; }
+  return peak(low(out, 1400), 0.7);
+}
+export const LATE = { hum_west: () => lull(rng(S + 53)), hum_molly: () => mumble('molly', 8, rng(S + 51)), hum_deck: () => mumble('deck', 8, rng(S + 52)), box: () => comb('molly', rng(S + 44)), reel: () => pub('mcleod', rng(S + 24)), jig: () => pub('garryowen', rng(S + 25)) };

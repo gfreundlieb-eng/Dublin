@@ -11,7 +11,7 @@ import { fetchPacked } from './assets.js';
 import { BAY, CROKE, GREEN, P as PLACE } from './layout.js';
 
 const KEY = 'dublinExplorer.sound', FIRST = ['tap', 'rain', 'hum', 'wet0', 'wet1', 'step0', 'step1', 'murmur', 'molly', 'land', 'found', 'right', 'wrong'];
-const MUSIC = new Set(['box', 'molly', 'garryowen', 'mcleod', 'deck', 'reel', 'jig']);
+const MUSIC = new Set(['hum_west', 'box', 'molly', 'garryowen', 'mcleod', 'deck', 'reel', 'jig']);
 const flat = (a, x, z) => Math.hypot(a[0] - x, a[2] - z), near = (d, ref, end) => d >= end ? 0 : (1 - d / end) / (1 + (d / ref) ** 2);
 
 const CAFE = new Set(['bewleys', 'supermacs', 'chipper', 'hostel', 'trinity', 'gravity']); // houses with cups and plates
@@ -65,6 +65,11 @@ export class Sound {
   whistle(f, len = 0.42) {
     const c = this.ctx; if (!this.on || !c || c.state !== 'running') return; const t = c.currentTime + 0.01, g = c.createGain(), lfo = c.createOscillator(), deep = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.2, t + 0.035); g.gain.setValueAtTime(0.17, t + len * 0.7); g.gain.exponentialRampToValueAtTime(0.0008, t + len); g.connect(this.world); lfo.frequency.value = 5.4; deep.gain.value = f * 0.006; lfo.connect(deep); lfo.start(t); lfo.stop(t + len);
     for (const [k, v] of [[1, 1], [2, 0.32], [3, 0.09]]) { const o = c.createOscillator(), a = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f * k * 1.02, t); o.frequency.exponentialRampToValueAtTime(f * k, t + 0.04); deep.connect(o.frequency); a.gain.value = v; o.connect(a); a.connect(g); o.start(t); o.stop(t + len + 0.02); }
+  }
+  /** A cow: a long, deep note that rises a little and falls. */
+  moo(len = 1.5) {
+    const c = this.ctx; if (!this.on || !c || c.state !== 'running') return; const t = c.currentTime + 0.02, o = c.createOscillator(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(96, t); o.frequency.linearRampToValueAtTime(148, t + len * 0.3); o.frequency.setValueAtTime(146, t + len * 0.6); o.frequency.linearRampToValueAtTime(104, t + len);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5, t + 0.16); g.gain.setValueAtTime(0.46, t + len * 0.65); g.gain.exponentialRampToValueAtTime(0.001, t + len); g.connect(this.world); for (const [f, q, v] of [[260, 3, 1], [620, 5, 0.5], [2100, 4, 0.07]]) { const b = c.createBiquadFilter(), a = c.createGain(); b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f * 0.7, t); b.frequency.linearRampToValueAtTime(f * 1.15, t + len * 0.35); b.frequency.linearRampToValueAtTime(f * 0.85, t + len); a.gain.value = v; o.connect(b); b.connect(a); a.connect(g); } o.start(t); o.stop(t + len + 0.05); o.onended = () => g.disconnect();
   }
   /** A robin: n quick notes that slide up or down; at = [x, z]. */
   chirp(at, n = 3) {

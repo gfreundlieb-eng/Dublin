@@ -7,6 +7,7 @@
 import { rng } from './math.js';
 import { Road } from './bus.js';
 import { ROOMS } from './roomlore.js';
+import { Keepsakes } from './moherhome.js';
 
 /** What is spoken; recordings have the same words. */
 export const WESTERN = {
@@ -30,7 +31,7 @@ const LOW = { sunCol: [0.62, 0.22, 0.12], sky: [0.4, 0.34, 0.5], ground: [0.27, 
 const mix = (a, b, t) => a + (b - a) * t, sat = v => Math.max(0, Math.min(1, v)), ease = t => t * t * (3 - 2 * t);
 
 export class Westward {
-  constructor(trips) { this.T = trips; this.ui = trips.ui; this.R = rng(1835); this.t = 0; this.sun = 0; }
+  constructor(trips) { this.T = trips; this.ui = trips.ui; this.R = rng(1835); this.t = 0; this.sun = 0; this.kept = new Keepsakes(this); }
   get st() { return this.T.st; }
   get home() { return this.T.journey.home; }
   done(id, k, n) { return this.T.harbour.done(id, k, n); }
@@ -38,6 +39,7 @@ export class Westward {
   quiz(q, then) { this.ui.purse().quiz({ mute: 1, ...q }, then); if (q.voice) this.tell(q.say, q.who, q.body); }
 
   enter(m) {
+    this.kept.leave();
     if (m.id === 'coach') {
       if (!this.road) this.road = new Road(this.ui.ctx().r, this.ui.tune, 'coach'); m.ride = this.road; m.spare = () => { const l = [...m.meshes, ...this.road.all]; this.road = null; return l; }; this.road.begin(this.home); Object.assign(m.env, m.moods[this.home ? 1 : 0]); this.hi = 1.4; this.seen = new Set(); this.pause = false; this.away = 0;
       const on = this.home; m.allSpots ||= m.spots; m.awake ||= { groups: m.groups, murmur: m.murmur }; m.groups = on ? [] : m.awake.groups; m.murmur = on ? 0.008 : m.awake.murmur; let i = 0;
@@ -45,14 +47,15 @@ export class Westward {
       this.spots(m);
     }
     if (m.id === 'moher') { this.sun = 0; this.lift = 0; m.eve ||= JSON.parse(JSON.stringify(m.env)); this.shade(m); m.flyer = null; this.part(m); }
+    this.kept.enter(m);
   }
   /** Everybody goes back to where they were in the afternoon. */
   part(m) { this.came = m.calm = false; this.queue = null; for (const c of Object.values(m.friends)) { c.pos.splice(0, 3, ...c.homeAt.pos); c.yaw = c.homeAt.yaw; c.lines = c.homeAt.lines ||= c.lines; c.play('idle', 0.01); } }
   /** Which things there are to do in the bus just now. */
-  spots(m) { m.spots = m.allSpots.filter(s => s.id === 'line' || (this.home ? s.id === 'best' : s.id === 'hank' || s.id === 'spy' && this.view || s.id === 'break' && this.pause)); }
-  update(dt, m) { this.t += dt; if (m.id === 'coach' && this.road) this.drive(dt, m); if (m.id === 'moher') this.cliffs(dt, m); }
+  spots(m) { m.spots = m.allSpots.filter(s => s.id === 'line' || (this.home ? s.id === 'best' || s.id === 'along' : s.id === 'hank' || s.id === 'spy' && this.view || s.id === 'break' && this.pause)); }
+  update(dt, m) { this.t += dt; if (m.id === 'coach' && this.road) this.drive(dt, m); if (m.id === 'moher') this.cliffs(dt, m); this.kept.update(dt, m); }
   draw(r, m) { if (m.id === 'coach') this.road?.draw(r); }
-  act(kind) { this[{ scope: 'birds', kite: 'fly', sunset: 'bench', whistle: 'whistle', hank: 'photo', spy: 'spy', break: 'tea', best: 'best' }[kind]](); }
+  act(kind) { if (['cow', 'pebble', 'along'].includes(kind)) return this.kept.act(kind); this[{ scope: 'birds', kite: 'fly', sunset: 'bench', whistle: 'whistle', hank: 'photo', spy: 'spy', break: 'tea', best: 'best' }[kind]](); }
 
   // ---------------------------------------------------------------- the bus
   drive(dt, m) {
@@ -122,8 +125,9 @@ export class Westward {
 
   // ---------------------------------------------------------------- what is said about it, and the notebook
   what(id, room) {
+    const k = this.kept.what(id); if (k) return k;
     if (room === 'moher') { if (id === 'sunset') return !this.T.comfort.seat ? '🌅 Sit down and watch the sunset' : this.sun > 0.86 ? '💬 Talk to the others' : '☕ Drink your tea'; if (id === 'kite') return this.T.inside.room.flyer ? '🪁 Give the kite back' : this.st.kite ? '🪁 Fly the kite again' : "🪁 Look at Finn's kite"; }
     if (room === 'coach') { if (id === 'spy') return '👀 Say what you can see!'; if (id === 'break') return this.st.tea ? '☕ Look at Carmel' : '☕ Get two teas'; } return '';
   }
-  page(esc, rows) { const t = this.st, I = this.T.inside; if (!t.went_moher) return ''; const small = [t.tea && '☕ Carmel says that I am a star.', t.hank && '📷 I helped Hank to ask for the house.', t.birds && '🔭 A fulmar, a chough and a raven.', t.kite && '🪁 I flew a kite above the Atlantic.', t.whistle && '🎶 I can play six notes on the tin whistle.', t.sunset && '🌅 I saw the sun go down, with friends.'].filter(Boolean); return `<div class="note"><h3>🌅 Cliffs of Moher (${rows})</h3>${small.length ? `<p>${small.join('<br>')}</p>` : ''}${t.best !== undefined ? `<p class="mine">“${esc(BEST[t.best][1])}”</p>` : ''}<p class="mine"><b>Dublin English</b><br>${['farmer', 'ranger', 'singer'].filter(k => I.has('moher', k)).map(k => ROOMS.moher.spots[k]).map(s => `${esc(s.phrase)} = ${esc(s.means)}`).join('<br>') || 'Talk to the people on the cliffs.'}</p></div>`; }
+  page(esc, rows) { const t = this.st, I = this.T.inside; if (!t.went_moher) return ''; const small = [t.tea && '☕ Carmel says that I am a star.', t.hank && '📷 I helped Hank to ask for the house.', t.birds && '🔭 A fulmar, a chough and a raven.', t.kite && '🪁 I flew a kite above the Atlantic.', t.whistle && '🎶 I can play six notes on the tin whistle.', t.sunset && '🌅 I saw the sun go down, with friends.', ...this.kept.small()].filter(Boolean); return `<div class="note"><h3>🌅 Cliffs of Moher (${rows})</h3>${small.length ? `<p>${small.join('<br>')}</p>` : ''}${t.best !== undefined ? `<p class="mine">“${esc(BEST[t.best][1])}”</p>` : ''}<p class="mine"><b>Dublin English</b><br>${['farmer', 'ranger', 'singer'].filter(k => I.has('moher', k)).map(k => ROOMS.moher.spots[k]).map(s => `${esc(s.phrase)} = ${esc(s.means)}`).join('<br>') || 'Talk to the people on the cliffs.'}</p></div>`; }
 }
