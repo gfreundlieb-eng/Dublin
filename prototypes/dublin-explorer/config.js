@@ -18,6 +18,8 @@ window.CONFIG = {
   air_grip: { value: 1.8, min: 0, max: 12, step: 0.2 }, // how much one can steer during a jump
   body_lean: { value: 1, min: 0, max: 2, step: 0.1 }, // how far bodies lean when they start, stop and turn, 0 = always upright
   most_points: { value: 1.5, min: 0.5, max: 4, step: 0.1 }, // Graphics chosen by hand: with how many million points of picture it starts at most, so that large tablets do not work harder than others
+  detail_far: { value: 35, min: 0, max: 400, step: 5 }, // metres from which on houses, lamps and window sills are drawn in a simple form
+  hide: { value: 1, min: 0, max: 1, step: 1 }, // 1 = what stands behind the houses is not drawn
   least_sharp: { value: 0.85, min: 0.5, max: 1.5, step: 0.05 }, // Graphics chosen by hand: how soft the picture may get to run smoothly, 1 = one point for each of the screen's own
   relief_strength: { value: 1, min: 0, max: 2, step: 0.1 }, // depth of cobbles, bricks and stone; only with Graphics: beautiful
   window_depth: { value: 1, min: 0, max: 2, step: 0.1 }, // how far windows and doors lie behind the wall, 0 = flat; only with Graphics: beautiful

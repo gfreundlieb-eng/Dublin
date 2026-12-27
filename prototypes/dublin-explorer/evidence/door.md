@@ -591,3 +591,9 @@ Checked: all 386 recordings found and decoded; cuts compared with word times; ma
 Asked: yes, record a narrator for the sights
 Changed: all 17 Challenge texts are read by one Irish voice (Connor, ElevenLabs), one recording per paragraph; the sentence being read is marked; Listen, Slowly and Stop; the guided routes use the same recordings; 3 extra sentences for the routes; the yellow mark no longer covers the punctuation before it; Easy texts keep the voice of the device
 Checked: all 20 texts found, 68 recordings decoded, levels even, cuts compared with the word times of the tool; Listen to the end, Slowly, closing, Easy; routes with Listen, Stop, leaving; t44 to t52, t55, t57 to t62, chat, tram2, f6, miss, m2, public copy pass; nobody has listened to the recordings yet; not tried on a real device
+
+## Iteration 63: less to draw in the busy streets
+
+Asked: beautiful graphics fall from 27 to 10 pictures a second depending on the place
+Changed: simple far forms for model houses, lamps, window sills and bulbs (js/far.js, detail_far); pieces of the city behind houses are not drawn (js/hidden.js, hide); ground strips instead of single squares; shadows and mirrors use the simple forms
+Checked: triangles per picture about 1,006k to 612k at the GPO, 1,026k to 588k at St Stephen's Green; eight walks with fast turning compared against drawing everything: nothing missing; all game tests pass; not measured on a real tablet

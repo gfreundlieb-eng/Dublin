@@ -15,6 +15,7 @@ import { buildFestive } from './festive.js';
 import { buildPubs, pubFor, kit } from './pubs.js';
 import { buildShops } from './shops.js';
 import { buildFamine } from './famine.js';
+import { distant } from './far.js';
 import { solidify } from './solid.js';
 import { buildLuas, layRails } from './luas.js';
 import { measureGround } from './feet.js';
@@ -176,8 +177,8 @@ export function buildWorld(r, kenney) {
   for (let x = LAY.BOUNDS.x0; x < LAY.OLD_EAST; x += 16) for (let z = LAY.BOUNDS.z0; z < LAY.BOUNDS.z1; z += 16) {
     b.at(x + 8, z + 8);
     const xe = Math.min(x + 16, LAY.OLD_EAST); if (!nearRiver(x + 8, z + 8, 11.5)) { b.poly([[x, z], [xe, z], [xe, z + 16], [x, z + 16]], -0.04, L.gravel, C('#6f6a62'), 4); continue; }
-    for (let i = 0; i < 16; i += 1) for (let j = 0; j < 16; j += 1) { const cx = x + i + 0.5, cz = z + j + 0.5; if (cx > LAY.OLD_EAST || pointInPoly(cx, cz, riverPoly)) continue;
-      b.poly([[x + i, z + j], [x + i + 1, z + j], [x + i + 1, z + j + 1], [x + i, z + j + 1]], -0.04, L.gravel, C('#6f6a62'), 4); }
+    for (let i = 0; i < 16; i += 1) for (let j = 0, k; j < 16; j = k + 1) { const dry = q => { const cx = x + i + 0.5, cz = z + q + 0.5; return cx <= LAY.OLD_EAST && !pointInPoly(cx, cz, riverPoly); }; k = j; while (k < 16 && dry(k)) k++; if (k === j) continue; // one long strip instead of single squares
+      b.poly([[x + i, z + j], [x + i + 1, z + j], [x + i + 1, z + k], [x + i, z + k]], -0.04, L.gravel, C('#6f6a62'), 4); }
   }
   // carriageways
   streets.forEach((s, si) => {
@@ -417,6 +418,7 @@ const SHOPS = ['#1b4332', '#7f1d1d', '#1e3a5f', '#3f3f46', '#78350f', '#14532d',
 export const SHOP_DOORS = []; // where people go in and out
 const CHIMNEYS = []; // the tops of those that smoke
 // A,B on the facade line (left to right seen from street), inward = into the block
+const FAR = {}; // simple versions of the model houses
 function makeHouse(b, style, A, B, inward, depth, R, kenney, street) {
   const w = Math.hypot(B[0] - A[0], B[1] - A[1]); const dir = norm(B[0] - A[0], B[1] - A[1]);
   const cx = (A[0] + B[0]) / 2 + inward[0] * depth / 2, cz = (A[1] + B[1]) / 2 + inward[1] * depth / 2;
@@ -430,8 +432,8 @@ function makeHouse(b, style, A, B, inward, depth, R, kenney, street) {
     const s = Math.sin(yaw), c = Math.cos(yaw);
     const fx = (A[0] + B[0]) / 2 + inward[0] * d2 / 2, fz = (A[1] + B[1]) / 2 + inward[1] * d2 / 2;
     const midx = (m.max[0] + m.min[0]) / 2, midz = (m.max[2] + m.min[2]) / 2;
-    b.mesh(kenney.view(nm), (x, y, z) => { const lx = (x - midx) * k, lz = (z - midz) * k; return [fx + lx * c + lz * s, (y - m.min[1]) * k, fz - lx * s + lz * c]; },
-      (x, y, z) => [x * c + z * s, y, -x * s + z * c], L.kenney, WHITE);
+    const at = (x, y, z) => { const lx = (x - midx) * k, lz = (z - midz) * k; return [fx + lx * c + lz * s, (y - m.min[1]) * k, fz - lx * s + lz * c]; },
+      turn = (x, y, z) => [x * c + z * s, y, -x * s + z * c]; b.nearby(() => b.mesh(kenney.view(nm), at, turn, L.kenney, WHITE)); b.faraway(() => b.mesh(FAR[nm] ||= distant(kenney.view(nm), 0.045), at, turn, L.kenney, WHITE));
     // extend the block behind the model so the street block has no hole
     if (depth > d2 + 1) { const bx = (A[0] + B[0]) / 2 + inward[0] * (d2 + (depth - d2) / 2), bz = (A[1] + B[1]) / 2 + inward[1] * (d2 + (depth - d2) / 2);
       b.block(bx, bz, w, depth - d2, 0, sy * k * 0.8, yaw, L.white, C('#c9c9c9')); }
@@ -477,10 +479,12 @@ function makeHouse(b, style, A, B, inward, depth, R, kenney, street) {
 }
 export function lamp(b, x, z, col) {
   b.at(x, z); b.lights.push([x, 5.4, z, 1]);
+  b.faraway(() => { const far = (y0, y1, r0, r1, c) => b.cyl(x, z, y0, y1, r0, r1, 5, L.white, c, 1, 1, false, true); far(0, 5.2, 0.09, 0.05, col); far(5.18, 5.76, 0.15, 0.24, C('#fff3c4')); far(5.76, 6.1, 0.29, 0.02, col); });
+  b.nearby(() => {
   b.cyl(x, z, 0, 0.5, 0.16, 0.12, 6, L.white, col);
   b.cyl(x, z, 0.5, 5.2, 0.07, 0.05, 5, L.white, col);
   b.cyl(x, z, 5.14, 5.22, 0.07, 0.17, 12, L.white, col); b.cyl(x, z, 5.22, 5.74, 0.15, 0.24, 16, L.white, C('#fff3c4'), 1, 1, false); // a round lantern, wider at the top
-  b.cyl(x, z, 5.74, 5.8, 0.29, 0.29, 16, L.white, col); b.cyl(x, z, 5.8, 5.93, 0.28, 0.14, 16, L.white, col, 1, 1, false); b.cyl(x, z, 5.93, 6.03, 0.14, 0.035, 16, L.white, col); b.cyl(x, z, 6.03, 6.16, 0.03, 0.008, 12, L.white, col);
+  b.cyl(x, z, 5.74, 5.8, 0.29, 0.29, 16, L.white, col); b.cyl(x, z, 5.8, 5.93, 0.28, 0.14, 16, L.white, col, 1, 1, false); b.cyl(x, z, 5.93, 6.03, 0.14, 0.035, 16, L.white, col); b.cyl(x, z, 6.03, 6.16, 0.03, 0.008, 12, L.white, col); });
 }
 const limb = (x, z, s, a, d, y) => { const c = Math.cos(a), e = Math.sin(a), p = (q, h, w) => [x + (c * q - e * w) * s, h * s, z + (e * q + c * w) * s]; return [p(0, 2.6, 0.08), p(0, 2.6, -0.08), p(d, y, -0.03), p(d, y, 0.03)]; };
 export function tree(b, x, z, s, R, leaf = L.leaves, tints = ['#9cc06a', '#b2cf7a', '#8bb35c']) {

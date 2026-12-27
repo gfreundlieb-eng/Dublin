@@ -24,7 +24,7 @@ export function buildFestive(b, g, W, streets) {
   for (let d = 9; d < len - 4; d += 13) {
     const A = along(graf.pts, d), P = frame(A.p[0], A.p[1], Math.atan2(A.d[0], A.d[1])), w = 6.1, y = 6.6; b.at(A.p[0], A.p[1]);
     const both = (p, q, s, t, col) => { b.quad(p, q, s, t, UV, L.white, col); b.quad(q, p, t, s, UV, L.white, col); };
-    const bulb = (a, h, k = 0.06, col = LIT) => b.ball(...P(a, h, 0), k, L.white, col, 1.25);
+    const bulb = (a, h, k = 0.06, col = LIT) => { b.nearby(() => b.ball(...P(a, h, 0), k, L.white, col, 1.25)); b.faraway(() => b.ball(...P(a, h, 0), k * 1.2, L.white, col, 1.25, 3, 2)); };
     const bar = (a, h, dx, dy, k) => { const l = Math.hypot(dx, dy), nx = -dy / l * k, ny = dx / l * k; both(P(a + nx, h + ny, 0), P(a - nx, h - ny, 0), P(a + dx - nx, h + dy - ny, 0), P(a + dx + nx, h + dy + ny, 0), LIT); };
     for (let i = 0; i <= 44; i++) { const t = i / 44, a = -w + 2 * w * t; bulb(a, y - Math.sin(t * Math.PI) * 0.35); bulb(a, y - 0.35 - Math.abs(Math.sin(t * Math.PI * 4)) * 0.75, 0.055); }
     both(P(-w, y + 0.03, 0), P(w, y + 0.03, 0), P(w, y + 0.06, 0), P(-w, y + 0.06, 0), C('#20242a'));

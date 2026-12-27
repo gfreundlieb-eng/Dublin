@@ -18,11 +18,11 @@ const PARTS = {
 function ledge(b, P, u0, u1, y0, y1, v, layer, col, uv) {
   const t = uv || [0, 0, (u1 - u0) / 3, (y1 - y0) / 3], face = (a, c, d, e, q) => b.quad(a, c, d, e, q || [[0, 0.1], [0.1, 0.1], [0.1, 0], [0, 0]], layer, col);
   const A = P(u0, y0, v), B = P(u1, y0, v), D = P(u1, y1, v), E = P(u0, y1, v), a = P(u0, y0, 0), c = P(u1, y0, 0), d = P(u1, y1, 0), e = P(u0, y1, 0);
-  face(A, B, D, E, [[t[0], t[3]], [t[2], t[3]], [t[2], t[1]], [t[0], t[1]]]); face(E, D, d, e); face(a, c, B, A); face(B, c, d, D); face(a, A, E, e);
+  face(A, B, D, E, [[t[0], t[3]], [t[2], t[3]], [t[2], t[1]], [t[0], t[1]]]); b.nearby(() => { face(E, D, d, e); face(a, c, B, A); face(B, c, d, D); face(a, A, E, e); });
 }
 /** Sills and hoods for every window of a wall. P as above, from u0 on, bays windows of width bw, floors rows of height fh. */
 export function sills(b, P, layer, u0, y0, bays, bw, floors, fh) {
-  for (const [x0, t, x1, m, v, col] of PARTS[layer] || []) for (let f = 0; f < floors; f++) for (let i = 0; i < bays; i++) { const u = u0 + i * bw, y = y0 + (f + 1) * fh; ledge(b, P, u + x0 / S * bw, u + x1 / S * bw, y - m / S * fh, y - t / S * fh, v, L.white, col); }
+  for (const [x0, t, x1, m, v, col] of PARTS[layer] || []) for (let f = 0; f < floors; f++) for (let i = 0; i < bays; i++) { const u = u0 + i * bw, y = y0 + (f + 1) * fh; b.nearby(() => ledge(b, P, u + x0 / S * bw, u + x1 / S * bw, y - m / S * fh, y - t / S * fh, v, L.white, col)); }
 }
 /** The front of a house from makeHouse: sills, a band above the ground floor, and for shops and pubs a name board with a cornice. */
 export function dressFront(b, mid, yaw, w, h) {

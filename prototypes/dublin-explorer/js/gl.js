@@ -441,10 +441,13 @@ export class Renderer {
       gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, type, norm, 0, 0); };
     buf(a.pos, 0, 3, gl.FLOAT, false); buf(a.nrm, 1, 3, gl.FLOAT, false); buf(a.uv, 2, 2, gl.FLOAT, false);
     buf(a.layer, 3, 1, gl.UNSIGNED_BYTE, false); buf(a.col, 4, 4, gl.UNSIGNED_BYTE, true);
-    const ib = gl.createBuffer(); all.push(ib); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); const I = a.idx, order = new Uint32Array(I.length); let solid = 0, k = 0; for (const cut of [false, true]) { for (let i = 0; i < I.length; i += 3) if (a.layer[I[i]] >= CUT_LAYER === cut) { order[k++] = I[i]; order[k++] = I[i + 1]; order[k++] = I[i + 2]; } if (!cut) solid = k; } // solid triangles first
+    const ib = gl.createBuffer(); all.push(ib); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); const I = a.idx, F = a.far || [], order = new Uint32Array(I.length + F.length), cut = i => a.layer[i] >= CUT_LAYER; let k = 0;
+    // in this order: only far | always | only nearby | leaves and railings: from nearby one draws from the second part on, from far away all but the third
+    const close = new Uint8Array(I.length / 3); for (const [p, q] of a.near || []) close.fill(1, p / 3, q / 3); const add = (S, ok) => { for (let i = 0; i < S.length; i += 3) if (ok(i)) { order[k++] = S[i]; order[k++] = S[i + 1]; order[k++] = S[i + 2]; } return k; };
+    const from = add(F, () => true), always = add(I, i => !cut(I[i]) && !close[i / 3]), solid = add(I, i => !cut(I[i]) && close[i / 3]); add(I, i => cut(I[i]));
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, order, gl.STATIC_DRAW);
     gl.bindVertexArray(null);
-    return { vao, all, solid, count: I.length, type: gl.UNSIGNED_INT, min: a.min, max: a.max };
+    return { vao, all, from, always, solid, count: k, type: gl.UNSIGNED_INT, min: a.min, max: a.max };
   }
   /** Give back the memory of meshes that are no longer needed. */
   drop(meshes) { const gl = this.gl; for (const m of meshes) { gl.deleteVertexArray(m.vao); for (const b of m.all) gl.deleteBuffer(b); } }
@@ -526,8 +529,9 @@ export class Renderer {
     this.cur = pr; return pr;
   }
   drawMesh(m, model) {
-    const some = !this.whole && m.solid < m.count; if (some) this.later.push([m, model && new Float32Array(model)]); if (!this.whole && !m.solid) return;
-    this.part(m, model, 0, this.whole ? m.count : m.solid);
+    const some = !this.whole && m.solid < m.count, few = !model && (this.simple || m.off > this.nearTo) && (m.from || m.always < m.solid); if (some) this.later.push([m, model && new Float32Array(model)]); if (!this.whole && !m.solid) return;
+    if (few) { this.part(m, model, 0, m.always); if (this.whole && m.solid < m.count) this.part(m, model, m.solid, m.count - m.solid); }
+    else this.part(m, model, m.from, (this.whole ? m.count : m.solid) - m.from);
   }
   /** The leaves and railings of everything drawn since useStatic(false). */
   drawCut() { const all = this.later; if (all.length) { this.useStatic(false, true); for (const [m, model] of all) this.part(m, model, m.solid, m.count - m.solid); } this.later = []; this.gl.disable(this.gl.SAMPLE_ALPHA_TO_COVERAGE); }

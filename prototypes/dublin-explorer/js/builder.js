@@ -7,9 +7,13 @@ export class Builder {
   constructor() { this.chunks = new Map(); this.cur = null; this.tris = 0; this.lights = []; /* [x, y, z, strength] of what shines in the evening */ }
   at(x, z) {
     const k = Math.floor(x / CH) + ',' + Math.floor(z / CH); let c = this.chunks.get(k);
-    if (!c) { c = { pos: [], nrm: [], uv: [], layer: [], col: [], idx: [], min: [1e9, 1e9, 1e9], max: [-1e9, -1e9, -1e9] }; this.chunks.set(k, c); }
+    if (!c) { c = { pos: [], nrm: [], uv: [], layer: [], col: [], idx: [], near: [], far: [], min: [1e9, 1e9, 1e9], max: [-1e9, -1e9, -1e9] }; this.chunks.set(k, c); }
     this.cur = c; return this;
   }
+  /** What fn builds is drawn only from nearby (a piece of the city closer than detail_far); fn stays in one place. */
+  nearby(fn) { const c = this.cur, from = c.idx.length; fn(); if (c.idx.length > from) c.near.push([from, c.idx.length]); }
+  /** What fn builds takes the place of nearby() from further away; nobody bumps into it. */
+  faraway(fn) { const c = this.cur, own = c.idx, n = this.tris; c.idx = c.far; fn(); c.idx = own; this.tris = n; }
   v(p, n, uv, layer, col) {
     const c = this.cur; const i = c.pos.length / 3;
     c.pos.push(p[0], p[1], p[2]); c.nrm.push(n[0], n[1], n[2]); c.uv.push(uv[0], uv[1]); c.layer.push(layer); c.col.push(col[0], col[1], col[2], col[3]);
@@ -60,8 +64,8 @@ export class Builder {
     const o = { layer, col }; return this.box(cx, cz, w, d, y0, y1, yaw, { front: o, back: o, left: o, right: o, top: top ? { layer, col, scale: sc } : null });
   }
   // cylinder / cone along y
-  cyl(cx, cz, y0, y1, r0, r1, seg, layer, col, ur = 1, vr = 1, capTop = true) {
-    if (Math.max(r0, r1) < 1.6) seg = Math.max(seg, Math.max(r0, r1) > 0.3 ? 20 : 12); // posts and small round things are round
+  cyl(cx, cz, y0, y1, r0, r1, seg, layer, col, ur = 1, vr = 1, capTop = true, exact = false) {
+    if (!exact && Math.max(r0, r1) < 1.6) seg = Math.max(seg, Math.max(r0, r1) > 0.3 ? 20 : 12); // posts and small round things are round
     const pts = [];
     for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI * 2; pts.push([Math.cos(a), Math.sin(a), i / seg]); }
     const dr = r0 - r1, h = y1 - y0, sl = Math.hypot(dr, h) || 1;
@@ -133,7 +137,7 @@ export class Builder {
     for (const c of this.chunks.values()) {
       if (!c.idx.length) continue;
       out.push(r.staticMesh({ pos: new Float32Array(c.pos), nrm: new Float32Array(c.nrm), uv: new Float32Array(c.uv), layer: new Uint8Array(c.layer),
-        col: new Uint8Array(c.col), idx: new Uint32Array(c.idx), min: c.min, max: c.max }));
+        col: new Uint8Array(c.col), idx: new Uint32Array(c.idx), near: c.near, far: c.far, min: c.min, max: c.max }));
     }
     this.chunks.clear(); return out;
   }
