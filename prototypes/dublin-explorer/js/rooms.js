@@ -13,7 +13,7 @@ import { L } from './textures.js';
 import { Grid } from './world.js';
 import { kit } from './pubs.js';
 import { Character } from './character.js';
-import { dress } from './outfits.js';
+import { dress, GARDA } from './outfits.js';
 import { envFor } from './evening.js';
 import { rng } from './math.js';
 import { goods, board, sheep } from './shops.js';
@@ -269,8 +269,18 @@ function bustSpot(m, x, z) { m.spot('busts', x + 0.9, z, 2.1); }
 function bustSpotAt(m, id, x, z, y) { m.spot(id, x, z, y); }
 
 const SIZE = { kells: { w: 11.4, d: 38, h: 7.6 }, trinity: { w: 12, d: 20, h: 8 }, gpo: { w: 19, d: 15, h: 6.6 }, castle: { w: 12.5, d: 23, h: 8.4 }, patricks: { w: 14, d: 32, h: 8.6 }, guinness: { w: 24, d: 24, h: 16.4 }, gravity: { w: 17, d: 17, h: 3.9 }, bewleys: { w: 12, d: 13.5, h: 3.9 }, hostel: { w: 13, d: 13, h: 3.4 }, gifts: { w: 10.5, d: 11, h: 3.3 }, corner: { w: 10, d: 12, h: 3.2 }, supermacs: { w: 12, d: 13, h: 3.3 }, eason: { w: 11.5, d: 11.5, h: 3.6 }, chipper: { w: 8.5, d: 9, h: 3.2 } };
+/** A small room at the Garda station: a bench, a high window, and a sergeant behind bars. Or is it the other way round? */
+const CELL = { w: 5.6, d: 6.4, h: 2.9 };
+function cell(m) {
+  const { w, d, h } = m, grey = C('#8f9790', 0.1), iron = C('#4a5058', 0.6), z = -1.35; m.floor(L.granite, C('#77756f', 0.15), 1.4); m.walls(C('#cfd8c6'), null, 0); m.ceil(C('#b9bdb2')); m.door(C('#2d4a5e'), 2.1);
+  for (const s of 'nswe') { const k = m.wall(s), e = k.len / 2; k.quad(-e, e, 0, 1.15, 0.02, L.white, C('#5f8a72', 0.25)); k.box(-e, e, 1.13, 1.18, 0, 0.04, L.white, C('#2f4a3c')); }
+  const k = m.k(0, z); for (let u = -w / 2 + 0.1; u < w / 2; u += 0.17) { const p = k.P(u, 0, 0); m.b.cyl(p[0], p[2], 0, h, 0.018, 0.018, 8, L.white, iron, 1, 1, false); } for (const y of [0.06, 1.05, 2.1]) k.box(-w / 2, w / 2, y, y + 0.06, -0.03, 0.03, L.white, iron); m.close(0, z, w, 0.5, 1);
+  { const q = m.wall('w', true); q.box(-1.9, 0.7, 0.36, 0.46, 0, 0.62, L.wood, C('#7a5a3a')); q.box(-1.9, 0.7, 0.46, 0.56, 0.03, 0.6, L.white, C('#5a6f8c')); for (const u of [-1.7, 0.5]) q.box(u - 0.05, u + 0.05, 0, 0.36, 0.05, 0.55, L.white, iron); q.box(-1.85, -1.3, 0.56, 0.68, 0.08, 0.55, L.white, C('#efece2')); m.close(-w / 2 + 0.3, 0.6, 0.8, 2.7); m.window(m.wall('w'), -0.6, 0.9, 1.9, 2.45, DARK, 0); m.pic(m.wall('e'), 5, -0.5, 0.5, 1.4, 2.4); }
+  { const q = m.wall('n', true); q.box(0.6, 2.2, 0, 0.98, 0, 0.55, L.wood, OAK); q.box(1.1, 1.5, 0.98, 1.3, 0.15, 0.4, L.white, C('#26282f', 0.3)); m.pic(m.wall('n'), 2, -1.9, -1.1, 1.5, 2.3); m.cup(0.95, 0.98, -d / 2 + 0.3); } m.b.cyl(-w / 2 + 0.45, d / 2 - 0.5, 0, 0.3, 0.13, 0.17, 14, L.white, grey);
+  m.stand(-0.25, z - 0.75, 0, 'talk', { ...GARDA, body: 'm', skin: '#e8b896', beard: true, prop: 'cup' }); m.pendant(0, 0.5, 2.3, C('#5d6a62'), 0.7); m.light(0, 2.4, -2.3, 0.5); m.murmur = 0; m.quiet = true;
+}
 export const ROOM_IDS = [...Object.keys(PUB), ...Object.keys(SIZE)];
 export const PUBS = Object.keys(PUB).length;
 export const isPub = id => !!PUB[id];
 /** Build a room; ctx = { r, models, randomLook }. */
-export function buildRoom(id, ctx) { const p = PUB[id], m = new Room(id, { ...(p || SIZE[id]), seed: ROOM_IDS.indexOf(id) }, ctx); if (p) pub(id, m); else HALL[id](m); return m.finish(ctx.r); }
+export function buildRoom(id, ctx) { const p = PUB[id], m = new Room(id, { ...(p || SIZE[id] || CELL), seed: ROOM_IDS.indexOf(id) }, ctx); if (p) pub(id, m); else (HALL[id] || cell)(m); return m.finish(ctx.r); }

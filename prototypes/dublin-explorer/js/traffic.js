@@ -110,6 +110,11 @@ export class Traffic {
     if (c.lamp) { const f = c.half[1] + 2.4; c.lamp[0] = c.pos[0] + Math.sin(c.yaw) * f; c.lamp[1] = 0.9; c.lamp[2] = c.pos[2] + Math.cos(c.yaw) * f; }
     if (c.rider) { c.rider.pos[0] = c.pos[0]; c.rider.pos[1] = c.pos[1]; c.rider.pos[2] = c.pos[2]; c.rider.yaw = c.yaw; c.rider.ride.a = c.s / 0.34 * 0.42; }
   }
+  /** Somebody else drives this one now; park() leaves it where it stands, and expire() gives it back to the traffic once the player is far away. */
+  claim(c) { c.home ||= { way: c.way, s: c.s }; c.way = null; c.own = true; c.parked = false; }
+  park(c) { c.own = false; c.parked = true; c.v = 0; }
+  expire(p, far) { for (const c of this.cars) if (c.parked && Math.hypot(c.pos[0] - p[0], c.pos[2] - p[2]) > far) { c.way = c.home.way; c.s = c.home.s; c.home = null; c.parked = false; this.place(c); } }
+  shine(c) { if (c.lamp) { const f = c.half[1] + 2.4; c.lamp[0] = c.pos[0] + Math.sin(c.yaw) * f; c.lamp[1] = 0.9; c.lamp[2] = c.pos[2] + Math.cos(c.yaw) * f; } }
   /** Is a vehicle at this place, or about to be? */
   solid(x, z) {
     for (const c of this.cars) { const dx = x - c.pos[0], dz = z - c.pos[2]; if (Math.abs(dx) > 9 || Math.abs(dz) > 9) continue; const s = Math.sin(c.yaw), k = Math.cos(c.yaw), f = dx * s + dz * k; if (Math.abs(dx * k - dz * s) < c.half[0] + 0.45 && f > -c.half[1] - 0.3 && f < c.half[1] + 0.3 + c.v * 0.6) return true; }
@@ -120,14 +125,14 @@ export class Traffic {
     const s = Math.sin(c.yaw), k = Math.cos(c.yaw); let d = look; for (const p of who) { if (p === c.rider || p.ride) continue; const x = p.pos[0] - c.pos[0], z = p.pos[2] - c.pos[2], f = x * s + z * k - c.half[1], a = Math.abs(x * k - z * s); if (f > -0.6 - (p.r || 0) && f < d && a < c.half[0] + 0.35 + (p.r || 0)) d = Math.max(0, f - 0.5 - (p.r || 0)); } return d;
   }
   update(dt, player) {
-    dt = Math.min(dt, 0.05); const speed = this.tune.traffic_speed, near = this.crowd.near;
+    dt = Math.min(dt, 0.05); const speed = this.tune.traffic_speed, near = this.crowd.near, left = this.cars.filter(c => c.parked || c.own).map(c => ({ pos: c.pos, r: 1.6 }));
     for (const c of this.cars) {
-      const far = Math.hypot(c.pos[0] - player.pos[0], c.pos[2] - player.pos[2]), look = c.rider ? 3.5 : 9; let free = look;
-      if (far < 75) { const walk = this.gap(c, near, look); c.wait = walk < 1 && c.v < 0.3 ? c.wait + dt : Math.max(0, c.wait - dt * 0.4); free = Math.min(this.gap(c, [player], look), c.wait > 5 ? Math.max(walk, 1.4) : walk); }
+      if (c.own) continue; const far = Math.hypot(c.pos[0] - player.pos[0], c.pos[2] - player.pos[2]), look = c.rider ? 3.5 : 9; let free = look; if (!c.parked) { if (left.length) free = this.gap(c, left, look);
+      if (far < 75) { const walk = this.gap(c, near, look); c.wait = walk < 1 && c.v < 0.3 ? c.wait + dt : Math.max(0, c.wait - dt * 0.4); free = Math.min(free, this.gap(c, [player], look), c.wait > 5 ? Math.max(walk, 1.4) : walk); }
       if (this.trams) free = Math.min(free, this.gap(c, this.trams.block(c), look));
       for (const o of this.cars) if (o !== c && o.way === c.way) { let g = (o.s - c.s) % c.way.len; if (g < 0) g += c.way.len; g -= c.half[1] + o.half[1] + 1.5; if (g < free) free = Math.max(0, g); }
       const want = c.max * speed * Math.min(1, free / look * 1.25); const go = free < 0.7 ? 0 : want; c.v += Math.max(-9 * dt, Math.min(2.2 * dt, go - c.v)); if (c.v < 0.02) c.v = 0; c.s = (c.s + c.v * dt) % c.way.len; this.place(c);
-      if (c.rider && far < 7 && free < 2 && !(c.said > 0)) { c.said = 9; this.crowd.say(c.rider, c.kind === 'post' ? SAY.post : SAY.bike); } c.said = (c.said || 0) - dt;
+      if (c.rider && far < 7 && free < 2 && !(c.said > 0)) { c.said = 9; this.crowd.say(c.rider, c.kind === 'post' ? SAY.post : SAY.bike); } c.said = (c.said || 0) - dt; }
       if (far < c.half[1] + 1) { const s = Math.sin(c.yaw), k = Math.cos(c.yaw), x = player.pos[0] - c.pos[0], z = player.pos[2] - c.pos[2], a = x * k - z * s, f = x * s + z * k, w = c.half[0] + 0.32; if (Math.abs(a) < w && Math.abs(f) < c.half[1] + 0.3) { const o = (a < 0 ? -w : w) - a, nx = player.pos[0] + o * k, nz = player.pos[2] - o * s; if (this.grid.canStand(nx, nz, 0.2)) { player.pos[0] = nx; player.pos[2] = nz; } } }
     }
     // the words on the road: a friendly hint, at most twice for each side

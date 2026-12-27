@@ -124,4 +124,15 @@ window.CONFIG = {
   points_kind: { value: 10, min: 0, max: 50, step: 1 }, // for being friendly in a conversation
   points_photo: { value: 10, min: 0, max: 50, step: 1 }, // a riddle of the photo safari solved
   points_postcard: { value: 30, min: 0, max: 100, step: 5 }, // postcard finished
+  late_drive: { value: 13, min: 5, max: 25, step: 0.5 }, // after closing time: how fast a car goes; RUN = a quarter more
+  late_steer: { value: 2.1, min: 0.5, max: 5, step: 0.1 }, // how quickly it turns
+  late_guards: { value: 5, min: 2, max: 9, step: 0.1 }, // how fast the Gardaí run; a little more with each shamrock
+  late_patrol: { value: 10, min: 3, max: 20, step: 0.5 }, // how fast their car drives
+  late_hide: { value: 30, min: 10, max: 80, step: 1 }, // this far away one is out of sight
+  late_split: { value: 0.026, min: 0.005, max: 0.1, step: 0.002 }, // how exact the line has to be; part of the glass
+  late_gulp: { value: 0.3, min: 0.05, max: 1, step: 0.01 }, // how fast the glass empties
+  late_rounds: { value: 8, min: 3, max: 20, step: 1 }, // calls in a pie fight
+  late_quick: { value: 2, min: 0.8, max: 5, step: 0.1 }, // seconds for the first answer; later ones get shorter
+  late_sober: { value: 75, min: 10, max: 300, step: 5 }, // seconds until one glass has worn off
+  late_blur: { value: 1, min: 0, max: 2, step: 0.1 }, // how much the picture swims
 };

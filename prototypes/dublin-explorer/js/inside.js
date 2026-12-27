@@ -32,6 +32,7 @@ export class Inside {
   has(id, k) { return !!this.ui.S().rooms?.[id]?.[k]; }
   count(id) { return finds(id).filter(k => this.has(id, k)).length; }
   done(id) { return this.count(id) === finds(id).length; }
+  pubName(d) { return d.name || ROOMS[d.id].title; }
   title(d = this.from) { const id = this.id; return d?.id === id && d.name || ROOMS[id].title; }
   label() { const all = finds(this.id).length; return `${ROOMS[this.id].icon} ${this.title()} · ${this.count(this.id)}/${all} found`; }
   blocked(x, z, ox, oz) { return this.room.people.some(p => { if (p.pos[1] > 1.5) return false; const d = Math.hypot(p.pos[0] - x, p.pos[2] - z); return d < 0.42 && d < Math.hypot(p.pos[0] - ox, p.pos[2] - oz); }); }

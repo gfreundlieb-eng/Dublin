@@ -74,10 +74,10 @@ export class MrG {
   constructor(ui, pubs, pup) { this.ui = ui; this.pubs = pubs; this.pup = pup; }
   /** His beer mats that the player keeps: { pub: 1 }. */
   get mats() { return this.ui.S().mats || {}; }
-  row(id) { return `<button class="btn sec" id="gMat">${this.mats[id] ? '🟩 Look at the beer mat' : '🖊️ What are you drawing?'}</button><button class="btn sec" id="gPup">🐶 Stroke the dog</button>`; }
+  row(id) { return `<button class="btn sec" id="gMat">${this.mats[id] ? '🟩 Look at the beer mat' : '🖊️ What are you drawing?'}</button><button class="btn sec" id="gPup">🐶 Stroke the dog</button>${this.ui.late().open ? '<button class="btn" id="gKey">🔑 “Fancy a lock-in?”</button>' : ''}`; }
   /** The buttons of row(). */
   extras(k, id) {
-    const { closeModal, toast, sound } = this.ui; k.querySelector('#gMat')?.addEventListener('click', () => this.mat(id)); k.querySelector('#gPup')?.addEventListener('click', () => { closeModal(); this.pup.pet(); sound.play('fur', 0.5); toast(DOG[this.dogs = ((this.dogs ?? -1) + 1) % DOG.length], 5000); });
+    const { closeModal, toast } = this.ui, late = this.ui.late(); k.querySelector('#gKey')?.addEventListener('click', () => { closeModal(); late.start(); }); k.querySelector('#gMat')?.addEventListener('click', () => this.mat(id)); k.querySelector('#gPup')?.addEventListener('click', () => { closeModal(); this.pup.pet(); toast(DOG[this.dogs = ((this.dogs ?? -1) + 1) % DOG.length], 5000); });
   }
   /** One mat: what does the saying mean? */
   mat(id) {
@@ -95,9 +95,9 @@ export class MrG {
   talk(id, room) {
     const { S: get, openModal, head, esc, gloss, answers, sound, addPoints, save, tune, toast } = this.ui, S = get(), c = this.man(room), old = this.met.includes(id), n = old ? -1 : this.met.length, last = this.met.length + 1 >= this.pubs, q = old ? null : last ? T[T.length - 1] : T[Math.min(n, T.length - 2)];
     if (c) { c.talks = true; c.sip && (c.sip.met = 1); } const quiet = () => { if (c) c.talks = false; }; setTimeout(quiet, 4200);
-    if (old) { const l = LINES[(S.mrgLine = (S.mrgLine || 0) + 1) % LINES.length]; save(); return openModal(`${head('🍺', 'Mr. G', 'At the bar, as always')}<div class="body"><div class="tour"><div class="av">🥸</div><div class="bubble"><span>${esc(`“${l}”`)}</span></div></div><div class="btnrow"><button class="btn" data-close>See you, Mr. G!</button>${this.row(id)}</div></div>`, k => this.extras(k, id)); }
+    if (old) { const l = LINES[(S.mrgLine = (S.mrgLine || 0) + 1) % LINES.length]; save(); return openModal(`${head('🍺', 'Mr. G', 'At the bar, as always')}<div class="body"><div class="tour"><div class="av">🥸</div><div class="bubble"><span>${esc(`“${l}”`)}</span></div></div><div class="btnrow"><button class="btn" data-close>See you, Mr. G!</button>${this.row(id)}</div></div>`, k => { this.ui.late().knock(k.querySelector('.av')); this.extras(k, id); }); }
     openModal(`${head('🍺', 'Mr. G', 'At the bar')}<div class="body"><div class="tour"><div class="av">🥸</div><div class="bubble"><span>${gloss(q[0])}</span></div></div><div class="q"><h3>${esc(q[1])}</h3><div class="ans">${answers(q[2], q[4])}</div><div class="fb" aria-live="polite"></div></div><div class="btnrow" id="gRow"><button class="btn sec" data-close>See you!</button></div></div>`, k => {
-      const fb = k.querySelector('.fb'); let over = false; k.querySelectorAll('.ans button').forEach(b => b.onclick = () => { if (over) return; if (+b.dataset.i) { sound.play('wrong', 0.6); b.classList.add('no'); fb.textContent = '✗ ' + q[3]; return; }
+      this.ui.late().knock(k.querySelector('.av')); const fb = k.querySelector('.fb'); let over = false; k.querySelectorAll('.ans button').forEach(b => b.onclick = () => { if (over) return; if (+b.dataset.i) { sound.play('wrong', 0.6); b.classList.add('no'); fb.textContent = '✗ ' + q[3]; return; }
         over = true; b.classList.add('ok'); k.querySelector('#gRow').insertAdjacentHTML('beforeend', this.row(id)); this.extras(k, id); S.mrg = [...this.met, id]; const pts = tune.points_find; addPoints(pts); save(); sound.play(last ? 'found' : 'right', 0.6); fb.textContent = last ? `✓ Sláinte! He lifts his glass to you. +${pts} points` : `✓ ${['Sláinte!', 'Good answer!', 'You are gas!', 'Fair play to you!'][n % 4]} +${pts} points`; if (last) toast('🍺 Mr. G has never bought anybody a drink before.', 5000); }); });
   }
 }
