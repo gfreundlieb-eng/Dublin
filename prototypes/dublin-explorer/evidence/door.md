@@ -543,3 +543,9 @@ Checked: all 3 routes, 15 stamps, class trip, teacher page, into the city and ba
 Asked: take over the other characters of the person's own character study as well
 Changed: js/cast.js: long red waves, loose knots, white hair and full beard, cable jumper, navy coat with brass buttons, wide corduroy trousers, round glasses, scarf, fiddle and bow, notebook; own face, height, build and gestures for each friend; Saoirse plays while nobody is near; Zuzia holds her notebook once it is found; mouths move in a talk; Biscuit has rough fur; long waves and loose knots can be chosen for the player; faces in bright light keep their features
 Checked: f6 (story things, talking, new hair), t44 to t52, chat, tram2, miss, gfx, in32 and the shared copy with old and new players pass, after the out-of-date expectations of t44 and t45 were corrected; loading time unchanged; not tried on a real tablet
+
+## Iteration 55: height and build in the character editor
+
+Asked: go on with height and build in the editor
+Changed: five heights and four builds (slim, medium, strong, round) in the editor; shoulders, arms, belly and hands follow the build; steps, camera and name tags fit the height; other players see it, older saved games stay medium; breath in the cold no longer covers faces
+Checked: t55 (sizes, saving, other players, swimming), t44 to t52, chat, tram2, miss and the shared copy with an old saved game pass; pictures of standing, running, jumping, dancing, umbrella and guitar looked at; not tried on a real tablet

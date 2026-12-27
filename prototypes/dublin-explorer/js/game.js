@@ -69,18 +69,19 @@ const SHOECOLS = ['#f2f2f2', '#212121', '#c62828', '#1565c0', '#8d6e63', '#f9a82
 const HAIRNAMES = { parted: 'Side parting', buzz: 'Short', long: 'Long', buns: 'Buns', buzzf: 'Very short', none: 'No hair', ponytail: 'Ponytail', curls: 'Curls', waves: 'Long waves', topknots: 'Loose knots' };
 const PACKS = [null, 'clover', 'gull', 'plain'], SHIRTCOLS = ['#efe4cf', '#2a3a5e', '#f2f2f2', '#b3262e', '#263238', '#5aa7dc'], heroOf = L => Object.keys(HEROES).find(k => ['body', 'hair', 'top', 'topCol', 'pack'].every(q => HEROES[k].look[q] === L[q]));
 const TOPKINDS = ['tee', 'long', 'jacket', 'hoodie', 'coat', 'parka'], HATS = ['none', 'cap', 'beanie', 'santa', 'tophat'], PROPS = [null, 'tricolor', 'hurley', 'umbrella', 'bag', 'fiddle', 'guitar'];
+const TALLS = [1, 0.9, 0.95, 1.05, 1.1], GIRTHS = ['', 'slim', 'strong', 'round']; // the first is what players with an older version have
 const PATTERNS = ['Plain', 'Stripes', 'Ireland', 'Zip'];
 // compact look for the shared world (indices into the option lists; unknown values fall back to the first option)
 const ix = (arr, v) => Math.max(0, arr.indexOf(v));
-function encodeLook(L) { const b = L.body === 'm' ? 'm' : 'f'; return [b === 'm' ? 0 : 1, ix(SKINS, L.skin), ix(HAIRS[b], L.hair), ix(HAIRCOLS, L.hairCol), L.beard ? 1 : 0, ix(TOPKINDS, L.top), ix(TOPCOLS, L.topCol), L.pattern | 0, L.bottom === 'shorts' ? 1 : 0, ix(BOTCOLS, L.bottomCol), ix(SHOECOLS, L.shoeCol), ix(HATS, L.hat), ix(PROPS, L.prop || null), (L.wear?.scarf ? 1 : 0) + (L.wear?.glasses ? 2 : 0), ix(PACKS, L.pack || null), ix(SHIRTCOLS, L.shirt), (L.cuffs ? 1 : 0) + (L.freckles ? 2 : 0) + (L.rings ? 4 : 0)]; }
+function encodeLook(L) { const b = L.body === 'm' ? 'm' : 'f'; return [b === 'm' ? 0 : 1, ix(SKINS, L.skin), ix(HAIRS[b], L.hair), ix(HAIRCOLS, L.hairCol), L.beard ? 1 : 0, ix(TOPKINDS, L.top), ix(TOPCOLS, L.topCol), L.pattern | 0, L.bottom === 'shorts' ? 1 : 0, ix(BOTCOLS, L.bottomCol), ix(SHOECOLS, L.shoeCol), ix(HATS, L.hat), ix(PROPS, L.prop || null), (L.wear?.scarf ? 1 : 0) + (L.wear?.glasses ? 2 : 0), ix(PACKS, L.pack || null), ix(SHIRTCOLS, L.shirt), (L.cuffs ? 1 : 0) + (L.freckles ? 2 : 0) + (L.rings ? 4 : 0), ix(TALLS, L.tall), ix(GIRTHS, L.girth)]; }
 function decodeLook(k) {
   const at = (i, arr) => { const v = k[i]; return Number.isInteger(v) && v >= 0 && v < arr.length ? arr[v] : arr[0]; };
   const body = k[0] === 0 ? 'm' : 'f'; const pattern = Number.isInteger(k[7]) && k[7] >= 0 && k[7] <= 6 ? k[7] : 0;
   const wear = Number.isInteger(k[13]) ? { scarf: k[13] & 1 ? '#1f8a4c' : null, glasses: !!(k[13] & 2) } : {};
   const more = Number.isInteger(k[16]) ? k[16] : 0;
-  return { pack: at(14, PACKS), shirt: at(15, SHIRTCOLS), cuffs: !!(more & 1), freckles: !!(more & 2), rings: !!(more & 4), prop: at(12, PROPS), propCol: k[12] === 3 ? '#b3262e' : '#1f8a4c', wear, body, skin: at(1, SKINS), hair: at(2, HAIRS[body]), hairCol: at(3, HAIRCOLS), beard: body === 'm' && k[4] === 1, top: k[5] === 0 ? 'tee' : k[5] >= 2 ? at(5, TOPKINDS) : 'long', hat: at(11, HATS), topCol: pattern > 3 ? ['#5aa7dc', '#e9e1cc', '#0f7a43'][pattern - 4] : at(6, TOPCOLS), pattern, patCol: pattern === 3 ? '#f2f2f2' : '#ffffff', bottom: k[8] === 1 ? 'shorts' : 'trousers', bottomCol: at(9, BOTCOLS), shoeCol: at(10, SHOECOLS) };
+  return { tall: at(17, TALLS), girth: at(18, GIRTHS), pack: at(14, PACKS), shirt: at(15, SHIRTCOLS), cuffs: !!(more & 1), freckles: !!(more & 2), rings: !!(more & 4), prop: at(12, PROPS), propCol: k[12] === 3 ? '#b3262e' : '#1f8a4c', wear, body, skin: at(1, SKINS), hair: at(2, HAIRS[body]), hairCol: at(3, HAIRCOLS), beard: body === 'm' && k[4] === 1, top: k[5] === 0 ? 'tee' : k[5] >= 2 ? at(5, TOPKINDS) : 'long', hat: at(11, HATS), topCol: pattern > 3 ? ['#5aa7dc', '#e9e1cc', '#0f7a43'][pattern - 4] : at(6, TOPCOLS), pattern, patCol: pattern === 3 ? '#f2f2f2' : '#ffffff', bottom: k[8] === 1 ? 'shorts' : 'trousers', bottomCol: at(9, BOTCOLS), shoeCol: at(10, SHOECOLS) };
 }
-const DEFAULT_LOOK = { hat: 'none', body: 'f', skin: SKINS[1], hair: 'long', hairCol: HAIRCOLS[1], beard: false, top: 'long', topCol: TOPCOLS[0], pattern: 0, patCol: '#ffffff', bottom: 'trousers', bottomCol: BOTCOLS[0], shoeCol: SHOECOLS[0] };
+const DEFAULT_LOOK = { tall: 1, girth: '', hat: 'none', body: 'f', skin: SKINS[1], hair: 'long', hairCol: HAIRCOLS[1], beard: false, top: 'long', topCol: TOPCOLS[0], pattern: 0, patCol: '#ffffff', bottom: 'trousers', bottomCol: BOTCOLS[0], shoeCol: SHOECOLS[0] };
 
 // ---------------------------------------------------------------- state
 let S = { v: 1, name: '', look: { ...DEFAULT_LOOK }, started: false, visited: {}, checks: {}, helped: {}, points: 0, quiz: null, postcard: '', finished: false, target: null, pos: null, yaw: null };
@@ -227,6 +228,8 @@ function renderOpts() {
     <div class="row lvl"><b>Level (you can change it later)</b><div class="chips">${Object.entries(LEVELS).map(([k, l]) => `<button class="chip" data-l="${k}" aria-pressed="${S.level === k}">${l.icon} ${l.name}<small>${l.about}</small></button>`).join('')}</div></div>
     <div class="row"><b>Start with a finished character</b><div class="chips">${Object.entries(HEROES).map(([k, h]) => `<button class="chip" data-hero="${k}" aria-pressed="${heroOf(L) === k}">${h.icon} ${h.name}</button>`).join('')}</div></div>
     <div class="row"><b>Body</b>${chips('body', ['f', 'm'], ['Body A', 'Body B'])}</div>
+    <div class="row"><b>Height</b>${chips('tall', [0.9, 0.95, 1, 1.05, 1.1], ['Very short', 'Short', 'Medium', 'Tall', 'Very tall'])}</div>
+    <div class="row"><b>Build</b>${chips('girth', ['slim', '', 'strong', 'round'], ['Slim', 'Medium', 'Strong', 'Round'])}</div>
     <div class="row"><b>Skin colour</b>${sw('skin', SKINS)}</div>
     <div class="row"><b>Hair</b>${chips('hair', HAIRS[L.body], HAIRS[L.body].map(h => HAIRNAMES[h]))}</div>
     <div class="row"><b>Hair colour</b>${sw('hairCol', HAIRCOLS)}</div>
@@ -251,7 +254,7 @@ function renderOpts() {
   o.querySelectorAll('[data-k=pattern]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === (L.pattern | 0)));
   o.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
     const k = b.dataset.k; let v = b.dataset.v;
-    if (k === 'beard') v = v === 'yes'; if (k === 'pattern') v = +v; if (k === 'pack') v = v || null;
+    if (k === 'beard') v = v === 'yes'; if (k === 'pattern' || k === 'tall') v = +v; if (k === 'pack') v = v || null;
     S.look[k] = v;
     if (k === 'body') { if (!HAIRS[v].includes(S.look.hair)) S.look.hair = HAIRS[v][0]; if (v === 'f') S.look.beard = false; }
     if (k === 'pattern') S.look.patCol = v === 3 ? '#f2f2f2' : '#ffffff';
@@ -425,7 +428,7 @@ function updatePlayer(dt) {
   } else move.x = move.z = 0;
   const going = Math.hypot(move.x, move.z); if (going > 4) pass.did('run', null, going * dt / LAY.SCALE);
   if (!jump.air && jump.landT <= 0.2) {
-    if (going > 0.35 && (moving || going > 0.9)) { const fade = jump.landT > 0 ? 0.15 : 0.25; if (going > (player.cur.clip === 'jog' ? 2.6 : 3)) player.run(going, fade); else { player.play('walk', fade); player.speedMul = Math.max(0.45, going / 1.75); } }
+    if (going > 0.35 && (moving || going > 0.9)) { const fade = jump.landT > 0 ? 0.15 : 0.25; if (going > (player.cur.clip === 'jog' ? 2.6 : 3)) player.run(going, fade); else { player.play('walk', fade); player.speedMul = Math.max(0.45, going / 1.75 / player.scale); } }
     else if (jump.landT <= 0) { player.play('idle', 0.22); player.speedMul = 1; }
   }
   { const lean = Math.max(-0.1, Math.min(0.13, (going - v0) / Math.max(dt, 0.008) * 0.02)), turn = Math.max(-0.16, Math.min(0.16, -angDiff(player.yaw, yaw0) / Math.max(dt, 0.008) * going * 0.012)), k = Math.min(1, dt * 7); move.pitch += (lean * tune.body_lean - move.pitch) * k; move.roll += (turn * tune.body_lean - move.roll) * k; player.tilt = [move.pitch, move.roll]; }
@@ -448,14 +451,14 @@ function updateCamera(dt) {
   if (cam.creator) {
     { const o = angDiff((cam.face ?? player.yaw + 0.35), player.yaw); player.gaze = Math.abs(o) < 1.25 ? o : null; } // looks at you
     const pr = $('creator').getBoundingClientRect(); const bottomPanel = pr.top > 20;
-    const near = cam.close = (cam.close || 0) + ((cam.zoom ? 1 : 0) - (cam.close || 0)) * Math.min(1, dt * 8 || 1), d = (bottomPanel ? 4.4 : (innerWidth < innerHeight ? 4.6 : 3.6)) * (1 - 0.72 * near), tall = player.m.kind === 'm' ? 1.68 : 1.635; const yaw = cam.face ??= player.yaw + 0.35;
+    const near = cam.close = (cam.close || 0) + ((cam.zoom ? 1 : 0) - (cam.close || 0)) * Math.min(1, dt * 8 || 1), d = (bottomPanel ? 4.4 : (innerWidth < innerHeight ? 4.6 : 3.6)) * (1 - 0.72 * near), tall = (player.m.kind === 'm' ? 1.68 : 1.635) * player.scale; const yaw = cam.face ??= player.yaw + 0.35;
     const pos = [p[0] + Math.sin(yaw) * d, p[1] + 1.3 + (tall + 0.06 - 1.3) * near, p[2] + Math.cos(yaw) * d]; const fx = p[0] - pos[0], fz = p[2] - pos[2], fl = Math.hypot(fx, fz) || 1; const rx = -fz / fl, rz = fx / fl;
     const k = 2 * d * Math.tan(0.475) / innerHeight; // world units per CSS pixel at the character
     const sx = bottomPanel ? 0 : ((pr.right + innerWidth) / 2 - innerWidth / 2) * k;
     const sy = bottomPanel ? (innerHeight / 2 - pr.top / 2) * k : 0;
     cam.pos = pos; cam.tgt = [p[0] - rx * sx, p[1] + 0.95 + (tall - 0.95) * near - sy, p[2] - rz * sx]; return; }
   const eye = dip ? Math.max(p[1], -2.9) : p[1]; cam.ty = cam.ty == null ? eye : cam.ty + (eye - cam.ty) * Math.min(1, dt * 6);
-  const tgt = [p[0], cam.ty + 1.55, p[2]];
+  const tgt = [p[0], cam.ty + 1.55 * player.scale, p[2]];
   const cp = Math.cos(cam.pitch), dir = [Math.sin(cam.yaw) * cp, Math.sin(cam.pitch), Math.cos(cam.yaw) * cp];
   // a sprinter: the camera falls back a little, sees wider, moves with the steps and swings behind the runner
   const fast = dip || luas?.rider || inside.room || jump.air ? 0 : Math.max(0, Math.min(1, (Math.hypot(move.x, move.z) - 5) / 4)) * tune.run_camera; cam.fast = (cam.fast || 0) + ((jump.air ? Math.min(cam.fast || 0, 1) : fast) - (cam.fast || 0)) * Math.min(1, dt * 2.5);
@@ -546,7 +549,7 @@ function updateMarkers() {
   for (const c of cast) if (c.step === stepNow() && c.far < 160) want.push({ key: 'm' + c.step, x: c.pos[0], y: c.pos[1] + 2.25, z: c.pos[2], cls: 'mk q go', icon: '!', label: c.far < 60 ? MISSION.steps[c.step].who : '', d: c.far });
   for (const c of talkers) if (!talkDone(c.chat) && c.far < 60) want.push({ key: 'c' + c.chat.id, x: c.pos[0], y: c.pos[1] + 2.25, z: c.pos[2], cls: 'mk q', icon: c.chat.open ? c.chat.icon : '💬', label: c.far < 25 ? c.chat.who : '', d: c.far });
   for (const q of W.pubs) { const d = Math.hypot(q.pos[0] - player.pos[0], q.pos[2] - player.pos[2]); if (d < 32) want.push({ key: 'u' + q.id, x: q.pos[0], y: q.pos[1] + 2.5, z: q.pos[2], cls: lore.found(q.id) ? 'mk done' : 'mk', icon: '🍀', label: d < 16 ? LORE[q.id].title : '', d }); }
-  for (const m of multi.tags()) if (m.ch.far < 45) want.push({ key: 'p' + m.peer, x: m.ch.pos[0], y: m.ch.pos[1] + 2.0, z: m.ch.pos[2], cls: 'mp', text: m.name, d: m.ch.far });
+  for (const m of multi.tags()) if (m.ch.far < 45) want.push({ key: 'p' + m.peer, x: m.ch.pos[0], y: m.ch.pos[1] + 2.0 * m.ch.scale, z: m.ch.pos[2], cls: 'mp', text: m.name, d: m.ch.far });
   { const d = Math.hypot(HURL[0] - player.pos[0], HURL[1] - player.pos[2]); if (d < 60 && !games.shots.on) want.push({ key: 'hurl', x: HURL[0], y: 2.3, z: HURL[1], cls: games.best('hurl') ? 'mk done' : 'mk q', icon: '🏑', label: d < 30 ? 'Free shots' : '', d }); }
   for (const o of festival.left(player.pos).slice(0, 2)) if (o.d < 45) want.push({ key: 'fe' + o.i, x: o.q[0], y: o.q[1] + (festival.now === 'patrick' ? 3 : 1.4), z: o.q[2], cls: 'mk q', icon: FESTS[festival.now].mark, label: '', d: o.d });
   for (const f of friends.lost()) { const [x, z] = f.item.at, d = Math.hypot(x - player.pos[0], z - player.pos[2]); if (d < 40) want.push({ key: 'it' + f.id, x, y: grid.ground(x, z) + 1.3, z, cls: 'mk q', icon: f.item.icon, label: d < 25 ? f.item.name : '', d }); }

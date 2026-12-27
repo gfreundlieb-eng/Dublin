@@ -100,6 +100,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Robin und Alex als fertige Spielfiguren, klare Konturen, lebendigere Augen, bewegliche Haare, Jacken und Rucksäcke (iteration 52)
 - [x] Startseite, drei geführte Routen ohne 3D, Stempelkarte, Klassenfahrt und Seite für Lehrkräfte (iteration 53)
 - [x] Saoirse, Tadhg, Zuzia und Biscuit im neuen Stil, mit eigenen Gesichtern, Staturen und Gesten (iteration 54)
+- [x] Körpergröße und Statur im Editor (iteration 55)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

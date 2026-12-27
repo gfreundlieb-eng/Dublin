@@ -67,7 +67,7 @@ const BUILD = { Head: 1.09, neck_01: 0.86, hand_l: 0.88, hand_r: 0.88 };
 const UPRIGHT = { idle: 1, talk: 1, walk: 0.8, walkFormal: 0.8 }; // how far bent knees are stretched
 const CHIN = { idle: 0.16, talk: 0.1, walk: 0.08 }; // how far the head is lifted, in radians
 const CALM = { idle: 1, talk: 0.45 }; // how far the wide, tense poses are brought to a relaxed one
-const TURN = m4.create(), TURNED = m4.create();
+const ONE = [1, 1], TURN = m4.create(), TURNED = m4.create();
 export class Character {
   static ink = 1; static eyes = 0; static sway = 1; // set by game.js from config.js
   constructor(model, look) {
@@ -102,7 +102,7 @@ export class Character {
       if (L.pack && L.top !== 'robe' && L.bottom !== undefined && FIGPAINT['pack_' + L.pack]) put('pack_' + L.pack); if (L.top === 'parka') put('trims', shade(L.topCol, 0.72)); if (L.cuffs && (L.bottom || 'trousers') === 'trousers') put('cuffs', shade(L.bottomCol, 0.8, 0.2)); if (L.cuffs && L.shoeCol !== L.skin) put('laces', L.shoeCol === '#f2f2f2' ? '#c9b68f' : null); if (L.rings) put('earrings'); }
     const dyed = { lapels: L.topCol, wideleg: L.bottomCol }, more = L.fine ? [] : [...(L.extra || []), ...(L.bottom === 'wide' ? ['wideleg'] : []), ...(L.prop === 'fiddlelow' ? ['fiddlelow'] : [])]; for (const name of more) { const o = new Float32Array(33); CASTPAINT[name].forEach((h, i) => o.set(hex(i === 0 && dyed[name] ? dyed[name] : h), i * 3)); this.extras.push([name, o, false]); } if (L.prop === 'journal') { const o = new Float32Array(33); CASTPAINT.journal.forEach((h, i) => o.set(hex(h), i * 3)); this.extras.push(['journal', o, true]); }
     if (L.bottom === 'wide') { this.lshow[R.THIGH_D] = this.lshow[R.CALF] = this.lshow[R.THIGH_P] = 0; this.own = { ...this.own, cloth: [this.own.cloth[0], 6] }; } if (L.self) this.own = { ...this.own, scarf: null, glasses: false, face: L.self.face, mood: L.self.mood, eye: L.self.eye, lid: L.self.lid, cloth: [L.top === 'peacoat' ? 3 : 0, L.bottom === 'wide' ? 6 : this.own.cloth[1]] };
-    this.girth = L.girth && GIRTH[L.girth] && !L.fine ? this.m.meta.bones.map(b => GIRTH[L.girth][b] || 1) : null; if (L.tall) this.scale = L.tall;
+    this.girth = L.girth && GIRTH[L.girth] && !L.fine ? this.m.meta.bones.map((b, i) => { const v = GIRTH[L.girth][b] || 1, [w, d] = Array.isArray(v) ? v : [v, v]; return Math.abs(this.m.ibm[i * 16 + 8]) > 0.7 ? [d, w] : [w, d]; }) : null; this.apart = this.girth ? GIRTH[L.girth] : null; this.front = this.apart?.front ? this.m.meta.bones.map((b, i) => { const v = this.apart.front[b], q = this.m.ibm; return v ? [q[i * 16 + 8] * v, q[i * 16 + 9] * v, q[i * 16 + 10] * v] : null; }) : null; if (L.tall) this.scale = L.tall;
     if (L.hat && L.hat !== 'none' && PAINT[L.hat]) this.extras.push([L.hat, paint(L.hat, L.hat === 'cap' || L.hat === 'beanie' || L.hat === 'helmet' ? L.hatCol : null), false]);
     if (L.prop && PAINT[L.prop]) this.extras.push([L.prop, paint(L.prop, L.prop === 'bag' || L.prop === 'flag' || L.prop === 'umbrella' ? L.propCol : null), !['bag', 'hurley', 'flag', 'tricolor'].includes(L.prop)]);
   }
@@ -114,7 +114,7 @@ export class Character {
     this.b = { clip, t: at, once }; this.fade = 0; this.fadeDur = fade;
   }
   /** Run at v metres per second, with the pose and the steps that belong to that speed. */
-  run(v, fade = 0.25) { this.play('jog', fade); this.runAt = v; this.speedMul = cadence(v); }
+  run(v, fade = 0.25) { this.play('jog', fade); v /= this.scale; this.runAt = v; this.speedMul = cadence(v); }
   get cur() { return this.b || this.a; }
   // seconds left in a once-clip that is playing (0 if finished or looping)
   left() { const s = this.cur; if (!s.once) return 0; return Math.max(0, this.m.clips[s.clip].dur - s.t); }
@@ -137,7 +137,7 @@ export class Character {
         const B0 = sb.c.q.subarray((sb.i0 * nb + b) * 4, (sb.i0 * nb + b) * 4 + 4), B1 = sb.c.q.subarray((sb.i1 * nb + b) * 4, (sb.i1 * nb + b) * 4 + 4);
         q4.slerp(qb, B0, B1, sb.w); q4.slerp(qt, qa, qb, this.fade); tmp.set(qt);
       } else tmp.set(qa);
-      let t = m.restT[b]; if (m.narrow[b] !== 1 && !this.look.fine) t = t.map(v => v * m.narrow[b]);
+      let t = m.restT[b]; if (m.narrow[b] !== 1 && !this.look.fine) t = t.map(v => v * m.narrow[b]); if (this.apart?.reach && (b === m.arms.r[0] || b === m.arms.l[0])) t = t.map(v => v * this.apart.reach);
       if (b === m.pelvis) {
         const ta = sa.c.t, i0 = sa.i0 * 3, i1 = sa.i1 * 3;
         for (let k = 0; k < 3; k++) pelT[k] = ta[i0 + k] + (ta[i1 + k] - ta[i0 + k]) * sa.w;
@@ -179,9 +179,9 @@ export class Character {
   }
   /** The matrix that moves the skin of one bone, with the size of that part of the body. */
   skin(b) {
-    const m = this.m, o = this.bones.subarray(b * 16, b * 16 + 16), W = this.world.subarray(b * 16, b * 16 + 16), k = this.look.fine ? 1 : m.build[b], g = this.girth ? this.girth[b] : 1;
-    if (k === 1 && g === 1) { m4.mul(o, W, m.ibm.subarray(b * 16, b * 16 + 16)); return; }
-    TURN.set(W); for (let i = 0; i < 12; i++) TURN[i] *= i > 3 && i < 8 ? k : k * g; m4.mul(o, TURN, m.ibm.subarray(b * 16, b * 16 + 16));
+    const m = this.m, o = this.bones.subarray(b * 16, b * 16 + 16), W = this.world.subarray(b * 16, b * 16 + 16), k = this.look.fine ? 1 : m.build[b], g = this.girth ? this.girth[b] : ONE;
+    if (k === 1 && g[0] === 1 && g[1] === 1) { m4.mul(o, W, m.ibm.subarray(b * 16, b * 16 + 16)); return; }
+    TURN.set(W); for (let i = 0; i < 12; i++) TURN[i] *= i > 3 && i < 8 ? k : k * g[i >> 3]; const F = this.front?.[b]; if (F) for (let i = 0; i < 3; i++) TURN[12 + i] += W[i] * F[0] + W[4 + i] * F[1] + W[8 + i] * F[2]; m4.mul(o, TURN, m.ibm.subarray(b * 16, b * 16 + 16));
   }
   /** Feet closer together and, while standing, arms that hang down. */
   relax(dt) {
@@ -192,7 +192,7 @@ export class Character {
     for (const s of ['r', 'l']) {
       const f = m.legs[s][2] * 16, x = W[f + 12], z = W[f + 14], side = s === 'r' ? -1 : 1;
       this.reach(m.legs[s], [x + (side * 0.095 - x) * (0.35 + 0.65 * c), W[f + 13] - lift, z * (1 - 0.6 * c)], [side * 0.12, 0, 1]);
-      if (c > 0.02) { const h = m.arms[s][2] * 16, to = [side * 0.255, m.kind === 'm' ? 0.86 : 0.85, 0.05]; this.reach(m.arms[s], to.map((v, i) => W[h + 12 + i] + (v - W[h + 12 + i]) * c), [side * 0.5, 0, -1]); }
+      if (c > 0.02) { const h = m.arms[s][2] * 16, to = [side * (0.255 + (this.apart?.hands || 0)), m.kind === 'm' ? 0.86 : 0.85, 0.05]; this.reach(m.arms[s], to.map((v, i) => W[h + 12 + i] + (v - W[h + 12 + i]) * c), [side * 0.5, 0, -1]); }
     }
   }
   /** On a bicycle: on the saddle, leaning forward, hands on the bars, feet on the pedals (measures: traffic.js). */

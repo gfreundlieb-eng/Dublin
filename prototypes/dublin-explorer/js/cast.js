@@ -72,15 +72,18 @@ export function buildCast(out, T, raw) {
     s.bone = () => [[R, 1]]; s.reg = 3; const Q = (t, n) => [-(hx + t), hy - 0.012 + n, -0.03]; s.lock([Q(-0.05, 0), Q(0.2, 0.004), Q(0.62, 0)], () => [0.0042, 0.0042], { n: 5, more: 2 }); s.reg = 2; s.lock([Q(-0.02, -0.016), Q(0.6, -0.012)], () => [0.0035, 0.0012], { n: 4, more: 1, side: [0, 0, 1] }); s.reg = 1; s.lock([Q(-0.05, -0.008), Q(-0.01, -0.01)], () => [0.006, 0.009], { n: 6, more: 1 }); out.fiddlelow = s.mesh(); }
 }
 
-/** Broader or narrower parts of the body, by bone; the length stays as it is. */
+/** Broader or narrower parts of the body, by bone (a pair: across, and from front to back); the length stays as it is. reach: how far apart the shoulders are, hands: how much further out the hands hang, front: how far the belly comes forward. */
 export const GIRTH = {
   broad: { pelvis: 1.13, spine_01: 1.16, spine_02: 1.15, spine_03: 1.1, neck_01: 1.12, upperarm_l: 1.14, upperarm_r: 1.14, lowerarm_l: 1.14, lowerarm_r: 1.14, thigh_l: 1.12, thigh_r: 1.12, calf_l: 1.14, calf_r: 1.14 },
-  slim: { pelvis: 0.95, spine_01: 0.93, spine_02: 0.94, spine_03: 0.96, upperarm_l: 0.92, upperarm_r: 0.92, lowerarm_l: 0.92, lowerarm_r: 0.92, thigh_l: 0.9, thigh_r: 0.9, calf_l: 0.88, calf_r: 0.88 },
+  strong: { pelvis: 1.14, spine_01: 1.09, spine_02: [1.14, 1.18], spine_03: [1.2, 1.24], neck_01: 1.18, upperarm_l: 1.34, upperarm_r: 1.34, lowerarm_l: 1.26, lowerarm_r: 1.26, thigh_l: 1.13, thigh_r: 1.13, calf_l: 1.17, calf_r: 1.17, reach: 1.16, hands: 0.04 },
+  round: { pelvis: [1.28, 1.36], spine_01: [1.34, 1.56], spine_02: [1.26, 1.42], spine_03: [1.12, 1.18], neck_01: 1.16, upperarm_l: 1.24, upperarm_r: 1.24, lowerarm_l: 1.16, lowerarm_r: 1.16, thigh_l: 1.26, thigh_r: 1.26, calf_l: 1.18, calf_r: 1.18, reach: 1.1, hands: 0.055, front: { pelvis: 0.022, spine_01: 0.062, spine_02: 0.045, spine_03: 0.012 } },
+  slim: { pelvis: 0.92, spine_01: 0.89, spine_02: 0.9, spine_03: 0.93, neck_01: 0.95, upperarm_l: 0.86, upperarm_r: 0.86, lowerarm_l: 0.88, lowerarm_r: 0.88, thigh_l: 0.86, thigh_r: 0.86, calf_l: 0.84, calf_r: 0.84, reach: 0.96, hands: -0.01 },
+  fine: { pelvis: 0.95, spine_01: 0.93, spine_02: 0.94, spine_03: 0.96, upperarm_l: 0.92, upperarm_r: 0.92, lowerarm_l: 0.92, lowerarm_r: 0.92, thigh_l: 0.9, thigh_r: 0.9, calf_l: 0.88, calf_r: 0.88 },
 };
 
 /** Looks. self: face = width, jaw, nose, length; mood = corners of the mouth, brows; eye = size; lid = how far the eyes are closed. */
 export const FRIENDLOOK = {
-  saoirse: { top: 'jumper', topCol: '#6a2450', pattern: 5, bottom: 'trousers', bottomCol: '#33323a', shoeCol: '#5a3222', hair: 'waves', hairCol: '#b8481a', skin: '#e9c0a4', hat: 'none', beard: false, freckles: true, rings: true, cuffs: true, girth: 'slim', tall: 1.03, extra: ['bigscarf'], prop: 'fiddlelow', self: { face: [-0.02, -0.12, -0.006, -0.05], mood: [2.4, 1.8], eye: 1.75, lid: 0 }, manner: 'saoirse' },
+  saoirse: { top: 'jumper', topCol: '#6a2450', pattern: 5, bottom: 'trousers', bottomCol: '#33323a', shoeCol: '#5a3222', hair: 'waves', hairCol: '#b8481a', skin: '#e9c0a4', hat: 'none', beard: false, freckles: true, rings: true, cuffs: true, girth: 'fine', tall: 1.03, extra: ['bigscarf'], prop: 'fiddlelow', self: { face: [-0.02, -0.12, -0.006, -0.05], mood: [2.4, 1.8], eye: 1.75, lid: 0 }, manner: 'saoirse' },
   tadhg: { top: 'peacoat', topCol: '#23305a', shirt: '#e9dfc6', pattern: 0, bottom: 'trousers', bottomCol: '#565049', shoeCol: '#4a3020', hair: 'silver', hairCol: '#b9b5ac', skin: '#cf9272', hat: 'cap', hatCol: '#4a4c55', beard: 'full', wrinkles: true, cuffs: true, girth: 'broad', tall: 1.02, extra: ['rollneck', 'lapels', 'brass'], self: { face: [0.07, 0.1, 0.013, 0.02], mood: [2.6, 0.4], eye: 0.75, lid: 0.12 }, manner: 'tadhg' },
   zuzia: { top: 'pullover', topCol: '#1f5a66', shirt: '#efe4cf', pattern: 0, bottom: 'wide', bottomCol: '#b39d74', shoeCol: '#a3242e', hair: 'topknots', hairCol: '#c0914a', skin: '#e6bb9c', hat: 'none', beard: false, pack: 'plain', rings: true, tall: 0.96, extra: ['roundglasses'], self: { face: [0.03, -0.04, -0.008, -0.12], mood: [2.0, 2.6], eye: 1.95, lid: 0 }, manner: 'zuzia' },
 };
