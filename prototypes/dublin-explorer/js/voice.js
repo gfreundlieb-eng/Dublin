@@ -30,16 +30,18 @@ export class Voice {
   get ready() { return this.device || !!this.index; }
   /** Fetches the recordings of one person or place before they are needed. */
   warm(pack) { if (!this.has?.has(pack)) return null; return this.packs[pack] = this.packs[pack] || fetchPacked(`./assets/voices_${pack}.bin.json`).catch(() => { delete this.packs[pack]; return null; }); }
-  /** The recordings for these sentences, in one piece or in two: [[recording, first sentence, sentences], ...], or null. */
+  /** The recordings for these sentences, in as few pieces of the same voice as possible: [[recording, first sentence, sentences], ...], or null. */
   find(parts, body, who) {
     if (!this.index) return null; const one = (a, b) => { const l = this.index.lines[key(parts.slice(a, b).join(''))]; return l && [...l].sort((p, q) => fit(q) - fit(p))[0]; }, V = this.index.voices, fit = e => (who && V[e[1]] === who ? 4 : 0) + (e[2] === body ? 2 : 0);
-    const n = parts.length, all = one(0, n); if (all) return [[all, 0, n]]; for (let k = n - 1; k > 0; k--) { const a = one(0, k), b = a && one(k, n); if (b && a[1] === b[1]) return [[a, 0, k], [b, k, n - k]]; } return null;
+    const n = parts.length, from = (i, v) => { for (let k = n; k > i; k--) { const a = one(i, k); if (!a || (v >= 0 && a[1] !== v)) continue; if (k === n) return [[a, i, k - i]]; const b = from(k, a[1]); if (b) return [[a, i, k - i], ...b]; } return null; }; return from(0, -1);
   }
+  /** Has this text (a list of paragraphs) been recorded? */
+  knows(text) { return !!this.find(text.flatMap(t => sentences(t.replace(/\[\[|\]\]/g, ''))), 'm'); }
   /** Plays recordings one after the other; false if that is not possible. */
   async play(run, list, parts, { slow, at, end }) {
-    const c = this.sound.ctx, k = slow ? this.tune.voice_slow : 1, bufs = []; for (const [e] of list) { const p = await this.warm(e[0]); if (!p) return false; const b = await new Promise((ok, no) => { const q = c.decodeAudioData(p.slice(e[3], e[3] + e[4]), ok, no); q?.catch?.(no); }).catch(() => null); if (!b) return false; if (!slow) { bufs.push(b); continue; } const s = stretch(b.getChannelData(0), b.sampleRate, k), d = c.createBuffer(1, s.length, b.sampleRate); d.getChannelData(0).set(s); bufs.push(d); }
+    const c = this.sound.ctx, k = slow ? this.tune.voice_slow : 1, bufs = []; for (const [e] of list) { const p = await this.warm(e[0]); if (!p) return false; const b = await new Promise((ok, no) => { const q = c.decodeAudioData(p.slice(e[3], e[3] + e[4]), ok, no); q?.catch?.(no); }).catch(() => null); if (!b) return false; if (!slow) { bufs.push(b); continue; } const s = stretch(b.getChannelData(0), b.sampleRate, k), d = c.createBuffer(1, s.length, b.sampleRate); d.getChannelData(0).set(s); bufs.push(d); await new Promise(ok => setTimeout(ok)); }
     if (this.run !== run || run.late) return true; run.started = true; const g = run.gain = c.createGain(); g.gain.value = this.tune.voice_volume; g.connect(this.sound.out); let t = c.currentTime + 0.03, last; const marks = []; run.src = [];
-    list.forEach(([e, first, n], j) => { const s = c.createBufferSource(); s.buffer = bufs[j]; s.connect(g); s.start(t); run.src.push(s); last = s; const size = parts.slice(first, first + n).map(p => p.length), sum = size.reduce((a, b) => a + b, 0); let gone = 0; for (let i = 0; i < n; i++) { marks.push([t + (e[6].length === n ? e[6][i] : gone / sum * e[5]) / k, first + i]); gone += size[i]; } t += bufs[j].duration + 0.12; });
+    list.forEach(([e, first, n], j) => { const s = c.createBufferSource(); s.buffer = bufs[j]; s.connect(g); s.start(t); run.src.push(s); last = s; const size = parts.slice(first, first + n).map(p => p.length), sum = size.reduce((a, b) => a + b, 0); let gone = 0; for (let i = 0; i < n; i++) { marks.push([t + (e[6].length === n ? e[6][i] : gone / sum * e[5]) / k, first + i]); gone += size[i]; } t += bufs[j].duration + (e[0].startsWith('sight_') ? 0.4 : 0.12); }); // the narrator takes a breath between two paragraphs
     if (at) { const tick = () => { if (this.run !== run) return; let now = -1; for (const [m, i] of marks) if (c.currentTime >= m) now = i; if (now !== run.now) { run.now = now; if (now >= 0) at(run.no[now]); } run.timer = setTimeout(tick, 60); }; tick(); }
     last.onended = () => { if (this.run === run) { this.quiet(run); this.run = null; at?.(-1); end?.(); } }; return true;
   }

@@ -103,7 +103,7 @@
   sha256: 6c902184b7939afe1cbc6f83ef27083c7ad6e4e215e63316fd58a36e1a64ad2e
   origin: ai # 28 sounds (rain, city, voices, steps, bells, animals, vehicles, fire), tool: ElevenLabs eleven_text_to_sound_v3, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices.json
-  sha256: d0c4e10afbaa3f78a3491a381aad35a85cccd6988433e6a9ddb1938d7abdd1c0
+  sha256: 461aa58781041424c60b1e837e78bd25c228c7430053dd41b9b0b41ad4217d82
   origin: ai # index of the recorded voices, made by script
 - path: assets/voices_byrne.bin.json
   sha256: 5cf499b63ca1a8f088428cf4f8f566e29fd381a905dc25a662ac9395d15bac35
@@ -150,3 +150,54 @@
 - path: assets/voices_zuzia.bin.json
   sha256: cc62ccc5d554153a32a2089a89538493881c335eeeec7ba88fbdf25ce4488c91
   origin: ai # recorded lines of the people in the game, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_sight_castle.bin.json
+  sha256: 28a79757f9044dbf205e69027692d96f97476da855af78644c73517f9037a1e9
+  origin: ai # the narrator reads a sight, tool: ElevenLabs eleven_v4 with the voice "Connor" from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_sight_centre.bin.json
+  sha256: 7a87c308622b53d86e028a47db98d339f477f83501f0baddaefdffb802300f1b
+  origin: ai # the narrator reads a sight, tool: ElevenLabs eleven_v4 with the voice "Connor" from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_sight_croke.bin.json
+  sha256: 308ee3606f44da85fd45d3accb967a743330f9e1a39f082081eb20ba0f81d858
+  origin: ai # the narrator reads a sight, tool: ElevenLabs eleven_v4 with the voice "Connor" from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_sight_famine.bin.json
+  sha256: 90d0a3beda97fe49a1d5fe638ed404371411ac17c2164c3db40933b82568c003
+  origin: ai # the narrator reads a sight, tool: ElevenLabs eleven_v4 with the voice "Connor" from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_sight_fortyfoot.bin.json
+  sha256: 81fb1e1e924a8debd7e0faaaf893332fb83b884a7d05fa704d37905ed0922036
+  origin: ai # the narrator reads a sight, tool: ElevenLabs eleven_v4 with the voice "Connor" from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_sight_fourcourts.bin.json
+  sha256: a6d9945b330f6a56c54dc6ff60f0a59622ef5fba765a4e8af1c608e295268c21
+  origin: ai # the narrator reads a sight, tool: ElevenLabs eleven_v4 with the voice "Connor" from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_sight_gpo.bin.json
+  sha256: 5c0c75b7f2edf58cd28636aa965fcd302612f0c1422280d67804e779ba939f0c
+  origin: ai # the narrator reads a sight, tool: ElevenLabs eleven_v4 with the voice "Connor" from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_sight_green.bin.json
+  sha256: debe5a0094e8b3474a33aff2c1cb092764f124d0788c42c2b77d8a221b4fdbbd
+  origin: ai # the narrator reads a sight, tool: ElevenLabs eleven_v4 with the voice "Connor" from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_sight_guinness.bin.json
+  sha256: bc3baa38a538c82ba06c239d04cd50f11ae7041b65839b1da15229b9ba1b73f9
+  origin: ai # the narrator reads a sight, tool: ElevenLabs eleven_v4 with the voice "Connor" from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_sight_hapenny.bin.json
+  sha256: c8cfcc36266d5651e3d8299866593eefd66a1559d6a903849b27b577b2c71a9e
+  origin: ai # the narrator reads a sight, tool: ElevenLabs eleven_v4 with the voice "Connor" from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_sight_kells.bin.json
+  sha256: 70c91341d35cca4ea9426444685c0092422d9c9879313f977a64ccfd1845df79
+  origin: ai # the narrator reads a sight, tool: ElevenLabs eleven_v4 with the voice "Connor" from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_sight_molly.bin.json
+  sha256: ae87b124ffa0f2eba8171c588f3b1293742623c9a8b93b78e04bedf0b9749c4e
+  origin: ai # the narrator reads a sight, tool: ElevenLabs eleven_v4 with the voice "Connor" from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_sight_oconnell.bin.json
+  sha256: 865e94ade44e69a29f069256d290fc2fa0e34aa1d50eb1f17b3012bbf942a5e1
+  origin: ai # the narrator reads a sight, tool: ElevenLabs eleven_v4 with the voice "Connor" from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_sight_patricks.bin.json
+  sha256: d85175de5bf82e65ad797380513c5d26bd5fc724f357ea8e54400ad5c9edbc33
+  origin: ai # the narrator reads a sight, tool: ElevenLabs eleven_v4 with the voice "Connor" from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_sight_spire.bin.json
+  sha256: a01422ceb429741e8305e8015b43e92ef1aa6d79cd301bc11bb18f5b984500ae
+  origin: ai # the narrator reads a sight, tool: ElevenLabs eleven_v4 with the voice "Connor" from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_sight_templebar.bin.json
+  sha256: 12bb0e84745d8caf6777f58aec56c8ac1a911e4876e3075188a9719bc2b69939
+  origin: ai # the narrator reads a sight, tool: ElevenLabs eleven_v4 with the voice "Connor" from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_sight_trinity.bin.json
+  sha256: 569a59f161733c4c7f3786e7d902ae709cb2585fa3c1875a712f04d73ef546b3
+  origin: ai # the narrator reads a sight, tool: ElevenLabs eleven_v4 with the voice "Connor" from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg

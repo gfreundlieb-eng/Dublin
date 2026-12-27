@@ -7,6 +7,7 @@ import { SIGHTS, GLOSSARY, TOURISTS, QUIZ } from './content.js';
 import { read as readSight } from './levels.js';
 import { ROUTES, past } from './routes.js';
 import { CSS } from './shellcss.js';
+import { Voice } from './voice.js';
 
 const host=document.getElementById('shell'),root=host.attachShadow({mode:'open'});
 root.innerHTML='<style>'+CSS+'</style><main id="app"></main><div id="note" role="status"></div>';
@@ -53,7 +54,10 @@ let d={level:'easy',pair:false,large:false,runs:{}},storage=true,cur='',mode='',
 try{const old=JSON.parse(localStorage.getItem(K));if(old&&old.runs&&['easy','challenge'].includes(old.level))d=old;localStorage.setItem(K,JSON.stringify(d))}catch{storage=false}
 function note(msg){clearTimeout(timer);notice.textContent=msg;timer=setTimeout(()=>notice.textContent='',3600)}
 function store(){try{localStorage.setItem(K,JSON.stringify(d))}catch{if(storage)note('Storage is full. Save your result before closing.');storage=false}}
-function stop(){if(window.speechSynthesis)window.speechSynthesis.cancel()}
+/** The narrator of the sights; he has a small sound output of his own, because the city may not be loaded yet. */
+const desk={on:true,ctx:null,out:null},teller=new Voice(desk,new Proxy({},{get:(_,k)=>window.CONFIG[k].value}));
+function wakeDesk(){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!desk.ctx){desk.ctx=new C();desk.out=desk.ctx.createGain();desk.out.connect(desk.ctx.destination)}if(desk.ctx.state!=='running')desk.ctx.resume?.()?.catch?.(()=>{})}
+function stop(){teller.stop()}
 const fresh=()=>({step:0,bad:{},solved:{},quiz:[],qi:0,text:'',finished:false});
 const route=()=>find(cur),run=()=>d.runs[cur]??=fresh(),easy=()=>d.level==='easy',req=()=>easy()?3:5;
 const titles=['Tell a story in the past','Recommend two places','Compare places'];
@@ -120,7 +124,7 @@ function station(){
  <div><div class="block"><div class="cap">${pick('Detective '+other,'Quick check')}</div><h3>${E(x.check.q)}</h3><div id="answers"></div><div role="status" id="feedback"></div></div>
  <div class="talk"><div class="cap">${pick('Talk together','Say it aloud')}</div><p>${pick(who+' asks · ','')}${E(ask)}</p><p>${pick(other+' starts · ','')}${E(starter)}</p>${!easy()?'<p>Use one detail from the text. Then ask a follow-up question.</p>':''}</div>
  <div class="after">${i?B('prev','Previous stop','','btn soft'):''}<button class="btn push" id="nextStop" data-a="next" ${s.solved[id]?'':'disabled'}>${i===4?'Start quiz':pick('Swap roles & continue','Next stop')}</button></div></div></div>`);
- updateStation()
+ updateStation();const say=()=>{if(teller.knows(src.text))teller.warm('sight_'+id)};teller.index?say():teller.load().then(say)
 }
 function updateStation(){
  const s=run(),id=route().places[s.step],x=SIGHTS[id].check,ok=s.solved[id],bad=s.bad[id],hint=readSight(id,'easy').hint;
@@ -130,7 +134,10 @@ function updateStation(){
  root.getElementById('nextStop').disabled=!ok
 }
 function listen(b){
- if(b.dataset.busy){stop();b.dataset.busy='';b.innerHTML=I('sound')+'Listen';return}
+ const idle=()=>{b.dataset.busy='';b.innerHTML=I('sound')+'Listen'};
+ if(b.dataset.busy){stop();idle();return}
+ const place=route().places[run().step],text=read(place,d.level).text;
+ if(teller.knows(text)){wakeDesk();if(desk.ctx){const go=teller.say(cleanText(text.join(' ')),{body:'m',at:i=>{if(i<0)idle()}});if(go){b.dataset.busy='1';b.textContent='Stop'}else note('The recording could not be loaded. Please try again.');return}}
  const ss=window.speechSynthesis,v=ss?.getVoices?.().filter(v=>v.localService&&/^en/i.test(v.lang))||[],voice=v.find(v=>/en.IE/i.test(v.lang))||v.find(v=>/en.GB/i.test(v.lang))||v[0];
  if(!voice||!window.SpeechSynthesisUtterance)return note('No local English voice found. Read the text aloud or try another device.');
  stop();const s=run(),u=new SpeechSynthesisUtterance(cleanText(read(route().places[s.step],d.level).text.join(' ')));u.lang=voice.lang;u.voice=voice;u.rate=easy()?0.83:0.95;
@@ -253,7 +260,7 @@ function plan(){
 }
 function help(){
  mode='help';render(`<div class="cap">Dublin Explorer</div><h2>How to play</h2><div class="block spacer"><h3>Help the visitors</h3><p>Choose places on the city map. Read each guide and pick a helpful answer to the visitor’s question. Try to earn all 15 stamps.</p>${B('map','City map','map')}</div><div class="block"><h3>Walk around Dublin in 3D</h3><p>Create a character. Use a nickname or leave the name blank. Drag the joystick or press the arrow keys to walk. Drag the sky to look around. Tap <b>Map</b> to choose a destination. Read the green boards near the yellow pins.</p><p>After six sights, open <b>Final tasks</b> for the city quiz and your postcard. The map is a model for the game. Distances and some locations differ from the real city.</p>${B('3d','Explore in 3D','cube')}</div>
- <div class="block"><h3>Take a guided route</h3><p>Visit five stops without walking. Tap a green word to see its German meaning. Listen uses a local English voice if your device has one. Read a text, collect a stamp and answer the speaking question. In pairs, share one tablet and swap jobs after each stop.</p><p>Finish with six quiz questions and a short text. Show your result to your teacher or copy it.</p>${B('routes','Guided routes','map')}</div><div class="block"><h3>On a shared tablet</h3><p>The map, the 3D city and the guided routes save separately in this browser when storage is available. Don’t include real names or contact details. Save your work first, then clear the game before you pass on the tablet.</p>${B('clear','Clear this device','','chip')}</div>`,'home','narrow')
+ <div class="block"><h3>Take a guided route</h3><p>Visit five stops without walking. Tap a green word to see its German meaning. In Challenge a narrator reads the texts. In Easy, Listen uses an English voice of your device if it has one. Read a text, collect a stamp and answer the speaking question. In pairs, share one tablet and swap jobs after each stop.</p><p>Finish with six quiz questions and a short text. Show your result to your teacher or copy it.</p>${B('routes','Guided routes','map')}</div><div class="block"><h3>On a shared tablet</h3><p>The map, the 3D city and the guided routes save separately in this browser when storage is available. Don’t include real names or contact details. Save your work first, then clear the game before you pass on the tablet.</p>${B('clear','Clear this device','','chip')}</div>`,'home','narrow')
 }
 const links=[['','Startseite'],['music-pair','Musik und Bücher · zu zweit'],['freedom','Geschichte und Sport'],['castle','Orte vergleichen'],['plan','Klassenfahrt planen'],['map','Stadtplan und Besucherfragen'],['3d','3D-Erkundung']];
 function teacher(){

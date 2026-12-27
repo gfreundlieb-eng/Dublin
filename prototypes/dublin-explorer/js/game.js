@@ -619,18 +619,18 @@ function answers(list, key, skip = []) {
   return o.filter(i => !skip.includes(i)).map(i => `<button data-i="${i}">${esc(list[i])}</button>`).join('');
 }
 function openSight(id) {
-  const easy = level() === 'easy', s = { ...SIGHTS[id], ...read(id, level()) }, op = OPEN[id]; const first = !S.visited[id];
+  const easy = level() === 'easy', s = { ...SIGHTS[id], ...read(id, level()) }, op = OPEN[id], told = voice.knows(s.text); const first = !S.visited[id]; if (told && sound.on) voice.warm('sight_' + id);
   pass.did('sight', id); if (first) { sound.play('found', 0.6); S.visited[id] = true; addPoints(tune.points_sight); if (S.target === id && routes.next() !== id) S.target = null; save(); }
   const ch = s.check; const done = S.checks[id];
   openModal(`${head(s.icon, s.title, s.irish ? 'Irish: ' + s.irish : '')}<div class="body">
     ${first ? `<div class="stamp">✓ New sight discovered! +${tune.points_sight} points</div>` : ''}
-    ${sayRow()}<div class="txt">${s.text.map(p => `<p>${gloss(p)}</p>`).join('')}</div>
+    ${sayRow(told)}<div class="txt">${s.text.map(p => `<p>${gloss(p)}</p>`).join('')}</div>
     ${easy ? `<div class="facts help"><b>🔤 Words</b><ul>${wordsIn(s.text).map(w => `<li>${esc(w)} = ${esc(german(w))}</li>`).join('')}</ul></div>` : '<p class="small">Tip: tap the <span class="gl" style="pointer-events:none">green words</span> to see the German meaning. You can practise them in your notebook.</p>'}
     <div class="facts"><b>📒 Saved in your notebook</b><ul>${s.facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul></div>
     <div class="q"><h3>Quick check: ${esc(ch.q)}</h3><div class="ans">${answers(ch.a, ch.q)}</div><div class="fb" aria-live="polite"></div></div>
     ${easy ? '' : `<div class="q" id="open"><h3>💭 Your answer: ${esc(op.ask)}</h3><div class="phr">${op.start.map(p => `<button>${esc(p)}</button>`).join('')}</div><textarea id="oT" maxlength="600" aria-label="Your answer" placeholder="One or two sentences …">${esc(S.open?.[id] || '')}</textarea><button class="btn sec" id="oGo">Save my answer</button><div class="fb" id="oF" aria-live="polite"></div></div>`}
     <div class="btnrow"><button class="btn" id="sGo" data-close>Continue exploring</button></div></div>`, c => {
-    bindSay(c, '.txt p:not(.look)', 'f'); c.querySelectorAll('.gl[data-w]').forEach(b => b.onclick = () => showTip(b));
+    bindSay(c, '.txt p:not(.look)', told ? 'm' : 'f'); c.querySelectorAll('.gl[data-w]').forEach(b => b.onclick = () => showTip(b));
     const fb = c.querySelector('.fb'); let tries = 0;
     if (done) { c.querySelector(`.ans button[data-i="${ch.correct}"]`).classList.add('ok'); fb.textContent = '✓ You already answered this correctly.'; routes.check(id, 0); routes.button(c.querySelector('#sGo'), id); }
     c.querySelectorAll('.ans button').forEach(b => b.onclick = () => {
@@ -858,7 +858,7 @@ function openCredits() {
     <p>A learning game about the centre of Dublin, Ireland. The map is based on real coordinates, but distances are about 60% of the real ones so that you don't have to walk so long. The buildings are simplified.</p>
     <p><b>3D models (CC0, free to use):</b> characters and animations by Quaternius (quaternius.com) – Universal Base Characters and Universal Animation Library; modern shop buildings by Kenney (kenney.nl) – City Kit (Commercial). Everything else, including the landmarks, textures and the music, was made in code for this game.</p>
     <p><b>Sounds:</b> rain, steps, bells, voices in the street and animals were made with ElevenLabs (elevenlabs.io), an AI tool.</p>
-    <p><b>Voices:</b> the people you talk to have AI voices from ElevenLabs; no real person recorded them for this game. Boards, signs and words are read by the voice of your device.</p>
+    <p><b>Voices:</b> the people you talk to have AI voices from ElevenLabs; no real person recorded them for this game. So does the narrator at the sights in Challenge. Boards, signs and words are read by the voice of your device.</p>
     <p><b>Music:</b> “Molly Malone”, “Garryowen” and “Miss McLeod's Reel” from O'Neill's Music of Ireland (1903) and the traditional carol “Deck the Halls”.</p>
     <p><b>Inside the houses:</b> the rooms are simplified and partly invented. Shops and pubs are shown because one finds them in Dublin; the game has nothing to do with these companies. The pictures, the coloured glass and the pages of the Book of Kells are free drawings, not copies.</p>
     <p>Facts were checked with Trinity College Dublin, Dublin Castle, the Irish government (gov.ie), Visit Dublin, Discover Ireland and Wikipedia (December 2026).</p>
