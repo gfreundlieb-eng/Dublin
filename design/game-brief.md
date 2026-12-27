@@ -122,6 +122,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Mr. G spricht nur noch mit seiner eigenen Stimme (iteration 74)
 - [x] Schal für Crisps, Spieluhr im Pub, „The usual?“ und ein Gästebuch im Hostel (iteration 75)
 - [x] Tagesausflug nach Howth mit Hafen, Robben, Klippenweg und zwei Pubs (iteration 76)
+- [x] Howth: Der Gehweg vor den Häusern ist frei, man kommt zu Fuß in beide Pubs (iteration 77)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

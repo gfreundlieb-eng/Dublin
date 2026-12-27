@@ -675,3 +675,9 @@ Checked: t90 (all four), t93 (window boxes, recordings), t70-t73, t79, t80, t81 
 Asked: Day trips once Dublin is finished, Howth first: cliff walk, harbour, seals; as beautiful, cosy and lively as Dublin, with one or two pubs and Mr. G in them, who must not count for Dublin.
 Changed: New open-air world Howth (js/howth.js, js/triplore.js, js/trips.js, js/tripart.js) reached by DART from the hostel once all sights are visited (config trips_need); fifteen things to find, seals, packed lunch, a stone to take home; December dusk with lit windows, garlands, lobster-pot Christmas tree, storm lanterns on the cliff path; two pubs to enter (js/rooms.js), their guest is kept apart from the Dublin list; recordings in assets/voices_howth.bin.json.
 Checked: t95 (all paths reachable), t96 (whole day out), t97 (both pubs in and out, cards, menus, Dublin list unchanged), t98 (recordings, draw cost: harbour 488-687 calls against 801 in Dublin), and t70-t73, t79-t81, t90, t93, miss on the shared copy; errors none. Not heard by a person, not tried on a real tablet.
+
+## Iteration 77: the way to the pubs of Howth
+
+Asked: The player could not get into the Abbey Tavern.
+Changed: The pavement in front of the houses of Howth had never been marked as ground one can walk on, so an invisible wall stood 3.75 m before both pub doors. It is open now. The earlier test had put the figure straight at the door.
+Checked: A new test walks: all 33 doors in Dublin and both doors in Howth are reached on foot from the start; the figure walks over the pavement, the button appears, the Abbey opens. Every spot in Howth is still reached; the whole day out still works.
