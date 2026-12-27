@@ -519,3 +519,9 @@ Checked: All nine parts played; the dog keeps to the way of the player, walking 
 Asked: Ideas 11 and 12 of the list
 Changed: js/weather.js: rainy evening, dry evening, clear night with stars, misty morning, sunny day, heavy rain, changing by themselves or fixed in the menu; js/festivals.js: Christmas, St Patrick's Day with a parade and Halloween with pumpkins, ghosts and witches, seven hidden letters each
 Checked: All 21 letters found, all six kinds of weather, people get their own clothes back after a festival, the way of the parade is free; rooms, tram and conversations tested again; picture it50-festivals.png
+
+## Iteration 51: team scavenger hunt and learning overview
+
+Asked: Ideas 15 and 16 of the list
+Changed: js/hunt.js: two teams, eight clues, ten minutes, ready-made sentences for the team, alone against the clock; js/multi.js sends and checks it; js/learn.js: five skills, hard words and hard questions, text for the teacher; a festival find no longer hides the conversation with Ciara
+Checked: Hunt played to the end with made-up other players, bad data ignored, time over; overview, copying, practising hard words; older tests again; not tried with real other players; picture it51-hunt-learn.png

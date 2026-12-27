@@ -91,6 +91,9 @@ window.CONFIG = {
   points_clue: { value: 5, min: 0, max: 30, step: 1 }, // for each witness of the detective story
   points_case: { value: 40, min: 0, max: 100, step: 5 }, // for the thief; 10 less for each wrong accusation, 2 for each wrong answer
   points_friend: { value: 15, min: 0, max: 50, step: 5 }, // for each part of a friend's story
+  points_hunt: { value: 5, min: 0, max: 30, step: 1 }, // team scavenger hunt: for each place found; three times as much for winning
+  hunt_minutes: { value: 10, min: 1, max: 30, step: 1 }, // how long a scavenger hunt lasts
+  hunt_wait: { value: 10, min: 0, max: 60, step: 1 }, // seconds to wait after a wrong answer in the hunt
   points_fest: { value: 5, min: 0, max: 30, step: 1 }, // for a letter found at a festival; four times as much for the last one
   sky_minutes: { value: 5, min: 0.2, max: 30, step: 0.2 }, // how long one kind of weather lasts when it changes by itself
   points_letter: { value: 12, min: 0, max: 50, step: 1 }, // for a letter delivered; 3 less for each wrong place

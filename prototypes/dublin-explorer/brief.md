@@ -96,6 +96,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Kriminalfall: Das Book of Kells ist weg, sechs Verdächtige, jedes Mal ein anderer Dieb (iteration 48)
 - [x] Drei Freunde mit eigener Geschichte, Hund Biscuit als Begleiter, Möwen und Robben (iteration 49)
 - [x] Wetter und Tageszeit wechseln; Weihnachten, St Patrick's Day mit Parade und Halloween mit versteckten Buchstaben (iteration 50)
+- [x] Schnitzeljagd in zwei Teams und Lernübersicht mit Kopie für die Lehrkraft (iteration 51)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

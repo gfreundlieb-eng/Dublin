@@ -3,6 +3,7 @@
 // sends is untrusted: it is checked and clamped here, and names are only ever shown as text.
 // Without a room (signed out, public link, local file) the game simply stays single-player.
 import { Character } from './character.js';
+import { readHunt } from './hunt.js';
 import { paceOf } from './run.js';
 
 const ANIM = { i: 'idle', w: 'walk', j: 'jog', u: 'jumpLoop', s: 'jumpStart', l: 'jumpLand', d: 'dance', v: 'wave' };
@@ -13,24 +14,24 @@ const cleanName = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007
 export class Multi {
   constructor({ models, encodeLook, decodeLook, bounds }) {
     this.models = models; this.encodeLook = encodeLook; this.decodeLook = decodeLook; this.bounds = bounds;
-    this.room = null; this.remote = new Map(); this.last = null; this.sendT = 0; this.online = 1; this.listeners = [];
+    this.room = null; this.remote = new Map(); this.last = null; this.sendT = 0; this.online = 1; this.listeners = []; this.hunt = null; this.hunters = []; /* others in a scavenger hunt: { peer, name, ch, h } */
   }
   async start() {
     const c = window.claude; if (!c || typeof c.use !== 'function') return false;
     let room = null; try { room = await c.use('room'); } catch { room = null; }
     if (!room) return false;
     this.room = room;
-    room.onPeers(ch => this.sync(ch.peers), () => { this.room = null; this.remote.clear(); this.online = 1; this.emitChange(); });
+    room.onPeers(ch => this.sync(ch.peers), () => { this.room = null; this.remote.clear(); this.hunters = []; this.online = 1; this.emitChange(); });
     return true;
   }
   onChange(fn) { this.listeners.push(fn); }
   emitChange() { for (const f of this.listeners) try { f(this.online); } catch { /* ignore */ } }
   sync(peers) {
-    const seen = new Set(); const B = this.bounds; let count = 0;
+    const seen = new Set(); const B = this.bounds; let count = 0; const hunters = [];
     for (const p of peers) {
       if (p.kind !== 'viewer') continue;
       const s = p.presence || {}; if (s.dx !== 1) { if (p.sameTab) count++; continue; }
-      count++;
+      count++; const h = p.sameTab ? null : readHunt(s.h); if (h) hunters.push({ peer: p.peer, name: cleanName(s.n), h });
       if (p.sameTab || !s.g) continue; // me, or still in the character creator
       const look = this.decodeLook(Array.isArray(s.k) ? s.k : []); const key = JSON.stringify(look);
       let r = this.remote.get(p.peer);
@@ -46,6 +47,7 @@ export class Multi {
       if (r.fresh) { r.ch.pos = [r.tx, r.ty, r.tz]; r.ch.yaw = r.tr; r.fresh = false; }
       seen.add(p.peer);
     }
+    this.hunters = hunters.map(o => ({ ...o, ch: seen.has(o.peer) ? this.remote.get(o.peer)?.ch : null }));
     for (const k of [...this.remote.keys()]) if (!seen.has(k)) this.remote.delete(k);
     const online = Math.max(1, count); if (online !== this.online) { this.online = online; this.emitChange(); }
   }
@@ -55,9 +57,9 @@ export class Multi {
     const cur = player.b || player.a; const a = CODE[cur.clip] || 'i';
     const st = { dx: 1, g: inGame ? 1 : 0, n: cleanName((this.star ? '⭐' : '') + name), k: this.encodeLook(look),
       x: Math.round(player.pos[0] * 100) / 100, y: Math.round(player.pos[1] * 100) / 100, z: Math.round(player.pos[2] * 100) / 100,
-      r: Math.round(player.yaw * 100) / 100, a, m: Math.round((player.speedMul || 1) * 100) / 100 };
+      r: Math.round(player.yaw * 100) / 100, a, m: Math.round((player.speedMul || 1) * 100) / 100, ...(this.hunt ? { h: this.hunt } : {}) };
     const L = this.last;
-    if (L && L.g === st.g && L.n === st.n && L.a === st.a && Math.abs(L.x - st.x) < 0.03 && Math.abs(L.z - st.z) < 0.03 && Math.abs(L.y - st.y) < 0.03 && Math.abs(L.r - st.r) < 0.03 && JSON.stringify(L.k) === JSON.stringify(st.k)) return;
+    if (L && L.g === st.g && L.n === st.n && L.a === st.a && Math.abs(L.x - st.x) < 0.03 && Math.abs(L.z - st.z) < 0.03 && Math.abs(L.y - st.y) < 0.03 && Math.abs(L.r - st.r) < 0.03 && JSON.stringify(L.k) === JSON.stringify(st.k) && JSON.stringify(L.h) === JSON.stringify(st.h)) return;
     this.last = st; this.room.presence(st).catch(() => {});
   }
   // smooth the others' movement between updates

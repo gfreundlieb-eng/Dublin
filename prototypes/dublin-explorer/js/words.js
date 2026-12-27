@@ -67,7 +67,7 @@ export class Words {
   }
   /** An answer is settled. first = right at the first try. */
   settle(q, first) {
-    const v = this.store, r = this.run, w = q.x.w, was = this.step(w); if (q.again) { if (!first) r.queue.push(q); return; }
+    const v = this.store, r = this.run, w = q.x.w, was = this.step(w); if (!q.again) this.ui.mark(first); if (q.again) { if (!first) r.queue.push(q); return; }
     if (first) { r.right++; const now = Math.min(KNOWN, was + 1), best = v.box[w]?.[2] || 0; v.box[w] = [now, v.round + WAIT[now], Math.max(best, now)]; if (now > was) r.up.push(w); if (now > best) { r.pts += this.ui.tune.points_word; this.ui.addPoints(this.ui.tune.points_word); } }
     else { v.box[w] = [Math.max(0, was - 1), v.round, v.box[w]?.[2] || 0]; r.missed.push(w); r.queue.push({ x: q.x, again: true, step: q.step }); }
     this.ui.save();
