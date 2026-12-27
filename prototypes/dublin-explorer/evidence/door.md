@@ -657,3 +657,9 @@ Checked: chase, driving, games, leaving at any moment and the untouched normal g
 Asked: four small cosy ideas around Mr. G and a voice of his own
 Changed: a note in the hostel lounge, a tea on the house, writing on a wall, a photo with Mr. G over the fireplace of every pub once all ten beer mats are there, a scarf for him; all his lines recorded (voices_mrg)
 Checked: each part played through in all ten pubs in the shared copy, pictures looked at, sixteen older tests again, no errors; nobody has listened to the recordings yet
+
+## Iteration 74: Mr. G never speaks with the voice of the tablet
+
+Asked: after the right answer about a beer mat the tablet voice was heard
+Changed: his recordings are fetched soon after the start, and if they come late he speaks later instead of the tablet
+Checked: a held back download played through: no tablet voice, his own afterwards; ten older tests again, no errors (picture: from iteration 73, nothing visible changed)

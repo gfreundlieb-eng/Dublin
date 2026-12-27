@@ -49,11 +49,11 @@ export class Voice {
   /** body 'f' or 'm': Irish before British before other English, a fitting name before others. */
   pick(body) { const score = v => (/en[-_]IE/i.test(v.lang) ? 40 : /en[-_]GB/i.test(v.lang) ? 20 : 0) + (WOMEN.test(v.name) === (body === 'f') ? 30 : 0) + ((MEN.test(v.name) && !WOMEN.test(v.name)) === (body === 'm') ? 30 : 0) + (/enhanced|premium|natural/i.test(v.name) ? 3 : 0); return [...this.all].sort((a, b) => score(b) - score(a))[0]; }
   /** text = one text or a list of sentences; at(i) is called when sentence i begins, and with -1 at the end. who = whose voice, if several
-   *  people say the same; own = the player speaks, so never with the voice of somebody else. */
+   *  people say the same; only = never with the voice of the device, rather later or not at all; own = the player speaks, so never with the voice of somebody else. */
   say(text, o = {}) {
-    const { body = 'f', at = null, who = '', own = false } = o; this.stop(); const parts = (Array.isArray(text) ? text : sentences(text)).map((p, i) => [clean(p).trim(), i, p]).filter(([p]) => p), raw = parts.map(p => p[2]), c = this.sound?.ctx, list = !own && c && c.state !== 'closed' && this.sound.on ? this.find(raw, body, who) : null;
-    if (!list) return this.speak(parts, o); const run = this.run = { at, no: parts.map(p => p[1]) }, other = () => { if (this.run !== run || run.started || run.late) return; run.late = true; if (!this.speak(parts, o)) { this.run = null; at?.(-1); } };
-    if (c.state !== 'running') c.resume?.()?.catch?.(() => { }); this.play(run, list, raw, o).then(ok => { if (!ok) other(); }, other); if (this.device) setTimeout(other, this.tune.voice_wait * 1000); return true; // a slow connection: the voice of the tablet instead
+    const { body = 'f', at = null, who = '', own = false, only = false } = o; this.stop(); const parts = (Array.isArray(text) ? text : sentences(text)).map((p, i) => [clean(p).trim(), i, p]).filter(([p]) => p), raw = parts.map(p => p[2]), c = this.sound?.ctx, list = !own && c && c.state !== 'closed' && this.sound.on ? this.find(raw, body, who) : null;
+    if (!list) return !only && this.speak(parts, o); const run = this.run = { at, no: parts.map(p => p[1]) }, other = () => { if (this.run !== run || run.started || run.late) return; run.late = true; if (only || !this.speak(parts, o)) { this.run = null; at?.(-1); } };
+    if (c.state !== 'running') c.resume?.()?.catch?.(() => { }); this.play(run, list, raw, o).then(ok => { if (!ok) other(); }, other); if (this.device && !only) setTimeout(other, this.tune.voice_wait * 1000); return true; // a slow connection: the voice of the tablet instead
   }
   /** With a voice of the device. */
   speak(parts, { body = 'f', slow = false, end = null, at = null } = {}) {

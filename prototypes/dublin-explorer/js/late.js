@@ -3,6 +3,7 @@
 // Date: 2026-12-27
 // After closing time: for those who have done everything (or know a word), Mr. G lends his jacket. One plays as him; the own
 // game waits untouched meanwhile, because everything here happens on a copy. Chase and cars: chase.js, small games: lategames.js.
+import { HIS } from './mrg.js';
 import { mrgLook } from './morning.js';
 import { ROOMS } from './roomlore.js';
 import { isPub } from './rooms.js';
@@ -73,7 +74,7 @@ export class Late {
   pick(k) { const a = this.words[k]; let i = Math.floor(this.R() * a.length); if (a.length > 1 && i === this['_' + k]) i = (i + 1) % a.length; this['_' + k] = i; return a[i]; }
   /** With his voice; the words behind the code bring recordings of their own. */
   speak(t) {
-    const { sound, voice, tune } = this.ui, c = this.clips?.[t], x = sound.ctx; if (!sound.on || !x) return; if (!c) { if (voice.knows([t])) voice.say(t, { body: 'm', who: 'mrg' }); return; }
+    const { sound, voice, tune } = this.ui, c = this.clips?.[t], x = sound.ctx; if (!sound.on || !x) return; if (!c) { if (voice.knows([t])) voice.say(t, HIS); return; }
     x.decodeAudioData(c.slice().buffer).then(b => { const s = x.createBufferSource(), g = x.createGain(); g.gain.value = tune.voice_volume; s.buffer = b; s.connect(g); g.connect(sound.out); s.onended = () => g.disconnect(); s.start(); }).catch(() => { });
   }
   /** A bubble over somebody, in a room or outside. */

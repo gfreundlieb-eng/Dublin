@@ -119,6 +119,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Mr. G verschenkt zehn bekritzelte Bierdeckel mit Redensarten; Stammplatz-Schild und Pub-Hund Crisps (iteration 71)
 - [x] Eine Überraschung für alle, die alles geschafft haben (iteration 72)
 - [x] Foto mit Mr. G über jedem Kamin, ein Zettel, ein Tee aufs Haus, ein Schal und eine eigene Stimme für Mr. G (iteration 73)
+- [x] Mr. G spricht nur noch mit seiner eigenen Stimme (iteration 74)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep
