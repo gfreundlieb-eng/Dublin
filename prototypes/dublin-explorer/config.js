@@ -103,6 +103,13 @@ window.CONFIG = {
   trips_need: { value: 17, min: 0, max: 17, step: 1 }, // so many sights have to be visited before the day trips open
   ride_speed: { value: 17, min: 4, max: 30, step: 1 }, // how fast the train home drives, metres per second
   ride_leg: { value: 210, min: 60, max: 600, step: 10 }, // from one station to the next, metres
+  bus_speed: { value: 16, min: 4, max: 30, step: 1 }, // how fast the bus to Glendalough drives, metres per second
+  bus_leg: { value: 360, min: 80, max: 900, step: 10 }, // from one stop of the bus to the next, metres
+  sheep_wait: { value: 45, min: 5, max: 120, step: 5 }, // after so many seconds the sheep on the road go away alone
+  bird_wait: { value: 5, min: 2, max: 15, step: 1 }, // so long one has to stand still until the blackbird comes, seconds
+  bird_seat: { value: 1.79, min: 1.4, max: 2.1, step: 0.01 }, // where the blackbird sits down: top of the head, metres
+  skim_most: { value: 11, min: 3, max: 20, step: 1 }, // how often a perfect stone jumps over the lake
+  skim_pace: { value: 3.4, min: 1, max: 8, step: 0.1 }, // how fast the stone runs along the bar
   ride_stop: { value: 5, min: 2, max: 20, step: 1 }, // how long the train waits at a station, seconds
   seal_reach: { value: 26, min: 8, max: 60, step: 1 }, // how near a seal has to be for a photo of it, metres
   sea_volume: { value: 0.55, min: 0, max: 1.5, step: 0.05 }, // the waves on a day trip to the sea

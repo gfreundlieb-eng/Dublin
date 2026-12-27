@@ -125,6 +125,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Howth: Der Gehweg vor den Häusern ist frei, man kommt zu Fuß in beide Pubs (iteration 77)
 - [x] Nach dem Neuladen beginnt man an der Tür, durch die man gegangen ist, nicht an der O'Connell Bridge (iteration 78)
 - [x] Howth: Hafenkatze, Seemannsknoten, Postkarte fürs Hostel und die Rückfahrt im DART mit der schlafenden Sophie (iteration 79)
+- [x] Tagesausflug nach Glendalough: Busfahrt durch die Wicklow Mountains, Rundturm, zwei Seen, Wasserfall und zwei Pubs (iteration 80)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

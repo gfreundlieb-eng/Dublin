@@ -15,13 +15,13 @@ import { mul, at, rx, ry, rz, pelts } from './animals.js';
 import { rideUV } from './rideart.js';
 import { signUV, tavernUV } from './tripart.js';
 
-const PI = Math.PI, S = 2, X0 = -126, X1 = 134, Z1 = 200, SEA = -2.4, NX = (X1 - X0) / S, NZ = Z1 / S, UV = [[0, 1], [1, 1], [1, 0], [0, 0]];
-const GREY = C('#aeb0ad'), STONE = C('#b9b3a6'), WOOD = C('#8a6640'), DARK = C('#20242a', 0.2), GLASS = C('#5d7f95', 0.75), SHINE = C('#ffffff', 0.35), RED = C('#b3262e', 0.2), YEL = ['#f4c81e', '#ffdb3d', '#e9b112'].map(c => C(c));
-const LIT = C('#fff3c4'), ROOM = C('#ffcc80'); // lanterns and rooms with the light on: the shader knows these two colours (gl.js)
+export const PI = Math.PI, S = 2, X0 = -126, X1 = 134, Z1 = 200, SEA = -2.4, NX = (X1 - X0) / S, NZ = Z1 / S, UV = [[0, 1], [1, 1], [1, 0], [0, 0]];
+export const GREY = C('#aeb0ad'), STONE = C('#b9b3a6'), WOOD = C('#8a6640'), DARK = C('#20242a', 0.2), GLASS = C('#5d7f95', 0.75), SHINE = C('#ffffff', 0.35), RED = C('#b3262e', 0.2), YEL = ['#f4c81e', '#ffdb3d', '#e9b112'].map(c => C(c));
+export const LIT = C('#fff3c4'), ROOM = C('#ffcc80'); // lanterns and rooms with the light on: the shader knows these two colours (gl.js)
 /** Is somebody at home behind this window? Always the same answer for the same window. */
-const EVEN = [[0.5, 0.3], [0.5, 0.3], [0.5, 0.3], [0.5, 0.3]]; // a lit window without furniture behind it
+export const EVEN = [[0.5, 0.3], [0.5, 0.3], [0.5, 0.3], [0.5, 0.3]]; // a lit window without furniture behind it
 const home = (x, y) => { const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return v - Math.floor(v) < 0.68; };
-const mix = (a, b, t) => a + (b - a) * t, sat = v => v < 0 ? 0 : v > 1 ? 1 : v, ease = t => t * t * (3 - 2 * t);
+export const mix = (a, b, t) => a + (b - a) * t, sat = v => v < 0 ? 0 : v > 1 ? 1 : v, ease = t => t * t * (3 - 2 * t);
 /** The coast from the end of the quay round the headland. */
 const COAST = [[26, 0], [29, 5], [34, 7], [42, 5], [50, 7], [56, 2], [66, 0], [78, 4], [88, 14], [90, 28], [86, 40], [88, 54], [94, 66], [92, 80], [87, 94], [92, 108], [99, 122], [104, 138], [116, 150], [127, 160], [130, 172], [126, 184], [112, 188], [100, 181], [90, 184], [76, 190], [60, 200], [54, 214]];
 const LAND = [...COAST, [X0 - 40, 214], [X0 - 40, 0]];
@@ -30,17 +30,17 @@ const WAY = [[-92, 9, 0, 20, 0.3], [-40, 9, 0, 20, 0.3], [0, 9, 0, 20, 0.3], [22
 const BOG = [[76, 54, 17.5], [68, 59, 18], [58, 64, 18.2], [49, 69, 18]], POND = [44.5, 71, 4];
 export const LIGHTHOUSE = [119, 175];
 
-const along = (pts, step) => { const out = []; for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i], b = pts[i + 1], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / step)); for (let k = 0; k < n; k++) out.push(a.map((v, j) => mix(v, b[j], k / n))); } out.push(pts[pts.length - 1]); return out; };
+export const along = (pts, step) => { const out = []; for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i], b = pts[i + 1], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / step)); for (let k = 0; k < n; k++) out.push(a.map((v, j) => mix(v, b[j], k / n))); } out.push(pts[pts.length - 1]); return out; };
 /** Corners become curves. */
-const soft = pts => { let p = pts; for (let k = 0; k < 2; k++) { const q = [p[0]]; for (let i = 0; i + 1 < p.length; i++) { const a = p[i], b = p[i + 1]; if (i) q.push(a.map((v, j) => mix(v, b[j], 0.25))); if (i + 2 < p.length) q.push(a.map((v, j) => mix(v, b[j], 0.75))); } q.push(p[p.length - 1]); p = q; } return p; };
+export const soft = pts => { let p = pts; for (let k = 0; k < 2; k++) { const q = [p[0]]; for (let i = 0; i + 1 < p.length; i++) { const a = p[i], b = p[i + 1]; if (i) q.push(a.map((v, j) => mix(v, b[j], 0.25))); if (i + 2 < p.length) q.push(a.map((v, j) => mix(v, b[j], 0.75))); } q.push(p[p.length - 1]); p = q; } return p; };
 const PATH = soft(WAY), SIDE = soft(BOG.map(p => [...p, 5, 0.12]));
 const inLand = (x, z) => { let c = false; for (let i = 0, j = LAND.length - 1; i < LAND.length; j = i++) { const a = LAND[i], b = LAND[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
 const SHORE = [[X0 - 40, 0], ...COAST];
 /** Metres to the water, negative in the sea. */
 const toSea = (x, z) => { let d = 1e9; for (let i = 0; i + 1 < SHORE.length; i++) { const [ax, az] = SHORE[i], [bx, bz] = SHORE[i + 1], ux = bx - ax, uz = bz - az, t = sat(((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz)); d = Math.min(d, Math.hypot(x - ax - ux * t, z - az - uz * t)); } return inLand(x, z) ? d : -d; };
 /** A quad on the ground, seen from above whichever way round its corners come. */
-const up = (b, q, uv, layer, col) => { const [A, B, E] = q, y = (B[2] - A[2]) * (E[0] - A[0]) - (B[0] - A[0]) * (E[2] - A[2]); if (y < 0) { q = [...q].reverse(); uv = [...uv].reverse(); } b.quad(...q, uv, layer, col, [0, 1, 0]); };
-const wave = (x, z) => Math.sin(x * 0.21 + 1.3 * Math.sin(z * 0.13)) * 0.5 + Math.sin(z * 0.27 + x * 0.11) * 0.32 + Math.sin(x * 0.63 - z * 0.47) * 0.18;
+export const up = (b, q, uv, layer, col) => { const [A, B, E] = q, y = (B[2] - A[2]) * (E[0] - A[0]) - (B[0] - A[0]) * (E[2] - A[2]); if (y < 0) { q = [...q].reverse(); uv = [...uv].reverse(); } b.quad(...q, uv, layer, col, [0, 1, 0]); };
+export const wave = (x, z) => Math.sin(x * 0.21 + 1.3 * Math.sin(z * 0.13)) * 0.5 + Math.sin(z * 0.27 + x * 0.11) * 0.32 + Math.sin(x * 0.63 - z * 0.47) * 0.18;
 const BEACH = (x, z) => sat((x - 27) / 4) * sat((54 - x) / 5) * sat((19 - z) / 3);
 const KNOTS = [...along(PATH, 4), ...along(SIDE, 4)].map(p => [...p, toSea(p[0], p[1])]);
 /** The height of the land as it was made up; the ground one walks on is Howth.ground(). */
@@ -54,19 +54,28 @@ function shape(x, z) {
 export class Howth {
   constructor(id, ctx) {
     Object.assign(this, { id, ctx, open: true, sky: true, w: 260, d: 400, h: 60, R: rng(1235), people: [], spots: [], groups: [], dancers: [], lights: [], fires: [], murmur: 0, glow: 0, t: 0, moving: [], doors: [], smoke: [], steam: [], glows: [] });
-    const g = this.grid = new Grid({ x0: X0, x1: X1, z0: -76, z1: Z1 }); g.walk.fill(0); g.h.fill(-300); this.b = new Builder(); this.s = new Builder();
+    const [x0, x1, z0, z1, g0] = this.box = this.bounds(); this.level = SEA; const g = this.grid = new Grid({ x0, x1, z0: g0, z1 }); g.walk.fill(0); g.h.fill(-300); this.b = new Builder(); this.s = new Builder();
+    this.light(); this.build(); this.lights = [...this.b.lights, ...this.s.lights, ...(this.beam ? [this.beam] : [])];
+    const r = ctx.r, a = this.b.finish(r), s = this.s.finish(r); this.solid = a; this.meshes = [...a, ...s]; this.b = this.s = null; { const g = this.grid, low = g.ground.bind(g); g.ground = (x, z) => this.onLand(x, z) ? this.ground(x, z) + (this.trod[g.idx(x, z)] ? 0.085 : 0.02) : low(x, z); g.smooth = g.ground; }
+    const Y = this.level; this.water = r.waterMesh(new Float32Array([-420, Y, -420, 420, Y, -420, 420, Y, 420, -420, Y, 420]), new Uint32Array([0, 2, 1, 0, 3, 2]));
+  }
+  /** West, east, north and south end of the land, north end of the squares one can walk on. */
+  get board() { return [L.taverns, tavernUV, { abbey: 'hang1', stream: 'hang2' }]; }
+  bounds() { return [X0, X1, 0, Z1, -76]; }
+  onLand(x, z) { return z > 0 && x > 20 && x < X1 && z < Z1; }
+  light() {
     // a clear winter afternoon: low sun in the south-west, behind somebody who walks to the lighthouse
     this.day = { sun: [-0.7, 0.46, 0.5], sunCol: [0.8, 0.67, 0.49], sky: [0.62, 0.69, 0.8], ground: [0.5, 0.47, 0.42], fogCol: [0.8, 0.85, 0.9], fog: [110, 640], skyTop: [0.25, 0.47, 0.78], skyHor: [0.8, 0.87, 0.93] };
     // and the usual one: four o'clock in December, the sun goes down behind the village and all the lamps are on
     this.env = { sun: [-0.86, 0.3, 0.41], sunCol: [0.68, 0.37, 0.19], sky: [0.6, 0.57, 0.7], ground: [0.5, 0.42, 0.38], fogCol: [0.47, 0.35, 0.41], fog: [60, 640], skyTop: [0.17, 0.17, 0.35], skyHor: [1.0, 0.5, 0.2] };
+  }
+  build() {
     this.start = { pos: [-83, 9.5], yaw: PI / 2 }; this.exit = [-83, 9];
-    this.terrain(); this.harbour(); this.town(); this.beach(); this.cliff(); this.lighthouse(); this.away(); this.cosy(); this.folk(); this.models(); this.lights = [...this.b.lights, ...this.s.lights, this.beam = [this.lamp[0], this.lamp[1], this.lamp[2], 1]];
-    const r = ctx.r, a = this.b.finish(r), s = this.s.finish(r); this.solid = a; this.meshes = [...a, ...s]; this.b = this.s = null; { const g = this.grid, low = g.ground.bind(g); g.ground = (x, z) => z > 0 && x > 20 && x < X1 && z < Z1 ? this.ground(x, z) + (this.trod[g.idx(x, z)] ? 0.085 : 0.02) : low(x, z); g.smooth = g.ground; }
-    this.water = r.waterMesh(new Float32Array([-420, SEA, -420, 420, SEA, -420, 420, SEA, 420, -420, SEA, 420]), new Uint32Array([0, 2, 1, 0, 3, 2]));
+    this.terrain(); this.harbour(); this.town(); this.beach(); this.cliff(); this.lighthouse(); this.away(); this.cosy(); this.folk(); this.models(); this.beam = [this.lamp[0], this.lamp[1], this.lamp[2], 1];
   }
   /** Height of the ground one sees, everywhere. */
   ground(x, z) {
-    if (z < 0 || x < X0 || x >= X1 || z >= Z1) return this.grid.ground(x, z); const u = (x - X0) / S, v = z / S, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, H = this.H, W = NX + 1, d = H[j * W + i], c = H[j * W + i + 1], e = H[(j + 1) * W + i], f = H[(j + 1) * W + i + 1]; return a + b <= 1 ? d + a * (c - d) + b * (e - d) : f + (1 - a) * (e - f) + (1 - b) * (c - f);
+    const [x0, x1, z0, z1] = this.box; if (z < z0 || x < x0 || x >= x1 || z >= z1) return this.grid.ground(x, z); const u = (x - x0) / S, v = (z - z0) / S, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, H = this.H, W = (x1 - x0) / S + 1, d = H[j * W + i], c = H[j * W + i + 1], e = H[(j + 1) * W + i], f = H[(j + 1) * W + i + 1]; return a + b <= 1 ? d + a * (c - d) + b * (e - d) : f + (1 - a) * (e - f) + (1 - b) * (c - f);
   }
   k(x, z, yaw, y = 0, b = this.b) { const k = kit(b, x, z, yaw); if (!y) return k; const up = f => (u0, u1, y0, y1, ...m) => f(u0, u1, y0 + y, y1 + y, ...m); return { P: (u, h, v) => k.P(u, h + y, v), quad: up(k.quad), box: up(k.box) }; }
   rect(x, z, w, d) { return [[x - w / 2, z - d / 2], [x + w / 2, z - d / 2], [x + w / 2, z + d / 2], [x - w / 2, z + d / 2]]; }
@@ -75,7 +84,7 @@ export class Howth {
   shut(x, z, r) { this.grid.fillCircle(x, z, r, k => { this.grid.walk[k] = 0; }); }
   spot(id, x, z, up = 1.9, X = x, Z = z) { const [a, c] = this.grid.nearestWalkable(x, z, 5); this.spots.push({ id, pos: [a, c], at: [X, this.ground(X, Z) + up, Z] }); }
   /** How far the camera may go before it stands in a hill or in a house. */
-  sight(tgt, dir, want) { for (let s = 0.6; s < want; s += 0.3) { const x = tgt[0] + dir[0] * s, y = tgt[1] + dir[1] * s, z = tgt[2] + dir[2] * s, h = Math.max(SEA, this.ground(x, z)); if (y < h + 0.3 || this.grid.tallAt(x, z) + h > y - 0.2 && this.grid.tallAt(x, z)) return Math.max(1, s - 0.35); } return want; }
+  sight(tgt, dir, want) { for (let s = 0.6; s < want; s += 0.3) { const x = tgt[0] + dir[0] * s, y = tgt[1] + dir[1] * s, z = tgt[2] + dir[2] * s, h = Math.max(this.level, this.ground(x, z)); if (y < h + 0.3 || this.grid.tallAt(x, z) + h > y - 0.2 && this.grid.tallAt(x, z)) return Math.max(1, s - 0.35); } return want; }
 
   // ---------------------------------------------------------------- the land
   terrain() {
@@ -192,15 +201,15 @@ export class Howth {
   candle(x, y, z) { const b = this.b; b.cyl(x, z, y, y + 0.1, 0.035, 0.035, 12, L.white, C('#f3ead6')); b.cyl(x, z, y, y + 0.15, 0.06, 0.07, 14, L.white, C('#c9d6d8', 0.7), 1, 1, false); this.glows.push([x, y + 0.13, z]); b.lights.push([x, y + 0.45, z, 0.22]); }
   /** A pub one can go into: id in rooms.js, middle of the front, width, colour of the wall (null = old stone), of the wood. */
   tavern(id, cx, w, wall, wood, tune, h) {
-    const b = this.b, z0 = 21.6, d = 8, k = kit(b, cx, z0, PI), e = w / 2, stone = !wall, W = wall ? C(wall) : C('#cbbfa8'), layer = stone ? L.rubble : L.white, col = C(wood, 0.2), F = 3.7; b.at(cx, z0 + d / 2);
-    k.box(-e, e, 0, h, -d, 0, layer, W, 2.2); const du = front(k, id, w - (stone ? 1.2 : 0.4), { col, dark: C(wood, 0.3), h: F, nu: 3, ny: 1, glass: 0.4, sw: 3.6, name: (u0, u1, y0, y1, v) => k.quad(u0, u1, y0, y1, v, L.taverns, WHITE, tavernUV(id)) });
+    const b = this.b, z0 = 21.6, d = 8, sign = (k, u0, u1, y0, y1, v, n) => k.quad(u0, u1, y0, y1, v, this.board[0], WHITE, this.board[1](n)), k = kit(b, cx, z0, PI), e = w / 2, stone = !wall, W = wall ? C(wall) : C('#cbbfa8'), layer = stone ? L.rubble : L.white, col = C(wood, 0.2), F = 3.7; b.at(cx, z0 + d / 2);
+    k.box(-e, e, 0, h, -d, 0, layer, W, 2.2); const du = front(k, id, w - (stone ? 1.2 : 0.4), { col, dark: C(wood, 0.3), h: F, nu: 3, ny: 1, glass: 0.4, sw: 3.6, name: (u0, u1, y0, y1, v) => sign(k, u0, u1, y0, y1, v, id) });
     for (const u of [-0.68, -0.23, 0.23, 0.68]) k.win(u * e - 0.42, u * e + 0.42, h - 1.2, h - 0.28, 0.06, 2, 2, C(stone ? '#f1ead8' : wood)); this.eaves(k, -e + 0.1, e - 0.1, h - 0.06, 0.32);
     { const A = -e - 0.15, B = e + 0.15, y = h - 0.05, top = h + 2.7, m = -d / 2, uv = [[0, 2], [w / 2.4, 2], [w / 2.4, 0], [0, 0]], sl = C(stone ? '#6b6f70' : '#66727c'); b.quad(k.P(A, y, 0.35), k.P(B, y, 0.35), k.P(B, top, m), k.P(A, top, m), uv, L.slate, sl); b.quad(k.P(B, y, -d - 0.3), k.P(A, y, -d - 0.3), k.P(A, top, m), k.P(B, top, m), uv, L.slate, sl); const g = [[0, 2], [3, 2], [1.5, 0]]; b.tri(k.P(e, y, 0), k.P(e, y, -d), k.P(e, top - 0.05, m), g, layer, W); b.tri(k.P(-e, y, -d), k.P(-e, y, 0), k.P(-e, top - 0.05, m), g, layer, W); }
     for (const u of [-e + 0.7, e - 0.7]) { k.box(u - 0.4, u + 0.4, h + 1.6, h + 3.7, -d / 2 - 0.5, -d / 2 + 0.5, stone ? L.rubble : L.brick, stone ? W : C('#a8705a'), 2.2); const p = k.P(u, 0, -d / 2); for (const q of [-0.22, 0.22]) b.cyl(p[0], p[2] + q, h + 3.7, h + 4.05, 0.11, 0.09, 12, L.white, C('#c98a62')); this.smoke.push([p[0], h + 4.2, p[2]]); }
     // a sign that hangs over the pavement, lanterns, flowers, today's soup, barrels to stand at
-    const hu = du > 0 ? -e + 0.9 : e - 0.9; k.box(hu - 0.03, hu + 0.03, F + 0.85, F + 0.91, 0, 1.25, L.white, DARK); { const p = k.P(hu, 0, 0.75), s = kit(b, p[0], p[2], PI / 2), o = kit(b, p[0], p[2], -PI / 2), n = id === 'abbey' ? 'hang1' : 'hang2'; for (const q of [s, o]) q.quad(-0.42, 0.42, F - 0.15, F + 0.82, 0.03, L.taverns, WHITE, tavernUV(n)); s.box(-0.44, 0.44, F - 0.17, F + 0.84, -0.025, 0.025, L.wood, DARK); }
+    const hu = du > 0 ? -e + 0.9 : e - 0.9; k.box(hu - 0.03, hu + 0.03, F + 0.85, F + 0.91, 0, 1.25, L.white, DARK); { const p = k.P(hu, 0, 0.75), s = kit(b, p[0], p[2], PI / 2), o = kit(b, p[0], p[2], -PI / 2), n = this.board[2][id]; for (const q of [s, o]) sign(q, -0.42, 0.42, F - 0.15, F + 0.82, 0.03, n); s.box(-0.44, 0.44, F - 0.17, F + 0.84, -0.025, 0.025, L.wood, DARK); }
     for (const s of [-1, 1]) k.lantern(du + s * 1.25, 2.35, 0.45, 0.95); for (const u of [-e + 1.5, e - 1.5]) if (Math.abs(u - du) > 1.4) k.basket(u, 2.35, 0.75, 0.75); this.wreath(k, du, 1.75, 0.24);
-    { const p = k.P(du + 1.5, 0, 1.5), q = kit(b, p[0], p[2], PI + 0.35); b.at(p[0], p[2]); q.box(-0.33, 0.33, 0.04, 1.0, -0.03, 0.02, L.wood, DARK); q.quad(-0.31, 0.31, 0.08, 0.96, 0.025, L.taverns, WHITE, tavernUV('soup')); this.shut(p[0], p[2], 0.4); }
+    { const p = k.P(du + 1.5, 0, 1.5), q = kit(b, p[0], p[2], PI + 0.35); b.at(p[0], p[2]); q.box(-0.33, 0.33, 0.04, 1.0, -0.03, 0.02, L.wood, DARK); sign(q, -0.31, 0.31, 0.08, 0.96, 0.025, 'soup'); this.shut(p[0], p[2], 0.4); }
     this.close(cx, z0 + d / 2, w + 0.2, d + 1, Math.round(h + 1)); const bar = [k.P(du - 2.6, 0, 1.5), k.P(-du * 0.9 - 0.6, 0, 1.7)]; for (const p of bar) this.barrel(p[0], p[2]); this.pubs = [...(this.pubs || []), { id, bar }];
     const p = k.P(du, 0, 1.4); this.grid.fillCircle(p[0], p[2], 0.9, i => { this.grid.walk[i] = 1; }); this.doors.push({ id, pos: [p[0], p[2]], yaw: PI, own: true, tune });
   }
@@ -211,9 +220,15 @@ export class Howth {
       const y = 4.25; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + PI / 2, c = 0.36, s = 0.15, p = (g, r) => [X + Math.cos(g) * r, y + Math.sin(g) * r, Z]; for (const f of [1, -1]) { const q = [p(a - 0.628, s), p(a, c), p(a + 0.628, s), [X, y, Z + 0.07 * f]]; f > 0 ? (b.tri(q[1], q[2], q[3], UV.slice(0, 3), L.white, LIT), b.tri(q[0], q[1], q[3], UV.slice(0, 3), L.white, LIT)) : (b.tri(q[2], q[1], q[3], UV.slice(0, 3), L.white, LIT), b.tri(q[1], q[0], q[3], UV.slice(0, 3), L.white, LIT)); } }
       b.lights.push([X, 3.2, Z - 2.4, 0.8], [X, 3.2, Z + 2.4, 0.8]); this.shut(X, Z, 2.3); this.grid.fillCircle(X, Z, 1.2, k => { this.grid.tall[k] = 3; }); }
     // storm lanterns on posts along the cliffs: somebody has already been here and lit them
-    for (const [n, i] of [6, 17, 29, 41, 53, 66, 79, 92, 105, 118, 131, 144, 157].entries()) { const l = along(PATH, 1).filter(p => p[0] > 20), a = l[Math.min(l.length - 2, i)], c = l[Math.min(l.length - 1, i + 1)], m = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, s = n % 2 ? 1 : -1, x = a[0] + (c[1] - a[1]) / m * 1.75 * s, z = a[1] - (c[0] - a[0]) / m * 1.75 * s, y = this.ground(x, z); if (y < 0.5) continue; b.at(x, z); b.cyl(x, z, y - 0.3, y + 1.15, 0.06, 0.05, 12, L.wood, WOOD); b.cyl(x, z, y + 1.15, y + 1.2, 0.12, 0.12, 14, L.white, DARK); b.cyl(x, z, y + 1.2, y + 1.42, 0.075, 0.085, 14, L.white, LIT); b.cyl(x, z, y + 1.42, y + 1.52, 0.125, 0.03, 14, L.white, DARK); b.lights.push([x, y + 1.75, z, 0.75]); this.shut(x, z, 0.3); }
+    this.lanterns(along(PATH, 1).filter(p => p[0] > 20), [6, 17, 29, 41, 53, 66, 79, 92, 105, 118, 131, 144, 157]);
     this.steam.push([-61.3, 2.5, -11]); for (const z of [-8, -14]) this.candle(-57, 0.76, z + 0.1);
     for (const [x, z, n] of [[-60, -30, 0], [11, -20, 0], [11, -45, 0]]) { lamp(b, x + n, z, C('#1f3b4a', 0.25)); this.shut(x, z, 0.4); } // lamps on the piers
+  }
+
+  /** Storm lanterns beside the way l, at the metres in the list, left and right in turn. */
+  lanterns(l, at, low = 0.5, skip = null) {
+    const b = this.b;
+    for (const [n, i] of at.entries()) { const a = l[Math.min(l.length - 2, i)], c = l[Math.min(l.length - 1, i + 1)], m = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, s = n % 2 ? 1 : -1, x = a[0] + (c[1] - a[1]) / m * 1.75 * s, z = a[1] - (c[0] - a[0]) / m * 1.75 * s, y = this.ground(x, z); if (y < low || skip?.(x, z)) continue; b.at(x, z); b.cyl(x, z, y - 0.3, y + 1.15, 0.06, 0.05, 12, L.wood, WOOD); b.cyl(x, z, y + 1.15, y + 1.2, 0.12, 0.12, 14, L.white, DARK); b.cyl(x, z, y + 1.2, y + 1.42, 0.075, 0.085, 14, L.white, LIT); b.cyl(x, z, y + 1.42, y + 1.52, 0.125, 0.03, 14, L.white, DARK); b.lights.push([x, y + 1.75, z, 0.75]); this.shut(x, z, 0.3); }
   }
 
   // ---------------------------------------------------------------- people
@@ -264,9 +279,13 @@ export class Howth {
     this.seals = [[-50.6, -8.4], [-47.2, -6], [-45, -11.4], [-50.2, -12.6], [-42.6, -5.4], [-46.4, -15]].map(([x, z], i) => ({ x, z, x0: x, z0: z, yaw: -1.5, up: i % 3 ? 1 : 0, h: 0, t: 2 + i * 1.3, w: i, m: M.swim[i % 3] })); this.raft = [-43, -9.4];
     this.gulls = Array.from({ length: 9 }, (_, i) => ({ c: [[-55, -20], [-10, -30], [30, -8], [100, 60], [112, 120], [-60, -48], [12, -60], [105, 165], [60, -20]][i], r: 9 + R() * 12, y: 6 + R() * 7 + ([3, 4, 7].includes(i) ? 9 : 0), a: R() * 6.28, v: 0.25 + R() * 0.2, w: R() * 6 })); this.perched = [[-51.9, -7.2, 0.46, 1], [-51.9, -14.8, 0.46, 2], [-60.6, -14.5, 0, 0.4], [6.2, -38.4, 0.46, -1], [40, 7.4, 0, 2], [93.5, 127.5, 0, 0]].map(([x, z, up, yaw]) => ({ x, y: this.ground(x, z) + up, z, yaw }));
   }
+  /** People who walk up and down their way. */
+  stroll(dt, p) {
+    const turn = a => Math.atan2(Math.sin(a), Math.cos(a)); for (const c of this.people) { const q = c.route; if (!q) continue; const near = Math.hypot(c.pos[0] - p[0], c.pos[2] - p[2]) < 0.9; if (near) { if (c.cur.clip !== 'idle') c.play('idle', 0.25); continue; } if (c.cur.clip !== 'walk') c.play('walk', 0.25); q.s += q.dir * dt * 1.25; if (q.s > q.e || q.s < q.a) { q.dir *= -1; q.s = Math.max(q.a, Math.min(q.e, q.s)); q.side *= -1; } const l = q.line || this.line, i = Math.max(1, Math.min(l.length - 2, Math.floor(q.s))), a = l[i], b = l[i + 1], f = q.s - i, dx = b[0] - a[0], dz = b[1] - a[1], m = Math.hypot(dx, dz) || 1; c.pos[0] += (mix(a[0], b[0], f) - dz / m * q.side - c.pos[0]) * Math.min(1, dt * 4); c.pos[2] += (mix(a[1], b[1], f) + dx / m * q.side - c.pos[2]) * Math.min(1, dt * 4); c.pos[1] = this.ground(c.pos[0], c.pos[2]) + 0.04; c.yaw += turn(Math.atan2(dx * q.dir, dz * q.dir) - c.yaw) * Math.min(1, dt * 4); }
+  }
   /** One second of the life in Howth; p = where the player is, sing = play a sound. */
   update(dt, p, sing) {
-    const R = this.R, turn = a => Math.atan2(Math.sin(a), Math.cos(a)); this.t += dt; for (const c of this.people) { const q = c.route; if (!q) continue; const near = Math.hypot(c.pos[0] - p[0], c.pos[2] - p[2]) < 0.9; if (near) { if (c.cur.clip !== 'idle') c.play('idle', 0.25); continue; } if (c.cur.clip !== 'walk') c.play('walk', 0.25); q.s += q.dir * dt * 1.25; if (q.s > q.e || q.s < q.a) { q.dir *= -1; q.s = Math.max(q.a, Math.min(q.e, q.s)); q.side *= -1; } const l = q.line || this.line, i = Math.max(1, Math.min(l.length - 2, Math.floor(q.s))), a = l[i], b = l[i + 1], f = q.s - i, dx = b[0] - a[0], dz = b[1] - a[1], m = Math.hypot(dx, dz) || 1; c.pos[0] += (mix(a[0], b[0], f) - dz / m * q.side - c.pos[0]) * Math.min(1, dt * 4); c.pos[2] += (mix(a[1], b[1], f) + dx / m * q.side - c.pos[2]) * Math.min(1, dt * 4); c.pos[1] = this.ground(c.pos[0], c.pos[2]) + 0.04; c.yaw += turn(Math.atan2(dx * q.dir, dz * q.dir) - c.yaw) * Math.min(1, dt * 4); }
+    const R = this.R, turn = a => Math.atan2(Math.sin(a), Math.cos(a)); this.t += dt; this.stroll(dt, p);
     for (const s of this.seals) { const d = Math.hypot(s.x - p[0], s.z - p[2]), like = d < 16; s.t -= dt; s.w += dt; if (s.t <= 0) { s.up = s.up ? 0 : 1; s.t = s.up ? (like ? 12 : 7) + R() * 9 : 2 + R() * 3; if (s.up) { s.x = s.x0 + (R() - 0.5) * 3; s.z = s.z0 + (R() - 0.5) * 3; if (like && R() < 0.4) sing?.('seal', 0.35, { at: [s.x, s.z], end: 45, rate: 0.9 + R() * 0.25 }); } } s.h += (s.up - s.h) * Math.min(1, dt * 1.8); s.yaw += turn(Math.atan2(p[0] - s.x, p[2] - s.z) - s.yaw) * Math.min(1, dt * 1.6); }
     { const E = this.env, k = 1 + 0.38 * sat((p[0] - 24) / 22); this.bright ||= { sky: [...E.sky], ground: [...E.ground], sunCol: [...E.sunCol] }; for (const n in this.bright) for (let i = 0; i < 3; i++) E[n][i] = this.bright[n][i] * (n === 'sunCol' ? 1 : k); } // out on the cliffs there is more sky
     // foam around the twelve nearest rocks

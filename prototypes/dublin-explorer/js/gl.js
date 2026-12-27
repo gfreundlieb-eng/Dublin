@@ -340,14 +340,14 @@ vec3 bay(vec3 c, float d){
   return mix(c, (uEve.x > 0.0 ? vec3(0.62, 0.52, 0.58) : vec3(0.85, 0.9, 0.93)), f);
 }
 void main(){
-  bool open = uMirrorSet.x > 0.5 || vW.x > 360.0; // the open sea: the bay, or a day trip
+  bool open = uMirrorSet.x < 1.5 && (uMirrorSet.x > 0.5 || vW.x > 360.0); // the open sea: the bay, or a day trip
   vec2 p = vW.xz; float t = uTime;
   vec3 n = normalize(vec3(
     sin(p.x * 0.9 + t * 1.3) * 0.06 + sin(p.x * 2.3 - p.y * 1.7 + t * 2.1) * 0.04 + sin(p.y * 3.7 + t * 2.9) * 0.025,
     1.0,
     cos(p.y * 1.1 - t * 1.1) * 0.06 + cos(p.x * 1.9 + p.y * 2.9 - t * 1.7) * 0.04));
   if (open) { float k = exp(-length(vW - uCam) * 0.03); vec2 e = vec2(0.5, 0.0); float s = swell(p); n = normalize(vec3((s - swell(p + e.xy)) * 0.5 + n.x * k, 1.0, (s - swell(p + e.yx)) * 0.5 + n.z * k)); }
-  bool lake = !open && vW.z > 360.0; // the park in St Stephen's Green: small calm ripples
+  bool lake = !open && (uMirrorSet.x > 1.5 || vW.z > 360.0); // the park in St Stephen's Green, a lake in the mountains: small calm ripples
   if (lake) { float k = exp(-length(vW - uCam) * 0.05); n = normalize(vec3((vn(p * 1.6 + t * 0.35) - 0.5) * 0.16 * k + n.x * 0.12, 1.0, (vn(p * 1.6 - t * 0.3 + 40.0) - 0.5) * 0.16 * k + n.z * 0.12)); }
   vec3 v = normalize(uCam - vW);
   float fr = pow(1.0 - max(dot(n, v), 0.0), 3.0);
@@ -356,7 +356,7 @@ void main(){
   float hold = 0.0; if (uMirrorSet.z > 0.0) { hold = uMirrorSet.z * (1.0 - smoothstep(0.25, 0.5, abs(vW.y - uMirrorSet.w)));
     vec4 w = uMirrorVP * vec4(vW, 1.0); vec2 at = w.xy / w.w * 0.5 + 0.5, sway = n.xz * vec2(0.30, 0.55) * (1.0 - 0.75 * smoothstep(4.0, 70.0, length(vW - uCam))); vec3 m = vec3(0.0);
     for (int i = 0; i < 4; i++) m += texture(uMirror, clamp(at + sway * (0.7 + 0.2 * float(i)) + vec2(0.0, (float(i) - 1.5) * 0.005), 0.002, 0.998)).rgb * 0.25; sky = mix(sky, m, hold); }
-  vec3 deep = uMirrorSet.x > 0.5 ? vec3(0.05, 0.19, 0.25) : vec3(0.10, 0.17, 0.15);
+  vec3 deep = open && uMirrorSet.x > 0.5 ? vec3(0.05, 0.19, 0.25) : vec3(0.10, 0.17, 0.15);
   float sh = uShadowOn > 0.5 ? shadowAt(vSh, true) : 1.0;
   vec3 c = mix(deep * (0.6 + 0.4 * sh), sky, 0.25 + 0.6 * fr + 0.12 * hold);
   vec3 hh = normalize(v + uSun); c += uSunCol * pow(max(dot(n, hh), 0.0), 120.0) * 1.2 * sh;
@@ -550,7 +550,7 @@ export class Renderer {
   }
   drawWater(m) {
     const gl = this.gl, pr = this.progs.water; gl.useProgram(pr.p); this.setEnv(pr); if (this.foam) gl.uniform4fv(pr.u.uFoam, this.foam);
-    { const e = this.evening, on = e.waterOn && e.slots[1]; gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, on ? e.slots[1].tex : this.photo.empty); gl.uniform1i(pr.u.uMirror, 6); gl.uniform4f(pr.u.uMirrorSet, this.openSea ? 1 : 0, 0, on ? e.waterOn : 0, e.waterY); if (on) gl.uniformMatrix4fv(pr.u.uMirrorVP, false, e.slots[1].vp); }
+    { const e = this.evening, on = e.waterOn && e.slots[1]; gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, on ? e.slots[1].tex : this.photo.empty); gl.uniform1i(pr.u.uMirror, 6); gl.uniform4f(pr.u.uMirrorSet, +this.openSea, 0, on ? e.waterOn : 0, e.waterY); if (on) gl.uniformMatrix4fv(pr.u.uMirrorVP, false, e.slots[1].vp); }
     gl.uniform1f(pr.u.uTime, this.time); gl.uniform3fv(pr.u.uSkyTop, this.env.skyTop); gl.uniform3fv(pr.u.uSkyHor, this.env.skyHor);
     gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_INT, 0);
   }

@@ -6,6 +6,8 @@
 // somebody opens the door. The door is in the wall at +z. They are simplified: what is known about the real rooms and
 // what is made up stands in evidence/door.md, iteration 31. Who does what in them: inside.js; the texts: roomlore.js.
 import { Howth } from './howth.js';
+import { Glendalough } from './glendalough.js';
+import { coach, COACH } from './bus.js';
 import { carriage, CAR } from './ride.js';
 import { MISSION } from './story.js';
 import { MRG, LINES } from './mrg.js';
@@ -129,6 +131,8 @@ const PUB = {
 const TAVERN = {
   abbey: { seed: 41, w: 13, d: 15, h: 3, door: 2.2, wall: '#b3a78e', layer: 'rubble', wood: null, ceil: '#8f7454', floor: ['granite', '#625c54'], cloth: '#23483a', band: ['fiddle', 'guitar', 'bodhran'], dance: 4, beams: 8, turf: 1, cells: [7, 2, 5, 11], tune: 'jig' },
   stream: { seed: 42, w: 12, d: 16, h: 3.2, door: -2.2, flip: 1, wall: '#e6dcc4', wood: '#23465e', ceil: '#d8cba6', floor: ['wood', '#80583a'], cloth: '#7a2a26', band: ['guitar', 'fiddle'], dance: 4, ship: 1, beams: 6, lights: 1, cells: [4, 2, 11], tune: 'reel' },
+  caseys: { seed: 43, w: 13, d: 15, h: 3.3, door: 2.4, wall: '#8f3a34', wood: '#5b3220', ceil: '#d9c39a', floor: ['wood', '#7a4e30'], cloth: '#4a1720', band: ['fiddle', 'guitar'], dance: 4, beams: 7, stag: 1, cells: [5, 2, 4, 11], tune: 'jig' },
+  heather: { seed: 44, w: 12, d: 15, h: 3, door: -2.2, flip: 1, wall: '#c9bfa6', layer: 'rubble', wood: null, ceil: '#a58a68', floor: ['wood', '#80583a'], cloth: '#4f3a6a', band: ['guitar', 'fiddle', 'bodhran'], dance: 4, beams: 8, turf: 1, lights: 1, cells: [2, 7, 5, 11], tune: 'reel' },
 };
 /** A high table where people stand. */
 function high(m, x, z, n, col) { const b = m.b; b.cyl(x, z, 0, 0.05, 0.25, 0.2, 16, L.white, DARK); b.cyl(x, z, 0.05, 1.03, 0.045, 0.045, 12, L.white, DARK, 1, 1, false); b.cyl(x, z, 1.03, 1.08, 0.34, 0.34, 20, L.wood, col, 3); m.shut(x, z, 0.5); const t = []; for (let i = 0; i < n; i++) { const a = i / n * PI * 2 + 0.7; t.push(m.stand(x + Math.sin(a) * 0.72, z + Math.cos(a) * 0.72, a + PI, 'idle')); m.serve(x + Math.sin(a) * 0.2, 1.08, z + Math.cos(a) * 0.2, i === 1 ? 'juice' : 'stout'); } m.team(t, TALK); }
@@ -290,9 +294,9 @@ function cell(m) {
   { const q = m.wall('n', true); q.box(0.6, 2.2, 0, 0.98, 0, 0.55, L.wood, OAK); q.box(1.1, 1.5, 0.98, 1.3, 0.15, 0.4, L.white, C('#26282f', 0.3)); m.pic(m.wall('n'), 2, -1.9, -1.1, 1.5, 2.3); m.cup(0.95, 0.98, -d / 2 + 0.3); } m.b.cyl(-w / 2 + 0.45, d / 2 - 0.5, 0, 0.3, 0.13, 0.17, 14, L.white, grey);
   m.stand(-0.25, z - 0.75, 0, 'talk', { ...GARDA, body: 'm', skin: '#e8b896', beard: true, prop: 'cup' }); m.pendant(0, 0.5, 2.3, C('#5d6a62'), 0.7); m.light(0, 2.4, -2.3, 0.5); m.murmur = 0; m.quiet = true;
 }
-SIZE.dart = CAR; HALL.dart = m => carriage(m, MISSION.steps[0].look);
-const TRIP = { howth: Howth }; // whole landscapes, for the day trips
-export const ROOM_IDS = [...Object.keys(PUB), ...Object.keys(SIZE)].filter(id => id !== 'dart'); // the way home is no house
+SIZE.dart = CAR; HALL.dart = m => carriage(m, MISSION.steps[0].look); SIZE.bus = COACH; HALL.bus = coach;
+const TRIP = { howth: Howth, glendalough: Glendalough }; // whole landscapes, for the day trips
+export const ROOM_IDS = [...Object.keys(PUB), ...Object.keys(SIZE)].filter(id => id !== 'dart' && id !== 'bus'); // the way home is no house
 export const PUBS = Object.keys(PUB).length;
 export const isPub = id => !!(PUB[id] || TAVERN[id]);
 /** Build a room; ctx = { r, models, randomLook }. */

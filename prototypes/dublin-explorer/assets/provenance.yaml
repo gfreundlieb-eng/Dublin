@@ -103,7 +103,7 @@
   sha256: 6c902184b7939afe1cbc6f83ef27083c7ad6e4e215e63316fd58a36e1a64ad2e
   origin: ai # 28 sounds (rain, city, voices, steps, bells, animals, vehicles, fire), tool: ElevenLabs eleven_text_to_sound_v3, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices.json
-  sha256: a36c85afc29b45c867d7ce5dc97a269ca7171ce6aadbe0922adcf0365e95fd3d
+  sha256: 1a58674af43b1e30c4173dcf9c60d1039f99286558b427f4f4762ad3e670b492
   origin: ai # index of the recorded voices, made by script
 - path: assets/voices_byrne.bin.json
   sha256: 5cf499b63ca1a8f088428cf4f8f566e29fd381a905dc25a662ac9395d15bac35
@@ -228,3 +228,6 @@
 - path: assets/voices_howth.bin.json
   sha256: 4855501427d9cfc631ea788179d2a6c3f58c8b27278ec38ffb92f3cf06898111
   origin: ai # the day trip to Howth, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_glendalough.bin.json
+  sha256: 84bc9a245ac16d4e90f7f02b0088b19e780c3a73046c57d649ac5c7be0069450
+  origin: ai # the day trip to Glendalough, tool: ElevenLabs eleven_v4 with voices from its library and the user's own voice, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
