@@ -597,3 +597,9 @@ Checked: all 20 texts found, 68 recordings decoded, levels even, cuts compared w
 Asked: beautiful graphics fall from 27 to 10 pictures a second depending on the place
 Changed: simple far forms for model houses, lamps, window sills and bulbs (js/far.js, detail_far); pieces of the city behind houses are not drawn (js/hidden.js, hide); ground strips instead of single squares; shadows and mirrors use the simple forms
 Checked: triangles per picture about 1,006k to 612k at the GPO, 1,026k to 588k at St Stephen's Green; eight walks with fast turning compared against drawing everything: nothing missing; all game tests pass; not measured on a real tablet
+
+## Iteration 64: a bike to rent and pocket money for the day
+
+Asked: Yes to: rental bike and pocket money in the test version (the long way from the hostel must not feel like a walking simulator).
+Changed: js/bikes.js: ten stations, riding, getting off anywhere; js/purse.js: 25 euros a day, food and souvenirs with prices, polite orders, change to check, an evening talk with Sophie in the simple past, soup for free when the money is gone; two badges; map, markers, help; other players see one on the bike.
+Checked: t64 on the folder and on dist: rent, ride from the hostel to Temple Bar (53 s, up to 14 m/s), free from walls at five places in four directions, meals, change, evening, no money, old saves. All earlier tests pass. Not checked: real tablet, two real players.

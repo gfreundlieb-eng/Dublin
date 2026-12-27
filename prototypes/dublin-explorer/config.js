@@ -47,6 +47,12 @@ window.CONFIG = {
   wet_ground: { value: 1, min: 0, max: 1.5, step: 0.1 }, // how much streets and pavements mirror in the evening
   lamp_glow: { value: 1, min: 0, max: 2, step: 0.1 }, // brightness of street lamps and shop windows on their surroundings
   ps2_look: { value: 0, min: 0, max: 1.5, step: 0.1 }, // the old retro look: faceted people and film grain in the evening, 0 = smooth
+  bike_speed: { value: 10.5, min: 4, max: 18, step: 0.5 }, // rented bike: metres per second
+  bike_fast: { value: 14, min: 5, max: 22, step: 0.5 }, // the same with RUN
+  bike_turn: { value: 2.8, min: 0.8, max: 5, step: 0.1 }, // how fast a bike takes a curve
+  bike_push: { value: 1.3, min: 0.3, max: 5, step: 0.1 }, // how fast it gets going
+  pocket_money: { value: 25, min: 10, max: 60, step: 1 }, // euros for each day of the trip
+  points_evening: { value: 25, min: 0, max: 100, step: 5 }, // for telling Sophie about the day
   tram_speed: { value: 8.5, min: 0, max: 16, step: 0.5 }, // Luas: metres per second, 0 = the trams stand still
   tram_camera: { value: 14, min: 6, max: 24, step: 0.5 }, // Luas: how far the camera stays away during a ride, in metres
   stop_people: { value: 5, min: 0, max: 8, step: 1 }, // people waiting at every Luas stop

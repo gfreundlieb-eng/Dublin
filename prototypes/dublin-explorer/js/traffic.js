@@ -32,7 +32,7 @@ function wheel(b, x, y, z, r, w, col = TYRE, hub = C('#8b9097', 0.6)) {
   const n = 12, p = (i, q, a) => [a, y + Math.sin(i / n * 6.2832) * q, z + Math.cos(i / n * 6.2832) * q];
   for (let i = 0; i < n; i++) { quad(b, [p(i, r, x + w), p(i, r, x - w), p(i + 1, r, x - w), p(i + 1, r, x + w)], col); for (const s of [1, -1]) { const a = x + w * s, e = a + 0.004 * s, o = s > 0 ? [i + 1, i] : [i, i + 1]; b.tri([a, y, z], p(o[0], r, a), p(o[1], r, a), UV, L.white, col); b.tri([e, y, z], p(o[0], r * 0.58, e), p(o[1], r * 0.58, e), UV, L.white, hub); } }
 }
-function rod(b, p, q, r, col) {
+export function rod(b, p, q, r, col) {
   const d = q.map((v, i) => v - p[i]), l = Math.hypot(...d), w = d.map(v => v / l), h = Math.abs(w[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], x = (s, t) => [s[1] * t[2] - s[2] * t[1], s[2] * t[0] - s[0] * t[2], s[0] * t[1] - s[1] * t[0]]; let u = x(h, w); const ul = Math.hypot(...u); u = u.map(v => v / ul * r); const v = x(w, u);
   const at = (o, i) => { const c = [1, 0, -1, 0][i % 4], s = [0, 1, 0, -1][i % 4]; return o.map((k, j) => k + u[j] * c + v[j] * s); }; for (let i = 0; i < 4; i++) quad(b, [at(p, i), at(p, i + 1), at(q, i + 1), at(q, i)], col);
 }
@@ -51,8 +51,8 @@ function bus(b) {
     for (const z of [2.45, -2.6]) wheel(b, 1.12 * s, 0.48, z, 0.48, 0.13); quad(b, [[s * 0.95 - 0.16, 0.6, 4.66], [s * 0.95 + 0.16, 0.6, 4.66], [s * 0.95 + 0.16, 0.85, 4.66], [s * 0.95 - 0.16, 0.85, 4.66]], LIT); quad(b, [[s * 1.05 + 0.1, 0.8, -4.67], [s * 1.05 - 0.1, 0.8, -4.67], [s * 1.05 - 0.1, 1.1, -4.67], [s * 1.05 + 0.1, 1.1, -4.67]], RED); }
   quad(b, [[-1.12, 1.25, 4.66], [1.12, 1.25, 4.66], [1.12, 2.4, 4.6], [-1.12, 2.4, 4.6]], C('#2a3546', 0.35)); quad(b, [[-1.12, 3.08, 4.53], [1.12, 3.08, 4.53], [1.08, 3.85, 4.38], [-1.08, 3.85, 4.38]], ROOM); quad(b, [[-0.9, 2.52, 4.6], [0.9, 2.52, 4.6], [0.9, 2.95, 4.57], [-0.9, 2.95, 4.57]], WHITE, L.town, signUV('bus'));
 }
-function bicycle(b, post) {
-  const f = C(post ? '#2c4a63' : '#7a2a30', 0.1), dark = C('#1b1c20', 0.3), G = [0, 0.3, -0.02], S = [0, 0.8, -0.2], H = [0, 0.86, 0.36], F = [0, 0.34, 0.56], K = [0, 0.34, -0.52];
+export function bicycle(b, post, paint = '#7a2a30') {
+  const f = C(post ? '#2c4a63' : paint, 0.1), dark = C('#1b1c20', 0.3), G = [0, 0.3, -0.02], S = [0, 0.8, -0.2], H = [0, 0.86, 0.36], F = [0, 0.34, 0.56], K = [0, 0.34, -0.52];
   for (const [p, q] of [[G, S], [S, H], [G, [0, 0.72, 0.4]]]) rod(b, p, q, 0.022, f); for (const s of [0.05, -0.05]) { rod(b, [s, 0.34, -0.52], [s * 0.4, 0.3, -0.02], 0.012, f); rod(b, [s, 0.34, -0.52], [s * 0.4, 0.76, -0.19], 0.012, f); rod(b, [s, 0.34, 0.56], [s, 0.74, 0.42], 0.014, f); }
   rod(b, [0, 0.7, 0.42], [0, 1.03, 0.33], 0.018, C('#c9ccd2', 0.7)); rod(b, [0, 1.03, 0.33], [0, 1.03, 0.42], 0.016, C('#c9ccd2', 0.7)); for (const s of [1, -1]) { rod(b, [0, 1.03, 0.42], [s * 0.27, 1.05, 0.38], 0.014, C('#c9ccd2', 0.7)); rod(b, [s * 0.2, 1.045, 0.39], [s * 0.3, 1.05, 0.33], 0.02, dark); }
   rod(b, S, [0, 0.93, -0.23], 0.016, C('#c9ccd2', 0.7)); hull(b, [0.03, -0.38, -0.05], 0.92, [0.09, -0.4, -0.06], 0.97, dark);
@@ -60,12 +60,12 @@ function bicycle(b, post) {
   b.block(0, post ? 0.62 : 0.45, 0.09, 0.05, 0.88, 0.97, 0, L.white, LIT); b.block(0, -0.9, 0.06, 0.03, 0.55, 0.62, 0, L.white, RED);
   if (post) { hull(b, [0.2, 0.44, 0.72], 0.98, [0.24, 0.4, 0.78], 1.24, C('#1e7a3c')); quad(b, [[-0.21, 1, 0.735], [0.21, 1, 0.735], [0.23, 1.22, 0.785], [-0.23, 1.22, 0.785]], WHITE, L.town, signUV('post')); for (let i = 0; i < 5; i++) b.block(-0.14 + i * 0.07, 0.59, 0.05, 0.24, 1.2, 1.29 + (i % 3) * 0.03, 0.06 * i, L.white, C(['#f1ece0', '#e3d3b0', '#ffffff'][i % 3])); }
 }
-function spokes(b) {
+export function spokes(b) {
   const n = 18, p = (i, q, x) => [x, Math.sin(i / n * 6.2832) * q, Math.cos(i / n * 6.2832) * q], w = 0.02;
   for (let i = 0; i < n; i++) { quad(b, [p(i, 0.34, w), p(i, 0.34, -w), p(i + 1, 0.34, -w), p(i + 1, 0.34, w)], TYRE); quad(b, [p(i, 0.31, -w), p(i, 0.31, w), p(i + 1, 0.31, w), p(i + 1, 0.31, -w)], C('#a9adb3', 0.6)); quad(b, [p(i + 1, 0.34, w), p(i + 1, 0.31, w), p(i, 0.31, w), p(i, 0.34, w)], TYRE); quad(b, [p(i, 0.34, -w), p(i, 0.31, -w), p(i + 1, 0.31, -w), p(i + 1, 0.34, -w)], TYRE); }
   for (let i = 0; i < 9; i++) rod(b, [i % 2 ? 0.025 : -0.025, 0, 0], p(i * 2, 0.315, 0), 0.0035, C('#b9bdc4', 0.6)); rod(b, [-0.05, 0, 0], [0.05, 0, 0], 0.025, C('#8b9097', 0.6));
 }
-function crank(b) { const c = C('#9ba0a8', 0.6); for (const s of [1, -1]) { rod(b, [s * 0.07, 0, 0], [s * 0.07, s * 0.16, 0], 0.011, c); } rod(b, [-0.07, 0, 0], [0.07, 0, 0], 0.02, c); }
+export function crank(b) { const c = C('#9ba0a8', 0.6); for (const s of [1, -1]) { rod(b, [s * 0.07, 0, 0], [s * 0.07, s * 0.16, 0], 0.011, c); } rod(b, [-0.07, 0, 0], [0.07, 0, 0], 0.02, c); }
 
 // ------------------------------------------------------------------ routes
 /** A closed way with round corners, a point every half metre. */

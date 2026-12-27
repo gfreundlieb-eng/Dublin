@@ -6,7 +6,7 @@ import { Character } from './character.js';
 import { readHunt } from './hunt.js';
 import { paceOf } from './run.js';
 
-const ANIM = { i: 'idle', w: 'walk', j: 'jog', u: 'jumpLoop', s: 'jumpStart', l: 'jumpLand', d: 'dance', v: 'wave' };
+const ANIM = { i: 'idle', w: 'walk', j: 'jog', u: 'jumpLoop', s: 'jumpStart', l: 'jumpLand', d: 'dance', v: 'wave', b: 'sit' }; // b = on a bike
 const CODE = Object.fromEntries(Object.entries(ANIM).map(([k, v]) => [v, k]));
 const num = (v, lo, hi, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
 const cleanName = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, '').trim().slice(0, 16) : '') || 'Explorer';
@@ -43,7 +43,7 @@ export class Multi {
       }
       r.name = cleanName(s.n);
       r.tx = num(s.x, B.x0, B.x1); r.tz = num(s.z, B.z0, B.z1); r.ty = num(s.y, -6, 60); r.tr = num(s.r, -10, 10);
-      r.anim = ANIM[s.a] || 'idle'; r.sm = num(s.m, 0, 3, 1);
+      r.anim = ANIM[s.a] || 'idle'; if (r.anim !== 'sit') r.ch.ride = null; else r.ch.ride ||= { a: 0 }; r.sm = num(s.m, 0, 3, 1);
       if (r.fresh) { r.ch.pos = [r.tx, r.ty, r.tz]; r.ch.yaw = r.tr; r.fresh = false; }
       seen.add(p.peer);
     }
@@ -54,7 +54,7 @@ export class Multi {
   // my state, at most ~8 times a second and only when something changed
   publish(dt, inGame, name, look, player) {
     if (!this.room) return; this.sendT -= dt; if (this.sendT > 0) return; this.sendT = 0.12;
-    const cur = player.b || player.a; const a = CODE[cur.clip] || 'i';
+    const cur = player.b || player.a; const a = player.ride ? 'b' : CODE[cur.clip] || 'i';
     const st = { dx: 1, g: inGame ? 1 : 0, n: cleanName((this.star ? '⭐' : '') + name), k: this.encodeLook(look),
       x: Math.round(player.pos[0] * 100) / 100, y: Math.round(player.pos[1] * 100) / 100, z: Math.round(player.pos[2] * 100) / 100,
       r: Math.round(player.yaw * 100) / 100, a, m: Math.round((player.speedMul || 1) * 100) / 100, ...(this.hunt ? { h: this.hunt } : {}) };
@@ -66,7 +66,7 @@ export class Multi {
   update(dt, px, pz) {
     const k = 1 - Math.exp(-dt * 10);
     for (const r of this.remote.values()) {
-      const c = r.ch; const dx = r.tx - c.pos[0], dz = r.tz - c.pos[2];
+      const c = r.ch; const dx = r.tx - c.pos[0], dz = r.tz - c.pos[2]; if (c.ride) c.ride.a += Math.min(1, Math.hypot(dx, dz) * k) / 0.34 * 0.42;
       if (dx * dx + dz * dz > 64) { c.pos[0] = r.tx; c.pos[2] = r.tz; c.pos[1] = r.ty; }
       else { c.pos[0] += dx * k; c.pos[2] += dz * k; c.pos[1] += (r.ty - c.pos[1]) * k; }
       let d = r.tr - c.yaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; c.yaw += d * k;
