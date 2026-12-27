@@ -167,6 +167,7 @@ function pub(id, m) {
   if (o.notes) { const k = m.wall(side), u = U(thing[2]); for (let i = 0; i < 6; i++) m.pic(k, 7, u - 1.2 + (i % 3) * 0.8, u - 0.4 + (i % 3) * 0.8, 0.95 + (i > 2) * 0.8, 1.75 + (i > 2) * 0.8, 0.05); }
   if (o.turf) thing = [fx, 1.55, -d / 2 + 0.7]; else if (!o.sky && !o.stag && !o.ship && !o.notes && !o.mural) { const k = m.wall(side), u = U(thing[2]), c = o.cells[0]; m.pic(k, c, u - 0.62, u + 0.62, 1.35, 2.59); }
   const bar = kit({ quad() { } }, bx, bz, f * PI / 2); { const p = bar.P(f * len * 0.52, 0, 0.9); m.spot('order', p[0], p[2], 1.9); } m.spot('band', at[0], at[1] + 0.1, 2.3); m.spot('dance', dx, dz + 1.7, 2.1); m.spot('thing', thing[0], thing[2], thing[1] + 0.25); m.spot('local', f * -0.4, d * 0.13 + 1.35, 2.1); m.murmur = 0.42;
+  if (id === 'caseys') { m.spot('socks', fx + 0.75, -d / 2 + 1.9, 1.8); m.spots[m.spots.length - 1].at = [fx + 0.42, 1.55, -d / 2 + 0.5]; } // comforts.js
 }
 
 // ------------------------------------------------------------------ halls

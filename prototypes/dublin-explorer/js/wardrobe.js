@@ -16,6 +16,7 @@ export const ITEMS = [
   { id: 'beanie', shop: 'corner', icon: '🧢', name: 'Green beanie', say: 'a warm hat', price: 15, info: 'Green wool for cold evenings.', set: { hat: 'beanie', hatCol: '#1f7a45' } },
   { id: 'glasses', shop: 'eason', icon: '👓', name: 'Reading glasses', say: 'some reading glasses', price: 20, info: 'You look like a famous writer.', wear: { glasses: true } },
   { id: 'bag', shop: 'eason', icon: '🛍️', name: 'Bag of books', say: 'a bag', price: 10, info: 'For all the stories of Dublin.', set: { prop: 'bag', propCol: '#13202f' } },
+  { id: 'gloves', shop: 'friend', icon: '🧤', name: "Breda's gloves", say: '', price: 0, info: '', wear: { glove: '#b3262e' } }, // in the colour one has chosen
   { id: 'fiddle', shop: 'friend', icon: '🎻', name: "Saoirse's fiddle", say: '', price: 0, info: '', set: { prop: 'fiddle' } }, // presents of friends (js/friends.js)
   { id: 'guitar', shop: 'friend', icon: '🎸', name: "Zuzia's guitar", say: '', price: 0, info: '', set: { prop: 'guitar' } },
 ];
@@ -37,7 +38,7 @@ export class Wardrobe {
   on(i) { const L = this.ui.S().look; return i.wear ? !!L.wear?.[Object.keys(i.wear)[0]] : i.set.pattern ? L.pattern === i.set.pattern : i.set.hat ? L.hat === i.set.hat && (!i.set.hatCol || L.hatCol === i.set.hatCol) : L.prop === i.set.prop; }
   /** Put on or take off. */
   toggle(id) {
-    const i = ITEMS.find(x => x.id === id), L = this.ui.S().look, on = this.on(i); if (i.wear) { const k = Object.keys(i.wear)[0]; L.wear = { ...L.wear }; if (on) delete L.wear[k]; else Object.assign(L.wear, i.wear); if (!on && k === 'scarf' && (L.top === 'tee' || L.top === 'hoodie')) Object.assign(L, { top: 'long', pattern: L.pattern > 3 ? 0 : L.pattern }); }
+    const i = ITEMS.find(x => x.id === id), L = this.ui.S().look, on = this.on(i); if (i.wear) { const k = Object.keys(i.wear)[0]; L.wear = { ...L.wear }; if (on) delete L.wear[k]; else Object.assign(L.wear, id === 'gloves' ? { glove: this.ui.S().trips?.wool || i.wear.glove } : i.wear); if (!on && k === 'scarf' && (L.top === 'tee' || L.top === 'hoodie')) Object.assign(L, { top: 'long', pattern: L.pattern > 3 ? 0 : L.pattern }); }
     else if (on) { if (i.set.pattern) { const b = L.before || OFF; Object.assign(L, { top: b.top, topCol: b.topCol, pattern: b.pattern }); } else for (const k of Object.keys(i.set)) if (k in OFF) L[k] = OFF[k]; }
     else { if (i.set.pattern && !(L.pattern > 3)) L.before = { top: L.top, topCol: L.topCol, pattern: L.pattern }; Object.assign(L, i.set); }
     this.ui.save(); this.ui.dress();

@@ -108,6 +108,10 @@ window.CONFIG = {
   sheep_wait: { value: 45, min: 5, max: 120, step: 5 }, // after so many seconds the sheep on the road go away alone
   bird_wait: { value: 5, min: 2, max: 15, step: 1 }, // so long one has to stand still until the blackbird comes, seconds
   bird_seat: { value: 1.79, min: 1.4, max: 2.1, step: 0.01 }, // where the blackbird sits down: top of the head, metres
+  star_wait: { value: 26, min: 5, max: 120, step: 1 }, // so long one sits by the lake until all the stars are out, seconds
+  dog_pace: { value: 4.2, min: 1, max: 8, step: 0.1 }, // how fast Bramble runs with the sock, metres per second
+  dog_laps: { value: 3, min: 1, max: 8, step: 1 }, // how often one has to reach her until she gives up
+  knit_time: { value: 30, min: 5, max: 120, step: 5 }, // so long it takes to knit the gloves, seconds
   skim_most: { value: 11, min: 3, max: 20, step: 1 }, // how often a perfect stone jumps over the lake
   skim_pace: { value: 3.4, min: 1, max: 8, step: 0.1 }, // how fast the stone runs along the bar
   ride_stop: { value: 5, min: 2, max: 20, step: 1 }, // how long the train waits at a station, seconds

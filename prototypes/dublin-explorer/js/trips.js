@@ -17,6 +17,7 @@ import './glenlore.js';
 import { Harbour } from './harbour.js';
 import { Journey } from './journey.js';
 import { rideUV } from './rideart.js';
+import { Comforts } from './comforts.js';
 
 const PACKED = "I've made some sandwiches for your trip!";
 /** Stones to choose from: a superlative each. */
@@ -26,7 +27,7 @@ const WALL = [-2.1, 6.5], SILL = [-4.16, 6.5]; // the poster and the shelf under
 
 export class Trips {
   /** ui: the helpers of inside.js; also sights() = [visited, all]. */
-  constructor(ui, inside) { this.ui = ui; this.inside = inside; this.key = ''; this.meshes = []; this.harbour = new Harbour(this); this.journey = new Journey(this); }
+  constructor(ui, inside) { this.ui = ui; this.inside = inside; this.key = ''; this.meshes = []; this.harbour = new Harbour(this); this.journey = new Journey(this); this.comfort = new Comforts(this); }
   get st() { const S = this.ui.S(); return S.trips = S.trips || {}; }
   get need() { return Math.min(this.ui.sights()[1], this.ui.tune.trips_need); }
   get open() { return this.ui.sights()[0] >= this.need; }
@@ -59,7 +60,7 @@ export class Trips {
     openModal(`${head('🪨', 'Choose a stone', 'The little beach')}<div class="body"><p>The sea has polished these stones for thousands of years. One of them can come home with you. Which one?</p><div class="btnrow" style="flex-direction:column;align-items:stretch">${Object.entries(STONES).map(([n, [col, t, d]]) => `<button class="btn sec" data-n="${n}" style="display:flex;align-items:center;gap:12px;text-align:left"><i style="flex:none;width:42px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff9,${col} 55%)${n === 'round' ? ';border:3px solid #f4f1e8;outline:3px solid ' + col : ''}"></i><span><b>${esc(t)}</b><br><small>${esc(d)}</small></span></button>`).join('')}</div><p class="small">One stone out of three: the round<b>est</b>, the green<b>est</b>, the smooth<b>est</b>.</p></div>`, c => c.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { this.st.stone = b.dataset.n; const S = this.ui.S(); (S.rooms.howth = S.rooms.howth || {}).stone = 1; const p = this.gain(); sound.play('found', 0.5); closeModal(); this.ui.toast(`🪨 It feels cold and heavy in your pocket. It will look good on the window sill in the hostel.${p}`, 5200); }));
   }
   /** Something was found: the packed lunch is a meal. */
-  found(id, k) { const P = this.ui.purse(); if (id === 'howth' && k === 'lunch') P.pay({ id: 'packed', cents: 0, kind: 'meal', say: 'a packed lunch from Sophie' }); }
+  found(id, k) { const P = this.ui.purse(); if (id === 'glendalough' && k === 'ranger') setTimeout(() => this.ui.toast('📗 Aisling is looking for something in her pocket. Talk to her again!', 4600), 2500); if (id === 'howth' && k === 'lunch') P.pay({ id: 'packed', cents: 0, kind: 'meal', say: 'a packed lunch from Sophie' }); }
 
   // ---------------------------------------------------------------- in the lounge
   build() {
@@ -72,12 +73,12 @@ export class Trips {
     if (this.st.knot) { const x = u + ROPE[0], y = ROPE[1], c = [C('#d9b777'), C('#b8904e')], put = (a, i) => e(b, k.P(x + a[0], y + a[1], 0.045 + (a[2] || 0)), [0.02, 0.02, 0.02], c[i % 2], 7, 5); e(b, k.P(x, y + 0.02, 0.03), [0.016, 0.016, 0.04], C('#8a6a2c', 0.6), 9, 7); for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; put([Math.sin(a) * 0.115, -0.13 + Math.cos(a) * 0.15], i); } for (let j = 0; j < 3; j++) for (let i = 0; i < 6; i++) put([-0.045 + i * 0.018, -0.27 - j * 0.032 + i * 0.004, 0.018], i + j); for (let i = 0; i < 14; i++) put([0.012 * Math.sin(i * 0.6), -0.36 - i * 0.022], i); for (let i = 0; i < 4; i++) put([-0.04 - i * 0.006, -0.36 - i * 0.02], i); }
     return b.finish(this.ui.ctx().r);
   }
-  draw(r, room) { if (room.id === 'bus') return this.journey.draw(r, room); if (room.id === 'dart') return this.harbour.draw(r, room); if (room.id !== 'hostel') return; const key = `${this.st.stone} ${this.st.seal ? 1 : 0} ${this.st.card?.[0]} ${this.st.knot}`; if (key !== this.key) { if (this.meshes.length) this.ui.drop(this.meshes); this.key = key; this.meshes = this.build(); } for (const m of this.meshes) r.drawMesh(m); }
+  draw(r, room) { this.comfort.draw(r, room); if (room.id === 'bus') return this.journey.draw(r, room); if (room.id === 'dart') return this.harbour.draw(r, room); if (room.id !== 'hostel') return; const key = `${this.st.stone} ${this.st.seal ? 1 : 0} ${this.st.card?.[0]} ${this.st.knot}`; if (key !== this.key) { if (this.meshes.length) this.ui.drop(this.meshes); this.key = key; this.meshes = this.build(); } for (const m of this.meshes) r.drawMesh(m); }
   places(room) { return room.id !== 'hostel' ? [] : [{ id: 'tPoster', pos: [WALL[0], WALL[1] - 1], at: [WALL[0], 2.45, WALL[1] - 0.1], icon: this.open ? '🎒' : '🔒', done: false }, ...(this.st.card ? [{ id: 'tCard', pos: [WALL[0] - CARD[0], WALL[1] - 1], at: [WALL[0] - CARD[0], 1.95, WALL[1] - 0.1], icon: '🏞️' }] : [])]; }
   spot(room, p, reach) { const d = s => Math.hypot(s.pos[0] - p[0], s.pos[1] - p[2]), s = this.places(room).sort((a, b) => d(a) - d(b))[0]; return s && d(s) < Math.min(1.6, reach) ? { id: s.id } : null; }
-  what(id) { return id === 'tPoster' ? '🎒 Look at the poster: Day trips' : id === 'tCard' ? '🏞️ Read your postcard' : ''; }
+  what(id) { return id === 'tPoster' ? '🎒 Look at the poster: Day trips' : id === 'tCard' ? '🏞️ Read your postcard' : this.comfort.what(id, this.inside.id); }
   marks(room, p) { return this.places(room).map(s => ({ key: s.id, x: s.at[0], y: s.at[1], z: s.at[2], cls: 'mk', icon: s.icon, label: '', d: Math.hypot(s.pos[0] - p[0], s.pos[1] - p[2]) })); }
   note() { return this.harbourPage() + this.valleyPage(); }
-  valleyPage() { const { esc } = this.ui, t = this.st; if (!t.went_glendalough) return ''; const small = [t.hum && '🎵 I know what the driver hums.', t.bread && '🥪 Breda makes the best sandwiches.', t.flock && '🐑 Sheep like polite people.', t.bird && '🐦 A blackbird sat on my head.', t.skim && `🪨 My best stone: ${t.skim} jumps.`].filter(Boolean); return `<div class="note"><h3>⛰️ Glendalough (${this.inside.count('glendalough')}/${finds('glendalough').length})</h3>${small.length ? `<p>${small.join('<br>')}</p>` : ''}<p class="mine"><b>Dublin English</b><br>${['ranger', 'walker'].filter(k => this.inside.has('glendalough', k)).map(k => ROOMS.glendalough.spots[k]).map(s => `${esc(s.phrase)} = ${esc(s.means)}`).join('<br>') || 'Talk to the people in the valley.'}</p></div>`; }
+  valleyPage() { const { esc } = this.ui, t = this.st; if (!t.went_glendalough) return ''; const small = [t.hum && '🎵 I know what the driver hums.', t.bread && '🥪 Breda makes the best sandwiches.', t.flock && '🐑 Sheep like polite people.', t.bird && '🐦 A blackbird sat on my head.', t.skim && `🪨 My best stone: ${t.skim} jumps.`, ...this.comfort.small()].filter(Boolean); return `<div class="note"><h3>⛰️ Glendalough (${this.inside.count('glendalough')}/${finds('glendalough').length})</h3>${small.length ? `<p>${small.join('<br>')}</p>` : ''}<p class="mine"><b>Dublin English</b><br>${['ranger', 'walker'].filter(k => this.inside.has('glendalough', k)).map(k => ROOMS.glendalough.spots[k]).map(s => `${esc(s.phrase)} = ${esc(s.means)}`).join('<br>') || 'Talk to the people in the valley.'}</p>${this.comfort.page()}</div>`; }
   harbourPage() { const { esc } = this.ui, t = this.st, n = this.inside.count('howth'); if (!t.went) return ''; const all = finds('howth').length, small = [t.cat && '🐈 Skipper the cat has had her fish.', t.knot && '🪢 I can tie a bowline.', t.card && '🏞️ My postcard hangs in the hostel.', t.rug && '💤 Sophie slept all the way home.'].filter(Boolean); return `<div class="note"><h3>🌊 Howth (${n}/${all})</h3>${t.seal ? `<img src="${t.seal}" alt="Your photo of a seal in the harbour" style="width:100%;max-width:300px;border:6px solid #fff;box-shadow:0 2px 8px #0004;transform:rotate(-1.2deg)">` : ''}${t.stone ? `<p>My stone from the beach is ${esc(STONES[t.stone][2])}.</p>` : ''}${small.length ? `<p>${small.join('<br>')}</p>` : ''}<p class="mine"><b>Dublin English</b><br>${['fisher', 'pup', 'walker'].filter(k => this.inside.has('howth', k)).map(k => ROOMS.howth.spots[k]).map(s => `${esc(s.phrase)} = ${esc(s.means)}`).join('<br>') || 'Talk to the people in Howth.'}</p></div>`; }
 }

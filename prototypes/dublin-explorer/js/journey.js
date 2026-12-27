@@ -24,7 +24,7 @@ export class Journey {
   flock(m, on) { m.spots = m.spots.filter(s => s.id !== 'flock'); if (on) m.spots.push(m.flock); }
   update(dt, m) {
     const { toast, sound } = this.ui; if (m.id === 'glendalough') return this.wait(dt, m); if (m.id !== 'bus' || !this.road) return; const R = this.road, free = document.getElementById('modal')?.classList.contains('hide') && !this.ui.voice.run;
-    if (this.hi > 0 && (this.hi -= dt) <= 0) toast(this.home ? '🚌 The bus home. Outside it is getting dark, inside it is warm.' : "🚌 The bus is waiting at St Stephen's Green. The driver is humming a song …", 5200); const e = R.update(dt), was = this.on; if ((this.on = R.stuck) !== was) this.flock(m, this.on); m.driver.gaze = null;
+    if (this.hi > 0 && (this.hi -= dt) <= 0) toast(this.home ? '🚌 The bus home. Everybody is asleep. Only Breda is still awake: click, click, click …' : "🚌 The bus is waiting at St Stephen's Green. The driver is humming a song …", 5200); const e = R.update(dt), was = this.on; if ((this.on = R.stuck) !== was) this.flock(m, this.on); m.driver.gaze = null;
     if (e === 'go') { const n = R.name(R.at + 1); toast(`🔊 Next stop: ${n}.`, 3200); if (free) this.tell(TOLD.next(n)); }
     if (e === 'sheep') { toast('🐑 The bus stops. There are six sheep on the road, and they are in no hurry.', 6000); sound.play('baa', 0.6); if (free) this.tell(TOLD.sheep); this.T.inside.tell(m.driver, 'Would you look at that!'); }
     if (this.on && (this.baa = (this.baa ?? 4) - dt) <= 0) { this.baa = 3 + this.R() * 5; sound.play('baa', 0.45, { rate: 0.85 + this.R() * 0.35 }); }

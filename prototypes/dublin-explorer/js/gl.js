@@ -299,9 +299,17 @@ vec3 livingSky(vec3 d, vec3 old){
     vec3 cloud = mix(mix(vec3(0.70, 0.74, 0.8), vec3(1.0, 0.99, 0.97), lit), mix(uFogCol * vec3(0.72, 0.68, 0.9), uSkyHor * vec3(1.0, 0.95, 0.95), lit * (0.35 + 0.65 * exp(-y * 2.2))), dusk); c = mix(c, cloud, thick); }
   float s = max(dot(d, uSun), 0.0); return c + vec3(1.0, 0.9, 0.7) * (1.0 - dusk) * pow(s, 420.0) * 1.6;
 }
+uniform float uStars; const vec4 SWAN[5] = vec4[5](vec4(-0.8170948, 0.5150381, -0.2590209, 1.50), vec4(-0.8629892, 0.4289351, -0.2669538, 1.05), vec4(-0.9030217, 0.4003490, -0.1557961, 1.00), vec4(-0.8130705, 0.4477591, -0.3720594, 1.00), vec4(-0.9279318, 0.2334454, -0.2905958, 0.95)); // the Swan, upright in the west
+float glint(vec3 d, vec3 s, float w){ vec3 e = d - s; return exp(-0.5 * dot(e, e) / w); }
+vec3 nightSky(vec3 d){
+  float y = max(d.y, 0.0); vec3 c = mix(uSkyHor, uSkyTop, pow(y, 0.5)) * vec3(0.5, 0.55, 0.75); vec2 p = d.xz / (1.0 + y); float band = exp(-pow(dot(p, vec2(0.36, 0.93)) * 4.2 + 0.25 * nz(p * 5.0), 2.0)); c += vec3(0.055, 0.06, 0.1) * band * (0.5 + nz(p * 13.0)) * smoothstep(0.05, 0.5, y);
+  for (int l = 0; l < 2; l++) { float s = l == 0 ? 46.0 : 92.0; vec2 q = p * s, i = floor(q); float r = h(i + float(l) * 17.0); if (r > 0.62) { vec2 o = vec2(h(i + 3.1), h(i + 7.7)) * 0.7 + 0.15; float m = pow((r - 0.62) / 0.38, 3.0), t = 0.8 + 0.2 * sin(uTime * (1.5 + 3.0 * h(i)) + r * 60.0), w = l == 0 ? 0.075 : 0.11; vec2 e = q - i - o; c += mix(vec3(1.0, 0.92, 0.8), vec3(0.8, 0.88, 1.0), h(i + 1.3)) * exp(-dot(e, e) / (w * w)) * (0.18 + m) * t * smoothstep(0.02, 0.2, d.y); } }
+  for (int i = 0; i < 5; i++) c += vec3(1.0, 0.98, 0.9) * SWAN[i].w * (1.5 * glint(d, SWAN[i].xyz, 0.0000032) + 0.16 * glint(d, SWAN[i].xyz, 0.00005));
+  return c;
+}
 void main(){
   vec3 d = normalize(vDir);
-  if (uEve.x > 0.0) { vec3 e = duskSky(d); if (uSkySet.x > 0.0) e = mix(e, mix(uFogCol, livingSky(d, e), smoothstep(-0.03, 0.12, d.y)), uSkySet.x); o = vec4(film(haze(e + lampHalos(uCam, d, 200.0), d, 1000.0)), 1.0); return; }
+  if (uEve.x > 0.0) { vec3 e = duskSky(d); if (uSkySet.x > 0.0) e = mix(e, mix(uFogCol, livingSky(d, e), smoothstep(-0.03, 0.12, d.y)), uSkySet.x); if (uStars > 0.0) e = mix(e, mix(uFogCol, nightSky(d), smoothstep(-0.03, 0.1, d.y)), uStars); o = vec4(film(haze(e + lampHalos(uCam, d, 200.0), d, 1000.0)), 1.0); return; }
   float y = max(d.y, 0.0);
   vec3 c = mix(uSkyHor, uSkyTop, pow(y, 0.55));
   float s = max(dot(d, uSun), 0.0); c += vec3(1.0, 0.9, 0.7) * (pow(s, 300.0) * 2.0 + pow(s, 8.0) * 0.18);
@@ -312,6 +320,7 @@ void main(){
     c = mix(c, vec3(0.97, 0.97, 0.98) - 0.12 * nz(uv * 3.0), cl * 0.85);
   }
   if (uSkySet.x > 0.0) c = mix(c, livingSky(d, c), uSkySet.x);
+  if (uStars > 0.0) c = mix(c, nightSky(d), uStars);
   c = mix(uFogCol, c, smoothstep(-0.02, 0.18, d.y));
   o = vec4(film(haze(c, d, 1000.0)), 1.0);
 }`;
@@ -522,7 +531,7 @@ export class Renderer {
     const gl = this.gl, pr = this.progs.sky; gl.useProgram(pr.p); gl.depthMask(false);
     gl.uniformMatrix4fv(pr.u.uInvVP, false, this.invVP); gl.uniform3fv(pr.u.uSun, this.env.sun);
     gl.uniform3fv(pr.u.uSkyTop, this.env.skyTop); gl.uniform3fv(pr.u.uSkyHor, this.env.skyHor); gl.uniform3fv(pr.u.uFogCol, this.env.fogCol);
-    gl.uniform1f(pr.u.uTime, this.time); this.setAir(pr.u); gl.uniform3fv(pr.u.uCam, this.cam);
+    gl.uniform1f(pr.u.uTime, this.time); this.setAir(pr.u); gl.uniform1f(pr.u.uStars, this.stars || 0); gl.uniform3fv(pr.u.uCam, this.cam);
     gl.bindVertexArray(this.emptyVAO); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true);
   }
   /** depth = only distances. On the screen the solid part of each mesh is drawn first; drawCut() adds leaves and railings. */
