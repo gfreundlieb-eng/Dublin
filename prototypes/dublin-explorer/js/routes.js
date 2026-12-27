@@ -8,7 +8,8 @@ import { ALL } from './words.js';
 import { levelOf, hidden } from './levels.js';
 
 const has = (t, re) => (t.match(re) || []).length;
-const past = t => new Set((t.toLowerCase().match(/[a-z]+/g) || []).filter(w => POSTCARD.pastVerbs.includes(w) || /^(began|died|left|opened|started|happened|stopped|built|came|became|called|gave|paid|survived)$/.test(w))).size;
+/** How many different past tense verbs a text has. */
+export const past = t => new Set((t.toLowerCase().match(/[a-z]+/g) || []).filter(w => POSTCARD.pastVerbs.includes(w) || /^(began|died|left|opened|started|happened|stopped|built|came|became|called|gave|paid|survived)$/.test(w))).size;
 export const ROUTES = [
   { id: 'freedom', icon: '🕯️', title: 'Hunger, freedom and sport', about: 'What happened in Dublin in the past, and what do people do today?', places: ['famine', 'oconnell', 'gpo', 'spire', 'croke'],
     task: 'What happened in Dublin in the past? Write at least four sentences. Use the past simple.', phrases: ['In 1845 …', 'In 1916 …', 'Many people …', 'Today you can see …', 'I was surprised that …'],

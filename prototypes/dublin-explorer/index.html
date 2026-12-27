@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Dublin Explorer</title>
 <meta name="claude:search" content="A 3D English learning game set in a realistic model of central Dublin. Students design their own character, walk to sights such as the Ha'penny Bridge, Temple Bar, Trinity College, the Book of Kells, the GPO, the Spire, Dublin Castle and St Patrick's Cathedral, read short English texts, then help tourists, take a quiz and write a postcard. Like a small open-world city tour game for tablets.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:Nunito;font-weight:400 500;font-display:swap;src:url(assets/nunito-400.woff) format("woff")}
+@font-face{font-family:Nunito;font-weight:600 900;font-display:swap;src:url(assets/nunito-700.woff) format("woff")}
+@font-face{font-family:Fraunces;font-weight:600 900;font-display:swap;src:url(assets/fraunces-700.woff) format("woff")}
 :root{color-scheme:light;--g:#0b5d3b;--g2:#0e7a4d;--gold:#e3b23c;--ink:#1d2421;--paper:#fbf8f0;--line:#dcd5c4;--red:#c62828}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#0d1c15;color:var(--ink);font:16px/1.45 Nunito,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -20,6 +21,13 @@ canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
 </head>
 <body>
 <canvas id="view"></canvas>
+
+<!-- start page, guided routes, stamp map: js/shell.js -->
+<style>
+#shell{position:fixed;inset:0;z-index:60;overflow:auto;background:#fbf8ef;touch-action:auto}
+@media print{html,body{height:auto;overflow:visible;background:#fff}#shell{position:static;overflow:visible}body>*:not(#shell){display:none!important}}
+</style>
+<div id="shell"></div>
 
 <!-- loading -->
 <style>
@@ -65,7 +73,7 @@ canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
 @media (max-width:700px) and (orientation:portrait){#creator{top:auto;height:58%;width:100%}.rot{bottom:calc(58% + 10px);right:10px;flex-direction:column}}
 </style>
 <section id="creator" class="hide" aria-label="Create your character">
-  <header><h2>Create your explorer</h2><p>Choose how you look. Your character will walk through Dublin.</p></header>
+  <header><button class="home3" id="toHome">Home</button><h2>Create your explorer</h2><p>Choose how you look. Your character will walk through Dublin.</p></header>
   <div class="opts" id="opts"></div>
   <footer>
     <label><b style="font-size:13px;color:#5b6660">Your name</b><input id="nameIn" maxlength="20" placeholder="Type your name" autocomplete="off"></label>
@@ -245,8 +253,19 @@ textarea{width:100%;min-height:210px;border-radius:12px;border:2px solid var(--l
 </style>
 <div id="modal" class="hide" role="dialog" aria-modal="true"><div class="card" id="card"></div></div>
 
+<!-- colours and headings of the start page, for the game too -->
+<style>
+:root{--g:#084943;--g2:#03665b;--gold:#ffbf3b;--ink:#123b38;--paper:#fcf9f0;--line:#c8d6cf}
+#load{background:radial-gradient(ellipse at 38% 30%,#167661,#042f30 76%)}
+#load h1,#creator h2,.card h2,.cert .big2{font-family:Fraunces,Georgia,serif;letter-spacing:-.04em}
+.home3{float:right;margin-left:10px;min-height:44px;padding:8px 13px;border-radius:14px;color:#fff;background:#ffffff1a;border:1px solid #ffffff66;font-weight:700;font-size:15px}
+#creator header,.card header{background:linear-gradient(125deg,#03443e,#0b6554)}
+#creator .row>b{font-size:14px;color:#234e48}#creator .chip[aria-pressed=true]{background:#d2f3df}
+.tb button,.pill,#jump,#run{background:#053e3beb;box-shadow:0 3px 4px #041e2236;border:1px solid #ffffff47}.pill small{opacity:1}.pill .n{color:#ffdc76}.tb button.gold{color:#143e36;background:var(--gold)}#run[aria-pressed=true]{background:var(--g2)}
+</style>
 <script src="config.js"></script>
 <script src="tune.js"></script>
+<script type="module" src="js/shell.js"></script>
 <script type="module" src="js/game.js"></script>
 </body>
 </html>

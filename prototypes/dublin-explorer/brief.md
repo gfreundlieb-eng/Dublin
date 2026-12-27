@@ -98,6 +98,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Wetter und Tageszeit wechseln; Weihnachten, St Patrick's Day mit Parade und Halloween mit versteckten Buchstaben (iteration 50)
 - [x] Schnitzeljagd in zwei Teams und Lernübersicht mit Kopie für die Lehrkraft (iteration 51)
 - [x] Robin und Alex als fertige Spielfiguren, klare Konturen, lebendigere Augen, bewegliche Haare, Jacken und Rucksäcke (iteration 52)
+- [x] Startseite, drei geführte Routen ohne 3D, Stempelkarte, Klassenfahrt und Seite für Lehrkräfte (iteration 53)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

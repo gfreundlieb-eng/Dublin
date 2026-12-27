@@ -22,11 +22,13 @@ export class Sound {
   }
   /** Start, or go on after a pause; browsers allow it only while somebody taps. */
   wake() {
-    if (!this.on || document.hidden) return; const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+    if (!this.on || document.hidden || this.resting) return; const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
     if (!this.ctx) { try { const c = this.ctx = new A(), lim = c.createDynamicsCompressor(); lim.threshold.value = -14; lim.ratio.value = 6; lim.attack.value = 0.004; lim.connect(c.destination); this.out = c.createGain(); this.out.gain.value = 0; this.out.connect(lim); this.limiter = lim; // everything; world = what is around the player, quieter while reading
       this.world = c.createGain(); this.world.connect(this.out); for (const n of [...FIRST, ...Object.keys(MAKE).filter(k => !FIRST.includes(k))]) this.jobs.push([n, MAKE[n]()]); } catch (e) { this.ctx = null; return; } }
     if (this.ctx.state !== 'running') this.ctx.resume?.()?.catch?.(() => { });
   }
+  /** Quiet while the start page is open. */
+  rest(on) { this.resting = on; if (on) this.ctx?.suspend(); else this.wake(); }
   set(what, v) { this[what] = v; try { localStorage.setItem(KEY, JSON.stringify({ on: this.on, music: this.music })); } catch (e) { } if (this.on) this.wake(); }
   /** Calculate the sounds a little at a time. */
   work(ms) {

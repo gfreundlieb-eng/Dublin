@@ -531,3 +531,9 @@ Checked: Hunt played to the end with made-up other players, bad data ignored, ti
 Asked: character design: warm faces and details of direction A with the clear shapes and lines of direction B; expressive eyes, moving hair, jackets and backpacks, a bigger character editor
 Changed: js/figures.js: two finished characters, hair in locks (ponytail, curls), open parka, backpacks, rolled-up trousers, freckles, earrings; three extra bones that swing; dark line round people nearby, bigger eyes with a light in them, blinking, lifted heads; the arrows in the editor now turn the character (they turned the city), a button shows the face
 Checked: t52 (editor, other players, saving, teleport, swimming) and t44 to t51 without new errors; t45 seal/album and t44 fail in the same way before the change; drawing time +1 to +4 %; pictures from the front, behind and while running; not tried on a real tablet
+
+## Iteration 53: start page, guided routes, stamp map, class trip, page for teachers
+
+Asked: take over the start page, the three routes and the stamp map from the version made with another AI, and keep multiplayer, old saved games and the beautiful graphics
+Changed: js/shell.js and js/shellcss.js in a shadow root in front of the city; the city loads when it is opened and rests while the start page is open; a tourist helped in the city is a stamp on the map; result and plan can be copied (claude.ai blocks printing and downloads); links for teachers go to the public game; fonts are own files, nothing is loaded from outside; more careful wording of three facts; colours and headings of that version for the menus
+Checked: all 3 routes, 15 stamps, class trip, teacher page, into the city and back, old saved game, deleting everything, at 1024x700 and 390x780: no errors, no requests outside; t47 t50 t52 pass; not tried on a real tablet

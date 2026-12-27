@@ -84,3 +84,18 @@
 - path: assets/skies.bin.json
   sha256: d78214d1b735695f400fb97f00442f65dd9e8b2b8e4852e796a1744fe5677d15
   origin: cc0 # two photographed skies by Poly Haven, taken from the npm package @pmndrs/assets 1.7.0 (CC0-1.0), files hdri/sky.exr.js and hdri/dawn.exr.js; upper half only, 512 x 128, packed as RGBE
+- path: assets/nunito-400.woff
+  sha256: ff4e12cbd3c35511293968649c720662813d165cd51773171362700ecde83852
+  origin: licensed # Nunito, SIL Open Font License 1.1 (assets/fonts-OFL.txt), out of the version the user sent on 2026-12-27
+- path: assets/nunito-700.woff
+  sha256: de3fbe1731c6c5da17ca42b8fea7cb9c59a6fb3713bec5530e849bb53e304953
+  origin: licensed # Nunito, SIL Open Font License 1.1 (assets/fonts-OFL.txt), out of the version the user sent on 2026-12-27
+- path: assets/fraunces-700.woff
+  sha256: 27ab76cc5a58ffc249aa30022f0cae9fb4853e32b70f2beadcea066fe6fca2a3
+  origin: licensed # Fraunces, SIL Open Font License 1.1 (assets/fonts-OFL.txt), out of the version the user sent on 2026-12-27
+- path: assets/start.webp
+  sha256: 1d245f9a98223f782fe3111d2e0298ab18a0ef61f279abaa6242b3e3b2b7b72b
+  origin: ai # painted start page, out of the version the user made with another AI and sent on 2026-12-27; the tool is not named
+- path: assets/routes.webp
+  sha256: 20a8255119da60007244923560d6b7b526fd0a190af31a4d79f24d72d7559f3e
+  origin: ai # three painted route pictures, same source as start.webp

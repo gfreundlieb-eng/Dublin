@@ -36,7 +36,7 @@ export const SIGHTS = {
     text: [
       "The Book of Kells is one of Ireland's greatest treasures. [[Monks]] made it around the year 800, so it is more than 1,200 years old. It contains the four [[Gospels]] of the Bible in Latin.",
       "Nobody knows exactly where it was made: maybe on the Scottish island of Iona, maybe in Kells in Ireland, or partly in both places. It has 680 pages made of [[calfskin]].",
-      "Since 1661 the book has been at Trinity College. You can see it in the Old Library, but only two pages at a time – and no photos are allowed! The Long Room of the library is 65 metres long and holds 200,000 of the library's oldest books.",
+      "Since 1661 the book has been at Trinity College. You can see it in the Old Library, but only two pages at a time – and no photos are allowed! The Long Room of the library is 65 metres long.",
     ],
     facts: ['Monks made the Book of Kells around the year 800.', 'It contains the four Gospels in Latin.', 'It has been at Trinity College since 1661.'],
     check: { q: 'What is the Book of Kells?', a: ['A modern guidebook about Dublin.', 'A very old book with the four Gospels in Latin.', 'A book of Irish songs from 1916.'], correct: 1 },
@@ -46,7 +46,7 @@ export const SIGHTS = {
     text: [
       "O'Connell Street is Dublin's main street. Until 1924 it was called Sackville Street. Then it was [[renamed]] after Daniel O'Connell.",
       "Daniel O'Connell was an Irish [[nationalist]] leader in the 19th century. People called him “the Liberator”. His big [[monument]] stands at the south end of the street, near the river. It was [[unveiled]] in 1882.",
-      "In the same year the bridge next to the statue got its new name: O'Connell Bridge. People say it is the only traffic bridge in Europe that is wider than it is long!",
+      "In the same year the bridge next to the statue got its new name: O'Connell Bridge. The bridge is wider than it is long.",
     ],
     facts: ["O'Connell Street was called Sackville Street until 1924.", "It is named after Daniel O'Connell, “the Liberator”.", "O'Connell Bridge is wider than it is long."],
     check: { q: "What was the old name of O'Connell Street?", a: ['Sackville Street', 'Grafton Street', 'Liffey Street'], correct: 0 },
@@ -86,9 +86,9 @@ export const SIGHTS = {
     text: [
       "St Patrick's Cathedral was founded in 1191. It is the largest church in Ireland and has a 43-metre [[spire]]. It is named after Saint Patrick, the [[patron saint]] of Ireland.",
       "Jonathan Swift, the author of “Gulliver's Travels”, was the [[dean]] of the cathedral from 1713 to 1745. He is buried here.",
-      "The famous cathedral choir was founded in 1432. And the English expression “to chance your arm” (= to take a risk) comes from an old [[feud]] inside this church.",
+      "The famous cathedral choir was founded in 1432. A local story links the expression “to chance your arm” (to take a risk) to an old [[feud]] in this church.",
     ],
-    facts: ["St Patrick's was founded in 1191 – it is Ireland's largest church.", "Jonathan Swift, author of “Gulliver's Travels”, was its dean.", 'The expression “to chance your arm” comes from here.'],
+    facts: ["St Patrick's was founded in 1191 – it is Ireland's largest church.", "Jonathan Swift, author of “Gulliver's Travels”, was its dean.", 'A local story links this church to the phrase “to chance your arm”.'],
     check: { q: "Who was the dean of St Patrick's Cathedral?", a: ['Oscar Wilde', 'Jonathan Swift', 'Michael Collins'], correct: 1 },
   },
   // sources: Wikipedia (Guinness Storehouse; St. James's Gate Brewery), ireland.com (Tourism Ireland)
@@ -108,7 +108,7 @@ export const SIGHTS = {
     text: [
       "Croke Park is the biggest [[stadium]] in Ireland. It has space for 82,300 people. It is the home of the GAA, the organisation for Irish sports like [[hurling]] and Gaelic football.",
       "The GAA bought the ground in 1913. It is named after Archbishop Thomas Croke, one of the first [[patrons]] of the GAA.",
-      "Today Dublin is playing Galway at hurling. Each player has a wooden stick, the [[hurley]], and a helmet. They hit a small hard ball, the sliotar (say: “slitter”). If the ball goes over the [[crossbar]], the team gets one point. If it goes under the crossbar, it is a goal, and a goal is worth three points.",
+      "In the game Dublin is playing Galway at hurling. Each player has a wooden stick, the [[hurley]], and a helmet. They hit a small hard ball, the sliotar (say: “slitter”). If the ball goes over the [[crossbar]], the team gets one point. If it goes under the crossbar, it is a goal, and a goal is worth three points.",
       "Hurling is a very old Irish game. Since 2018 it has been on UNESCO's list of living [[heritage]]. At the north end is Hill 16, a [[terrace]] where the fans stand and sing.",
       "There is also a sad story. On 21 November 1920, during the Irish War of Independence, British forces shot into the crowd at a football match here. Fourteen people died. People remember this day as “Bloody Sunday”.",
     ],

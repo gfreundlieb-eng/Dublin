@@ -1,4 +1,5 @@
 // Dublin Explorer – main game
+import { shell } from './shell.js';
 import { Renderer } from './gl.js';
 import { Hurling } from './hurling.js';
 import { Swim } from './swim.js';
@@ -85,8 +86,8 @@ const DEFAULT_LOOK = { hat: 'none', body: 'f', skin: SKINS[1], hair: 'long', hai
 let S = { v: 1, name: '', look: { ...DEFAULT_LOOK }, started: false, visited: {}, checks: {}, helped: {}, points: 0, quiz: null, postcard: '', finished: false, target: null, pos: null, yaw: null };
 const photos = [];
 function loadSaved() { try { const t = localStorage.getItem(SAVE_KEY); if (t) { const o = JSON.parse(t); if (o && o.v === 1) { S = { ...S, ...o, look: { ...DEFAULT_LOOK, ...o.look } }; if (GFX[S.gfx]) setGraphics(S.gfx); } } } catch (e) { } }
-let saveT = 0;
-function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }, 300); }
+let saveT = 0, gone = false; // gone: the saved game was deleted on the start page
+function save() { clearTimeout(saveT); if (gone) return; saveT = setTimeout(() => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }, 300); }
 function boot(start) { const h = window.claude?.hot; if (h?.ready) h.ready(d => start(d)); else start(h?.data ?? {}); }
 
 // ---------------------------------------------------------------- renderer & world
@@ -103,7 +104,7 @@ let mode = 'load', dayEnv = null;
 async function main(hot) {
   loadSaved(); if (hot && hot.S) S = { ...S, ...hot.S };
   try { r = new Renderer(cv, { shadowSize: 2048 }); }
-  catch (e) { $('loadMsg').innerHTML = '<b>Sorry – this device cannot show 3D graphics (WebGL 2 is missing).</b><br>Please try a newer browser or another tablet.'; return; }
+  catch (e) { $('loadMsg').innerHTML = '<b>Sorry – this device cannot show 3D graphics (WebGL 2 is missing).</b><br>Please try a newer browser or another tablet. The guided routes work without 3D.<br><br><button class="home3" style="float:none">Guided routes</button>'; $('loadMsg').querySelector('button').onclick = () => shell.show('routes'); return; }
   resize(); addEventListener('resize', resize);
   let got = 0; const total = 4.72e6; const onBytes = n => { got += n; $('loadBar').style.width = Math.min(92, got / total * 92) + '%'; };
   try {
@@ -215,6 +216,7 @@ function openCreator() {
   mode = 'creator'; cam.creator = true; cam.face = player.yaw + 0.35; $('creator').classList.remove('hide'); $('rotBtns').classList.remove('hide'); $('hud').classList.add('hide');
   $('nameIn').value = S.name || ''; S.level = level(); renderOpts();
   $('rotL').onclick = () => { player.yaw += 0.6; }; $('rotR').onclick = () => { player.yaw -= 0.6; }; $('rotZ').onclick = () => { cam.zoom = !cam.zoom; $('rotZ').setAttribute('aria-pressed', cam.zoom); };
+  $('toHome').onclick = () => shell.show('home');
   $('startBtn').onclick = () => { S.name = ($('nameIn').value || '').trim().slice(0, 20) || 'Explorer'; S.started = true; save(); startGame(true); };
 }
 function renderOpts() {
@@ -288,7 +290,7 @@ function addPoints(n) { S.points += n; updateStats(); save(); }
 let nearDoor = null, held = null, boogie = 0;
 let last = performance.now(), fpsAcc = 0, fpsN = 0, fpsCheck = 0, nearAct = null, capture = false, emote = 'dance', elapsed = 0, speed = 0;
 function frame(now) {
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame); if (shell.open) { last = now; return; }
   const real = Math.min(1, (now - last) / 1000), dt = Math.min(0.05, real); last = now; elapsed += dt; r.time = elapsed;
   if (mode === 'game') { routes.tick(real); pass.tick(real, $('cheer')); }
   if (mode === 'game' || mode === 'creator') {
@@ -824,6 +826,7 @@ function openMenu() {
     <button class="btn sec" id="mSky">🌦️ Weather and time: ${weather.label} (tap to switch)</button>
     <button class="btn sec" id="mFest">🎉 Festival: ${festival.label} · ${festival.show()} (tap to switch)</button>
     <button class="btn sec" id="mMusic">🎵 Music: ${sound.music ? 'on' : 'off'} (tap to switch)</button>
+    <button class="btn sec" id="mStart">🏠 Start page, routes without 3D and stamp map</button>
     <button class="btn sec" id="mCredits">ℹ️ About this game</button>
     <button class="btn sec" id="mReset">↺ Start again (delete progress)</button>
     <button class="btn sec" data-close>Back to the game</button></div><p class="small" id="mSpeed">Speed: ${speed ? `${Math.round(speed)} pictures per second` : 'play for a few seconds, then look again'}</p></div>`, c => {
@@ -836,7 +839,7 @@ function openMenu() {
     c.querySelector('#mLevel').onclick = () => { S.level = level() === 'easy' ? 'challenge' : 'easy'; save(); openMenu(); };
     c.querySelector('#mGfx').onclick = () => { const all = Object.keys(GFX); setGraphics(all[(all.indexOf(S.gfx || 'auto') + 1) % all.length]); fpsAcc = fpsN = fpsCheck = 0; speed = 0; save(); resize(); setCrowdQuality(); openMenu(); };
     c.querySelector('#mMusic').onclick = () => { sound.set('music', !sound.music); openMenu(); };
-    c.querySelector('#mCredits').onclick = openCredits;
+    c.querySelector('#mStart').onclick = () => shell.show('home'); c.querySelector('#mCredits').onclick = openCredits;
     c.querySelector('#mReset').onclick = () => openModal(`${head('↺', 'Start again?')}<div class="body"><p>All your sights, points, quiz answers and your postcard will be deleted.</p><div class="btnrow"><button class="btn sec" data-close>No, keep my progress</button><button class="btn" id="yes" style="background:#c62828">Yes, delete everything</button></div></div>`, c2 => {
       c2.querySelector('#yes').onclick = () => { leave(); const name = S.name, look = S.look, lv = level(), read = S.read; S = { v: 1, name, look, read, level: lv, started: true, visited: {}, checks: {}, helped: {}, points: 0, quiz: null, postcard: '', finished: false, target: 'mission', pos: null, yaw: null };
         player.pos = [LAY.START.pos[0], 0, LAY.START.pos[1]]; player.yaw = LAY.START.yaw; cam.yaw = player.yaw + Math.PI; stage(); save(); updateStats(); closeModal(); toast('New game – good luck!'); }; });
@@ -938,6 +941,14 @@ function openCert(photoIdx) {
     <div class="btnrow" style="justify-content:center"><button class="btn" data-close>Back to the city</button></div></div>`);
 }
 
-addEventListener('pagehide', () => { if (player && mode === 'game') { S.pos = [...player.pos]; S.yaw = player.yaw; } try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } });
+addEventListener('pagehide', () => { if (gone || mode === 'load') return; if (player && mode === 'game') { S.pos = [...player.pos]; S.yaw = player.yaw; } try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } });
 window.__dbg = { hunt, learn, weather, get festival() { return festival; }, friends, get animals() { return animals; }, caseFile, stage, letters, games, pass, shop, safari, HUNT, takePhoto, world: () => safari.ui.world(), grid: () => grid, get clovers() { return clovers; }, doEmote, get boogie() { return [boogie, emote]; }, inside, enter, leave, ROOMS, get mode() { return mode; }, get map() { return cityMap; }, lore, LORE, words, chats, CHATS, talkers, get LEARN() { return words.all; }, get level() { return level(); }, get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, get life() { return life; }, get routes() { return routes; }, ride, takeDip, get dip() { return dip; }, sound, get ducks() { return ducks; }, get luas() { return luas; }, openLuas, voice, openTalk, cast, jump, tryJump, get mode() { return mode; } };
-boot(main);
+boot(hot => { // the city is built when somebody opens it; after an update of the page the game goes on where it was
+  let begun = false; sound.rest(true);
+  shell.link({
+    start() { sound.rest(false); if (begun) { last = performance.now(); return; } begun = true; main(hot); },
+    pause() { for (const k in keys) keys[k] = false; closeModal(); if (player && mode === 'game' && !inside.room) { S.pos = [...player.pos]; S.yaw = player.yaw; } if (begun) save(); sound.rest(true); },
+    forget() { gone = true; clearTimeout(saveT); return begun; },
+  });
+  if (hot?.S && shell.open) shell.hide();
+});
