@@ -620,4 +620,4 @@ Checked: t66, v66, t65, j65, t44-t52, t55, t57-t62, t64, f6, chat, tram2, gfx, m
 
 Asked: Build the five cosy ideas; people on the hostel sofa vanish into it; the guitarist's arm goes through the guitar.
 Changed: Mrs Kinsella and her window boxes that grow day by day, a bakery with six jokes, a book-swap shelf with six Dublin books, Sophie's yellow umbrella, raindrops that Pangur follows; 23 recordings. Seats: sitters moved forward in all rooms, on park benches and in the bay window, new sofas; arms at the guitar, drum and fiddle.
-Checked: t67 (six flows), sit (172 seated people in 16 rooms, 61 were wrong before, 0 now), t68 (arms and instruments, 43 on benches), all earlier tests on the shared copy, the artifact shell.
+Checked: t67 (six flows), sit (187 seated people in 16 rooms, 70 were wrong before, 0 now), t68 (arms and instruments, 43 on benches), all earlier tests on the shared copy, the artifact shell.
