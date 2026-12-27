@@ -6,6 +6,7 @@
 // three bones of their own and swing after the body. Everything is computed when the game loads; no extra files.
 import { m4 } from './math.js';
 import { buildCast } from './cast.js';
+import { buildMrG } from './mrg.js';
 
 const MID = [0, 1.715, -0.009]; // middle of the skull, as in hats.js
 const mix = (a, b, t) => a + (b - a) * t, sat = v => v < 0 ? 0 : v > 1 ? 1 : v, sm = (a, b, v) => { const t = sat((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -119,7 +120,7 @@ export function buildFigures(k, bones, far, dy, jacket, raw) {
   { // rolled-up trousers and laces
     const s = new Net(p => [[B(p[0] < 0 ? 'calf_r' : 'calf_l'), 1]]); for (const d of [1, -1]) s.grid((u, v) => { const a = u * Math.PI * 2, g = v * Math.PI * 2, r = 0.0815 + 0.008 * Math.cos(g); return [[d * 0.114 + Math.sin(a) * r, 0.2 + Math.sin(g) * 0.027 + 0.004 * Math.sin(a * 2 + 1), -0.064 + Math.cos(a) * (r + 0.002)]]; }, 24, 8, true); out.cuffs = s.mesh();
     const l = new Net(p => [[B(p[0] < 0 ? 'foot_r' : 'foot_l'), 1]]); for (const d of [1, -1]) for (const [y, z, w] of [[0.121, -0.022, 0.03], [0.108, 0.002, 0.031], [0.093, 0.027, 0.032]]) l.lock([[d * 0.125 - w, y - 0.017, z + 0.004], [d * 0.125 - w * 0.5, y + 0.0035, z], [d * 0.125 + w * 0.5, y + 0.0035, z], [d * 0.125 + w, y - 0.017, z + 0.004]].map(p => p.map((v, i) => i === 1 ? v : v * (male ? 1 : 0.97))), () => [0.0032, 0.0032], { n: 5, more: 2, side: [0, 0, 1] }); out.laces = l.mesh(); }
-  buildCast(out, { Net, on, dir, edge, cap, unit, cross, B, head, chest, male, neck, f, dy, jacket }, raw);
+  buildCast(out, { Net, on, dir, edge, cap, unit, cross, B, head, chest, male, neck, f, dy, jacket }, raw); buildMrG(out, { Net, on, cap, unit, head, chest, male, dy }, raw);
   return out;
 }
 

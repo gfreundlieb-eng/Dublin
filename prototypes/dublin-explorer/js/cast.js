@@ -4,6 +4,7 @@
 // The three friends, drawn after the person's own character pictures: Saoirse with long red waves and a fiddle, Tadhg
 // the old fisherman with a full white beard and a heavy navy coat, Zuzia with loose knots of hair, round glasses and
 // wide trousers. Here are their hair, clothes, faces, builds and gestures. Everything is computed when the game loads.
+import { drinks } from './mrg.js';
 import { SWAY } from './figures.js';
 
 const mix = (a, b, t) => a + (b - a) * t, sat = v => v < 0 ? 0 : v > 1 ? 1 : v, sm = (a, b, v) => { const t = sat((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -104,6 +105,7 @@ const G = {
 const near = (o, k, to, q) => { o[k] += (to - o[k]) * q; };
 /** Moves arms, head and face of one of the friends; called after the pose of the clip. ch.talks = speaks with the player just now. */
 export function manner(ch, dt) {
+  if (ch.look.manner === 'mrg') { if (ch.bar) drinks(ch, dt); return; }
   if (ch.look.prop === 'fiddle') { ch.act = null; ch.own.turn = -0.3; ch.chin(-0.1, 0.18); return; } // she is playing
   const g = G[ch.look.manner], m = ch.m, W = ch.world, M = ch.act ||= { i: 0, t: 0, list: null, r: { w: 0, p: null }, l: { w: 0, p: null }, h: [0, 0, 0], m: [0, 0], j: 0 }, talk = ch.cur.clip === 'talk', list = talk ? g.talk : g.rest; if (M.list !== list) { M.list = list; M.i = 0; M.t = 0; }
   M.t += dt; let c = list[M.i]; if (M.t > c.s) { M.t = 0; M.i = (M.i + 1) % list.length; c = list[M.i]; } const q = Math.min(1, dt * 4.5), book = ch.look.prop === 'journal', beat = talk ? Math.sin(M.t * 5.2) * 0.018 : 0;

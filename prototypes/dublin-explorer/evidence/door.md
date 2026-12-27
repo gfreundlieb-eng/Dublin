@@ -627,3 +627,9 @@ Checked: t67 (six flows), sit (187 seated people in 16 rooms, 70 were wrong befo
 Asked: Build the five new cosy ideas one after the other.
 Changed: Washing line with Nuala and three lost socks, a candle that lights the windows along the river house by house with a soft light around each flame, a robin that comes when you stand still with a scone, postcards home into the green post box with an answer the next day, tea with Mrs Kinsella when all flowers bloom; 16 recordings, five badges. Fixed on the way: a cosy label hid every new action, a talk nearby hid the sock.
 Checked: t69 (six flows and the recordings), counts in t61 and t65 raised after checking, all earlier tests on the shared copy, the artifact shell, cards at phone size.
+
+## Iteration 69: Mr. G at the bar of every pub
+
+Asked: Build me into the game from photos as Mr. G, who sits at the bar of every pub; moustache down to the lip, no chin beard, a mullet with a middle parting.
+Changed: js/mrg.js: his figure (hair, moustache, open hooded jacket over a striped shirt without real logos, wide jeans, boots), a slow sip every few seconds, ten talks, one per pub, the last one in the last pub. No marker, no entry in help or notes: one has to notice him. The photos are not in the repository. No voice yet.
+Checked: t70 (all ten pubs: reachable, talks, glass in the hand, saved), sit, the earlier tests on the shared copy, the artifact shell.
