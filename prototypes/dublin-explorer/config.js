@@ -106,6 +106,11 @@ window.CONFIG = {
   bus_speed: { value: 16, min: 4, max: 30, step: 1 }, // how fast the bus to Glendalough drives, metres per second
   break_wait: { value: 40, min: 10, max: 120, step: 5 }, // how long the bus to the west waits at the rest stop, seconds
   sunset_wait: { value: 48, min: 10, max: 180, step: 2 }, // from sitting down on the last bench until the sun has gone, seconds
+  scones_sights: { value: 3, min: 0, max: 17, step: 1 }, // sights one has to visit before Sophie bakes scones in the lounge
+  puddle_goal: { value: 10, min: 3, max: 50, step: 1 }, // puddles to jump into with the borrowed wellies
+  puddle_apart: { value: 2.5, min: 0.5, max: 8, step: 0.5 }, // how far away the next puddle has to be, metres
+  puddle_splash: { value: 1.2, min: 0.4, max: 2.5, step: 0.1 }, // how high and wide the water jumps out of a puddle
+  puddle_reach: { value: 2.4, min: 0, max: 6, step: 0.2 }, // how close somebody has to stand to get wet, metres
   cow_walk: { value: 7, min: 2, max: 20, step: 1 }, // how long the cow on the cliff path needs to make room, seconds
   wind: { value: 1, min: 0, max: 2, step: 0.05 }, // the wind on the Cliffs of Moher: hair, jackets, grass, its sound
   bus_leg: { value: 360, min: 80, max: 900, step: 10 }, // from one stop of the bus to the next, metres

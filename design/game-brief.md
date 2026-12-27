@@ -129,6 +129,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Glendalough gemütlich: Stempelheft, nasse Socken und Bramble, Kakao unter Sternen, Handschuhe von Breda (iteration 81)
 - [x] Tagesausflug zu den Cliffs of Moher: Busfahrt nach Westen, Klippenweg mit Wind, O'Brien's Tower, zwei Pubs in Doolin und Sonnenuntergang mit allen (iteration 82)
 - [x] Cliffs of Moher: Kuh auf dem Weg, glatter Stein, Carmels Lied, Postkarte von Hank (iteration 83)
+- [x] Hostel-Abende: Finns Drachen, Sophies Scones, gelbe Gummistiefel für Pfützen, Gästebuchseite nach jedem Ausflug (iteration 84)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

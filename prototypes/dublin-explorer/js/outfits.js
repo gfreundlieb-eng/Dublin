@@ -101,7 +101,7 @@ export const HOLD = {
 /** Colours of each thing, by the place numbers used below. */
 export const PAINT = {
   wig: ['#ece7da', '#d8d1c0'], shoe: ['#f2f2f2', '#cfcabf'], cap: ['#3b3a38'], beanie: ['#2c3a5a'], santa: ['#b5121b', '#e8e6e0'], tophat: ['#0f7a43', '#14161a', '#e3b23c'], witch: ['#1c1824', '#e0701a'], garda: ['#141a30', '#0b0d14', '#c9ccd2'], umbrella: ['#17181d', '#8a8d92', '#3a2a1c'],
-  bag: ['#a51d24', '#e2ded2'], phone: ['#16181c', '#9fc4e8'], guitar: ['#c98a45', '#3a2416', '#15120f', '#22242a'], hood: ['#ffffff'], collar: ['#ffffff'],
+  welly: ['#eab61e', '#c8961a'], bag: ['#a51d24', '#e2ded2'], phone: ['#16181c', '#9fc4e8'], guitar: ['#c98a45', '#3a2416', '#15120f', '#22242a'], hood: ['#ffffff'], collar: ['#ffffff'],
   helmet: ['#1b2a55', '#c9ccd2'], hurley: ['#d9b47c', '#2b2f38'], flag: ['#6fb7e6', '#8a6a44'], tricolor: ['#0f8a4d', '#8a6a44', '#f4f2ea', '#f08a24'], cup: ['#b3262e', '#efe9dc'], stout: ['#120a07', '#f0e2c0'], fiddle: ['#8a4a20', '#1b120e', '#e8dcc0'], bodhran: ['#6b3a1c', '#ead9b4', '#5a2f16'], scarf: ['#8c2f39'], glasses: ['#1c1a1a'],
 };
 
@@ -156,6 +156,8 @@ export function buildOutfits(prims, k, bones) {
       s.rings([[0.095, 0.05, 0.062, -0.086, e * 0.123 * f], [0.178, 0.051, 0.06, -0.085, e * 0.122 * f]], 8);
       s.reg = 1; const w = 0.006, sole = ([z, x0, x1], side, y) => [e * f * (side ? x1 + w : x0 - w), y, z * f + (z < -0.155 ? -w : z > 0.13 ? w : 0)]; for (let i = 0; i + 1 < L.length; i++) { const [p, q] = [L[i], L[i + 1]]; face(sole(p, 1, 0.024), sole(q, 1, 0.024), sole(q, 1, 0), sole(p, 1, 0)); face(sole(q, 0, 0.024), sole(p, 0, 0.024), sole(p, 0, 0), sole(q, 0, 0)); face(sole(p, 0, 0.024), sole(q, 0, 0.024), sole(q, 1, 0.024), sole(p, 1, 0.024)); }
       face(sole(L[0], 0, 0.024), sole(L[0], 1, 0.024), sole(L[0], 1, 0), sole(L[0], 0, 0)); face(sole(L[Z], 1, 0.024), sole(L[Z], 0, 0.024), sole(L[Z], 0, 0), sole(L[Z], 1, 0)); } out.shoe = s.mesh(); }
+  // wellies: the shaft of a rubber boot over the trousers; the foot is the shoe
+  { const s = new Shape((x, y) => { const e = x < 0 ? 'r' : 'l', t = sat((0.17 - y) / 0.1) * 0.6; return [[B('calf_' + e), 1 - t], [B('foot_' + e), t]]; }), f = k === 'm' ? 1 : 0.97; for (const e of [1, -1]) { const c = e * 0.12 * f; s.reg = 0; s.rings([[0.085, 0.062, 0.085, -0.074, c], [0.14, 0.069, 0.087, -0.071, c], [0.24, 0.081, 0.099, -0.064, c], [0.355, 0.087, 0.102, -0.062, c]], 10); s.reg = 1; s.rings([[0.345, 0.091, 0.106, -0.062, c], [0.375, 0.092, 0.107, -0.062, c]], 10); s.rings([[0.375, 0.092, 0.107, -0.062, c], [0.372, 0.05, 0.06, -0.062, c]], 10); } out.welly = s.mesh(); }
   return out;
 }
 
