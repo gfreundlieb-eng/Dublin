@@ -14,6 +14,8 @@ export const SCENES = {
   day: { icon: '🌤️', name: 'Sunny day', light: 'day', over: { evening: 0, rain: 0 }, tell: ["What a lovely day! It's sunny and quite mild.", 'mild = mild, quite = ziemlich'] },
   storm: { icon: '⛈️', name: 'Heavy rain', light: 'storm', over: { rain: 2.6, wet_ground: 1.3, mist_mood: 0, photo_sky: 0.25 }, tell: ["It's bucketing down! That's what the Irish say when it rains cats and dogs.", "it's bucketing down = es schüttet"] },
 };
+/** In how many windows there is light: when the scene begins, and later. One after the other they are switched on, or off. */
+const HOME = { rain: [0.27, 0.5], dusk: [0.4, 0.6], night: [0.66, 0.42], mist: [0.2, 0.08], day: [0, 0], storm: [0.42, 0.62] };
 const ROUND = ['rain', 'dusk', 'night', 'mist', 'day', 'storm'];
 
 export class Weather {
@@ -22,14 +24,16 @@ export class Weather {
   get mode() { return this.ui.S().sky || 'auto'; }
   get label() { const s = SCENES[this.now]; return this.mode === 'auto' ? `changing – now ${s.icon} ${s.name.toLowerCase()}` : `always ${s.icon} ${s.name.toLowerCase()}`; }
   /** Straight to a scene. */
-  set(k) { const s = SCENES[k]; this.now = k; this.over = s.over; this.t = 0; setLight(s.light || null); }
+  set(k) { const s = SCENES[k]; this.now = k; this.over = s.over; this.t = 0; this.lit = 0; setLight(s.light || null); }
   /** To a scene behind a short black page; tell = say it. */
   to(k, tell = false) { if (k === this.now) return; const f = this.ui.fade; f.style.transition = 'opacity .5s'; f.classList.add('on'); clearTimeout(this.wait); this.wait = setTimeout(() => { this.set(k); f.style.transition = ''; f.classList.remove('on'); const [en, de] = SCENES[k].tell; if (tell) this.ui.toast(`${SCENES[k].icon} ${en}${this.ui.easy() ? ` (${de})` : ''}`); }, 520); }
   /** What it should be now: a festival first, then the player's choice, then the round. */
   want() { return this.force || (this.mode === 'auto' ? this.now : this.mode); }
+  /** The part of the windows that are lit now. */
+  get home() { const [a, b] = HOME[this.now], k = Math.min(1, (this.lit || 0) / (this.ui.lights() * 60)); return a + (b - a) * k; }
   start() { const k = this.want(); if (k !== this.now) this.set(k); }
   /** quiet = nobody reads or rides, so it may change. */
-  update(dt, quiet) { if (!quiet) return; const k = this.want(); if (k !== this.now) { this.t = 0; if (!this.busy) { this.busy = true; this.to(k); setTimeout(() => this.busy = false, 900); } return; } if (this.force || this.mode !== 'auto') return; this.t += dt; if (this.t > this.ui.minutes() * 60) { this.t = 0; this.to(ROUND[(ROUND.indexOf(this.now) + 1) % ROUND.length], true); } }
+  update(dt, quiet) { this.lit = (this.lit || 0) + dt; if (!quiet) return; const k = this.want(); if (k !== this.now) { this.t = 0; if (!this.busy) { this.busy = true; this.to(k); setTimeout(() => this.busy = false, 900); } return; } if (this.force || this.mode !== 'auto') return; this.t += dt; if (this.t > this.ui.minutes() * 60) { this.t = 0; this.to(ROUND[(ROUND.indexOf(this.now) + 1) % ROUND.length], true); } }
   /** The next choice of the button in the menu. */
   step() { const all = ['auto', ...ROUND], s = this.ui.S(); s.sky = all[(all.indexOf(this.mode) + 1) % all.length]; this.ui.save(); this.force = null; if (s.sky !== 'auto') this.set(s.sky); }
 }

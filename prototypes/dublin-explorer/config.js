@@ -52,6 +52,9 @@ window.CONFIG = {
   bike_turn: { value: 2.8, min: 0.8, max: 5, step: 0.1 }, // how fast a bike takes a curve
   bike_push: { value: 1.3, min: 0.3, max: 5, step: 0.1 }, // how fast it gets going
   pocket_money: { value: 25, min: 10, max: 60, step: 1 }, // euros for each day of the trip
+  chimney_smoke: { value: 1.6, min: 0, max: 3, step: 0.1 }, // how much smoke rises above the houses
+  lights_minutes: { value: 4, min: 0.5, max: 20, step: 0.5 }, // until all who are at home have switched on the light
+  cat_walk: { value: 45, min: 10, max: 150, step: 5 }, // how far from the hostel Pangur the cat walks with you (metres in the game)
   let_through: { value: 0.6, min: 0.2, max: 3, step: 0.1 }, // seconds until people make way when somebody is stuck behind them
   points_quay: { value: 10, min: 0, max: 50, step: 5 }, // for each small meeting on the way along the river
   points_evening: { value: 25, min: 0, max: 100, step: 5 }, // for telling Sophie about the day

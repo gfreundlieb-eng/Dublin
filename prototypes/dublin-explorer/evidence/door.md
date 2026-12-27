@@ -609,3 +609,9 @@ Checked: t64 on the folder and on dist: rent, ride from the hostel to Temple Bar
 Asked: Life on the way along the river (coffee cart, gull, angler, barristers, a visitor who asks the way), then souvenirs in the bike basket, a cat at the hostel and Sophie at the window with cocoa.
 Changed: New js/quays.js and js/place.js. A coffee cart on Smithfield Square, an angler with a small fishing game, two barristers with wigs at the Four Courts, a boy whose chips a gull steals, a visitor with a small map. A bay window at the hostel with a sleeping cat; Sophie sits there after lunch and dinner. The last five souvenirs lie in the bike basket. Two badges. Also fixed: in a narrow gap a passer-by and the player could block each other for good; now people make way after 0.6 s (let_through).
 Checked: t65 and j65 (new), t44-t52, t55, t57-t62, t64, f6, chat, tram2, gfx, miss, m2, g62, shell, pub pass, no errors. Looked at in 1024x700 and cards in 390x780. Not tested: a real tablet, two real players; the new lines have no recorded voices.
+
+## Iteration 66: voices on the quays and the cosy ideas
+
+Asked: Record the people on the quays; build the other cosy ideas
+Changed: 32 recorded lines for Mick, Fiona, Ms Hegarty, Oisin, Lucia and Cormac (pack quays); Pangur walks along once a day and goes home; keepsakes of Mick's catches on the sill; Cormac plays under Merchant's Arch in the rain, a coin costs 1 euro; more chimney smoke; lights go on one after the other
+Checked: t66, v66, t65, j65, t44-t52, t55, t57-t62, t64, f6, chat, tram2, gfx, miss, m2, g62, shell, pub on the dist copy; pictures at 1024x700. Found and fixed: the last line of Ms Hegarty was cut off. The picture tool wrongly left out houses, because it answered the question for hidden pieces with an empty picture; repaired in the tool, the game was right

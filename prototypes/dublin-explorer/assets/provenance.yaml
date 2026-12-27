@@ -103,7 +103,7 @@
   sha256: 6c902184b7939afe1cbc6f83ef27083c7ad6e4e215e63316fd58a36e1a64ad2e
   origin: ai # 28 sounds (rain, city, voices, steps, bells, animals, vehicles, fire), tool: ElevenLabs eleven_text_to_sound_v3, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices.json
-  sha256: 461aa58781041424c60b1e837e78bd25c228c7430053dd41b9b0b41ad4217d82
+  sha256: 0d21dc24528d06c9fc334e55a7783a92171e3f32cf97d9ee13191b5bcd206640
   origin: ai # index of the recorded voices, made by script
 - path: assets/voices_byrne.bin.json
   sha256: 5cf499b63ca1a8f088428cf4f8f566e29fd381a905dc25a662ac9395d15bac35
@@ -201,3 +201,6 @@
 - path: assets/voices_sight_trinity.bin.json
   sha256: 569a59f161733c4c7f3786e7d902ae709cb2585fa3c1875a712f04d73ef546b3
   origin: ai # the narrator reads a sight, tool: ElevenLabs eleven_v4 with the voice "Connor" from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
+- path: assets/voices_quays.bin.json
+  sha256: c4773514e487203a87c08ca5f1f66a77008abbea5dc9d5bcbde7c0d93e61b636
+  origin: ai # recorded lines of the people on the quays, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg

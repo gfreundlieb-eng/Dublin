@@ -31,6 +31,7 @@ export const envFor = (day, on, mood = 0) => { if (light) return light; if (!on 
 export const EVENING = `
 uniform vec4 uEve; // evening on (0/1), wet ground, PS2 look, time in seconds
 uniform vec4 uLamp[${LAMPS}]; uniform float uLampGlow; // place and strength of the nearest lights
+uniform float uHome; // in how many of the windows somebody has switched on the light
 const vec3 WARM = vec3(1.0, 0.56, 0.2);
 float dice(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 vec3 lampLight(vec3 p, vec3 n){
@@ -102,7 +103,7 @@ precision mediump float; in float vA; uniform vec3 uCol; out vec4 o; void main()
 export class Evening {
   constructor(r) {
     this.r = r; const gl = r.gl; this.rain = r.prog(RAIN_VS, RAIN_FS); this.slots = [null, null]; this.waterOn = 0; this.waterY = -2.4; this.clip = 0.16;
-    this.lamps = new Float32Array(LAMPS * 4); this.set = [0, 0, 0, 0]; this.glow = 0; this.mood = 0; this.mirrorOn = false; this.drawing = false; this.vp = m4.create(); this.inv = m4.create(); this.target(0, 1, 1);
+    this.lamps = new Float32Array(LAMPS * 4); this.set = [0, 0, 0, 0]; this.home = 0.4; this.glow = 0; this.mood = 0; this.mirrorOn = false; this.drawing = false; this.vp = m4.create(); this.inv = m4.create(); this.target(0, 1, 1);
   }
   /** The picture of a mirror: slot 0 = the wet ground, 1 = the water. */
   target(slot, w, h) {
@@ -120,7 +121,7 @@ export class Evening {
     near.slice(0, LAMPS).forEach(([d, l], i) => { this.lamps.set([l[0], l[1], l[2], l[3] * Math.min(1, Math.max(0, (edge - d) / (edge * 0.25)))], i * 4); });
   }
   uniforms(u) {
-    const gl = this.r.gl; gl.uniform4f(u.uEve, ...this.set.slice(0, 3), this.r.time); gl.uniform4fv(u.uLamp, this.lamps); gl.uniform1f(u.uLampGlow, this.glow);
+    const gl = this.r.gl; gl.uniform4f(u.uEve, ...this.set.slice(0, 3), this.r.time); gl.uniform4fv(u.uLamp, this.lamps); gl.uniform1f(u.uLampGlow, this.glow); if (u.uHome) gl.uniform1f(u.uHome, this.home);
     if (u.uMirror && !u.uFoam) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, this.drawing ? this.r.ao.tex[2] : this.slots[0].tex); gl.uniform1i(u.uMirror, 6); gl.uniform1f(u.uMirrorSet, this.mirrorOn && !this.drawing ? 1 + this.mood : 0); gl.uniformMatrix4fv(u.uMirrorVP, false, this.slots[0].vp || this.vp); }
     if (u.uClipY) gl.uniform1f(u.uClipY, this.drawing ? this.clip : -1000); // the ground itself (up to 15 cm high) must not hide what it mirrors
   }

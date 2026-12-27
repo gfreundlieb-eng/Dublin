@@ -42,6 +42,7 @@ export class Purse {
   pay(i) { const d = this.day; if (i.cents > d.left) return false; d.left -= i.cents; d.log.push([i.id, i.cents, i.kind, i.say]); this.ui.paid?.(i); this.ui.save(); this.shown(); this.ui.did('spend'); return true; }
   /** What one can eat or buy in this house. */
   menu(id, pub, title) {
+    this.at = id === 'cart' ? 'kate' : '';
     const { openModal, head, esc } = this.ui, l = menuOf(id, pub), left = this.day.left;
     openModal(`${head('💶', title, `You have ${eur(left)} left today.`)}<div class="body"><div class="wares">${l.map(i => `<div><b>${i.icon}</b><strong>${esc(i.name)}</strong><span>${eur(i.cents)}${i.kind === 'meal' ? ' · a meal' : ''}</span><button class="btn" data-i="${i.id}" ${i.cents > left ? 'disabled' : ''}>${i.cents > left ? '🔒 Too expensive' : 'Order'}</button></div>`).join('')}</div>
       <p class="small">Your money has to last for lunch and dinner. What you save is yours tomorrow, too.</p><div class="btnrow"><button class="btn sec" data-close>Not now, thanks</button></div></div>`, c => c.querySelectorAll('[data-i]').forEach(b => b.onclick = () => this.order(l.find(i => i.id === b.dataset.i), () => this.menu(id, pub, title))));
@@ -49,16 +50,16 @@ export class Purse {
   /** Say it politely, then pay. done = what comes after that, back = where the card came from. */
   order(i, back, done = null) {
     const n = this.day.log.length + this.days(), q = ASK[n % ASK.length];
-    this.quiz({ icon: i.icon, title: i.name, sub: `${eur(i.cents)} · at the counter`, say: 'Hiya! What can I get you?', ask: 'What do you say?', a: q.a(i.say), no: q.no, key: i.id + n, back }, () => this.counter(i, done));
+    this.quiz({ icon: i.icon, title: i.name, sub: `${eur(i.cents)} · at the counter`, say: 'Hiya! What can I get you?', who: this.at, ask: 'What do you say?', a: q.a(i.say), no: q.no, key: i.id + n, back }, () => this.counter(i, done));
   }
   /** The price, a note, and the change to check. */
   counter(i, done) {
     const d = this.day, note = [500, 1000, 2000, 5000].find(v => v >= i.cents), back = note - i.cents, exact = !back || note > d.left, end = () => { this.pay(i); this.receipt(i, done); }; if (exact) return end();
     const wrong = [back + 100, back >= 100 ? back - 50 : back + 50], easy = this.ui.easy();
-    this.quiz({ icon: '💶', title: 'Check your change', sub: i.name, say: `That's ${eur(i.cents)}, please.`, ask: `You pay with a ${eur(note).replace('.00', '')} note. How much change do you get?`, hint: easy ? `${eur(note)} − ${eur(i.cents)} = ?` : '', a: [back, ...wrong].map(eur), no: `Work it out: ${eur(note)} minus ${eur(i.cents)}.`, key: 'change' + i.id + d.log.length }, end);
+    this.quiz({ icon: '💶', title: 'Check your change', sub: i.name, say: `That's ${eur(i.cents)}, please.`, who: this.at, ask: `You pay with a ${eur(note).replace('.00', '')} note. How much change do you get?`, hint: easy ? `${eur(note)} − ${eur(i.cents)} = ?` : '', a: [back, ...wrong].map(eur), no: `Work it out: ${eur(note)} minus ${eur(i.cents)}.`, key: 'change' + i.id + d.log.length }, end);
   }
   receipt(i, done) {
-    const { openModal, head, esc, sound, hold } = this.ui, left = this.day.left, m = this.meals().length; sound.play('found', 0.5); if (i.kind !== 'bike') hold(i.kind === 'gift' ? 'bag' : i.kind === 'meal' ? 'bag' : 'cup');
+    const { openModal, head, esc, sound, hold } = this.ui, left = this.day.left, m = this.meals().length; sound.play('found', 0.5); if (i.kind !== 'bike' && i.kind !== 'coin') hold(i.kind === 'gift' ? 'bag' : i.kind === 'meal' ? 'bag' : 'cup');
     const line = i.kind === 'meal' ? m === 1 ? 'That was your lunch. ✓' : m === 2 ? 'That was your dinner. ✓ Now go back to the hostel and tell Sophie about your day.' : 'You were really hungry!' : i.kind === 'gift' ? 'A nice present to take home.' : i.kind === 'bike' ? 'You can take a bike at every station today.' : 'Enjoy it!';
     openModal(`${head(i.icon, 'Here you are!', i.name)}<div class="body"><div class="stamp">✓ Paid: ${eur(i.cents)}</div><p>${esc(line)}</p><p><b>You have ${eur(left)} left.</b></p><div class="btnrow"><button class="btn" id="pOk">${done ? '🚲 Get on the bike' : 'Thanks! Bye!'}</button></div></div>`, c => { c.querySelector('#pOk').onclick = () => { this.ui.closeModal(); done?.(); }; });
   }
@@ -66,7 +67,7 @@ export class Purse {
   quiz(q, next) {
     const { openModal, head, esc, answers, sound, canSpeak, say } = this.ui;
     openModal(`${head(q.icon, q.title, q.sub)}<div class="body"><div class="tour"><div class="av">${q.face || '🧑‍💼'}</div><div class="bubble"><span>“${esc(q.say)}”</span></div></div><div class="q"><h3>${esc(q.ask)}</h3>${q.hint ? `<p>${esc(q.hint)}</p>` : ''}${q.extra || ''}<div class="ans">${answers(q.a, q.key)}</div><div class="fb" aria-live="polite"></div></div><div class="btnrow"><button class="btn hide" id="pNext">Go on ➜</button><button class="btn sec" id="pBack">${q.back ? 'Back' : 'Later'}</button></div></div>`, c => {
-      const fb = c.querySelector('.fb'), go = c.querySelector('#pNext'); let over = false; if (canSpeak()) say(q.say, { body: q.body || 'f' }); c.querySelector('#pBack').onclick = () => q.back ? q.back() : this.ui.closeModal();
+      const fb = c.querySelector('.fb'), go = c.querySelector('#pNext'); let over = false; if (canSpeak()) say(q.say, { body: q.body || 'f', who: q.who || '' }); c.querySelector('#pBack').onclick = () => q.back ? q.back() : this.ui.closeModal();
       c.querySelectorAll('.ans button').forEach(b => b.onclick = () => { if (over) return; if (+b.dataset.i) { sound.play('wrong', 0.6); b.classList.add('no'); fb.textContent = '✗ ' + q.no; return; } over = true; sound.play('right', 0.6); b.classList.add('ok'); fb.textContent = '✓ Correct!'; go.classList.remove('hide'); go.focus(); go.onclick = next; });
     });
   }
