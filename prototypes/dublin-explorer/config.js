@@ -72,6 +72,9 @@ window.CONFIG = {
   postcard_words: { value: 60, min: 10, max: 200, step: 5 }, // Challenge: least words of the postcard
   map_zoom_max: { value: 12, min: 2, max: 20, step: 1 }, // how close the map can go
   map_zoom_start: { value: 1, min: 1, max: 12, step: 0.5 }, // 1 = the map opens as wide as it fits, more = close to you
+  ink_line: { value: 1, min: 0, max: 3, step: 0.1 }, // the dark line round people who are near, 0 = none
+  eye_size: { value: 0.32, min: 0, max: 0.6, step: 0.02 }, // how much bigger the eyes are than in the model
+  swing: { value: 1, min: 0, max: 2, step: 0.1 }, // how much hair, parka and backpack swing after the body, 0 = stiff
   points_find: { value: 3, min: 0, max: 50, step: 1 }, // something found inside a house, once
   room_light: { value: 1, min: 0.3, max: 2, step: 0.05 }, // how bright the lamps inside the houses are
   room_camera: { value: 3.6, min: 1.5, max: 6, step: 0.1 }, // how far behind you the camera stays inside a house

@@ -62,7 +62,7 @@ canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
 .rot{position:fixed;right:18px;bottom:18px;z-index:21;display:flex;gap:8px}
 .rot button{width:54px;height:54px;border-radius:50%;background:#000a;color:#fff;font-size:24px}
 @media (max-height:480px) and (orientation:landscape){#creator header{padding:8px 18px}#creator header h2{font-size:21px}#creator header p{display:none}#creator footer{flex-direction:row;align-items:flex-end;padding:8px 14px 10px}#creator footer label{flex:1 1 90px;min-width:0}#creator footer .big{flex:none;width:auto;font-size:16px;padding:0 14px;min-height:48px;height:48px}}
-@media (max-width:700px) and (orientation:portrait){#creator{top:auto;height:58%;width:100%}.rot{top:14px;bottom:auto}}
+@media (max-width:700px) and (orientation:portrait){#creator{top:auto;height:58%;width:100%}.rot{bottom:calc(58% + 10px);right:10px;flex-direction:column}}
 </style>
 <section id="creator" class="hide" aria-label="Create your character">
   <header><h2>Create your explorer</h2><p>Choose how you look. Your character will walk through Dublin.</p></header>
@@ -72,7 +72,7 @@ canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
     <button class="big" id="startBtn">Start exploring ➜</button>
   </footer>
 </section>
-<div class="rot hide" id="rotBtns"><button id="rotL" aria-label="Turn left">⟲</button><button id="rotR" aria-label="Turn right">⟳</button></div>
+<div class="rot hide" id="rotBtns"><button id="rotL" aria-label="Turn left">⟲</button><button id="rotZ" aria-label="Look at the face" aria-pressed="false">🔍</button><button id="rotR" aria-label="Turn right">⟳</button></div>
 
 <!-- HUD -->
 <style>

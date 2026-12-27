@@ -178,7 +178,7 @@ export const BUSKER = { top: 'jacket', topCol: '#28345c', shirtCol: '#1e2026', b
 
 /** What makes one person look different from the next: shape of the face, cloth, small things. Worked out from the look, so a person always stays the same. */
 export function traits(look) {
-  if (!look.shirtCol && !look.vary) return { face: [0, 0, 0, 0], mood: [0.5, 0], cloth: [1, 2], tie: 0 }; // the player and other players
+  if (!look.shirtCol && !look.vary) return { face: [0, 0, 0, 0], mood: [2.1, 1.1], cloth: [1, 2], tie: 0 }; // the player and other players
   let h = 2166136261; for (const c of JSON.stringify([look.skin, look.hair, look.hairCol, look.topCol, look.bottomCol, look.shoeCol, look.vary])) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
   const R = () => { h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; h = Math.imul(h ^ (h >>> 13), 3266489917) >>> 0; h = (h + 0x9e3779b9) >>> 0; return h / 4294967296; }, w = a => (R() - 0.5) * 2 * a; R();
   const suit = ['#26282f', '#2a3350', '#40362e'].includes(look.topCol) && look.top === 'jacket', q = R(), top = suit ? 3 : look.top === 'coat' ? (q < 0.6 ? 3 : 0) : look.top === 'jacket' ? (q < 0.45 ? 4 : q < 0.65 ? 2 : q < 0.85 ? 3 : 0) : look.top === 'long' ? (q < 0.65 ? 1 : 5) : look.top === 'hoodie' ? (q < 0.2 ? 1 : 0) : 0;

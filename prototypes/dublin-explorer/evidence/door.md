@@ -525,3 +525,9 @@ Checked: All 21 letters found, all six kinds of weather, people get their own cl
 Asked: Ideas 15 and 16 of the list
 Changed: js/hunt.js: two teams, eight clues, ten minutes, ready-made sentences for the team, alone against the clock; js/multi.js sends and checks it; js/learn.js: five skills, hard words and hard questions, text for the teacher; a festival find no longer hides the conversation with Ciara
 Checked: Hunt played to the end with made-up other players, bad data ignored, time over; overview, copying, practising hard words; older tests again; not tried with real other players; picture it51-hunt-learn.png
+
+## Iteration 52: Robin and Alex, contours, moving hair and backpacks
+
+Asked: character design: warm faces and details of direction A with the clear shapes and lines of direction B; expressive eyes, moving hair, jackets and backpacks, a bigger character editor
+Changed: js/figures.js: two finished characters, hair in locks (ponytail, curls), open parka, backpacks, rolled-up trousers, freckles, earrings; three extra bones that swing; dark line round people nearby, bigger eyes with a light in them, blinking, lifted heads; the arrows in the editor now turn the character (they turned the city), a button shows the face
+Checked: t52 (editor, other players, saving, teleport, swimming) and t44 to t51 without new errors; t45 seal/album and t44 fail in the same way before the change; drawing time +1 to +4 %; pictures from the front, behind and while running; not tried on a real tablet
