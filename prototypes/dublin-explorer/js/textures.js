@@ -1,5 +1,6 @@
 // Procedural texture array (512x512 layers). Non-cutout layers: alpha 1 = keep colour, alpha 0.5 = tinted by vertex colour.
 import { paintBoards } from './cars.js';
+import { paintChalk } from './chalk.js';
 import { rng } from './math.js';
 import { paintPubs } from './pubsigns.js';
 import { paintRooms } from './roomart.js';
@@ -9,9 +10,9 @@ export const S = 512;
 export const L = {
   white: 0, kenney: 1, brickBay: 2, brickBay2: 3, renderBay: 4, shop: 5, door: 6, pub: 7, granite: 8, portland: 9, classicBay: 10,
   slate: 11, cobble: 12, paving: 13, asphalt: 14, grass: 15, brick: 16, gothic: 17, signs: 18, rubble: 19, copper: 20, wood: 21, gravel: 22, info: 23,
-  leaves: 24, railing: 25, flowers: 26, bunting: 27, signs2: 28, autumn: 29, fallen: 30, fans: 31, croke: 32, sea: 33, town: 34, pubs: 35, pubart: 36, books: 37, decor: 38, vellum: 39, plank: 40, names: 41, goods: 42,
+  leaves: 24, railing: 25, flowers: 26, bunting: 27, signs2: 28, autumn: 29, fallen: 30, fans: 31, croke: 32, sea: 33, town: 34, pubs: 35, pubart: 36, books: 37, decor: 38, vellum: 39, plank: 40, names: 41, goods: 42, chalk: 43,
 };
-const N = 43;
+const N = 44;
 
 function cv() { const c = document.createElement('canvas'); c.width = c.height = S; return c; }
 function finish(colorC, maskC) { // mask: white where tinted
@@ -325,6 +326,7 @@ export function buildTextures(kenneyImg) {
   [layers[L.pubs], layers[L.pubart]] = paintPubs(cv, S, rng(1833)); // names and tiles of the pubs
   [layers[L.books], layers[L.decor], layers[L.vellum], layers[L.plank]] = paintRooms(cv, S, rng(1732)); // for the rooms inside houses
   [layers[L.names], layers[L.goods]] = paintShops(cv, S, rng(1978)); // shops
+  layers[L.chalk] = paintChalk(cv, S, rng(1916)); // the bakery on the quays
   if (layers.length !== N) console.warn('layers', layers.length);
   return layers;
 }

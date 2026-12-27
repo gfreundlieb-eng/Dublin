@@ -300,7 +300,7 @@ export class Crowd {
     const R = this.R; const c = Math.cos(yaw), s = Math.sin(yaw); const two = R() < 0.55;
     const slots = two ? [-0.45, 0.45] : [(R() - 0.5) * 0.8];
     const people = slots.map(lx => {
-      const ch = this.person(null, null, 'sit'); ch.pos = [x + lx * c + s * 0.08, 0.05, z - lx * s + c * 0.08]; ch.pos[1] = this.grid.ground(x, z) + 0.05;
+      const ch = this.person(null, null, 'sit'); ch.pos = [x + lx * c + s * 0.28, 0.05, z - lx * s + c * 0.28]; ch.pos[1] = this.grid.ground(x, z) + 0.05;
       ch.yaw = yaw; ch.kind = 'sitter'; ch.play(two ? 'sitTalk' : 'sit', 0.01); this.statics.push(ch); return ch;
     });
     if (two) this.groups.push({ type: 'bench', members: people, speaker: 0, t: 3 });

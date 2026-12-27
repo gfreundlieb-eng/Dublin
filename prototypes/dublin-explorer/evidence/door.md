@@ -615,3 +615,9 @@ Checked: t65 and j65 (new), t44-t52, t55, t57-t62, t64, f6, chat, tram2, gfx, mi
 Asked: Record the people on the quays; build the other cosy ideas
 Changed: 32 recorded lines for Mick, Fiona, Ms Hegarty, Oisin, Lucia and Cormac (pack quays); Pangur walks along once a day and goes home; keepsakes of Mick's catches on the sill; Cormac plays under Merchant's Arch in the rain, a coin costs 1 euro; more chimney smoke; lights go on one after the other
 Checked: t66, v66, t65, j65, t44-t52, t55, t57-t62, t64, f6, chat, tram2, gfx, miss, m2, g62, shell, pub on the dist copy; pictures at 1024x700. Found and fixed: the last line of Ms Hegarty was cut off. The picture tool wrongly left out houses, because it answered the question for hidden pieces with an empty picture; repaired in the tool, the game was right
+
+## Iteration 67: five cosy corners, and nobody sits in the furniture
+
+Asked: Build the five cosy ideas; people on the hostel sofa vanish into it; the guitarist's arm goes through the guitar.
+Changed: Mrs Kinsella and her window boxes that grow day by day, a bakery with six jokes, a book-swap shelf with six Dublin books, Sophie's yellow umbrella, raindrops that Pangur follows; 23 recordings. Seats: sitters moved forward in all rooms, on park benches and in the bay window, new sofas; arms at the guitar, drum and fiddle.
+Checked: t67 (six flows), sit (172 seated people in 16 rooms, 61 were wrong before, 0 now), t68 (arms and instruments, 43 on benches), all earlier tests on the shared copy, the artifact shell.
