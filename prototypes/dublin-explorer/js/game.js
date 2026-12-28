@@ -71,6 +71,7 @@ import { Learn } from './learn.js';
 import { Weather } from './weather.js';
 import { Late } from './late.js';
 import { Pad, PAD_HELP } from './pad.js';
+import { bindFull, canFull, full, isFull, NO } from './full.js';
 import { MATS } from './mats.js';
 import { Festivals, FESTS } from './festivals.js';
 /** openModal for a module; its questions count for this skill (js/learn.js). */
@@ -980,6 +981,7 @@ function openMenu(sec) {
     <details class="sec"${sec === 'set' ? ' open' : ''}><summary>⚙️ Settings</summary><div class="btnrow">
       <button class="btn sec" id="mLevel">${LEVELS[level()].icon} Level: ${LEVELS[level()].name} – ${LEVELS[level()].about.toLowerCase()} (tap to switch)</button>
       <button class="btn sec" id="mGfx">🖥️ Graphics: ${GFX[S.gfx] || GFX.auto}${(S.gfx || 'auto') === 'auto' ? ` – now ${!quality.shadows ? 'fast' : quality.rich > 1 ? 'beautiful' : 'medium'}` : ''} (tap to switch)</button>
+      ${canFull() ? `<button class="btn sec" id="mFull">⛶ Full screen: ${isFull() ? 'on' : 'off'} (tap to switch)</button>` : ''}
       <button class="btn sec" id="mSky">🌦️ Weather and time: ${weather.label} (tap to switch)</button>
       <button class="btn sec" id="mMusic">🎵 Music: ${sound.music ? 'on' : 'off'} (tap to switch)</button>
       <button class="btn sec" id="mReset">↺ Start again (delete progress)</button></div></details>
@@ -996,6 +998,7 @@ function openMenu(sec) {
     c.querySelector('#mLook').onclick = () => { closeModal(); leave(); $('hud').classList.add('hide'); openCreator(); };
     c.querySelector('#mLevel').onclick = () => { S.level = level() === 'easy' ? 'challenge' : 'easy'; save(); openMenu('set'); };
     c.querySelector('#mGfx').onclick = () => { const all = Object.keys(GFX); setGraphics(all[(all.indexOf(S.gfx || 'auto') + 1) % all.length]); fpsAcc = fpsN = fpsCheck = 0; speed = 0; save(); resize(); setCrowdQuality(); openMenu('set'); };
+    c.querySelector('#mFull')?.addEventListener('click', async () => { if (await full()) closeModal(); else toast(NO, 5000); });
     c.querySelector('#mMusic').onclick = () => { sound.set('music', !sound.music); openMenu('set'); };
     c.querySelector('#mStart').onclick = () => shell.show('home'); c.querySelector('#mCredits').onclick = openCredits;
     c.querySelector('#mReset').onclick = () => openModal(`${head('↺', 'Start again?')}<div class="body"><p>All your sights, points, quiz answers and your postcard will be deleted.</p><div class="btnrow"><button class="btn sec" data-close>No, keep my progress</button><button class="btn" id="yes" style="background:#c62828">Yes, delete everything</button></div></div>`, c2 => {
@@ -1124,6 +1127,7 @@ const rescue = new Rescue({ S: () => S, save, tune, openModal, closeModal, head,
   info: () => `${inside.id} ${player.pos.map(v => Math.round(v)).join('/')}, ${S.gfx || 'auto'}, ${cv.width} × ${cv.height}, ${Math.round(speed)} pictures per second, ${Math.round(elapsed / 60)} min`,
   graphics: kind => { if (kind) { setGraphics(kind); resize(); setCrowdQuality(); save(); } return S.gfx || 'auto'; },
   back: at => dark(() => { inside.trips.journey.home = !!at.home; enter(at.id); if (grid.canStand(at.pos[0], at.pos[2])) place(at.pos[0], inside.open ? grid.ground(at.pos[0], at.pos[2]) : 0, at.pos[2], at.yaw); rescue.t = 0; }) });
+bindFull($('bFull'), t => toast(t, 5000));
 /** A game controller: pad.js. It is an extra way to play; without one nothing changes. */
 const pad = new Pad({ tune, joy, cam, sound, toast, shell, mode: () => mode, late: () => late, inside: () => inside, shots: () => games.shots, map: () => cityMap?.cv.isConnected ? cityMap : null, jump: tryJump, close: closeModal, turn: a => { player.yaw += a; } });
 window.__dbg = { pad, voice, sound, photo, CURIOUS, get r() { return r; }, get thread() { return thread; }, quizList, get rescue() { return rescue; },  get late() { return late; }, frameActs: () => { updateMarkers(); updateAction(); updateTarget(); }, get quay() { return quay; }, peopleBlock, get bikes() { return bikes; }, purse, eats, getOnBike, getOffBike, get pilgrim() { return pilgrim; }, get boat() { return boat; }, get truce() { return truce; }, get paper() { return paper; }, get pony() { return pony; }, get ducks() { return ducks; }, sail, mapItems, hunt, learn, weather, get festival() { return festival; }, friends, get animals() { return animals; }, caseFile, stage, letters, games, pass, shop, safari, HUNT, takePhoto, world: () => safari.ui.world(), grid: () => grid, get clovers() { return clovers; }, doEmote, get boogie() { return [boogie, emote]; }, inside, enter, leave, ROOMS, get mode() { return mode; }, get map() { return cityMap; }, lore, LORE, words, chats, CHATS, talkers, get LEARN() { return words.all; }, get level() { return level(); }, get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, get life() { return life; }, get routes() { return routes; }, ride, takeDip, get dip() { return dip; }, sound, get ducks() { return ducks; }, get luas() { return luas; }, openLuas, voice, openTalk, cast, jump, tryJump, get mode() { return mode; } };

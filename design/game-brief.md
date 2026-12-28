@@ -151,6 +151,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Alles vertont, Molly Malone als Leitmusik, irische Lieder und Hintergrundgeräusche (iteration 104)
 - [x] Iteration 105: Steuerung mit Xbox-Controller, zuerst nur in der privaten Testversion (iteration 105)
 - [x] Iteration 106: Controller-Störungen behoben, zuerst nur in der privaten Testversion (iteration 106)
+- [x] Iteration 107: Vollbild-Knopf, zuerst nur in der privaten Testversion (iteration 107)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

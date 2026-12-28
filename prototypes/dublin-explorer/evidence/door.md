@@ -857,3 +857,9 @@ Checked: With a pretended controller (no real one was available): start page, ed
 Asked: The controller works on the tablet, but there were disturbances: it drops out, or the character walks on by itself.
 Changed: js/pad.js: buttons are looked at every 8 ms and not only once for each picture, so short presses count at a low frame rate; a gap in the signal of up to 2 seconds only stops the player; without the focus the last value is not repeated; a finger on the joystick no longer steers on after the controller has taken over; larger dead zone for worn sticks (0.16 to 0.22). The help shows how often the signal was lost. Invented: none. Sources: none in the game.
 Checked: With a pretended controller: 37 checks, six of them new for these disturbances, no failures. 17 older test parts without a controller: no failures. Not checked: a real controller and a real iPad, so which of these causes the tester met is not known.
+
+## Iteration 107: Full screen
+
+Asked: A tester plays on a laptop in the browser and would like full screen.
+Changed: New file js/full.js: a full screen button beside the menu on computers, and one in the settings of the menu on every device whose browser can do it. If the browser says no, a message names F11. Invented: none. Sources: none in the game.
+Checked: Button and menu, on and off, refused, one row of buttons at 1280 and 1000 pixels: no failures; map with a controller and 8 older test parts: no failures. Not checked: inside claude.ai on a real laptop.
