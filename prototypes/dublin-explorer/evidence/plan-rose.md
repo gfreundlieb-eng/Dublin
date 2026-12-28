@@ -48,3 +48,14 @@ keine Berührung, keine Gewalt, kein Scheitern. Der Spieler wählt: laut "No! Le
 Hilfe bei Saoirse, im Pub oder bei der Garda holen, 999 oder 112. Lauter Taschenalarm statt Pfefferspray (in Irland verboten).
 Danach: Garda oder Saoirse lobt, nie Vorwurf ("It wasn't your fault"). Belohnung: Abzeichen "Street smart", Taschenalarm.
 Vor dem Bau prüfen: Gasse im Spiel ansehen; Notruf und Rechtslage zum Pfefferspray mit Quelle belegen.
+
+## Feedback vom 2026-12-28 (2)
+Gut gefunden: Book Exchange (cosy.js), Gespräch mit Garda Byrne. Behalten, davon mehr: ruhige Gespräche mit echten Leuten.
+- **Foto in Sophies Tasche wirkt unlogisch.** Aufgelöst wird es erst ganz am Ende (photo.js: Jack hat es auf der Bank neben dem
+  Garda in die falsche Tasche gesteckt). Früher andeuten: Garda Byrne erzählt schon beim Rucksack von einem alten Mann mit Mütze,
+  der auf der Bank saß und die gleiche blaue Tasche hatte. Sophie: "How did this get into my bag?" als offene Frage.
+- **Tagesablauf wie bei den Sims.** Heute ist es immer Abend (config evening fest 1), obwohl es Taschengeld, Mittag- und Abendessen
+  (purse.js) und den Abend mit Sophie gibt. Gewünscht: Der Tag vergeht, man muss essen, Schüler sind nicht die ganze Nacht draußen.
+  Vorschlag: Morgen, Mittag, Nachmittag, Abend; Wechsel durch Handlungen der Geschichte, nicht durch eine Uhr im Nacken. Leiste
+  "Energy": Hunger macht langsamer (nicht mehr rennen), nie Spielende; Suppe im Hostel ist kostenlos. Abends holt Sophie einen heim,
+  Schlafen beendet den Tag. Rose' Abreise gibt die Zahl der Tage. Zuerst prüfen, wie Tageslicht heute aussieht und läuft.
