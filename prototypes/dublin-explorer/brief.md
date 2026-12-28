@@ -146,6 +146,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Sechs leere Straßen mit 13 Orten, Pony-Geschichte zum Reiten und Haus in der Henrietta Street (iteration 98)
 - [x] Die letzten leeren Straßen: vierzehn echte Orte (iteration 99)
 - [x] Echter Ballflug, Gras das sich unter den Füßen biegt, räumliches Kaminfeuer (iteration 100)
+- [x] Licht, Stofffalten, tiefes Pflaster, Nebel, Oberleitungen und neue Häuser nach Bauregeln (iteration 102)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

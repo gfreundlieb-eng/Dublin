@@ -24,7 +24,7 @@ import { paintTrips, paintTaverns } from './tripart.js';
 import { relief, rough, glow, grey } from './relief.js';
 export const S = 512;
 export const L = {
-  white: 0, kenney: 1, brickBay: 2, brickBay2: 3, renderBay: 4, shop: 5, door: 6, pub: 7, granite: 8, portland: 9, classicBay: 10,
+  white: 0, spare: 1, brickBay: 2, brickBay2: 3, renderBay: 4, shop: 5, door: 6, pub: 7, granite: 8, portland: 9, classicBay: 10,
   slate: 11, cobble: 12, paving: 13, asphalt: 14, grass: 15, brick: 16, gothic: 17, signs: 18, rubble: 19, copper: 20, wood: 21, gravel: 22, info: 23,
   leaves: 24, railing: 25, flowers: 26, bunting: 27, signs2: 28, autumn: 29, fallen: 30, fans: 31, croke: 32, sea: 33, town: 34, pubs: 35, pubart: 36, books: 37, decor: 38, vellum: 39, plank: 40, names: 41, goods: 42, chalk: 43, photo: 44, trips: 45, tuft: 46, heath: 47, taverns: 48, ride: 49, glen: 50, moher: 51, strata: 52, sites: 53, places: 54, phoenix: 55, liberty: 56, gaol: 57, riverside: 58, greenside: 59, eastside: 60, trail: 61, last: 62,
 };
@@ -84,12 +84,12 @@ function ashlar(g, r, base, bw = 96, bh = 40, joint = 'rgba(0,0,0,0.18)', varAmt
   }
 }
 
-export function buildTextures(kenneyImg) {
+export function buildTextures() {
   const r = rng(1916); const layers = [];
   // 0 white (fully tinted)
   { const c = cv(), g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, S, S); const m = cv(); const mg = m.getContext('2d'); mg.fillStyle = '#fff'; mg.fillRect(0, 0, S, S); layers[L.white] = finish(c, m); }
-  // 1 kenney colormap
-  { const c = cv(), g = c.getContext('2d'); if (kenneyImg) g.drawImage(kenneyImg, 0, 0, S, S); else { g.fillStyle = '#ccc'; g.fillRect(0, 0, S, S); } layers[L.kenney] = finish(c); }
+  // 1: not in use any more (the colours of model houses that grammar.js has replaced)
+  { const c = cv(), g = c.getContext('2d'); g.fillStyle = '#ccc'; g.fillRect(0, 0, S, S); layers[L.spare] = finish(c); }
   // brick bays: tile = one bay (2.7m wide) x one floor (3.4m high)
   const brickBay = (base, mortar, arch) => {
     const c = cv(), g = c.getContext('2d'), hm = relief(c, 1, 5);
@@ -188,7 +188,7 @@ export function buildTextures(kenneyImg) {
       const worn = g.rm.createRadialGradient(x + w / 2, y + h / 2, 2, x + w / 2, y + h / 2, w * 0.55); worn.addColorStop(0, grey(v + 5)); worn.addColorStop(1, grey(220)); // feet polish the tops
       g.rm.fillStyle = worn; g.rm.beginPath(); g.rm.roundRect(x + 2, y + 2, w - 4, h - 4, 9); g.rm.fill();
     }
-    layers[L.cobble] = finish(c);
+    c.relief.deep = true; layers[L.cobble] = finish(c);
   }
   // paving slabs (tile = 3m)
   {

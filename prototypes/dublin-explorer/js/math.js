@@ -99,3 +99,5 @@ export function boxVisible(pl, mn, mx) {
   return true;
 }
 export function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+/** How a rope or a wire hangs between two points (a catenary): 0 at both ends (t = 0 and 1), 1 at its lowest place. deep = how long it is for the distance. */
+export const hang = (t, deep = 1.3) => (Math.cosh(deep) - Math.cosh(deep * (2 * t - 1))) / (Math.cosh(deep) - 1);

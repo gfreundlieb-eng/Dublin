@@ -12,7 +12,7 @@ import { libUV } from './libertiesart.js';
 import { kit, plaque } from './places.js';
 import { lathe } from './courts.js';
 import { rod, egg } from './green.js';
-import { rng } from './math.js';
+import { rng, hang } from './math.js';
 import { JOHNS, LIBERTY, CATHERINE, BREWHOUSE, STJAMES, SPIRE_CHURCH, LAPS } from './layout.js';
 
 const GREY = C('#aaa598'), PAL = C('#d3ccbb'), DK = C('#7d786c'), SAND = C('#c0846c'), SLATE = C('#6b7178'), STO = C('#c3bba9'), GRANITE = C('#9d9a92'), IRON = C('#15171b', 0.3), BR = C('#bd8f80'), WARM = C('#ffcc80'), BULB = C('#fff3c4'), STEEL = C('#cfd6da', 0.8), P0 = L.portland, G0 = L.granite, FULL = [[0, 1], [1, 1], [1, 0], [0, 0]];
@@ -46,7 +46,7 @@ function buildMarketYard(b, g, W) {
 /** The stalls themselves: after those of Grafton Street and Moore Street. The first one is Dolores's (pilgrim.js). */
 export function libertyStalls(b, g, W) { const k = kitOf(b, g, W, LIBERTY), R = rng(1973); W.liberty = W.stalls.length; for (const [e, v, kind] of STALLS) marketStall(b, g, W, k.P(e * 9, v), k.yaw - e * Math.PI / 2, kind, R); }
 /** A string of small lamps that hangs from p to q. */
-function string(b, p, q, sag, n) { const at = t => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t - Math.sin(t * Math.PI) * sag, p[2] + (q[2] - p[2]) * t]; b.at((p[0] + q[0]) / 2, (p[2] + q[2]) / 2); for (let i = 0; i < 8; i++) rod(b, at(i / 8), at((i + 1) / 8), 0.013, IRON, 4); for (let i = 1; i < n; i++) { const a = at(i / n); b.ball(a[0], a[1] - 0.06, a[2], 0.055, L.white, BULB, 1.25); } }
+function string(b, p, q, sag, n) { const at = t => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t - hang(t) * sag, p[2] + (q[2] - p[2]) * t]; b.at((p[0] + q[0]) / 2, (p[2] + q[2]) / 2); for (let i = 0; i < 8; i++) rod(b, at(i / 8), at((i + 1) / 8), 0.013, IRON, 4); for (let i = 1; i < n; i++) { const a = at(i / n); b.ball(a[0], a[1] - 0.06, a[2], 0.055, L.white, BULB, 1.25); } }
 
 /** St Catherine's: a front of granite like a temple. Robert Emmet died in the street before it. */
 function buildCatherine(b, g, W, make) {

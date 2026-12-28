@@ -22,9 +22,9 @@ export const RIVER = { width: 28, depth: 3.2, pts: [[-1210, 10], [-1100, 22], [-
 
 // streets: cw = carriageway width, pw = pavement width each side, surf = carriageway surface
 export const STREETS = [
-  { id: 'oconnell', name: "O'Connell Street", pts: [[0, -18], P.spire, [-62, -232]], cw: 24, pw: 6, median: 5, surf: 'asphalt', style: 'kenney', trees: true },
-  { id: 'henry', name: 'Henry Street', pts: [[-36, -186], [-210, -192]], cw: 11, pw: 0, surf: 'paving', style: 'kenney' },
-  { id: 'earl', name: 'North Earl Street', pts: [[-50, -178], [130, -190]], cw: 10, pw: 0, surf: 'paving', style: 'kenney' },
+  { id: 'oconnell', name: "O'Connell Street", pts: [[0, -18], P.spire, [-62, -232]], cw: 24, pw: 6, median: 5, surf: 'asphalt', style: 'rules', trees: true },
+  { id: 'henry', name: 'Henry Street', pts: [[-36, -186], [-210, -192]], cw: 11, pw: 0, surf: 'paving', style: 'rules' },
+  { id: 'earl', name: 'North Earl Street', pts: [[-50, -178], [130, -190]], cw: 10, pw: 0, surf: 'paving', style: 'rules' },
   { id: 'abbey', name: 'Abbey Street', pts: [[-230, -78], [-26, -73], [150, -86]], cw: 10, pw: 3, surf: 'asphalt', style: 'mixed' },
   { id: 'liffeySt', name: 'Liffey Street', pts: [[-150, 50], [-162, -192]], cw: 7, pw: 2, surf: 'asphalt', style: 'georgian' },
   { id: 'capel', name: 'Capel Street', pts: [[-336, 72], [-344, -80]], cw: 9, pw: 3, surf: 'asphalt', style: 'georgian' },

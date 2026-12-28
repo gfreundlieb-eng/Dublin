@@ -20,7 +20,6 @@ import { AO_FAR } from './occlusion.js';
 import { envFor } from './evening.js';
 import { dress, GARDA } from './outfits.js';
 import { buildWorld, offset } from './world.js';
-import { loadImage, loadKenney } from './assets.js';
 import { CharModel, Character, HAIRS } from './character.js';
 import { HEROES } from './figures.js';
 import { Crowd } from './crowd.js';
@@ -28,6 +27,7 @@ import { Multi } from './multi.js';
 import { gradeFor } from './grade.js';
 import { Blades } from './blades.js';
 import { Flames } from './flames.js';
+import { Panes } from './panes.js';
 import { Bikes } from './bikes.js';
 import { Pony, LINES as PONY_LINES } from './pony.js';
 import { QuayLife } from './quays.js';
@@ -127,16 +127,16 @@ async function main(hot) {
   try { r = new Renderer(cv, { shadowSize: 2048 }); }
   catch (e) { $('loadMsg').innerHTML = '<b>Sorry – this device cannot show 3D graphics (WebGL 2 is missing).</b><br>Please try a newer browser or another tablet. The guided routes work without 3D.<br><br><button class="home3" style="float:none">Guided routes</button>'; $('loadMsg').querySelector('button').onclick = () => shell.show('routes'); return; }
   resize(); addEventListener('resize', resize);
-  let got = 0; const total = 4.72e6; const onBytes = n => { got += n; $('loadBar').style.width = Math.min(92, got / total * 92) + '%'; };
+  let got = 0; const total = 3.42e6; const onBytes = n => { got += n; $('loadBar').style.width = Math.min(92, got / total * 92) + '%'; };
   try {
     $('loadMsg').textContent = 'Loading people and buildings…';
-    const [kimg, kenney, mM, mF] = await Promise.all([loadImage('assets/kenney_colormap.png'), loadKenney('assets', onBytes), CharModel.load(r, 'assets', 'm', onBytes), CharModel.load(r, 'assets', 'f', onBytes)]);
+    const [mM, mF] = await Promise.all([CharModel.load(r, 'assets', 'm', onBytes), CharModel.load(r, 'assets', 'f', onBytes)]);
     models = { m: mM, f: mF };
     $('loadMsg').textContent = 'Painting the houses…'; await frameYield();
-    const layers = buildTextures(kimg); r.textureArray(layers, 512);
+    const layers = buildTextures(); r.textureArray(layers, 512);
     const nrm = buildNormals(layers, 512); r.normalArray(nrm.maps, nrm.index, 512);
     $('loadMsg').textContent = 'Building Dublin…'; await frameYield();
-    W = buildWorld(r, kenney); grid = W.grid;
+    W = buildWorld(r); grid = W.grid;
     r.env.fog = [130, quality.far]; dayEnv = r.env;
     $('loadBar').style.width = '100%';
   } catch (e) { console.error(e); $('loadMsg').textContent = 'Loading failed: ' + e.message + ' – please reload the page.'; return; }
@@ -573,9 +573,9 @@ function render() {
   const fixed = room ? room.people.filter(c => c.far <= 75 && inView(c)) : [...tourists, ...cast.filter(onStage), ...talkers, ...quay.figures(), ...boat.figures(), ...statues, ...multi.chars, ...(late.on ? late.chase.guards : [])].filter(c => c.far <= 75 && inView(c)); for (const c of fixed) c.lod = c.far > lodD ? (c.far > 24 ? 2 : 1) : false;
   const chars = [...(luas.rider && !luas.rider.boat || late.on && late.chase.car ? [] : [player]), ...fixed, ...(room ? [] : crowd.drawList)]; player.lod = false;
   Character.ink = tune.ink_line; Character.eyes = tune.eye_size; Character.sway = tune.swing; { const g = room?.gust ? room.gust(...player.pos) * tune.wind : 0; Character.breeze = g ? [room.wind[0] * g, room.wind[1] * g, room.t] : null; r.wind = Character.breeze; } Character.loose = [tune.loose_walk, tune.loose_stand];
-  r.shadowOn = quality.shadows ? 1 : 0; r.relief = quality.shadows ? tune.relief_strength : 0; r.recess = quality.shadows ? tune.window_depth : 0; r.gloss = quality.shadows ? tune.gloss_strength : 0; r.shadowSoft = quality.shadows ? tune.shadow_softness : 0; const rich = quality.shadows && quality.rich > 1; r.aoStrength = rich ? tune.occlusion_strength : 0; r.haze = rich ? tune.light_shafts : 0; r.film = [quality.shadows ? tune.film_look : 0, tune.film_exposure, quality.shadows ? tune.photo_look : 0]; r.dirt = quality.shadows ? (inside.room ? [tune.wear * 0.35, 0] : [tune.wear, 1]) : [0, 0];
+  r.shadowOn = quality.shadows ? 1 : 0; r.relief = quality.shadows ? tune.relief_strength : 0; r.recess = quality.shadows ? tune.window_depth : 0; r.gloss = quality.shadows ? tune.gloss_strength : 0; r.shadowSoft = quality.shadows ? tune.shadow_softness : 0; const rich = quality.shadows && quality.rich > 1; r.pbr = rich && tune.real_materials > 0; r.folds = quality.shadows ? tune.cloth_folds : 0; r.cobbles = rich ? tune.cobble_depth : 0; r.evening.spark = quality.shadows ? tune.rain_sparkle : 0; r.fogAmount = tune.volume_mist; r.fogFloor = Math.max(0, p[1]); r.aoStrength = rich ? tune.occlusion_strength : 0; r.haze = rich ? tune.light_shafts : 0; r.film = [quality.shadows ? tune.film_look : 0, tune.film_exposure, quality.shadows ? tune.photo_look : 0]; r.dirt = quality.shadows ? (inside.room ? [tune.wear * 0.35, 0] : [tune.wear, 1]) : [0, 0];
   const eve = r.evening, dusk = tune.evening > 0; r.env = envFor(dayEnv, dusk, tune.mist_mood); eve.mood = tune.mist_mood;
-  eve.home = weather.home; eve.set = dusk ? [1, tune.wet_ground, tune.ps2_look, 0] : [0, 0, 0, 0]; eve.glow = dusk ? tune.lamp_glow : 0; eve.mirrorOn = dusk && rich && tune.wet_ground > 0;
+  eve.bounce = [walls ? [0.42, 0.4, 0.36] : open || inPark(cam.pos[0], cam.pos[2]) ? [0.42, 0.52, 0.24] : [0.5, 0.47, 0.46]][0].map(v => v * tune.bounce_light); eve.home = weather.home; eve.set = dusk ? [1, tune.wet_ground, tune.ps2_look, 0] : [0, 0, 0, 0]; eve.glow = dusk ? tune.lamp_glow : 0; eve.mirrorOn = dusk && rich && tune.wet_ground > 0;
   Character.rain = dusk && tune.rain > 0 && !room; if (open) eve.mirrorOn &&= !room.lake && (room.wet ? room.wet(cam.pos[0], cam.pos[2]) : cam.pos[2] < 30 && cam.pos[0] < 32); // the harbour is wet, the cliffs are not
   r.openSea = open ? room.lake ? 2 : 1 : 0; if (open) { r.env = dusk ? room.env : room.day; r.env.fog[1] = quality.far > 300 ? 640 : quality.far + 60; if (r.foam && room.foam) r.foam.set(room.foam); r.haze *= 0.35; if (dusk) { r.film[1] *= 1.25; eve.pick(room.lights, cam.pos[0] - Math.sin(cam.yaw) * 9, cam.pos[2] - Math.cos(cam.yaw) * 9); } } else
   if (room) { r.env = room.env; eve.home = 0.4; eve.set = [1, 0, tune.ps2_look, 0]; eve.glow = room.glow * tune.room_light; eve.mirrorOn = false; r.film[1] *= 1.2; r.haze = 0; eve.pick(room.lights, p[0] - Math.sin(cam.yaw) * 3, p[2] - Math.cos(cam.yaw) * 3); } else
@@ -596,7 +596,7 @@ function render() {
     for (const m of meshes) if (Math.hypot(Math.max(m.min[0] - cam.pos[0], 0, cam.pos[0] - m.max[0]), Math.max(m.min[2] - cam.pos[2], 0, cam.pos[2] - m.max[2])) < AO_FAR && !(m.hid && !room) && boxVisible(pl, m.min, m.max)) r.drawMesh(m);
     if (!room) { traffic.draw(r, cam.pos, AO_FAR); bikes.draw(cam.pos, AO_FAR, multi.chars); quay.draw(cam.pos, AO_FAR); luas.draw(r, cam.pos, AO_FAR); boat.draw(cam.pos, AO_FAR); } else if (room.docks) bikes.draw(cam.pos, AO_FAR, room.riders);
     for (const c of chars) if (c === player || c.far < AO_FAR) c.draw(r, true, c === player || c.far < 5 ? c.lod : c.far < 9 ? 1 : 2);
-    r.nearTo = tune.detail_far; if (r.aoStrength > 0) r.ao.end(proj, tune.occlusion_radius);
+    r.nearTo = tune.detail_far; if (r.aoStrength > 0) { const l = eve.lamps, d = walls && l[3] > 0 ? [l[0] - p[0], l[1] - p[1] - 0.4, l[2] - p[2]] : r.env.sun, q = Math.hypot(...d); r.ao.end(proj, tune.occlusion_radius, [d[0] / q, d[1] / q, d[2] / q, tune.contact_shadows]); }
     if (r.haze > 0) r.shafts.run(proj, quality.far + 120);
   }
   drawn++; if (eve.mirrorOn && eve.due(0, drawn, cam.pos)) eve.mirror(w, h, seen => { r.simple = true; r.useStatic(false);
@@ -616,8 +616,11 @@ function render() {
   if (walls && room.hearths?.length) { r.flames ||= new Flames(r); r.flames.draw(room.hearths, r.lastDt || 0, Math.round(tune.fire_steps * (rich ? 1 : 0.5))); }
   if (!room || room.sky) r.drawSky();
   if (dusk && tune.rain > 0 && !walls) eve.drawRain(tune.rain * (quality.shadows ? 1 : 0.5) * (open ? tune.sea_drizzle * (1 - (r.stars || 0)) : 1));
+  if (walls && room.panes && rich) { r.panes ||= new Panes(r); r.panes.draw(room.panes, w, h, tune.window_drops, Math.abs(room.ride?.v || 0), r.time); } else if (r.panes?.pic) r.panes.drop();
+  const calm = rich && !late.on && inside.night.seat && !walls ? 1 : 0; r.calm = (r.calm || 0) + (calm - (r.calm || 0)) * Math.min(1, (r.lastDt || 0.03) * 0.8); // sitting on a bench the city behind gets soft
+  const focus = !rich || tune.lens_blur <= 0 ? null : r.focus ? [...r.focus, proj] : r.calm > 0.02 && calm ? [Math.hypot(cam.pos[0] - p[0], cam.pos[1] - p[1] - 1, cam.pos[2] - p[2]), 0.011 * tune.lens_blur * r.calm, 5, proj] : null;
   r.bits.draw(); const smear = rich && r.smear.aim(proj, tune.motion_blur * (room ? 0.6 : 1), p, r.lastDt || 0);
-  r.finish.draw(w, h, smear, rich && dusk && (tune.soft_glow > 0 || tune.dark_edges > 0) ? [tune.soft_glow * (walls ? 0.35 : open ? 0.6 : 0.8), tune.dark_edges * 0.6, room ? 0 : tune.mist_mood] : null);
+  r.finish.draw(w, h, smear, rich && dusk && (tune.soft_glow > 0 || tune.dark_edges > 0) ? [tune.soft_glow * (walls ? 0.35 : open ? 0.6 : 0.8), tune.dark_edges * 0.6, room ? 0 : tune.mist_mood] : null, focus);
 }
 
 // ---------------------------------------------------------------- markers, actions, target
@@ -988,7 +991,7 @@ function openMenu(sec) {
 function openCredits() {
   openModal(`${head('ℹ️', 'About Dublin Explorer')}<div class="body">
     <p>A learning game about the centre of Dublin, Ireland. The map is based on real coordinates, but distances are about 60% of the real ones so that you don't have to walk so long. The buildings are simplified.</p>
-    <p><b>3D models (CC0, free to use):</b> characters and animations by Quaternius (quaternius.com) – Universal Base Characters and Universal Animation Library; modern shop buildings by Kenney (kenney.nl) – City Kit (Commercial). Everything else, including the landmarks, textures and the music, was made in code for this game.</p>
+    <p><b>3D models (CC0, free to use):</b> characters and animations by Quaternius (quaternius.com) – Universal Base Characters and Universal Animation Library. Everything else, including the landmarks, textures and the music, was made in code for this game.</p>
     <p><b>Sounds:</b> rain, steps, bells, voices in the street and animals were made with ElevenLabs (elevenlabs.io), an AI tool.</p>
     <p><b>Voices:</b> the people you talk to have AI voices from ElevenLabs; no real person recorded them for this game. So does the narrator at the sights in Challenge. Boards, signs and words are read by the voice of your device.</p>
     <p><b>Music:</b> “Molly Malone”, “Garryowen” and “Miss McLeod's Reel” from O'Neill's Music of Ireland (1903) and the traditional carol “Deck the Halls”.</p>
@@ -1016,10 +1019,10 @@ function portrait(room, man) {
     const at = (x, z) => Math.atan2(q.cam[0] - x, q.cam[2] - z), y = at(...man.seat) + 0.12, d = Math.hypot(man.pos[0] - man.seat[0], man.pos[2] - man.seat[1]), c = Math.cos(y), s = Math.sin(y); man.yaw = y; man.pos = [man.seat[0] + s * d, man.pos[1], man.seat[1] + c * d]; man.bar = [man.pos[0] - 0.2 * c + 0.3 * s, 1.12, man.pos[2] + 0.2 * s + 0.3 * c]; man.far = 1; man.gaze = null; man.sip = { ...man.sip, t: 7.98, met: 1 }; man.update(0.001);
     player.pos = [q.me[0], 0, q.me[1]]; player.yaw = at(...q.me); player.tilt = null; put('cup'); player.play('idle', 0.01); player.update(0.02); for (let i = 0; i < 20; i++) player.update(0.03); player.tilt = [0, 0.09]; player.update(0.001); if (player.own) player.own.mood = [1.9, 0.7];
     room.people = room.people.filter(p => p === man || Math.hypot(p.pos[0] - q.cam[0], p.pos[2] - q.cam[2]) > 1.3 && Math.hypot(p.pos[0] - q.me[0], p.pos[2] - q.me[1]) > 0.55 && (p.pos[0] - q.cam[0]) * (q.tgt[0] - q.cam[0]) + (p.pos[2] - q.cam[2]) * (q.tgt[2] - q.cam[2]) > 0 && Math.hypot(p.pos[0] - q.cam[0], p.pos[2] - q.cam[2]) > 1.75 || room.staff.includes(p));
-    const w = cv.width, h = cv.height, side = Math.min(w, h); cam.pos = q.cam; cam.tgt = q.tgt; cam.yaw = Math.atan2(q.cam[0] - q.tgt[0], q.cam[2] - q.tgt[2]); cam.fast = 0; cam.lens = 2 * Math.atan(Math.tan(0.36) * h / side); render(); render();
+    const w = cv.width, h = cv.height, side = Math.min(w, h); cam.pos = q.cam; cam.tgt = q.tgt; cam.yaw = Math.atan2(q.cam[0] - q.tgt[0], q.cam[2] - q.tgt[2]); cam.fast = 0; cam.lens = 2 * Math.atan(Math.tan(0.36) * h / side); r.focus = [Math.hypot(q.cam[0] - q.me[0], q.cam[2] - q.me[1]), 0.012 * tune.lens_blur, 0.7]; render(); render(); r.focus = null;
     const c2 = document.createElement('canvas'); c2.width = 342; c2.height = 300; const g2 = c2.getContext('2d'); g2.filter = 'brightness(0.93) contrast(0.92)'; g2.drawImage(cv, (w - side) / 2, (h - side * 0.877) / 2, side, side * 0.877, 0, 0, 342, 300); out = c2.toDataURL('image/jpeg', 0.84); if (out.length < 3000) out = null;
     const f = $('flash'); f.style.transition = 'none'; f.style.opacity = 0.9; requestAnimationFrame(() => { f.style.transition = 'opacity .5s'; f.style.opacity = 0; });
-  } catch (e) { console.warn('Photo:', e); }
+  } catch (e) { console.warn('Photo:', e); } r.focus = null;
   Object.assign(cam, keep.cam); cam.lens = 0; player.pos = keep.me; player.yaw = keep.yaw; player.tilt = keep.tilt; player.play('idle', 0.01); put(keep.held); man.pos = keep.pos; man.yaw = keep.myaw; man.bar = keep.bar; man.far = keep.far; man.gaze = keep.gaze; man.sip = keep.sip; room.people = keep.people; return out;
 }
 // ---------------------------------------------------------------- final tasks

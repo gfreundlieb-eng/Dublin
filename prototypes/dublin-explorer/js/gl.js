@@ -13,7 +13,7 @@ import { MotionBlur } from './blur.js';
 import { Particles } from './particles.js';
 import { DEEP } from './skin.js';
 import { PHOTO, PhotoSky } from './sky.js';
-import { Evening, EVENING, DUSK_SKY, WET } from './evening.js';
+import { Evening, EVENING, DUSK_SKY, WET, LAMPS } from './evening.js';
 
 const HEATH = 47; // short grass and sand: the one solid, tinted layer behind the leaves (textures.js)
 const TUFT = 46; // long grass: bends in the wind (moher.js)
@@ -60,10 +60,30 @@ ${NOISE}
 ${PHOTO}
 ${FILM}
 ${HAZE}
+uniform float uPbr;
+// mist and distance
+vec3 aired(vec3 col, vec3 wp){
+  float d = length(wp - uCam);
+  float far = smoothstep(uFog.x, uFog.y, d); return mix(col, uFogCol, far + (1.0 - far) * (uRayCol.a > 0.0 ? 0.0 : 0.5 * mistBanks(wp, uCam, d))); // with the light shafts, haze() adds the mist
+}
+// shiny things by the rules of real materials (PBR): roughness widens the highlight (GGX), every surface mirrors more at a flat angle (Fresnel),
+// what is mirrored is missing in the colour below, and every lamp shows up as a highlight
+float ggx(vec3 n, vec3 v, vec3 l, float a, out float vh){ vec3 h = normalize(v + l); float nh = clamp(dot(n, h), 0.0, 1.0), nl = max(dot(n, l), 0.0), nv = max(dot(n, v), 0.02), a2 = a * a, q = nh * nh * (a2 - 1.0) + 1.0, k = a * 0.5 + 0.01; vh = clamp(dot(v, h), 0.0, 1.0);
+  return a2 / (3.1416 * q * q) * nl / (4.0 * (nl * (1.0 - k) + k) * (nv * (1.0 - k) + k)); }
+vec3 paint(vec3 col, vec3 base, vec3 n, vec3 wp, float sh, float spec){
+  float rough = mix(0.62, 0.16, min(spec, 1.0)), a = rough * rough, vh, nv; vec3 v = normalize(uCam - wp), r = reflect(-v, n), f0 = mix(vec3(0.04 + 0.05 * spec), base, 0.45 * spec * spec); nv = clamp(dot(n, v), 0.0, 1.0);
+  vec3 f = f0 + (max(vec3(1.0 - rough), f0) - f0) * pow(1.0 - nv, 5.0);
+  vec3 env = mix(uGround * 1.2, uSkySet.x > 0.0 ? mix(uSky * 1.25, photoSky(r, 1.0 + 4.0 * rough), 0.7) : uSky * 1.25, smoothstep(-0.2, 0.6, r.y)); col = col * (1.0 - f) + env * f * 1.15;
+  float s = ggx(n, v, uSun, a, vh); col += uSunCol * min(s, 4.0) * (f0 + (1.0 - f0) * pow(1.0 - vh, 5.0)) * sh * sh;
+  vec3 lamps = vec3(0.0); if (spec > 0.1 && uLampGlow > 0.0) for (int i = 0; i < ${LAMPS}; i++) { vec3 l = uLamp[i].xyz - wp; float d2 = dot(l, l); if (uLamp[i].w <= 0.0 || d2 > 400.0) continue; l *= inversesqrt(d2 + 1e-4); s = ggx(n, v, l, max(a, 0.05), vh); lamps += tint(uWarmth[i]) * uLamp[i].w * uLampGlow * min(s, 8.0) * (f0 + (1.0 - f0) * pow(1.0 - vh, 5.0)) * 9.0 / (2.0 + d2); }
+  return col + lamps / (1.0 + 0.8 * max(lamps.r, lamps.g));
+}
 vec3 light(vec3 base, vec3 n, vec3 wp, float sh, float spec){
   float ndl = max(dot(n, uSun), 0.0);
   float open = openness(); vec3 amb = mix(uGround, uSky * skyCast(n), n.y * 0.5 + 0.5) * open;
-  vec3 col = base * (amb + uSunCol * ndl * sh * mix(1.0, open, 0.45));
+  amb += uBounce * (0.5 - 0.5 * n.y) * (0.35 + 0.65 * sh) * max(uSun.y, 0.0) * uSunCol * open; // the lit ground throws its colour back
+  vec3 col = base * (amb + uSunCol * ndl * sh * touch * mix(1.0, open, 0.45));
+  if (spec > 0.0 && uPbr > 0.5) return aired(paint(col, base, n, wp, sh, spec) + base * lampLight(wp, n, mix(1.0, touch, 0.7)) * mix(1.0, open, 0.6), wp);
   if (spec > 0.0) {
     vec3 v = normalize(uCam - wp); vec3 h = normalize(v + uSun);
     col += uSunCol * pow(max(dot(n, h), 0.0), 48.0) * spec * sh;
@@ -71,9 +91,8 @@ vec3 light(vec3 base, vec3 n, vec3 wp, float sh, float spec){
     vec3 env = mix(uGround * 1.2, uSkySet.x > 0.0 ? mix(uSky * 1.25, photoSky(r, 3.0), 0.7) : uSky * 1.25, smoothstep(-0.2, 0.6, r.y));
     col = mix(col, env * 0.9 + col * 0.25, spec * 0.55);
   }
-  col += base * lampLight(wp, n) * mix(1.0, open, 0.6);
-  float d = length(wp - uCam);
-  float far = smoothstep(uFog.x, uFog.y, d); return mix(col, uFogCol, far + (1.0 - far) * 0.5 * mistBanks(wp, uCam, d));
+  col += base * lampLight(wp, n, mix(1.0, touch, 0.7)) * mix(1.0, open, 0.6);
+  return aired(col, wp);
 }`;
 
 const STATIC_VS = `#version 300 es
@@ -87,7 +106,7 @@ const staticFS = cut => `#version 300 es
 #define CUT ${cut ? `(vL >= ${CUT_LAYER}.0 && vL < ${HEATH}.0)` : 'false'}
 precision highp float; precision highp sampler2DArray;
 in vec3 vW; in vec3 vN; in vec2 vUV; flat in float vL; in vec4 vC; in vec4 vSh; flat in float vTop; uniform float uClipY;
-uniform sampler2DArray uTex; uniform vec4 uTint; uniform sampler2DArray uNrm; uniform float uRelief, uGloss; uniform vec3 uSkyTop, uSkyHor; uniform float uReliefIx[${CUT_LAYER}];
+uniform sampler2DArray uTex; uniform vec4 uTint; uniform sampler2DArray uNrm; uniform float uRelief, uGloss; uniform vec3 uSkyTop, uSkyHor; uniform float uReliefIx[${CUT_LAYER}]; uniform float uParallax;
 ${COMMON}
 // a room behind the glass: bright under its ceiling lamps, darker below, with shapes of furniture and guests
 float roomLight(vec2 uv){ vec2 f = fract(uv); float y = 1.0 - f.y, x = uv.x * 9.0, h = 0.12 + 0.24 * dice(vec3(floor(x), 1.0, 4.0)); float who = smoothstep(h + 0.03, h - 0.03, y) * smoothstep(0.5, 0.38, abs(fract(x) - 0.5));
@@ -127,7 +146,11 @@ void main(){
   if (uRecess > 0.0 && l > 1 && l < 11 && uClipY < -100.0 && !(l == 5 && vC.g > 0.99)) { // windows and doors lie behind the wall
     vec3 m = normalize(vN), a = cross(py, m), b = cross(m, px); float det = dot(px, a);
     if (abs(det) > 1e-12) open = recess(l, st, abs(ux) + abs(uy), m, (a * ux.x + b * uy.x) / det, (a * ux.y + b * uy.y) / det, normalize(vW - uCam), uSun, length(vW - uCam), side, deep); }
-  vec4 tx = texture(uTex, vec3(vUV, vL)); if (deep > 0.0) tx = textureGrad(uTex, vec3(st, vL), ux, uy); bool inner = dot(side, side) > 0.0;
+  float gap = 0.0; if (uParallax > 0.0 && l == 12 && uClipY < -100.0) { float d = length(vW - uCam), ix = uReliefIx[12], some = 1.0 - smoothstep(9.0, 15.0, d); // the gaps between cobblestones: walk along the view into the stone until it is hit
+    vec3 m = normalize(vN), a = cross(py, m), b = cross(m, px); float det = dot(px, a); if (some > 0.0 && ix >= 0.0 && abs(det) > 1e-12) { vec3 w = normalize(vW - uCam); float down = max(0.16, -dot(w, m)); vec2 go = vec2(dot(w, a * ux.x + b * uy.x), dot(w, a * ux.y + b * uy.y)) / det * (0.03 * uParallax * some / down);
+      float n = mix(18.0, 8.0, down), h = 0.0, was = 0.0; vec2 q = vUV; for (float i = 0.0; i < n; i++) { float t = i / n; h = textureGrad(uNrm, vec3(vUV + go * t, ix), ux, uy).a; if (h <= t) { float o = was - (t - 1.0 / n), c = t - h; q = vUV + go * (t - c / max(c + o, 1e-4) / n); break; } was = h; q = vUV + go * t; }
+      st = q; gap = textureGrad(uNrm, vec3(q, ix), ux, uy).a * some; } }
+  vec4 tx = texture(uTex, vec3(vUV, vL)); if (gap > 0.0 || st != vUV && l == 12) tx = textureGrad(uTex, vec3(st, vL), ux, uy); if (deep > 0.0) tx = textureGrad(uTex, vec3(st, vL), ux, uy); bool inner = dot(side, side) > 0.0;
   vec3 base;
   float edge = 1.0; if (CUT) { edge = clamp((tx.a - 0.5) / max(fwidth(tx.a), 0.02) + 0.5, 0.0, 1.0); ${cut ? 'if (uClipY > -100.0 ? tx.a < 0.5 : edge < 0.04) discard;' : ''} // leaves and railings end softly (alpha to coverage)
     base = tx.rgb * vC.rgb; }
@@ -145,11 +168,11 @@ void main(){
   }
   if (uRelief + uGloss + uEve.x > 0.0 && !CUT) { int li = int(vL + 0.5); float ix = li < ${CUT_LAYER} ? uReliefIx[li] : -1.0;
     if (ix >= 0.0 && !inner) { vec4 m = textureGrad(uNrm, vec3(st, ix), ux, uy); rough = m.b;
-      if (uEve.x > 0.0) lit = m.a * step(dice(vec3(floor(vUV), floor(vTop * 10.0))), vL == 5.0 || vL == 7.0 ? 0.92 : uHome) * (0.7 + 0.5 * dice(vec3(floor(vUV) + 9.0, vTop))); n = bump(n, px, py, ux, uy, (m.rg * 255.0 - 128.0) / 127.0); } }
+      if (uEve.x > 0.0 && l != 12) lit = m.a * step(dice(vec3(floor(vUV), floor(vTop * 10.0))), vL == 5.0 || vL == 7.0 ? 0.92 : uHome) * (0.7 + 0.5 * dice(vec3(floor(vUV) + 9.0, vTop))); n = bump(n, px, py, ux, uy, (m.rg * 255.0 - 128.0) / 127.0); } }
   if (!inner && !CUT && lit < 0.05) base = wear(base, normalize(vN), vL, rough, length(vW - uCam));
   float sh = uShadowOn > 0.5 ? shadowAt(vSh, CUT || dot(n, uSun) > 0.0) : 1.0;
-  sh *= open; base *= 1.0 - (inner ? 0.35 : 0.22) * smoothstep(0.0, 0.25, deep); // less sky gets in
-  vec3 c = CUT && vC.a < 0.01 ? base * 1.15 : light(base, n, vW, sh, 1.0 - vC.a); // coloured glass inside houses shines by itself
+  base *= 1.0 - 0.55 * smoothstep(0.25, 0.9, gap); sh *= open; base *= 1.0 - (inner ? 0.35 : 0.22) * smoothstep(0.0, 0.25, deep); // less sky gets in
+  vec3 c = CUT && vC.a < 0.01 ? base * 1.15 : light(base, n, vW, sh, inner ? 0.0 : 1.0 - vC.a); // coloured glass inside houses shines by itself
   if (CUT && vC.a >= 0.01) c += leafDeep(base, n, vW, sh) * (1.0 - smoothstep(uFog.x, uFog.y, length(vW - uCam)));
   if (rough >= 0.0 && uGloss > 0.0 && wet <= 0.0) { vec4 g = mirror(n, rough, sh); float clear = 1.0 - smoothstep(uFog.x, uFog.y, length(vW - uCam)); c = c * (1.0 - g.a * clear) + g.rgb * clear; }
   if (uEve.x > 0.0) { float clear = 1.0 - smoothstep(uFog.x, uFog.y * 1.6, length(vW - uCam)); // light carries farther through the mist
@@ -196,6 +219,16 @@ float cloth(int k, vec2 q, float near, out float bulge) {
 ${COMMON}
 ${DEEP}
 out vec4 o;
+uniform float uFolds;
+// how cloth lies in folds, in metres: pulled tight around elbows and knees, pushed together above the shoes and over the belt
+float ridge(float x){ float i = floor(x / 6.2832), k = fract(sin(i * 12.99) * 437.58), s = sin(x); return (s > 0.0 ? s * s : -0.45 * s * s) * (0.45 + 0.9 * k); } // sharp ridges, flat valleys, no two alike
+float folds(vec3 p, bool top){ float ax = abs(p.x), wob = sin(p.x * 13.0 + p.z * 21.0) * 0.8 + sin(p.y * 9.0 - p.z * 17.0) * 0.6, h = 0.0;
+  if (top) { float arm = smoothstep(0.24, 0.3, ax); float bend = exp(-pow((ax - 0.45) / 0.075, 2.0)), wrist = exp(-pow((ax - 0.63) / 0.05, 2.0)), pit = exp(-pow((ax - 0.21) / 0.07, 2.0)) * smoothstep(1.12, 1.32, p.y);
+    h += arm * (bend * 0.0042 * ridge(ax * 92.0 + p.z * 26.0 + wob) + wrist * 0.0024 * ridge(ax * 150.0 + wob)); h += pit * 0.0036 * ridge((ax * 0.8 + p.y) * 62.0 + wob);
+    h += (1.0 - arm) * smoothstep(1.18, 0.98, p.y) * 0.0034 * ridge(p.y * 58.0 + p.x * 16.0 * sign(p.z + 0.01) + wob * 1.3); }
+  else { float knee = exp(-pow((p.y - 0.5) / 0.075, 2.0)), shoe = exp(-pow((p.y - 0.13) / 0.06, 2.0)), hip = exp(-pow((p.y - 0.88) / 0.07, 2.0));
+    h += knee * 0.0052 * ridge(p.y * 84.0 + (ax - 0.1) * 46.0 * sign(p.z + 0.001) + wob) * (0.65 + 0.35 * step(p.z, 0.0)) + shoe * 0.0046 * ridge(p.y * 118.0 + wob * 1.4) + hip * 0.0036 * ridge((p.y * 0.7 - ax * 1.1) * 78.0 + wob); }
+  return h * 1.9; }
 void main(){
   vec4 t = texture(uTex, vUV); if (vW.y < uClipY) discard;
   if (uInk > 0.0) { o = vec4(film(haze(vec3(0.02, 0.012, 0.014), normalize(vW - uCam), 1.0 / gl_FragCoord.w)), 1.0); return; }
@@ -244,12 +277,16 @@ void main(){
     float n = fract(sin(dot(floor(vUV * 900.0), vec2(12.9898, 78.233))) * 43758.5453);
     base *= 0.94 + 0.06 * n;
   }
+  vec3 n0 = normalize(vN); if (uMode == 1 && uLampGlow > 0.0) { vec3 q = lampLight(vW, n0, 1.0); base *= mix(vec3(1.0), vec3(0.8, 1.22, 1.75), q.r / (q.r + 0.5) * (1.0 - smoothstep(0.2, 0.55, dot(uSkin, vec3(0.3, 0.59, 0.11))))); } // the eye gets used to a warm lamp: brown skin stays brown and does not turn red
   spec += shine; vec3 n = normalize(vN); if (uMode >= 3 ? dot(n, normalize(uCam - vW)) < -0.25 : !gl_FrontFacing) n = -n; // some folded facets of the clothes turn the other way
   if (uMode == 3 && n.y < -0.3) n = normalize(vec3(n.xz + normalize(uCam - vW).xz * 0.5, -0.3).xzy); // the fold under the arm is not a black hole: light comes back from the body
   if (uEve.x > 0.0 && uMode >= 3) base = mix(vec3(dot(base, vec3(0.3, 0.59, 0.11))), base, 0.76) * 0.88; // clothes are a little quieter in the evening
   if (uEve.x * uEve.z > 0.0) { float k = min(uEve.z, 1.5); // retro look, off by default: flat facets
     vec3 e = cross(dFdx(vW), dFdy(vW)); float el = length(e); if (el > 0.0) { e /= el; if (dot(e, n) < 0.0) e = -e; n = normalize(mix(n, e, min(1.0, (uMode == 3 ? 0.42 : 0.2) * k))); } }
-  n = normalize(n + bulgeY); float sh = uShadowOn > 0.5 ? shadowAt(vSh, true) : 1.0;
+  n = normalize(n + bulgeY);
+  if (uFolds > 0.0 && uMode == 3 && vR <= 9) { float close = uFolds * (1.0 - smoothstep(5.0, 11.0, length(uCam - vW))); if (close > 0.0) { float hgt = folds(vObj, vR >= 1 && vR <= 4) * (shine > 0.0 ? 0.35 : 1.0) * close; // the slope of the folds, from how their height changes on the screen
+    vec3 sx = dFdx(vW), sy = dFdy(vW), r1 = cross(sy, n), r2 = cross(n, sx); float det = dot(sx, r1); vec3 slope = sign(det) * (dFdx(hgt) * r1 + dFdy(hgt) * r2); float len = length(slope), lim = abs(det) * 0.9; if (len > lim) slope *= lim / len; n = normalize(abs(det) * n - slope); base *= 1.0 + clamp(hgt * 30.0, -0.14, 0.12); } }
+  float sh = uShadowOn > 0.5 ? shadowAt(vSh, true) : 1.0;
   vec3 c = light(base, n, vW, 0.35 + 0.65 * sh, spec);
   if (uMode == 1) { float ax = abs(vObj.x), thin = vR == 0 && uMood.w > 0.0 ? max(smoothstep(0.068, 0.082, ax) * smoothstep(0.03, 0.0, vObj.z), 0.5 * smoothstep(0.095, 0.112, vObj.z)) : vR == 0 ? 0.0 : 0.25 * smoothstep(0.7, 0.8, ax); c += skinDeep(base, n, vW, sh, thin) * (1.0 - smoothstep(uFog.x, uFog.y, length(vW - uCam))); }
   if (uEve.x > 0.0) { vec3 v = normalize(uCam - vW); c += base * vec3(0.34, 0.3, 0.3) * max(0.0, dot(n, v)) + WARM * 0.16 * pow(1.0 - max(0.0, dot(n, v)), 3.0) * step(uClipY, -100.0); } // people stay readable: a little light from the camera, a warm edge
@@ -501,7 +538,7 @@ export class Renderer {
     if (u.uShadowZ) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.shadowTex); gl.bindSampler(3, this.rawDepth); gl.uniform1i(u.uShadowZ, 3); }
     if (u.uShadowSoft) gl.uniform3f(u.uShadowSoft, this.shadowSoft * 0.045 * this.shadowSpan[1] / this.shadowSpan[0], 0.45 / this.shadowSpan[0], this.shadowSoft > 0 ? 1 : 0); // 4.5 cm of blur for each metre, at most 45 cm
     if (u.uAo) { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.ao.tex[2]); gl.uniform1i(u.uAo, 4); gl.uniform3f(u.uAoSet, this.aoStrength, ...(this.ao.scale || [1, 1])); }
-    this.setAir(u);
+    this.setAir(u); if (u.uPbr) gl.uniform1f(u.uPbr, this.pbr ? 1 : 0);
     if (u.uLightVP) gl.uniformMatrix4fv(u.uLightVP, false, this.lightVP);
     if (u.uVP) gl.uniformMatrix4fv(u.uVP, false, this.vp);
   }
@@ -544,7 +581,7 @@ export class Renderer {
   useStatic(depth, cut = this.evening.drawing) {
     const gl = this.gl, pr = depth ? this.progs.dst : cut ? this.progs.cut : this.progs.st; this.whole = depth || cut; if (!this.whole) this.later.length = 0; gl.useProgram(pr.p);
     if (!depth) { this.setEnv(pr); gl.uniform4f(pr.u.uTint, 1, 1, 1, 1); gl.uniform3fv(pr.u.uWind, this.wind || [0, 0, 0]);
-      gl.uniform1f(pr.u.uRelief, this.relief); gl.uniform1f(pr.u.uRecess, this.recess); gl.uniform1f(pr.u.uGloss, this.gloss); gl.uniform2fv(pr.u.uWear, this.dirt); gl.uniform3fv(pr.u.uSkyTop, this.env.skyTop); gl.uniform3fv(pr.u.uSkyHor, this.env.skyHor); gl.uniform1fv(pr.u.uReliefIx, this.reliefIx);
+      gl.uniform1f(pr.u.uRelief, this.relief); gl.uniform1f(pr.u.uRecess, this.recess); gl.uniform1f(pr.u.uParallax, this.cobbles || 0); gl.uniform1f(pr.u.uGloss, this.gloss); gl.uniform2fv(pr.u.uWear, this.dirt); gl.uniform3fv(pr.u.uSkyTop, this.env.skyTop); gl.uniform3fv(pr.u.uSkyHor, this.env.skyHor); gl.uniform1fv(pr.u.uReliefIx, this.reliefIx);
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.nrmArr); gl.uniform1i(pr.u.uNrm, 2);
     } else gl.uniformMatrix4fv(pr.u.uLightVP, false, this.depthVP);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.texArr); gl.uniform1i(pr.u.uTex, 0);

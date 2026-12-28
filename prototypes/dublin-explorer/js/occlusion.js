@@ -20,12 +20,14 @@ vec2 packZ(float z){ float v = floor(clamp(z / ${REACH}.0, 0.0, 1.0) * 65535.0 +
 export const AO_READ = `
 uniform highp sampler2D uAo; uniform vec3 uAoSet; // strength, size of the occlusion picture against the screen (x, y)
 ${PACK}
+float touch = 1.0; // 0 where something stands so close that no direct light gets in; filled by openness()
 float openness(){
   if (uAoSet.x <= 0.0) return 1.0;
   float z = 1.0 / gl_FragCoord.w; vec2 p = gl_FragCoord.xy * uAoSet.yz - 0.5, f = fract(p); ivec2 i = ivec2(floor(p)), top = textureSize(uAo, 0) - 1;
-  float sum = 0.0, all = 0.0;
+  float sum = 0.0, all = 0.0, hid = 0.0;
   for (int k = 0; k < 4; k++) { ivec2 d = ivec2(k & 1, k >> 1); vec4 t = texelFetch(uAo, clamp(i + d, ivec2(0), top), 0);
-    vec2 b = mix(1.0 - f, f, vec2(d)); float w = (b.x * b.y + 0.01) / (0.01 + abs(unpackZ(t) - min(z, ${REACH}.0)) / z); sum += t.r * w; all += w; } // only spots at the same distance count
+    vec2 b = mix(1.0 - f, f, vec2(d)); float w = (b.x * b.y + 0.01) / (0.01 + abs(unpackZ(t) - min(z, ${REACH}.0)) / z); sum += t.r * w; hid += t.a * w; all += w; } // only spots at the same distance count
+  touch = hid / all;
   return max(pow(sum / all, uAoSet.x), 0.3); // never quite black
 }`;
 
@@ -33,7 +35,7 @@ export const FULL_VS = `#version 300 es
 const vec2 P[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
 void main(){ gl_Position = vec4(P[gl_VertexID], 0.0, 1.0); }`;
 const LOOK_FS = `#version 300 es
-precision highp float; uniform highp sampler2D uDepth; uniform vec4 uProj; uniform float uRadius; out vec4 o;
+precision highp float; uniform highp sampler2D uDepth; uniform vec4 uProj; uniform float uRadius; uniform vec4 uToward; out vec4 o; // uToward: the way to the light, seen from the camera (z = away from it); how strong the contact shadows are
 ${PACK}
 ivec2 top;
 vec3 at(ivec2 i){ i = clamp(i, ivec2(0), top); float z = uProj.w / (texelFetch(uDepth, i, 0).r * 2.0 - 1.0 + uProj.z);
@@ -51,16 +53,19 @@ void main(){
     vec3 v = at(i + ivec2(round(vec2(cos(a), sin(a)) * q * size))) - p; float vv = dot(v, v), near = max(0.0, 1.0 - vv / r2);
     sum += near * max(0.0, dot(v, n) - 0.01 - 0.0015 * p.z) / sqrt(vv + 0.0004); }
   float open = clamp(1.0 - sum / 12.0 * 3.4, 0.0, 1.0);
-  o = vec4(mix(open, 1.0, smoothstep(${FADE[0]}.0, ${FADE[1]}.0, p.z)), packZ(p.z), 1.0);
+  // contact shadows: a short walk towards the light. Something close in front of it? Then the spot is dark. This is what makes a shoe or a table leg stand on the ground
+  float touch = 1.0; if (uToward.w > 0.0 && p.z < 16.0) { float go = 0.42, side = dot(n, uToward.xyz); if (side > 0.0) for (int k = 0; k < 9; k++) { float t = (float(k) + shift) / 9.0; vec3 q = p + n * (0.006 + 0.002 * p.z) + uToward.xyz * go * t * t; if (q.z < 0.1) break;
+      vec2 s = (q.xy * uProj.xy / q.z * 0.5 + 0.5) * vec2(top + 1); if (s != clamp(s, vec2(0.0), vec2(top))) break; float gap = q.z - at(ivec2(s)).z; if (gap > 0.008 + 0.002 * p.z && gap < 0.3) { touch = 1.0 - uToward.w * (1.0 - 0.6 * t) * smoothstep(16.0, 9.0, p.z); break; } } }
+  o = vec4(mix(open, 1.0, smoothstep(${FADE[0]}.0, ${FADE[1]}.0, p.z)), packZ(p.z), touch);
 }`;
 export const BLUR_FS = `#version 300 es
 precision highp float; uniform highp sampler2D uRaw; out vec4 o;
 ${PACK}
 void main(){
-  ivec2 i = ivec2(gl_FragCoord.xy), top = textureSize(uRaw, 0) - 1; vec4 c = texelFetch(uRaw, i, 0); float z = unpackZ(c), sum = 0.0, all = 0.0;
+  ivec2 i = ivec2(gl_FragCoord.xy), top = textureSize(uRaw, 0) - 1; vec4 c = texelFetch(uRaw, i, 0); float z = unpackZ(c), sum = 0.0, all = 0.0, near = 0.0;
   for (int y = -2; y < 2; y++) for (int x = -2; x < 2; x++) { vec4 t = texelFetch(uRaw, clamp(i + ivec2(x, y), ivec2(0), top), 0);
-    float w = max(0.0, 1.0 - abs(unpackZ(t) - z) / (0.05 + 0.03 * z)); sum += t.r * w; all += w; }
-  o = vec4(all > 0.0 ? sum / all : c.r, c.gba);
+    float w = max(0.0, 1.0 - abs(unpackZ(t) - z) / (0.05 + 0.03 * z)); sum += t.r * w; near += t.a * w; all += w; }
+  o = vec4(all > 0.0 ? sum / all : c.r, c.gb, all > 0.0 ? near / all : c.a);
 }`;
 
 /** Owns the depth picture and the two occlusion pictures; r is the Renderer. */
@@ -88,10 +93,10 @@ export class Occlusion {
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb[0]); gl.viewport(0, 0, this.w, this.h); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.clear(gl.DEPTH_BUFFER_BIT);
   }
   /** Turn the depth picture into the occlusion picture. proj = the camera's projection, radius in metres. */
-  end(proj, radius) {
+  end(proj, radius, toward = [0, 1, 0, 0]) {
     const gl = this.r.gl; gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.bindVertexArray(this.r.emptyVAO); gl.activeTexture(gl.TEXTURE4);
     [this.look, this.blur].forEach((pr, i) => { gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb[i + 1]); gl.useProgram(pr.p); gl.bindTexture(gl.TEXTURE_2D, this.tex[i]);
-      gl.uniform1i(i ? pr.u.uRaw : pr.u.uDepth, 4); if (!i) { gl.uniform4f(pr.u.uProj, proj[0], proj[5], proj[10], proj[14]); gl.uniform1f(pr.u.uRadius, radius); }
+      gl.uniform1i(i ? pr.u.uRaw : pr.u.uDepth, 4); if (!i) { gl.uniform4f(pr.u.uProj, proj[0], proj[5], proj[10], proj[14]); gl.uniform1f(pr.u.uRadius, radius); const v = this.r.vp, row = i => { const a = [v[i], v[i + 4], v[i + 8]], l = Math.hypot(...a) || 1; return (a[0] * toward[0] + a[1] * toward[1] + a[2] * toward[2]) / l; }; gl.uniform4f(pr.u.uToward, row(0), row(1), row(3), toward[3]); }
       gl.drawArrays(gl.TRIANGLES, 0, 3); });
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.enable(gl.DEPTH_TEST);
   }

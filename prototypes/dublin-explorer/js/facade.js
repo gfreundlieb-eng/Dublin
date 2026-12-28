@@ -15,7 +15,7 @@ const PARTS = {
 };
 
 /** A flat box on a wall: front, top, bottom and both ends. P(u, y, v): u along the wall, y up, v out of it. */
-function ledge(b, P, u0, u1, y0, y1, v, layer, col, uv) {
+export function ledge(b, P, u0, u1, y0, y1, v, layer, col, uv) {
   const t = uv || [0, 0, (u1 - u0) / 3, (y1 - y0) / 3], face = (a, c, d, e, q) => b.quad(a, c, d, e, q || [[0, 0.1], [0.1, 0.1], [0.1, 0], [0, 0]], layer, col);
   const A = P(u0, y0, v), B = P(u1, y0, v), D = P(u1, y1, v), E = P(u0, y1, v), a = P(u0, y0, 0), c = P(u1, y0, 0), d = P(u1, y1, 0), e = P(u0, y1, 0);
   face(A, B, D, E, [[t[0], t[3]], [t[2], t[3]], [t[2], t[1]], [t[0], t[1]]]); b.nearby(() => { face(E, D, d, e); face(a, c, B, A); face(B, c, d, D); face(a, A, E, e); });

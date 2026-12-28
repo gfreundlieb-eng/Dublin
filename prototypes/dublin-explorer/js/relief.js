@@ -44,6 +44,8 @@ export function normalsFrom(h, n, depth, rgb, lit) {
   }
   return out;
 }
+/** How deep each place lies under the highest one, as the fourth byte: for floors that have no lights, so that the shader can look into the gaps (parallax occlusion mapping). */
+const depths = h => { let top = 0, low = 1; for (const v of h) { top = Math.max(top, v); low = Math.min(low, v); } const o = new Uint8Array(h.length * 4); for (let i = 0; i < h.length; i++) o[i * 4 + 3] = o[i * 4] = Math.round((top - h[i]) / (top - low || 1) * 255); return o; };
 /** For the texture layers: the normal and roughness maps, and for each layer which map it uses (-1 = flat). */
 export function buildNormals(layers, n) {
   const maps = [], index = [];
@@ -51,7 +53,7 @@ export function buildNormals(layers, n) {
     if (!c.relief) { index.push(-1); continue; }
     const { blur, depth } = c.relief, g = c.getContext('2d'); const d = g.hm.getImageData(0, 0, n, n).data; const h = new Float32Array(n * n);
     for (let i = 0; i < h.length; i++) h[i] = d[i * 4] / 255;
-    index.push(maps.length); maps.push(normalsFrom(blurWrap(h, n, blur), n, depth, g.rm.getImageData(0, 0, n, n).data, g.em.getImageData(0, 0, n, n).data)); c.relief = g.hm = g.rm = g.em = null;
+    index.push(maps.length); maps.push(normalsFrom(blurWrap(h, n, blur), n, depth, g.rm.getImageData(0, 0, n, n).data, c.relief.deep ? depths(blurWrap(h, n, 2)) : g.em.getImageData(0, 0, n, n).data)); c.relief = g.hm = g.rm = g.em = null;
   }
   return { maps, index };
 }

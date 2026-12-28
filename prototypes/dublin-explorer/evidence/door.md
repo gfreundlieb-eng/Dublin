@@ -827,3 +827,9 @@ Checked: new test t136 (all fourteen can be reached and read, streets stay walka
 Asked: The person sent a list of techniques to try out, then: use this only where it makes sense.
 Changed: Used: procedural grass (blades bend under feet), projectile physics (sliotar, free shots), raymarched fire in ten pubs, dust and bits of grass under running feet. Already there: skeleton animation, inverse kinematics. Left out: photoscanned assets (hosts not reachable), Voronoi fracture (nothing in this story breaks).
 Checked: New test for flight, bar, post, goal, grass and fires; whole test set passed; pictures of cliffs, valley, park and pubs looked at.
+
+## Iteration 102: Light, cloth, wet cobbles and houses built by rules (iterations 101 and 102)
+
+Asked: Two lists of light and surface techniques (colour temperature, practical lights, bounce light, contact shadows, depth of field, refraction, wet reflections; cloth folds, shape grammar, parallax occlusion, catenary cables, forward scattering, physically based materials, volumetric fog), used only where it makes sense.
+Changed: 101: warm and cold lamps, bounce light, contact shadows, rain drops that bend the light on bus windows, depth of field on benches and in portraits. 102: folds in clothes, deep cobbles, rough and shiny materials, mist that lamps light up, tram wires that hang like real wires (46 masts), and houses in five streets built by a grammar of doors, bays, gables and roofs (js/grammar.js) instead of the toy models, which were removed (1.3 MB less). Invented: the exact order of the new house fronts and the places of the masts.
+Checked: New test t138; whole set on the shared copy (61 tests) without a failure; before and after pictures. About 9 per cent more computing time on the software renderer (measured before the new houses).

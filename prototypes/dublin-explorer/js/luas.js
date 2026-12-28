@@ -8,7 +8,8 @@ import { offset, along } from './world.js';
 import { Builder, C, WHITE } from './builder.js';
 import { L } from './textures.js';
 import { signUV } from './festive.js';
-import { m4 } from './math.js';
+import { rod } from './green.js';
+import { m4, hang } from './math.js';
 
 const SEG = 5.9, N = 5, LONG = SEG * N, UV = [[0, 1], [1, 1], [1, 0], [0, 0]], SIDE = 1.75;
 const lerp = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
@@ -44,7 +45,25 @@ export function buildLuas(b, g, W) {
     b.at(x, z); b.cyl(x, z, y, y + 3.2, 0.06, 0.05, 8, L.white, C('#c9ccd2', 0.5)); b.block(x, z, 1.7, 0.1, y + 2.55, y + 3.0, yaw + Math.PI / 2, L.white, C('#5a2d82')); // the sign stands across the pavement, readable for walkers on both sides
     for (const e of [1, -1]) { const w = yaw + Math.PI / 2 * e, q = Math.cos(w), r = Math.sin(w), X = x + r * 0.06, Z = z + q * 0.06, P = (u, h) => [X + u * q, y + h, Z - u * r]; b.quad(P(-0.82, 2.57), P(0.82, 2.57), P(0.82, 2.98), P(-0.82, 2.98), signUV('luas'), L.town, WHITE); }
     b.block(x - sn * 0.25, z - cs * 0.25, 0.5, 0.18, y, y + 1.35, yaw, L.white, C('#c9ccd2', 0.4)); b.lights.push([x, y + 3, z, 0.8]); g.fillCircle(x, z, 0.35, q => { g.walk[q] = 0; }); W.luas.push({ stop: i, path: k, pos: [x, z], yaw }); });
+  wires(b, g, W);
 }
+
+// ------------------------------------------------------------------ the wires above the rails
+export const WIRE = 4.72, TOP = 5.75, SPAN = 27; // metres: the wire the tram touches, the rope that carries it, from mast to mast
+/** Masts beside the rails, a rope from mast to mast that hangs as a rope hangs, and under it the straight wire on short droppers. */
+function wires(b, g, W) {
+  const COL = C('#3b4048', 0.35), DARK = C('#23262b', 0.2), masts = W.masts = []; const kerb = (x, z) => { for (let i = 0; i < 8; i++) { const a = i * 0.785, q = g.idx(x + Math.cos(a) * 0.45, z + Math.sin(a) * 0.45); if (q < 0 || !g.walk[q] || g.occ[q] || g.h[q] < 8 || g.h[q] > 60) return false; } return g.canStand(x, z, 0.5); };
+  for (const path of PATHS) {
+    const at = s => path.at(Math.max(0, Math.min(path.len, s))), side = s => { const a = at(s - 0.6), c = at(s + 0.6), l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; return [(c[1] - a[1]) / l, -(c[0] - a[0]) / l]; }, y0 = s => { const p = at(s); return Math.max(0, g.ground(...p)); };
+    const find = s => { const p = at(s), n = side(s); const old = masts.find(m => { const d = Math.hypot(m[0] - p[0], m[1] - p[1]); return d > 1.9 && d < 6.5; }); if (old) return old; for (let o = 2.1; o < 6.2; o += 0.25) for (const e of [1, -1]) { const x = p[0] + n[0] * o * e, z = p[1] + n[1] * o * e; if (!kerb(x, z) || PATHS.some(q => { const c = q.at(q.near(x, z)); return Math.hypot(c[0] - x, c[1] - z) < 1.9; }) || W.luas.some(q => Math.hypot(q.pos[0] - x, q.pos[1] - z) < 2)) continue; const m = [x, z, g.ground(x, z)]; masts.push(m); b.at(x, z); b.cyl(x, z, m[2], m[2] + 0.5, 0.15, 0.13, 10, L.white, DARK); b.cyl(x, z, m[2] + 0.5, y0(s) + TOP + 0.45, 0.085, 0.06, 10, L.white, COL); b.ball(x, y0(s) + TOP + 0.47, z, 0.08, L.white, COL, 1, 8, 5); g.fillCircle(x, z, 0.2, q => { g.walk[q] = 0; }); return m; } return null; };
+    const hold = [0]; for (let s = 4; s < path.len - 6;) { let best = null; for (const d of [0, 1.5, -1.5, 3, -3, 5, -5, 7, -7]) { const m = s + d > hold[hold.length - 1] + 8 && find(s + d); if (m) { best = [s + d, m]; break; } } if (best) { const [q, m] = best, p = at(q), Y = y0(q); hold.push(q); b.at(...p); rod(b, [m[0], Y + TOP, m[1]], [p[0], Y + TOP, p[1]], 0.03, COL, 5); rod(b, [m[0], Y + WIRE + 0.12, m[1]], [p[0], Y + WIRE + 0.12, p[1]], 0.022, COL, 5); rod(b, [m[0], Y + TOP + 0.4, m[1]], [p[0], Y + TOP, p[1]], 0.012, COL, 4); s = q + SPAN; } else s += 6; } hold.push(path.len);
+    for (let i = 0; i + 1 < hold.length; i++) { const [s0, s1] = [hold[i], hold[i + 1]], n = Math.max(2, Math.ceil((s1 - s0) / 2.2)), sag = Math.min(0.78, 0.18 + (s1 - s0) * 0.022), P = (k, up) => { const t = k / n, q = s0 + (s1 - s0) * t, p = at(q); return [p[0], up ? (y0(s0) * (1 - t) + y0(s1) * t) + TOP - hang(t) * sag : y0(q) + WIRE, p[1]]; };
+      for (let k = 0; k < n; k++) { const p = P(k, false); b.at(p[0], p[2]); rod(b, p, P(k + 1, false), 0.014, DARK, 3); rod(b, P(k, true), P(k + 1, true), 0.014, DARK, 3); if (k && k % 2 === 0) rod(b, p, P(k, true), 0.007, DARK, 3); } }
+  }
+}
+/** The frame on the roof that presses against the wire. */
+function pantograph(b) { const S = C('#4a4f58', 0.4), R = C('#7a2f2a', 0.2); for (const x of [-0.38, 0.38]) { rod(b, [x, 3.5, 0.55], [x * 0.7, 4.08, -0.5], 0.028, S, 6); rod(b, [x * 0.7, 4.08, -0.5], [x * 0.55, WIRE - 0.06, 0.3], 0.022, S, 6); } rod(b, [-0.27, 4.08, -0.5], [0.27, 4.08, -0.5], 0.024, S, 6); for (const z of [0.2, 0.42]) { rod(b, [-0.62, WIRE - 0.035, z], [0.62, WIRE - 0.035, z], 0.022, DARKBAR, 6); for (const e of [-1, 1]) rod(b, [e * 0.62, WIRE - 0.035, z], [e * 0.82, WIRE - 0.16, z], 0.02, S, 5); } b.block(0, 0.1, 1.1, 1.3, 3.5, 3.56, 0, L.white, R); }
+const DARKBAR = C('#1d1f23', 0.2);
 
 // ------------------------------------------------------------------ the tram (front = +z)
 function cab(b, first, end) {
@@ -69,7 +88,7 @@ function cab(b, first, end) {
 // ------------------------------------------------------------------ driving
 export class Luas {
   constructor({ r, crowd, grid, W, tune, traffic }) {
-    Object.assign(this, { r, crowd, grid, tune, traffic, paths: PATHS }); const mesh = f => { const b = new Builder(); b.at(0, 0); f(b); return b.finish(r)[0]; }; this.mesh = { front: mesh(b => cab(b, true, false)), back: mesh(b => cab(b, true, true)), mid: mesh(b => cab(b, false)) }; this.model = m4.create();
+    Object.assign(this, { r, crowd, grid, tune, traffic, paths: PATHS }); const mesh = f => { const b = new Builder(); b.at(0, 0); f(b); return b.finish(r)[0]; }; this.mesh = { front: mesh(b => cab(b, true, false)), back: mesh(b => cab(b, true, true)), mid: mesh(b => cab(b, false)), power: mesh(b => { cab(b, false); pantograph(b); }) }; this.model = m4.create();
     this.trams = [0, 1].map(i => ({ path: i, s: PATHS[i].len * 0.55, v: 0, wait: 0, next: 0, stuck: 0, kind: 'tram', cars: Array.from({ length: N }, () => ({ pos: [0, 0, 0], yaw: 0, pitch: 0 })), pos: [0, 0, 0], ahead: [], lamp: [0, -9, 0, 0.7] })); for (const t of this.trams) { this.aim(t); this.place(t); W.lights.push(t.lamp); } traffic.trams = this; const old = crowd.solid; crowd.solid = (x, z) => old(x, z) || this.solid(x, z);
   }
   /** Index of the next stop on the way. */
@@ -110,6 +129,6 @@ export class Luas {
   /** The place beside the stop where the passenger gets off. */
   leave(W, to = this.rider.to) { const k = this.rider.to > this.rider.from ? 0 : 1, s = W.luas.find(q => q.stop === to && q.path === k); this.rider = null; return s; }
   draw(r, cam, reach = 170) {
-    for (const t of this.trams) { if (Math.hypot(t.pos[0] - cam[0], t.pos[2] - cam[2]) > reach + LONG / 2) continue; t.cars.forEach((c, i) => { const back = i === N - 1, s = Math.sin(c.yaw) * (back ? -1 : 1), k = Math.cos(c.yaw) * (back ? -1 : 1), p = c.pitch * (back ? -1 : 1), cp = Math.cos(p), sp = Math.sin(p); this.model.set([k, 0, -s, 0, -s * sp, cp, -k * sp, 0, s * cp, sp, k * cp, 0, c.pos[0], c.pos[1], c.pos[2], 1]); r.drawMesh(back ? this.mesh.back : i ? this.mesh.mid : this.mesh.front, this.model); }); }
+    for (const t of this.trams) { if (Math.hypot(t.pos[0] - cam[0], t.pos[2] - cam[2]) > reach + LONG / 2) continue; t.cars.forEach((c, i) => { const back = i === N - 1, s = Math.sin(c.yaw) * (back ? -1 : 1), k = Math.cos(c.yaw) * (back ? -1 : 1), p = c.pitch * (back ? -1 : 1), cp = Math.cos(p), sp = Math.sin(p); this.model.set([k, 0, -s, 0, -s * sp, cp, -k * sp, 0, s * cp, sp, k * cp, 0, c.pos[0], c.pos[1], c.pos[2], 1]); r.drawMesh(back ? this.mesh.back : i === 2 ? this.mesh.power : i ? this.mesh.mid : this.mesh.front, this.model); }); }
   }
 }

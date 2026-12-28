@@ -25,8 +25,8 @@ import { buildFestive } from './festive.js';
 import { buildPubs, pubFor, kit } from './pubs.js';
 import { buildShops } from './shops.js';
 import { buildFamine } from './famine.js';
-import { distant } from './far.js';
 import { solidify } from './solid.js';
+import { grammarHouse } from './grammar.js';
 import { buildLuas, layRails } from './luas.js';
 import { measureGround } from './feet.js';
 import { front } from './green.js';
@@ -121,7 +121,7 @@ function rect(a, b, hw) { const d = norm(b[0] - a[0], b[1] - a[1]), nx = d[1] * 
 const SURF = { asphalt: L.asphalt, cobble: L.cobble, paving: L.paving, grass: L.grass };
 const SURF_SCALE = { asphalt: 4, cobble: 2, paving: 3, grass: 4 };
 
-export function buildWorld(r, kenney) {
+export function buildWorld(r) {
   const b = new Builder(); const g = new Grid(LAY.BOUNDS); const R = rng(1592);
   const W = { grid: g, stations: [], spots: [], paths: [], statues: [], flags: [], lamps: [], benches: [], smoke: CHIMNEYS, steam: [] };
   const carriage = []; // polygons of carriageways (for clipping pavements)
@@ -179,7 +179,7 @@ export function buildWorld(r, kenney) {
   }
 
   // ---------- landmarks (register footprints before houses) ----------
-  const lm = buildLandmarks(b, g, W, kenney, R); buildCroke(b, g, W); buildSeaside(b, g, W);
+  const lm = buildLandmarks(b, g, W, R); buildCroke(b, g, W); buildSeaside(b, g, W);
 
   // ---------- ground surfaces ----------
   // base under everything (with a hole for the river)
@@ -286,15 +286,15 @@ export function buildWorld(r, kenney) {
       const len = lengthOf(line); let d = 1;
       while (d < len - 3) {
         const A = along(line, d); if (!A) break;
-        let style = s.style === 'mixed' ? (R() < 0.5 ? 'kenney' : 'georgian') : s.style === 'quay' ? (R() < 0.75 ? 'georgian' : 'render') : s.style;
-        let w = style === 'doors' ? 7.5 : style === 'kenney' ? 9 + R() * 4 : style === 'stone' ? 12 + R() * 8 : 6 + R() * 4;
+        let style = s.style === 'mixed' ? (R() < 0.5 ? 'rules' : 'georgian') : s.style === 'quay' ? (R() < 0.75 ? 'georgian' : 'render') : s.style;
+        let w = style === 'doors' ? 7.5 : style === 'rules' ? 9 + R() * 4 : style === 'stone' ? 12 + R() * 8 : 6 + R() * 4;
         let placed = false;
         for (let tries = 0; tries < 3 && !placed; tries++, w *= 0.7) {
           if (w < 4.5) break;
           const B = along(line, d + w); if (!B) break;
           const dir = norm(B.p[0] - A.p[0], B.p[1] - A.p[1]);
           const inward = [dir[1] * side, -dir[0] * side]; // away from street
-          const depth = style === 'doors' ? 13 : style === 'kenney' ? 10 : style === 'stone' ? 14 + R() * 6 : 9 + R() * 6;
+          const depth = style === 'doors' ? 13 : style === 'rules' ? 10 : style === 'stone' ? 14 + R() * 6 : 9 + R() * 6;
           const pts = [A.p, B.p, [B.p[0] + inward[0] * depth, B.p[1] + inward[1] * depth], [A.p[0] + inward[0] * depth, A.p[1] + inward[1] * depth]];
           const shrink = shrinkPoly(pts, 0.35);
           if (!g.free(shrink)) continue;
@@ -302,11 +302,11 @@ export function buildWorld(r, kenney) {
           const gone = s.id === 'green' && A.p[0] < -60 && B.p[0] < -60 && (A.p[1] + B.p[1]) / 2 < LAY.MALL, smoke = CHIMNEYS.length; if (gone) to = bare; // the shopping centre stands here
           const off = onPlot(pts), sills = WINDOWS.length, bright = BRIGHT_DOORS.length; if (off) to = bare; // a later place stands here
           const pub = pubFor(s.id, A.p, B.p), was = SHOP_DOORS.length; if (pub) to = bare; // a pub stands here instead, see pubs.js
-          const h = style === 'doors' ? terraceHouse(to, A.p, B.p, inward, depth, doors++, s.id === 'green' ? R6 : R4) : makeHouse(to, style, A.p, B.p, inward, deep, s.id === 'jones' || s.id === 'sandycove' ? R5 : R, kenney, s);
+          const h = style === 'doors' ? terraceHouse(to, A.p, B.p, inward, depth, doors++, s.id === 'green' ? R6 : R4) : makeHouse(to, style, A.p, B.p, inward, deep, s.id === 'jones' || s.id === 'sandycove' ? R5 : R, s);
           if (pub) { (plots[pub.id] = plots[pub.id] || []).push({ A: A.p, B: B.p, inward, depth: deep }); for (const o of SHOP_DOORS.slice(was)) o.swap = pub.id; }
           if (off) { CHIMNEYS.length = smoke; WINDOWS.length = sills; BRIGHT_DOORS.length = bright; SHOP_DOORS.length = was; cleared.push(pts); }
           if (!pub && to === b) fronts.push({ street: s.id, A: A.p, B: B.p, inward });
-          g.occupy(pts, h); if (style === 'kenney' && !pub) g.loosen(pts);
+          g.occupy(pts, h);
           if (gone) { razed.push(A.p, B.p); CHIMNEYS.length = smoke; g.fillPoly(pts, k => { g.occ[k] = 0; g.tall[k] = 0; }); } else if (!off) houses.push({ pts, h, style }); placed = true; d += w + (style !== 'doors' && R() < 0.08 ? 3 : 0.0);
         }
         if (!placed) d += 2;
@@ -323,7 +323,7 @@ export function buildWorld(r, kenney) {
     const s = { ...D, pwL: D.pw, pwR: D.pw }, L1 = offset(D.pts, half), L2 = offset(D.pts, -half); g.fillPoly([...L1, ...L2.slice().reverse()], k => { g.occ[k] = 0; g.tall[k] = 0; }); streets.push(s); markWalk(s); markRoad(s); const R7 = rng(1854);
     for (const side of [1, -1]) { const line = side > 0 ? L1 : L2, len = lengthOf(line); let d = side > 0 ? 9 : 14; while (d < len - 2.5) { const w = Math.min(7 + R7() * 3, len - 0.6 - d), A = along(line, d), B = along(line, d + w), dir = norm(B.p[0] - A.p[0], B.p[1] - A.p[1]), inward = [dir[1] * side, -dir[0] * side]; let deep = 0; const box = q => [A.p, B.p, [B.p[0] + inward[0] * q, B.p[1] + inward[1] * q], [A.p[0] + inward[0] * q, A.p[1] + inward[1] * q]];
       for (const q of [10, 7, 5, 3.5, 2.2]) if (!deep && w > 4.5 && g.free(shrinkPoly(box(q), 0.3))) deep = q; let h = 14;
-      if (deep) h = makeHouse(b, 'georgian', A.p, B.p, inward, deep, R7, kenney, D); else { const yaw = Math.atan2(-inward[0], -inward[1]), c = Math.cos(yaw), q = Math.sin(yaw), x = (A.p[0] + B.p[0]) / 2, z = (A.p[1] + B.p[1]) / 2; front(b, x - w / 2, x + w / 2, z, 14, yaw, Math.max(1, Math.round(w / 3.2)), R7, 0.3); }
+      if (deep) h = makeHouse(b, 'georgian', A.p, B.p, inward, deep, R7, D); else { const yaw = Math.atan2(-inward[0], -inward[1]), c = Math.cos(yaw), q = Math.sin(yaw), x = (A.p[0] + B.p[0]) / 2, z = (A.p[1] + B.p[1]) / 2; front(b, x - w / 2, x + w / 2, z, 14, yaw, Math.max(1, Math.round(w / 3.2)), R7, 0.3); }
       g.occupy(box(deep || 0.5), h); houses.push({ pts: box(deep || 0.5), h, style: 'georgian' }); d += w; } } }
   // ---------- later places: their ground is cleared, new streets get fronts (the blocks elsewhere keep their random numbers) ----------
   { const near = LAY.PLOTS.map(q => [Math.min(...q.map(p => p[0])) - 22, Math.max(...q.map(p => p[0])) + 22, Math.min(...q.map(p => p[1])) - 22, Math.max(...q.map(p => p[1])) + 22]);
@@ -333,13 +333,13 @@ export function buildWorld(r, kenney) {
     const R8 = rng(1875); { const i = streets.findIndex(s => s.id === 'college'), old = streets.splice(i, 1)[0]; for (let c = carriage.length; c--;) if (carriage[c].s === old) carriage.splice(c, 1); g.fillPoly([[-2, 155.5], [11.3, 155.5], [11.3, 160.4], [-2, 160.4]], k => { g.occ[k] = 0; g.tall[k] = 0; g.walk[k] = 1; g.h[k] = 1; }); } // College Street gets its new line
     for (const D of LAY.LANES) { const s = { ...D, pwL: D.pw, pwR: D.pw }; streets.push(s); markWalk(s); markRoad(s); for (const e of [1, -1]) { const from = D.side[e > 0 ? 0 : 1], line = offset(D.pts, e * (D.cw / 2 + D.pw + 0.12)), len = Math.min(lengthOf(line), D.until?.[e > 0 ? 0 : 1] ?? 1e9); if (from === null) continue; let d = from;
       while (d < len - 4.5) { const w = Math.min(6 + R8() * 3.5, len - d), A = along(line, d), B = along(line, d + w), dir = norm(B.p[0] - A.p[0], B.p[1] - A.p[1]), inward = [dir[1] * e, -dir[0] * e], box = q => [A.p, B.p, [B.p[0] + inward[0] * q, B.p[1] + inward[1] * q], [A.p[0] + inward[0] * q, A.p[1] + inward[1] * q]], deep = [12, 9, 7, 5, 3.5].find(q => g.free(shrinkPoly(box(q), 0.3))); if (!deep) { d += 1.5; continue; }
-        const h = makeHouse(b, D.style, A.p, B.p, inward, deep, R8, kenney, D); g.occupy(box(deep), h); houses.push({ pts: box(deep), h, style: D.style }); d += w; } } } }
+        const h = makeHouse(b, D.style, A.p, B.p, inward, deep, R8, D); g.occupy(box(deep), h); houses.push({ pts: box(deep), h, style: D.style }); d += w; } } } }
   // ---------- the houses of the two quays: shops and front doors towards the river ----------
   { const [xa, xb] = LAY.QUAY_HOUSES, far = rh + 14.55; for (let z = LAY.OLD_NORTH; z < LAY.BOUNDS.z1; z += 6) for (let x = LAY.BOUNDS.x0; x < 160; x += 6) if (riv.some(p => { const d = Math.hypot(p[0] - x - 3, p[1] - z - 3); return d > far - 6 && d < far + 20; }) && g.free([[x, z], [x + 6, z], [x + 6, z + 6], [x, z + 6]])) { early.add(x + ',' + z); split.add(z); }
     const R9 = rng(1820); for (const s of quays) { const e = 1, line = offset(s.pts, s.cw / 2 + s.pwL + 0.05), len = lengthOf(line), end = xb[s.id === 'quayN' ? 0 : 1]; let d = 1;
       while (d < len - 5) { const w = 6 + R9() * 4, A = along(line, d), B = along(line, d + w); if (!A || !B) break; if (Math.min(A.p[0], B.p[0]) < xa || Math.max(A.p[0], B.p[0]) > end) { d += 2; continue; }
         const dir = norm(B.p[0] - A.p[0], B.p[1] - A.p[1]), inward = [dir[1] * e, -dir[0] * e], box = q => [A.p, B.p, [B.p[0] + inward[0] * q, B.p[1] + inward[1] * q], [A.p[0] + inward[0] * q, A.p[1] + inward[1] * q]], deep = [12, 9, 7, 5, 3.5].find(q => g.free(shrinkPoly(box(q), 0.3))); if (!deep) { d += 1; continue; }
-        const style = R9() < 0.72 ? 'georgian' : 'render', h = makeHouse(b, style, A.p, B.p, inward, deep, R9, kenney, s); g.occupy(box(deep), h); houses.push({ pts: box(deep), h, style }); d += w; } } }
+        const style = R9() < 0.72 ? 'georgian' : 'render', h = makeHouse(b, style, A.p, B.p, inward, deep, R9, s); g.occupy(box(deep), h); houses.push({ pts: box(deep), h, style }); d += w; } } }
   // ---------- filler blocks behind facades ----------
   const FS = 6, R0 = R;
   for (const [from, to, R] of [[LAY.OLD_NORTH, LAY.BOUNDS.z1, R0], [LAY.OLD_NORTH - FS * 40, LAY.OLD_NORTH, R5]]) for (let z = from; z < to; z += FS) {
@@ -451,27 +451,12 @@ export const SHOP_DOORS = []; // where people go in and out
 export const WINDOWS = []; // window sills of the brick houses: p = middle of the sill, n = [x, z] out of the wall
 const CHIMNEYS = []; // the tops of those that smoke
 // A,B on the facade line (left to right seen from street), inward = into the block
-const FAR = {}; // simple versions of the model houses
-function makeHouse(b, style, A, B, inward, depth, R, kenney, street) {
+function makeHouse(b, style, A, B, inward, depth, R, street) {
   const w = Math.hypot(B[0] - A[0], B[1] - A[1]); const dir = norm(B[0] - A[0], B[1] - A[1]);
   const cx = (A[0] + B[0]) / 2 + inward[0] * depth / 2, cz = (A[1] + B[1]) / 2 + inward[1] * depth / 2;
   const yaw = Math.atan2(-inward[0], -inward[1]); // local +z points to the street
   b.at(cx, cz);
-  if (style === 'kenney' && kenney) {
-    const names = ['building-a', 'building-b', 'building-c', 'building-d', 'building-e', 'building-f', 'building-g', 'building-h', 'building-i', 'building-k'];
-    const nm = names[Math.floor(R() * names.length)]; const m = kenney.models[nm];
-    const sx = m.max[0] - m.min[0], sz = m.max[2] - m.min[2], sy = m.max[1] - m.min[1];
-    const k = w / sx; const d2 = sz * k;
-    const s = Math.sin(yaw), c = Math.cos(yaw);
-    const fx = (A[0] + B[0]) / 2 + inward[0] * d2 / 2, fz = (A[1] + B[1]) / 2 + inward[1] * d2 / 2;
-    const midx = (m.max[0] + m.min[0]) / 2, midz = (m.max[2] + m.min[2]) / 2;
-    const at = (x, y, z) => { const lx = (x - midx) * k, lz = (z - midz) * k; return [fx + lx * c + lz * s, (y - m.min[1]) * k, fz - lx * s + lz * c]; },
-      turn = (x, y, z) => [x * c + z * s, y, -x * s + z * c]; b.nearby(() => b.mesh(kenney.view(nm), at, turn, L.kenney, WHITE)); b.faraway(() => b.mesh(FAR[nm] ||= distant(kenney.view(nm), 0.045), at, turn, L.kenney, WHITE));
-    // extend the block behind the model so the street block has no hole
-    if (depth > d2 + 1) { const bx = (A[0] + B[0]) / 2 + inward[0] * (d2 + (depth - d2) / 2), bz = (A[1] + B[1]) / 2 + inward[1] * (d2 + (depth - d2) / 2);
-      b.block(bx, bz, w, depth - d2, 0, sy * k * 0.8, yaw, L.white, C('#c9c9c9')); }
-    return Math.round(sy * k);
-  }
+  if (style === 'rules') { R(); return grammarHouse(b, A, B, inward, depth, SHOP_DOORS); }
   const floors = style === 'stone' ? 3 + Math.floor(R() * 2) : 3 + Math.floor(R() * 2);
   const gh = style === 'stone' ? 5 : 4.2, fh = style === 'stone' ? 4.2 : 3.4; const H = gh + floors * fh;
   const bayW = style === 'stone' ? 3.2 : 2.7; const bays = Math.max(1, Math.round(w / bayW));
@@ -496,7 +481,7 @@ function makeHouse(b, style, A, B, inward, depth, R, kenney, street) {
   // in the evening the lit shop or pub shines onto the street
   if (gLayer === L.shop || gLayer === L.pub) { const pub = gLayer === L.pub, k = Math.floor(gur / 2), u = (k + (pub ? 0.508 : 0.824)) / gur, p = [(A[0] + B[0]) / 2 - inward[1] * (u - 0.5) * w, (A[1] + B[1]) / 2 + inward[0] * (u - 0.5) * w]; SHOP_DOORS.push({ p, n: [-inward[0], -inward[1]], kind: pub ? 'pub' : 'shop' });
     if (pub) { const q = (h, y0, y1, o, layer, col, uv) => b.quad(...[[-h, y0], [h, y0], [h, y1], [-h, y1]].map(([e, y]) => [p[0] - inward[1] * e - inward[0] * o, y, p[1] + inward[0] * e - inward[1] * o]), uv || [[0, 1], [1, 1], [1, 0], [0, 0]], layer, col, [-inward[0], 0, -inward[1]]); q(0.6, 0.1, 2.6, 0.012, L.white, C('#2a1a14', 0.3)); q(0.4, 0.45, 2.35, 0.02, L.shop, WHITE, [[0.74, 0.98], [0.91, 0.98], [0.91, 0.32], [0.74, 0.32]]); } }
-  if (gLayer === L.shop || gLayer === L.pub) b.lights.push([(A[0] + B[0]) / 2 - inward[0] * 1.1, 2.7, (A[1] + B[1]) / 2 - inward[1] * 1.1, 0.55]);
+  if (gLayer === L.shop || gLayer === L.pub) b.lights.push([(A[0] + B[0]) / 2 - inward[0] * 1.1, 2.7, (A[1] + B[1]) / 2 - inward[1] * 1.1, 0.55, gLayer === L.shop ? 0.45 : -0.2]);
   // parapet/cornice band
   const s = Math.sin(yaw), c = Math.cos(yaw);
   const fx = (A[0] + B[0]) / 2 + inward[0] * -0.15, fz = (A[1] + B[1]) / 2 + inward[1] * -0.15;

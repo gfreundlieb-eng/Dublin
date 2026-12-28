@@ -16,7 +16,7 @@ vec3 skinDeep(vec3 base, vec3 n, vec3 p, float sh, float thin){
   vec3 c = base * uSunCol * max(vec3(0.0), soft - max(nl, 0.0)) * (0.3 + 0.7 * sh); // a shadow that falls on skin gets the same warm edge
   c += base * uSunCol * vec3(0.9, 0.16, 0.07) * sh * (1.0 - sh) * 0.5;
   float through = pow(max(dot(-v, normalize(uSun + n * 0.35)), 0.0), 3.0); c += uSunCol * vec3(1.0, 0.24, 0.12) * (0.25 + 0.75 * base.r) * through * thin * (0.4 + 0.6 * sh) * 0.75;
-  vec3 lamp = lampLight(p, normalize(n + v * 0.7)) ; c += base * lamp * vec3(0.30, 0.09, 0.04) + lampLight(p, -n) * vec3(0.22, 0.045, 0.02) * thin * base.r; // lamps do it too
+  vec3 lamp = lampLight(p, normalize(n + v * 0.7), 1.0) ; c += base * lamp * vec3(0.30, 0.09, 0.04) + lampLight(p, -n, 1.0) * vec3(0.22, 0.045, 0.02) * thin * base.r; // lamps do it too
   return c * uDeepLight;
 }
 // leaves with the sun behind them

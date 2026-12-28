@@ -5,7 +5,7 @@
 // and a chip shop with a taxi rank in Dame Street. Built after the houses, with its own random numbers.
 import { C, WHITE } from './builder.js';
 import { L } from './textures.js';
-import { rng } from './math.js';
+import { rng, hang } from './math.js';
 import { offset, along } from './world.js';
 import { christmasTree } from './seaside.js';
 
@@ -26,7 +26,7 @@ export function buildFestive(b, g, W, streets) {
     const both = (p, q, s, t, col) => { b.quad(p, q, s, t, UV, L.white, col); b.quad(q, p, t, s, UV, L.white, col); };
     const bulb = (a, h, k = 0.06, col = LIT) => { b.nearby(() => b.ball(...P(a, h, 0), k, L.white, col, 1.25)); b.faraway(() => b.ball(...P(a, h, 0), k * 1.2, L.white, col, 1.25, 3, 2)); };
     const bar = (a, h, dx, dy, k) => { const l = Math.hypot(dx, dy), nx = -dy / l * k, ny = dx / l * k; both(P(a + nx, h + ny, 0), P(a - nx, h - ny, 0), P(a + dx - nx, h + dy - ny, 0), P(a + dx + nx, h + dy + ny, 0), LIT); };
-    for (let i = 0; i <= 44; i++) { const t = i / 44, a = -w + 2 * w * t; bulb(a, y - Math.sin(t * Math.PI) * 0.35); bulb(a, y - 0.35 - Math.abs(Math.sin(t * Math.PI * 4)) * 0.75, 0.055); }
+    for (let i = 0; i <= 44; i++) { const t = i / 44, a = -w + 2 * w * t; bulb(a, y - hang(t) * 0.35); bulb(a, y - 0.35 - Math.abs(Math.sin(t * Math.PI * 4)) * 0.75, 0.055); }
     both(P(-w, y + 0.03, 0), P(w, y + 0.03, 0), P(w, y + 0.06, 0), P(-w, y + 0.06, 0), C('#20242a'));
     for (const a of [-4.55, -1.52, 1.52, 4.55]) { const h = y - 0.78; for (let i = 0; i < 6; i++) { const q = i * Math.PI / 3, c = Math.cos(q), s = Math.sin(q); bar(a, h, c * 0.5, s * 0.5, 0.025); for (const e of [0.6, -0.6]) bar(a + c * 0.3, h + s * 0.3, Math.cos(q + e) * 0.17, Math.sin(q + e) * 0.17, 0.02); } }
     b.lights.push([A.p[0], y - 0.6, A.p[1], 0.8]);

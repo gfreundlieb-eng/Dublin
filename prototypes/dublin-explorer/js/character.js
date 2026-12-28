@@ -255,7 +255,7 @@ export class Character {
   /** All the things a person is made of, one after the other. */
   parts(r, depth, pr, draw, lo, own) {
     const gl = r.gl, m = this.m; gl.enable(gl.CULL_FACE); if (!depth) gl.uniform3fv(pr.u.uRegCol, this.regCol);
-    if (!depth) { gl.uniform3f(pr.u.uCloth, own.cloth[0], own.cloth[1], own.tie); }
+    if (!depth) { gl.uniform1f(pr.u.uFolds, r.folds || 0); gl.uniform3f(pr.u.uCloth, own.cloth[0], own.cloth[1], own.tie); }
     draw('body' + lo, 1, m.tex.skin, lo ? this.showLo : this.show);
     if (!lo && !depth) draw('eyes', 0, m.tex.eye);
     gl.disable(gl.CULL_FACE);

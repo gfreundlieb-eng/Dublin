@@ -3,6 +3,7 @@
 // Date: 2026-12-26
 // Nine well-known pubs with fronts of their own, each in or next to its real street (places: PUBS in layout.js).
 // What the fronts are made of comes from the sources in evidence/door.md, iteration 29.
+import { hang } from './math.js';
 import { C, WHITE } from './builder.js';
 import { L } from './textures.js';
 import { sills } from './facade.js';
@@ -93,7 +94,7 @@ const BUILD = {
     const h = 11.4, gh = 3.6, D = d - yard, kb = kit(b, P(0, 0, -yard)[0], P(0, 0, -yard)[2], yaw), bays = Math.max(3, Math.round(w / 2.9)); body(kb, w, D, h, gh, { layer: L.renderBay, col: CREAM, side: L.white, sideCol: CREAM, floors: 2, bays, yaw }); kb.box(-e, e, h - 0.2, h + 0.15, -0.2, 0.25, L.white, C('#3a2a1c'));
     for (let i = 0; i < bays; i++) { const u = -e + (i + 0.5) * w / bays; if (i === Math.floor(bays / 2)) kb.door(u, 1.2, 2.6, 0.03, C('#3a1f14')); else kb.win(u - 0.6, u + 0.6, 0.95, 2.5, 0.03, 3, 3, C('#3a1f14')); kb.lantern(u + 1.0, 2.6, 0.3, 0.7); }
     for (const s of [-1, 1]) box(s < 0 ? -e : e - 0.2, s < 0 ? -e + 0.2 : e, 0, 3.4, -yard, -depth, L.granite, stone);
-    for (let i = 0; i <= 24; i++) for (const s of [-1, 1]) { const t = i / 24, p = P(s * e * 0.96 * (1 - 2 * t), 3.5 - Math.sin(t * Math.PI) * 0.5, -depth - 0.3 - (yard - depth - 0.6) * t); b.ball(...p, 0.05, L.white, LIT); }
+    for (let i = 0; i <= 24; i++) for (const s of [-1, 1]) { const t = i / 24, p = P(s * e * 0.96 * (1 - 2 * t), 3.5 - hang(t) * 0.5, -depth - 0.3 - (yard - depth - 0.6) * t); b.ball(...p, 0.05, L.white, LIT); }
     g.fillPoly([P(-e + 0.45, 0, -depth), P(e - 0.45, 0, -depth), P(e - 0.45, 0, -yard + 0.35), P(-e + 0.45, 0, -yard + 0.35)].map(p => [p[0], p[2]]), i => { g.walk[i] = 1; g.occ[i] = 0; g.tall[i] = 0; g.h[i] = 12; }); g.fillPoly([P(-gap + 0.15, 0, -depth - 0.3), P(gap - 0.15, 0, -depth - 0.3), P(gap - 0.15, 0, 0.6), P(-gap + 0.15, 0, 0.6)].map(p => [p[0], p[2]]), i => { g.walk[i] = 1; g.occ[i] = 0; g.tall[i] = 0; g.h[i] = 12; });
     for (const [u, v] of [[-e + 1.7, -yard / 2 - 0.3], [e - 1.7, -yard / 2 - 0.3], [e - 1.7, -yard + 1.7]]) { const p = P(u, 0, v); b.cyl(p[0], p[2], 0.12, 0.55, 0.3, 0.38, 10, L.wood, C('#c08a58')); b.cyl(p[0], p[2], 0.55, 1.0, 0.38, 0.3, 10, L.wood, C('#c08a58')); for (const y of [0.3, 0.8]) b.cyl(p[0], p[2], y, y + 0.05, 0.37, 0.37, 10, L.white, C('#3a3a3a', 0.4)); b.cyl(p[0], p[2], 1.0, 1.05, 0.42, 0.42, 12, L.wood, WHITE); b.cyl(p[0], p[2], 1.05, 1.17, 0.05, 0.04, 6, L.white, LIT); light(u, 1.6, v, 0.5); }
     light(0, 2.6, -yard / 2, 0.9); light(0, 2.6, 1.2, 0.9); return 0; },

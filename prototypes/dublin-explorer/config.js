@@ -51,6 +51,15 @@ window.CONFIG = {
   grass_blades: { value: 110, min: 0, max: 240, step: 10 }, // blades of real grass on a square metre around you, 0 = none; only with Graphics: beautiful
   grass_height: { value: 1, min: 0.3, max: 2, step: 0.05 }, // how long they are
   fire_steps: { value: 22, min: 0, max: 48, step: 2 }, // how finely the fire in a fireplace is worked out
+  contact_shadows: { value: 0.75, min: 0, max: 1, step: 0.05 }, // how dark it is right under shoes, table legs and stones; only with Graphics: beautiful
+  bounce_light: { value: 1, min: 0, max: 2.5, step: 0.1 }, // how much light the lit ground throws back up
+  lens_blur: { value: 1, min: 0, max: 2.5, step: 0.1 }, // how soft the background gets while you sit on a bench and in the photo with a friend, 0 = always sharp
+  window_drops: { value: 0.55, min: 0, max: 1, step: 0.05 }, // drops of rain on the windows of the bus
+  cloth_folds: { value: 1, min: 0, max: 2, step: 0.1 }, // folds of sleeves, trousers and jumpers, 0 = smooth
+  cobble_depth: { value: 1, min: 0, max: 2, step: 0.1 }, // how deep the gaps between cobblestones look; only with Graphics: beautiful
+  real_materials: { value: 1, min: 0, max: 1, step: 1 }, // shiny things mirror like real ones (cars, trams, brass, glass), 0 = the simpler gloss; only with Graphics: beautiful
+  volume_mist: { value: 1, min: 0, max: 3, step: 0.1 }, // how thick the banks of mist are that lie between the houses; only with Graphics: beautiful
+  rain_sparkle: { value: 1, min: 0, max: 3, step: 0.1 }, // how much the rain lights up where you look towards a lamp
   particles: { value: 1, min: 0, max: 2, step: 0.1 }, // breath, chimney smoke, steam, falling leaves, splashes, dust and sparks, 0 = none; only with Graphics: beautiful
   motion_blur: { value: 0.7, min: 0, max: 1.5, step: 0.1 }, // how much the picture smears when the camera turns or rushes along, 0 = off; only with Graphics: beautiful
   colour_grade: { value: 1, min: 0, max: 1.5, step: 0.1 }, // colours of shadows and lights as in a film, each place with its own mood, 0 = off; only with Graphics: beautiful

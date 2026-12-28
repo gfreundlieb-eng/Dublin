@@ -10,7 +10,7 @@ import { Grid, tree, lamp } from './world.js';
 import { kit, front } from './pubs.js';
 import { Character } from './character.js';
 import { dress } from './outfits.js';
-import { rng } from './math.js';
+import { rng, hang } from './math.js';
 import { mul, at, rx, ry, rz, pelts } from './animals.js';
 import { rideUV } from './rideart.js';
 import { signUV, tavernUV } from './tripart.js';
@@ -196,7 +196,7 @@ export class Howth {
 
   // ---------------------------------------------------------------- a December evening
   /** Small lamps on a wire from A to B, hanging down by sag metres; every light is a pair of numbers for the shader. */
-  garland(A, B, n, sag, size = 0.06) { const b = this.b, P = t => [mix(A[0], B[0], t), mix(A[1], B[1], t) - Math.sin(t * PI) * sag, mix(A[2], B[2], t)], m = Math.ceil(n / 3); for (let i = 0; i < m; i++) { const p = P(i / m), q = P((i + 1) / m), T = v => [v[0], v[1] + 0.025, v[2]]; b.at(p[0], p[2]); b.quad(p, q, T(q), T(p), UV, L.white, DARK); b.quad(q, p, T(p), T(q), UV, L.white, DARK); } for (let i = 0; i <= n; i++) { const p = P(i / n); b.at(p[0], p[2]); b.ball(p[0], p[1] - size, p[2], size, L.white, i % 4 === 2 ? ROOM : LIT, 1.25, 8, 6); } }
+  garland(A, B, n, sag, size = 0.06) { const b = this.b, P = t => [mix(A[0], B[0], t), mix(A[1], B[1], t) - hang(t) * sag, mix(A[2], B[2], t)], m = Math.ceil(n / 3); for (let i = 0; i < m; i++) { const p = P(i / m), q = P((i + 1) / m), T = v => [v[0], v[1] + 0.025, v[2]]; b.at(p[0], p[2]); b.quad(p, q, T(q), T(p), UV, L.white, DARK); b.quad(q, p, T(p), T(q), UV, L.white, DARK); } for (let i = 0; i <= n; i++) { const p = P(i / n); b.at(p[0], p[2]); b.ball(p[0], p[1] - size, p[2], size, L.white, i % 4 === 2 ? ROOM : LIT, 1.25, 8, 6); } }
   eaves(k, u0, u1, y, v) { const n = Math.round((u1 - u0) / 0.42); for (let i = 0; i <= n; i++) this.b.ball(...k.P(mix(u0, u1, i / n), y - (i % 2) * 0.12, v), 0.04, L.white, i % 4 === 2 ? ROOM : LIT, 1.2, 6, 4); }
   wreath(k, u, y, v) { for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; this.b.ball(...k.P(u + Math.cos(a) * 0.2, y + Math.sin(a) * 0.2, v), 0.062, L.white, C(i % 2 ? '#2f6a3c' : '#24562f'), 1, 7, 5); if (i % 3 === 0) this.b.ball(...k.P(u + Math.cos(a) * 0.2, y + Math.sin(a) * 0.2, v + 0.055), 0.026, L.white, C('#c8283a', 0.5), 1, 6, 4); } }
   barrel(x, z, y = 0) { const b = this.b, B = C('#8a5a34', 0.15), I = C('#2a2c30', 0.4); b.at(x, z); for (const [y0, y1, r0, r1] of [[0, 0.32, 0.29, 0.36], [0.32, 0.64, 0.36, 0.36], [0.64, 0.96, 0.36, 0.29]]) b.cyl(x, z, y + y0, y + y1, r0, r1, 20, L.wood, B, 3, 0.5); for (const h of [0.1, 0.34, 0.6, 0.84]) b.cyl(x, z, y + h, y + h + 0.045, 0.335 + (h > 0.3 && h < 0.7 ? 0.035 : 0), 0.335 + (h > 0.3 && h < 0.7 ? 0.035 : 0), 20, L.white, I); b.cyl(x, z, y + 0.96, y + 1.0, 0.42, 0.42, 22, L.wood, B, 2); this.candle(x + 0.1, y + 1.0, z - 0.06); this.shut(x, z, 0.55); }

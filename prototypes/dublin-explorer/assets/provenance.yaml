@@ -24,15 +24,6 @@
 - path: assets/hair2.jpg
   sha256: c3048c0aca6827e3f31f0e69aa86661618db0bc1480213860b01d3cfe386b8ed
   origin: unknown
-- path: assets/kenney.bin.json
-  sha256: 153f4bb83ffcfcb4a94f834d60e22a1b358240aa9d814fb9388b96d28129dd32
-  origin: unknown
-- path: assets/kenney.json
-  sha256: 219ce264e028bfffe785a4ca9bc6e0d5e6cc7111d18de862dfda1771e5db3941
-  origin: unknown
-- path: assets/kenney_colormap.png
-  sha256: 5e9313c9f34ab2fbb9e2c69f73c60b33f7085d4955deb9d4bcdf0809143881ec
-  origin: unknown
 - path: assets/skin_f.jpg
   sha256: 981f6b9dec1ef04659def79d4001f6fe3d5017f0f0dbaef912acd8ec0179506f
   origin: unknown

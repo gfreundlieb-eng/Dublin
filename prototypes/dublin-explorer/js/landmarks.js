@@ -25,7 +25,7 @@ function flag(b, x, y, z, yaw, h = 6) {
 }
 function columnRow(b, P, xs, lz, y0, y1, r, col) { for (const lx of xs) { const p = P(lx, lz); b.at(p[0], p[1]); b.cyl(p[0], p[1], y0, y0 + 0.5, r * 1.35, r * 1.35, 8, L.portland, col, 1, 0.2); b.cyl(p[0], p[1], y0 + 0.5, y1 - 0.6, r, r * 0.88, 10, L.portland, col, 1, 2); b.block(p[0], p[1], r * 2.6, r * 2.6, y1 - 0.6, y1, 0, L.portland, col); } }
 
-export function buildLandmarks(b, g, W, kenney, R) {
+export function buildLandmarks(b, g, W, R) {
   const out = {};
   const occupy = (pts, h) => g.occupy(pts, h, true);
   const occCircle = (x, z, r, h) => { const pts = []; for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; pts.push([x + Math.cos(a) * r, z + Math.sin(a) * r]); } occupy(pts, h); };

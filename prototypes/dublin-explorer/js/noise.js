@@ -6,10 +6,13 @@
 
 import { rng } from './math.js';
 
+/** Smooth noise from the random points of dots(). */
+export const POINTS = `
+uniform highp sampler2D uDots; // 256 x 256 random points
+float pn(vec2 p){ vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); return textureLod(uDots, (mod(i, 256.0) + f + 0.5) / 256.0, 0.0).r; } // the graphics chip blends the four points around p by itself`;
 /** For every shader that draws to the screen. uNoise = how much (0 = off), time in seconds. Needs dice() of evening.js. */
 export const NOISE = `
-uniform vec2 uNoise; uniform highp sampler2D uDots; // 256 x 256 random points
-float pn(vec2 p){ vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); return textureLod(uDots, (mod(i, 256.0) + f + 0.5) / 256.0, 0.0).r; } // the graphics chip blends the four points around p by itself
+uniform vec2 uNoise;${POINTS}
 const mat2 TURN = mat2(1.6, 1.2, -1.2, 1.6); // each layer is twice as fine and turned, so that no grid shows
 float fbm(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { s += a * pn(p); p = TURN * p + 3.7; a *= 0.5; } return s * 1.067; }
 float bent(vec2 p, float t){ vec2 q = vec2(pn(p + t), pn(p + vec2(5.2, 1.3) - t * 0.7)); return fbm(p + 1.7 * q); }

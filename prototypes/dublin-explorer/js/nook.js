@@ -9,7 +9,7 @@
 // crumbs: 0-3, robins: visits, cards: [[day, who, picture, text]], mail: {who, day}, replies, tea: 1 }. Everything is optional.
 import { Builder, C } from './builder.js';
 import { L } from './textures.js';
-import { rng, m4 } from './math.js';
+import { rng, m4, hang } from './math.js';
 import { rod } from './traffic.js';
 import { block, egg } from './place.js';
 import { WINDOWS } from './world.js';
@@ -168,7 +168,7 @@ export class Nook {
   /** Where the flames are, for the soft light around them (particles.js). */
   get glows() { if (!this.Q.ui || !this.st.candle) return []; const l = this.windows.filter(g => this.lit(g)); if (this.known?.n !== l.length) this.known = { n: l.length, at: [[this.sill[0], this.sill[2] + 0.45, this.sill[1]], ...l.flatMap(g => g.at)] }; return this.known.at; }
   /** One piece on the line, swinging in the wind; u = place along the line. */
-  hang(mesh, x, i) { const l = this.line, h = (x - l.x0) / (l.x1 - l.x0), y = l.y - Math.sin(h * Math.PI) * 0.42, a = 0.1 + Math.sin(this.t * 1.7 + i * 0.7) * 0.13 + Math.sin(this.t * 3.1 + i * 1.9) * 0.05; m4.fromRT(M4, [Math.sin(a / 2), 0, 0, Math.cos(a / 2)], [x, y, l.z]); this.Q.r.drawMesh(mesh, M4); }
+  hang(mesh, x, i) { const l = this.line, h = (x - l.x0) / (l.x1 - l.x0), y = l.y - hang(h) * 0.42, a = 0.1 + Math.sin(this.t * 1.7 + i * 0.7) * 0.13 + Math.sin(this.t * 3.1 + i * 1.9) * 0.05; m4.fromRT(M4, [Math.sin(a / 2), 0, 0, Math.cos(a / 2)], [x, y, l.z]); this.Q.r.drawMesh(mesh, M4); }
   draw(cam, reach) {
     const Q = this.Q, M = this.mesh, st = this.st, on = (o, r) => Math.hypot(o.x - cam[0], o.z - cam[2]) < Math.min(r, reach), it = (m, o, k = 1) => Q.put(m, o.x, o.y, o.z, o.yaw, k), l = this.line, mid = (l.x0 + l.x1) / 2;
     if (Math.hypot(mid - cam[0], l.z - cam[2]) < Math.min(95, reach)) { Q.put(M.rope, mid, 0, l.z, 0); const w = l.x1 - l.x0; CLOTHES.forEach((_, i) => this.hang(M.cloth[i], l.x0 + w * (0.09 + i * 0.105), i)); for (let i = 0; i < 3; i++) for (let k = 0; k < 2; k++) if (!k || (st.socks || 0) > i) this.hang(M.sock[i], l.x0 + w * (0.735 + i * 0.07 + k * 0.025), 9 + i * 2 + k); }
@@ -179,7 +179,7 @@ export class Nook {
     if (((st.bloom || 0) > 2 || this.tuesday.on) && on(this.table, 60)) it(M.table, this.table); if (on(this.table, 60)) this.tuesday.draw(); if (st.tea && on(Q.bay, 45)) { const q = Q.at(Q.bay, 0.44, 0.97); Q.put(M.pot, q[0], Q.bay.y + 0.655, q[1], Q.bay.yaw + 0.4); }
     const b = this.bird; if (b && reach > 30) { const dip = b.peck > 0 ? Math.max(0, Math.sin(this.t * 13)) * 0.75 : 0, sy = Math.sin(b.yaw / 2), cy = Math.cos(b.yaw / 2), sx = Math.sin(dip / 2), cx = Math.cos(dip / 2); m4.fromRT(M4, [sx * cy, cx * sy, -sx * sy, cx * cy], b.pos); Q.r.drawMesh(M.robin, M4); const f = b.flap ? Math.sin(this.t * 42) * 0.9 : 0; for (const [i, w] of M.wing.entries()) { const e = i ? 1 : -1, a = b.flap ? e * (0.3 + f) : e * -1.25, c = Math.cos(b.yaw), s2 = Math.sin(b.yaw), qz = Math.sin(a / 2), qw = Math.cos(a / 2); m4.fromRT(M4, [qz * sy, qw * sy, qz * cy, qw * cy], [b.pos[0] + e * 0.032 * c, b.pos[1] + 0.085, b.pos[2] - e * 0.032 * s2]); Q.r.drawMesh(w, M4); } if (b.crumb) Q.put(M.crumb, b.crumb[0] + Math.sin(b.yaw) * 0.09, b.crumb[1], b.crumb[2] + Math.cos(b.yaw) * 0.09, 0); }
   }
-  rope(b) { const l = this.line, n = 16, w = l.x1 - l.x0, p = i => [-w / 2 + w * i / n, l.y - Math.sin(i / n * Math.PI) * 0.42, 0]; for (let i = 0; i < n; i++) rod(b, p(i), p(i + 1), 0.012, C('#e9e2d0')); for (const s of [-1, 1]) { b.block(s * w / 2 - s * 0.05, 0, 0.12, 0.12, l.y - 0.09, l.y + 0.09, 0, L.white, C('#2b2f33', 0.5)); } }
+  rope(b) { const l = this.line, n = 16, w = l.x1 - l.x0, p = i => [-w / 2 + w * i / n, l.y - hang(i / n) * 0.42, 0]; for (let i = 0; i < n; i++) rod(b, p(i), p(i + 1), 0.012, C('#e9e2d0')); for (const s of [-1, 1]) { b.block(s * w / 2 - s * 0.05, 0, 0.12, 0.12, l.y - 0.09, l.y + 0.09, 0, L.white, C('#2b2f33', 0.5)); } }
 }
 const i3 = b => b.state === 'up';
 
