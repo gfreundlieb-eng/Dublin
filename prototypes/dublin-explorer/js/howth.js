@@ -102,6 +102,8 @@ export class Howth {
     for (let z = 5; z < 17; z += 0.5) for (let x = 29; x < 52; x += 0.5) { const y = this.ground(x, z), k = g.idx(x, z); if (y > -2.1 && y < 0.95) g.walk[k] = 1; } for (const p of along([[30, 17], [33, 11]], 0.5)) g.fillCircle(p[0], p[1], 1.3, free);
     this.trod = new Uint8Array(g.walk.length); for (const [l, w] of [[PATH, 1.15], [SIDE, 0.75]]) for (const p of along(l, 0.4)) if (p[0] > 20) g.fillCircle(p[0], p[1], w, k => { this.trod[k] = 1; });
     const ribbon = (pts, wide, col, layer) => { const l = along(pts, 1).filter(p => p[0] > 20 || pts === SIDE), side = l.map((p, i) => { const a = l[Math.max(0, i - 1)], c = l[Math.min(l.length - 1, i + 1)], q = Math.hypot(c[0] - a[0], c[1] - a[1]); return [(c[1] - a[1]) / q, -(c[0] - a[0]) / q]; }); for (let i = 0; i + 1 < l.length; i++) for (let m = 0; m < 4; m++) { const p = (o, t) => { const e = wide * (t / 2 - 1) * (1 + 0.16 * wave(l[o][0] * 2, l[o][1] * 2 + t)), x = l[o][0] + side[o][0] * e, z = l[o][1] + side[o][1] * e; return [x, this.ground(x, z) + 0.09, z]; }, A = p(i, m), B = p(i, m + 1), D = p(i + 1, m), E = p(i + 1, m + 1); b.at(A[0], A[2]); up(b, [A, B, E, D], [A, B, E, D].map(q => [q[0] / 2, q[2] / 2]), layer, col); } };
+    /** Where blades of grass grow (blades.js). */
+    this.sward = (x, z) => { const y = this.ground(x, z), k = g.idx(x, z); if (k < 0 || y < 0.6 || x < 26 && z < 30 || g.tall[k] || this.trod[k] || BEACH(x, z) > 0.3) return null; const e = 0.6, dx = this.ground(x + e, z) - y, dz = this.ground(x, z + e) - y, ny = 1 / Math.hypot(1, dx / e, dz / e); return ny < 0.8 ? null : [y, tone(x, z, y, 'grass'), 0.24, (a, c) => this.ground(a, c)]; };
     ribbon(PATH, 1.15, C('#c2a67c'), L.heath); ribbon(SIDE, 0.75, C('#9c835e'), L.heath);
   }
 

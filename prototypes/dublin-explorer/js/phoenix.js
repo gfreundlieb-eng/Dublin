@@ -69,6 +69,8 @@ export class Phoenix extends Glendalough {
     // one can walk everywhere on the grass, only the south side ends at fences and walls
     const end = x => x < -30 ? 96 : x < 14 ? 31 : x < 46 ? 92 : x < 106 ? 25 : 21; for (let j = 0; j < g.nz; j++) for (let i = 0; i < g.nx; i++) { const x = g.x0 + (i + 0.5) * 0.5, z = g.z0 + (j + 0.5) * 0.5, y = this.ground(x, z), k = j * g.nx + i; g.h[k] = Math.round(y * 100); if (x > -154 && x < 166 && z > -103 && z < end(x) && y > this.level + 0.2) g.walk[k] = 1; }
     this.trod = new Uint8Array(g.walk.length);
+    /** Where blades of grass grow (blades.js). */
+    this.sward = (x, z) => { const y = this.ground(x, z), k = g.idx(x, z); if (k < 0 || y < -0.4 || pond(x, z) < 1 || this.trod[k] || g.tall[k]) return null; const lawn = Math.abs(z) < 14 || x > 40 && z > 0 && z < 90; return [y, tone(x, z, y), lawn ? 0.12 : 0.22, (a, c) => this.ground(a, c)]; };
   }
   /** A path of sand over the grass. */
   path(pts, wide, col = C('#bfa983')) { const b = this.b, l = along(pts, 1.5), side = l.map((p, i) => { const a = l[Math.max(0, i - 1)], c = l[Math.min(l.length - 1, i + 1)], q = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; return [(c[1] - a[1]) / q, -(c[0] - a[0]) / q]; }), P = (o, t) => { const e = wide * (t - 1), x = l[o][0] + side[o][0] * e, z = l[o][1] + side[o][1] * e; return [x, this.ground(x, z) + 0.07, z]; }; for (let i = 0; i + 1 < l.length; i++) for (let m = 0; m < 2; m++) { const q = [P(i, m), P(i, m + 1), P(i + 1, m + 1), P(i + 1, m)]; b.at(q[0][0], q[0][2]); up(b, q, q.map(p => [p[0] / 2, p[2] / 2]), L.heath, col); } for (const p of along(pts, 0.4)) this.grid.fillCircle(p[0], p[1], wide, k => { this.trod[k] = 1; }); }

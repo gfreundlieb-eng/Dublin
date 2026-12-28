@@ -6,6 +6,7 @@
 import { CROKE } from './layout.js';
 import { TUNES } from './synth.js';
 import { rng } from './math.js';
+import { launch, step } from './flight.js';
 
 const el = (tag, cls, html = '') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; return e; };
 export const GAMES = { hurl: ['🏑', 'Free shots at Croke Park'], cafe: ['☕', "A busy hour at Bewley's"], drum: ['🥁', 'Play the bodhrán'] };
@@ -27,19 +28,19 @@ export class Shots {
     this.box = el('div', 'shots', '<div class="coach"><b>🧑‍🏫</b><div><span></span><small></small></div></div><button class="hit">TAP to aim</button><button class="stop" aria-label="Stop the game">✕</button><i class="ring"></i><div class="tally"></div>'); this.ui.hud.appendChild(this.box); document.body.classList.add('ride', 'shooting');
     this.box.querySelector('.hit').onpointerdown = e => { e.preventDefault(); this.tap(); }; this.box.querySelector('.stop').onclick = () => this.end(); this.next();
   }
-  next() { const c = COACH[this.n]; this.phase = 'aim'; this.t = 0; this.box.querySelector('.coach span').textContent = `“${c.say}”`; this.box.querySelector('.coach small').textContent = this.ui.easy() ? c.de : ''; this.tally(); this.box.querySelector('.hit').textContent = 'TAP: left or right?'; if (this.ui.hear()) this.ui.say(c.say, { body: 'm' }); this.match.ball.p = [0.5, 0.12, this.goalZ + 17.2 - CROKE.c[1]]; this.match.ball.by = null; this.match.ball.v = [0, 0, 0]; }
+  next() { const c = COACH[this.n]; this.phase = 'aim'; this.t = 0; this.box.querySelector('.coach span').textContent = `“${c.say}”`; this.box.querySelector('.coach small').textContent = this.ui.easy() ? c.de : ''; this.tally(); this.box.querySelector('.hit').textContent = 'TAP: left or right?'; if (this.ui.hear()) this.ui.say(c.say, { body: 'm' }); this.match.ball.p = [0.5, 0.12, this.goalZ + 17.2 - CROKE.c[1]]; this.match.ball.by = null; this.match.ball.held = false; this.match.ball.v = [0, 0, 0]; }
   tally() { this.box.querySelector('.tally').textContent = `Shot ${Math.min(this.n + 1, 5)} of 5 · ${this.score} points`; }
   tap() {
     if (this.phase === 'aim') { this.x = this.aim; this.phase = 'power'; this.t = 0; this.box.querySelector('.hit').textContent = 'TAP: how high?'; }
-    else if (this.phase === 'power') { this.y = this.high; this.phase = 'fly'; this.t = 0; this.player.play('talk', 0.1); this.box.querySelector('.hit').textContent = '…'; const b = this.match.ball.p; this.from = [...b]; this.ui.sound.play('clack', 0.9); this.ui.sound.play('swish', 0.5); }
+    else if (this.phase === 'power') { this.y = this.high; this.phase = 'fly'; this.t = 0; this.player.play('talk', 0.1); this.box.querySelector('.hit').textContent = '…'; const b = this.match.ball.p; this.match.ball.v = launch(b, [this.x * CROKE.post, this.y, this.goalZ - CROKE.c[1]], 1); this.match.ball.rang = false; this.ui.sound.play('clack', 0.9); this.ui.sound.play('swish', 0.5); }
   }
   /** Called instead of the normal steps of the player. */
   update(dt) {
     this.t += dt; const P = CROKE.post, ring = this.box.querySelector('.ring'), c = COACH[Math.min(this.n, 4)], pace = this.ui.easy() ? 0.75 : 1.1; const k = this.match.men.find(m => m.keeper && m.home[1] < 0);
     this.aim = Math.sin(this.t * 1.9 * pace) * 1.5; this.high = 3.3 - Math.cos(this.t * 2 * pace) * 3; const kx = c.keeper !== undefined ? c.keeper * P : Math.sin((this.clock = (this.clock || 0) + dt) * 0.8) * 1.6; if (this.phase !== 'fly' || this.t < 0.25) this.kx = kx; if (k) { k.pos[0] += (CROKE.c[0] + this.kx - k.pos[0]) * Math.min(1, dt * 5); k.pos[2] = this.goalZ + 0.5; k.pos[1] = 0.1; k.yaw = 0; }
     const x = this.phase === 'aim' ? this.aim : this.x, y = this.phase === 'power' ? this.high : this.phase === 'aim' ? 1.6 : this.y, q = this.ui.project(CROKE.c[0] + x * P, y + 0.1, this.goalZ); ring.style.display = q && this.phase !== 'result' ? '' : 'none'; if (q) { ring.style.left = q[0] + 'px'; ring.style.top = q[1] + 'px'; } ring.classList.toggle('up', this.phase === 'power');
-    if (this.phase === 'fly') { const T = 1.0, u = Math.min(1.25, this.t / T), b = this.match.ball, to = [x * P, y, this.goalZ - CROKE.c[1]]; b.p = [0, 1, 2].map(i => this.from[i] + (to[i] - this.from[i]) * u); b.p[1] += Math.sin(Math.min(1, u) * Math.PI) * 1.3; b.p[1] = Math.max(0.12, b.p[1]);
-      const saved = y < CROKE.bar && Math.abs(x) < 1 && Math.abs(x * P - this.kx) < 0.75; if (u >= 1 && saved) b.p = [this.kx, 1, to[2] + 0.6]; if (this.t > 1.2) this.judge(x, y, saved); }
+    if (this.phase === 'fly' || this.phase === 'result') { const b = this.match.ball, line = this.goalZ - CROKE.c[1], saved = y < CROKE.bar && Math.abs(x) < 1 && Math.abs(x * P - this.kx) < 0.75; // the ball really flies: flight.js
+      if (this.phase === 'fly' && saved && b.p[2] < line + 0.6 && !b.held) { b.held = true; b.p = [this.kx, 1, line + 0.6]; b.v = [0, 0.4, 1.2]; } step(b, dt, this.match.goalposts); if (this.phase === 'fly' && this.t > 1.2) this.judge(x, y, saved); }
     if (this.phase === 'result' && this.t > 2.6) { this.n++; if (this.n < 5) this.next(); else this.end(true); }
   }
   judge(x, y, saved) {

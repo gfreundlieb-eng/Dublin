@@ -48,6 +48,9 @@ window.CONFIG = {
   deer_back: { value: 11, min: 2, max: 60, step: 1 }, // so long they stay away before they come back, seconds
   water_mirror: { value: 1, min: 0, max: 1, step: 0.1 }, // how clearly the Liffey, the bay and the lake mirror houses, bridges and people, 0 = only the sky; only with Graphics: beautiful
   skin_depth: { value: 1, min: 0, max: 2, step: 0.1 }, // light that goes into skin and leaves and comes out again (subsurface scattering), 0 = off; only with Graphics: beautiful
+  grass_blades: { value: 110, min: 0, max: 240, step: 10 }, // blades of real grass on a square metre around you, 0 = none; only with Graphics: beautiful
+  grass_height: { value: 1, min: 0.3, max: 2, step: 0.05 }, // how long they are
+  fire_steps: { value: 22, min: 0, max: 48, step: 2 }, // how finely the fire in a fireplace is worked out
   particles: { value: 1, min: 0, max: 2, step: 0.1 }, // breath, chimney smoke, steam, falling leaves, splashes, dust and sparks, 0 = none; only with Graphics: beautiful
   motion_blur: { value: 0.7, min: 0, max: 1.5, step: 0.1 }, // how much the picture smears when the camera turns or rushes along, 0 = off; only with Graphics: beautiful
   colour_grade: { value: 1, min: 0, max: 1.5, step: 0.1 }, // colours of shadows and lights as in a film, each place with its own mood, 0 = off; only with Graphics: beautiful

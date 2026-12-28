@@ -9,6 +9,7 @@ import { CROKE } from './layout.js';
 import { rng } from './math.js';
 import { Builder, C } from './builder.js';
 import { L } from './textures.js';
+import { launch, step } from './flight.js';
 
 const TEAMS = [ // `to`: the end it plays towards, -1 = Hill 16
   { name: 'Dublin', to: -1, shirt: '#6fb7e6', trim: '#1b2a55', shorts: '#1b2a55', cry: ['Come on, the Dubs!', 'Up the Dubs!', 'Come on, Dublin!'] },
@@ -21,7 +22,7 @@ const flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 export class Hurling {
   constructor({ r, crowd, models, grid, tune }) {
     this.crowd = crowd; this.tune = tune; this.R = rng(1884); this.goals = [0, 0]; this.points = [8, 7]; this.wait = 0; this.sayT = 3;
-    const R = this.R, pick = a => a[Math.floor(R() * a.length)], [cx, cz] = this.c = CROKE.c; this.X = CROKE.px - 1; this.Z = CROKE.pz - 1; let uid = 5000;
+    const R = this.R, pick = a => a[Math.floor(R() * a.length)], [cx, cz] = this.c = CROKE.c; this.X = CROKE.px - 1; this.Z = CROKE.pz - 1; this.goalposts = { post: CROKE.post, bar: CROKE.bar, top: 8, z: [this.Z, -this.Z] }; let uid = 5000;
     const add = (body, look, x, z, yaw, clip) => { const ch = new Character(models[body], { body, skin: pick(PALE), hairCol: pick(HAIR), hair: body === 'm' ? 'buzz' : 'long', beard: false, pattern: 0, bottom: 'trousers', bottomCol: '#1d1f24', shoeCol: '#1b1a1a', hat: 'none', ...look });
       Object.assign(ch, { uid: uid++, greetT: 0, far: 1e9, animAcc: 0, kind: 'static', pos: [cx + x, 0.1, cz + z], yaw, seen: 115 }); ch.a.t = R() * 2; ch.play(clip, 0.01); crowd.all.push(ch); return ch; };
     this.men = []; TEAMS.forEach((t, k) => PLACES.forEach(([x, z], i) => { const ch = add('m', { top: 'tee', topCol: i ? t.shirt : t.trim, bottom: 'shorts', bottomCol: t.shorts, hat: 'helmet', hatCol: pick([t.trim, t.shirt, '#e9e6df', '#20242c']), prop: 'hurley' }, x * this.X, -z * this.Z * -t.to * -1, 0, 'idle');
@@ -41,7 +42,7 @@ export class Hurling {
   get text() { return TEAMS.map((t, i) => `${t.name} ${this.goals[i]}-${String(this.points[i]).padStart(2, '0')}`).join('  :  '); }
   local(ch) { return [ch.pos[0] - this.c[0], 0, ch.pos[2] - this.c[1]]; }
   /** Send the ball so that it is at a place after a time. */
-  hit(to, y, time) { const b = this.ball, p = b.p; b.v = [(to[0] - p[0]) / time, (y - p[1] + 4.9 * time * time) / time, (to[1] - p[2]) / time]; b.by = null; }
+  hit(to, y, time) { const b = this.ball, p = b.p; b.v = launch(p, [to[0], y, to[1]], time); b.by = null; }
   /** A player runs to a place on the pitch. */
   run(ch, x, z, dt, speed) {
     const p = this.local(ch), dx = x - p[0], dz = z - p[2], d = Math.hypot(dx, dz), want = d < 0.4 ? 0 : Math.min(speed, d * 2.2); ch.v += (want - ch.v) * Math.min(1, dt * 5);
@@ -65,12 +66,12 @@ export class Hurling {
   update(dt, player) {
     this.near = Math.hypot(player.pos[0] - this.c[0], player.pos[2] - this.c[1]) < 150; if (!this.near) return; dt = Math.min(dt, 0.05);
     const b = this.ball, R = this.R, Z = this.Z, X = this.X, s = this.tune.match_speed; if (s <= 0) return; const dm = dt * s; if (this.shots) { for (const m of this.men) { if (m.keeper && m.home[1] < 0) { m.play('idle', 0.2); continue; } this.run(m, Math.sign(m.home[0] || 1) * (X - 0.6), m.home[1] * 0.7 + (m.team ? 1.2 : -1.2), dt, 5); } this.run(this.ref, 7, -Z + 9, dt, 4); if (this.cheer && (this.cheer[1] -= dt) <= 0) this.cheer = null; const hap = this.cheer ? this.cheer[0] : -1; for (const f of this.fans) f.play(f.team === hap && !f.look.prop ? 'dance' : 'idle', 0.35); return; } // somebody has free shots
-    if (this.wait > 0) { this.wait -= dm; b.p[0] += b.v[0] * dm * 0.2; b.p[2] += b.v[2] * dm * 0.05; b.p[1] = Math.max(0.15, b.p[1] - 6 * dm); if (this.wait <= 0) { b.by = this.next; b.t = 1.6; } }
+    if (this.wait > 0) { this.wait -= dm; step(b, dm, this.goalposts); if (this.wait <= 0) { b.by = this.next; b.t = 1.6; } }
     else if (b.by) { const h = b.by, p = this.local(h), t = TEAMS[h.team]; b.t -= dm;
       b.p = [p[0] + Math.sin(h.yaw) * 0.55 - Math.cos(h.yaw) * 0.25, 1.05 + Math.abs(Math.sin(this.time * 9)) * 0.12, p[2] + Math.cos(h.yaw) * 0.55 + Math.sin(h.yaw) * 0.25];
       if (!h.keeper && !h.swing) { const foe = this.men.find(m => m.team !== h.team && m.rest <= 0 && flat(m.pos, h.pos) < 1.1); if (foe && R() < dm * 0.9) { b.by = null; h.rest = 0.9; b.v = [(R() - 0.5) * 8, 2.5, (R() - 0.5) * 8]; } }
       if (b.by && b.t <= 0.3 && !h.swing) h.swing = 0.001; if (b.by && b.t <= 0) this.strike(h); }
-    else { b.v[1] -= 9.8 * dm; for (let i = 0; i < 3; i++) b.p[i] += b.v[i] * dm; if (b.p[1] < 0.16) { b.p[1] = 0.16; b.v[1] = Math.abs(b.v[1]) > 1.5 ? Math.abs(b.v[1]) * 0.45 : 0; b.v[0] *= 0.8; b.v[2] *= 0.8; }
+    else { step(b, dm, this.goalposts);
       if (Math.abs(b.p[0]) > X) { b.p[0] = Math.sign(b.p[0]) * X; b.v[0] *= -0.4; } if (Math.abs(b.p[2]) >= Z) this.over(Math.sign(b.p[2])); }
     this.time = (this.time || 0) + dm;
     // who goes for the ball: the nearest man of each team, looking a little ahead

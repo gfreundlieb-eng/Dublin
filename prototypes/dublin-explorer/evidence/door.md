@@ -821,3 +821,9 @@ Checked: The story played from start to end with right and wrong answers, riding
 Asked: fill the last empty stretches; after this no new places
 Changed: Fourteen places with a card each: Capel Street, Read's Cutlers, the Joyce statue, Tailors' Hall, the Iveagh Market, the National Concert Hall, the Gas Company building, Swift's birthplace, the Last Supper mural, St Paul's, the Croppies' Acre, the hurdle ford, the Linesman, the Father Noise plaque (js/lastgaps.js, js/lastart.js, texts in js/small.js). Invented: exact house fronts between them and the figures standing there. Sources: irishtimes.com 1.4884011, 1.3714851 and 1.1207239; en.wikipedia.org Capel_Street, Marjorie_Steele, Tailors'_Hall, Iveagh_Market, National_Concert_Hall, Dublin_Gas_Company_Building, Jonathan_Swift, Dublin, Dony_MacManus, Croppies'_Acre, Fr._Pat_Noise_plaque; walkingtours.ie; heritage.rcpi.ie; buildingsofireland.ie 50020031; waymarking.com WMQY36; rte.ie archives 2018/0924/995738, 2023/1103/1414475, 2016/0508/786420; archiseek.com p=16750, p=13220; dublininquirer.com; nch.ie; hmdb.org m=307816; dublin.ie; transportforireland.ie; inyourpocket.com; historyireland.com p=5419
 Checked: new test t136 (all fourteen can be reached and read, streets stay walkable); whole set on the shared copy without errors; pictures of all fourteen
+
+## Iteration 100: Real flight, grass you walk through, fire with depth
+
+Asked: The person sent a list of techniques to try out, then: use this only where it makes sense.
+Changed: Used: procedural grass (blades bend under feet), projectile physics (sliotar, free shots), raymarched fire in ten pubs, dust and bits of grass under running feet. Already there: skeleton animation, inverse kinematics. Left out: photoscanned assets (hosts not reachable), Voronoi fracture (nothing in this story breaks).
+Checked: New test for flight, bar, post, goal, grass and fires; whole test set passed; pictures of cliffs, valley, park and pubs looked at.

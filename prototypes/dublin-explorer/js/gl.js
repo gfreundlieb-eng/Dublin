@@ -19,7 +19,7 @@ const HEATH = 47; // short grass and sand: the one solid, tinted layer behind th
 const TUFT = 46; // long grass: bends in the wind (moher.js)
 export const CUT_LAYER = 24; // layers >= this are alpha-cutout (foliage); below, alpha is a tint mask: 1 = keep texture colour, 0.5 = fully tinted by vertex colour
 
-const COMMON = `
+export const COMMON = `
 uniform vec3 uSun, uSunCol, uSky, uGround, uFogCol, uCam; uniform vec2 uFog; uniform float uShadowOn; uniform float uShadowTexel;
 uniform highp sampler2DShadow uShadow; uniform highp sampler2D uShadowZ; uniform vec3 uShadowSoft;
 // soft shadows: first how far away the thing that blocks the sun is, then a blur as wide as that distance asks for.
