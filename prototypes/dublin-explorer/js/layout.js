@@ -131,11 +131,25 @@ export const TRUST = { at: [-542.6, 372], yaw: -Math.PI / 2 - 0.0267, box: [-21,
 export const PARKSIDE = { at: [-539.8, 465.5], yaw: -Math.PI / 2 - 0.0267, box: [-33, 33, -21, 0] };
 export const MARSH = { at: [-478, 565.8], yaw: Math.PI, box: [-13, 13, -16, 0] };
 export const WERBURGH = { at: [-401.9, 351], yaw: -Math.PI / 2 - 0.1185, box: [-9.5, 9.5, -22, 0] };
-export const CLEAR = [[-171, 68], [-168, 72], TONE.at, FATES.at, [-482, 456], LODGE.at]; // no trees here: one is to see the bookshop
+// Merrion Square, College Street and Abbey Street (js/eastside.js). COLLEGE = the street as one walks it: the houses were once laid out along another
+// line, right under the north side of Trinity College, and STREETS still has that line so that the rest of the city keeps its houses
+export const COLLEGE = { id: 'college', name: 'College Street', pts: [[11.2, 154.4], [186, 154.4]], cw: 7.6, pw: 3.8, surf: 'asphalt', style: 'georgian', side: [0, null] };
+export const DEADZOO = { at: [187.2, 352], yaw: Math.PI / 2, box: [-21, 21, -13.4, 0] };
+export const GALLERY = { at: [184, 226], yaw: Math.PI / 2 + 0.0587, box: [-17, 17, -13, 0] };
+export const LINCOLN = { at: [182.4, 187], yaw: Math.PI / 2 + 0.0587, box: [-19.6, 19.6, -12, 0] };
+export const DOORS = { at: [204, 384], yaw: -Math.PI / 2 };
+export const STATION = { at: [72, 146.6], yaw: 0, box: [-12.5, 12.5, -13, 0] };
+export const LONGSTONE = { at: [27, 160.7], yaw: Math.PI };
+export const INDEPENDENT = { at: [-112, -83.1], yaw: -0.0245, box: [-13, 13, -11, 0] };
+export const WYNNS = { at: [32, -69.1], yaw: Math.PI + 0.0737, box: [-10, 10, -13, 0] };
+export const BUSARAS = { at: [137, -92.9], yaw: 0.0737, box: [-14, 14, -13, 0] };
+export const CHARIOT = { at: [89, -89.3], yaw: 0.0737, box: [-12, 12, -13, 0] };
+export const CHAPTER = { at: [-214, -85.6], yaw: -0.0245, box: [-9, 9, -12, 0] };
+export const CLEAR = [[-171, 68], [-168, 72], TONE.at, FATES.at, [-482, 456], LODGE.at, [191.5, 352]]; // no trees here: one is to see the bookshop
 export const POOLBEG = [[590, 62], [607, 108]];
 const plot = ({ at: [x, z], yaw, box: [a, e, p, q] }) => [[a, q], [e, q], [e, p], [a, p]].map(([u, v]) => [x + u * Math.cos(yaw) + v * Math.sin(yaw), z - u * Math.sin(yaw) + v * Math.cos(yaw)]);
-export const LANES = [WINETAVERN, MOORE];
-export const PLOTS = [...[CHRIST, DUBLINIA, WINDMILL, PARK, CUSTOM, BARRACKS, JOYCE, HEUSTON, BREWERY, GARDEN, AUDOEN, MICHAN, ABBEY, ARCADE, MOLI, JOHNS, LIBERTY, CATHERINE, BREWHOUSE, STJAMES, SPIRE_CHURCH, KILMAINHAM, ADAM, WOODQUAY, SUNLIGHT, BELL, WINDING, LIBERTYHALL, CONVENTION, SURGEONS, SHELBOURNE, HUGUENOT, PLAYCENTRE, TRUST, PARKSIDE, MARSH, WERBURGH].map(plot), ...LANES.map(({ pts: [a, e], cw, pw }) => { const h = cw / 2 + pw + 0.1, l = Math.hypot(e[0] - a[0], e[1] - a[1]), n = [(e[1] - a[1]) / l * h, -(e[0] - a[0]) / l * h]; return [[a[0] + n[0], a[1] + n[1]], [e[0] + n[0], e[1] + n[1]], [e[0] - n[0], e[1] - n[1]], [a[0] - n[0], a[1] - n[1]]]; })];
+export const LANES = [WINETAVERN, MOORE, COLLEGE];
+export const PLOTS = [...[CHRIST, DUBLINIA, WINDMILL, PARK, CUSTOM, BARRACKS, JOYCE, HEUSTON, BREWERY, GARDEN, AUDOEN, MICHAN, ABBEY, ARCADE, MOLI, JOHNS, LIBERTY, CATHERINE, BREWHOUSE, STJAMES, SPIRE_CHURCH, KILMAINHAM, ADAM, WOODQUAY, SUNLIGHT, BELL, WINDING, LIBERTYHALL, CONVENTION, SURGEONS, SHELBOURNE, HUGUENOT, PLAYCENTRE, TRUST, PARKSIDE, MARSH, WERBURGH, DEADZOO, GALLERY, LINCOLN, STATION, INDEPENDENT, WYNNS, BUSARAS, CHARIOT, CHAPTER].map(plot), ...LANES.map(({ pts: [a, e], cw, pw }) => { const h = cw / 2 + pw + 0.1, l = Math.hypot(e[0] - a[0], e[1] - a[1]), n = [(e[1] - a[1]) / l * h, -(e[0] - a[0]) / l * h]; return [[a[0] + n[0], a[1] + n[1]], [e[0] + n[0], e[1] + n[1]], [e[0] - n[0], e[1] - n[1]], [a[0] - n[0], a[1] - n[1]]]; })];
 
 // Stephen's Green Shopping Centre (js/mall.js) stands west of the Green; the houses north of this z make room for it
 export const MALL = 398;

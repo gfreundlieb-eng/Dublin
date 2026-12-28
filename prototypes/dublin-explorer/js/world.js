@@ -13,6 +13,7 @@ import { buildLiberties, libertyStalls } from './liberties.js';
 import { buildGaol } from './gaolhouse.js';
 import { buildRiverside } from './riverside.js';
 import { buildGreenside } from './greenside.js';
+import { buildEastside } from './eastside.js';
 import { buildParkGate } from './parkgate.js';
 import { buildLandmarks } from './landmarks.js';
 import { BRIGHT_DOORS, terraceHouse } from './terrace.js';
@@ -188,8 +189,9 @@ export function buildWorld(r, kenney) {
       b.poly([[x + i, z + j], [x + i + 1, z + j], [x + i + 1, z + k], [x + i, z + k]], -0.04, L.gravel, C('#6f6a62'), 4); }
   }
   // carriageways
+  const buried = s => s.id === 'college'; // the first line of College Street ran under Trinity: it only keeps its place in the list, the new line is in LANES
   streets.forEach((s, si) => {
-    const pts = s.pts; const y = (s.surf === 'cobble' ? 0.03 : s.surf === 'paving' ? 0.12 : 0) + si * 0.0015;
+    if (buried(s)) return; const pts = s.pts; const y = (s.surf === 'cobble' ? 0.03 : s.surf === 'paving' ? 0.12 : 0) + si * 0.0015;
     const lay = SURF[s.surf], sc = SURF_SCALE[s.surf];
     const Lp = offset(pts, s.cw / 2), Rp = offset(pts, -s.cw / 2);
     for (let i = 0; i + 1 < pts.length; i++) {
@@ -207,16 +209,16 @@ export function buildWorld(r, kenney) {
       for (let i = 0; i + 1 < pts.length; i++) { b.at(pts[i][0], pts[i][1]); b.poly([M2[i], M2[i + 1], M1[i + 1], M1[i]], 0.15, L.paving, WHITE, 3); curbAlong(b, M1[i], M1[i + 1], 0, 0.15); curbAlong(b, M2[i + 1], M2[i], 0, 0.15); }
     }
   });
-  W.look = crossings(b, streets, (x, z) => !W.bridges.some(q => pointInPoly(x, z, q.poly)));
+  W.look = crossings(b, streets.map(s => buried(s) ? { ...s, ...LAY.COLLEGE } : s), (x, z) => !W.bridges.some(q => pointInPoly(x, z, q.poly)));
   // pavements in 2 m pieces, skipping pieces that fall on other carriageways / plazas / river
   const onOther = (x, z, s) => {
-    for (const c of carriage) if (c.s !== s && pointInPoly(x, z, c.poly)) return true;
+    for (const c of carriage) if (c.s !== s && !buried(c.s) && pointInPoly(x, z, c.poly)) return true;
     for (const p of LAY.PLAZAS) if (pointInPoly(x, z, p.pts)) return true;
     for (const bz of W.bridges) if (pointInPoly(x, z, bz.poly)) return true;
     return false;
   };
   for (const s of streets) {
-    for (const [side, pw] of [[1, s.pwL], [-1, s.pwR]]) {
+    if (!buried(s)) for (const [side, pw] of [[1, s.pwL], [-1, s.pwR]]) {
       if (!pw) continue;
       const inner = offset(s.pts, side * s.cw / 2), outer = offset(s.pts, side * (s.cw / 2 + pw));
       const n = s.pts.length;
@@ -326,7 +328,8 @@ export function buildWorld(r, kenney) {
     for (let z = LAY.OLD_NORTH - 240; z < LAY.BOUNDS.z1; z += 6) for (let x = LAY.BOUNDS.x0; x < LAY.OLD_EAST; x += 6) if (near.some(q => x + 6 > q[0] && x < q[1] && z + 6 > q[2] && z < q[3]) && g.free([[x, z], [x + 6, z], [x + 6, z + 6], [x, z + 6]])) { early.add(x + ',' + z); split.add(z); }
     for (const q of [...cleared, ...LAY.PLOTS]) g.fillPoly(q, k => { if (!g.walk[k]) { g.occ[k] = 0; g.tall[k] = 0; } });
     for (const q of LAY.PLOTS) g.fillPoly(q, k => { if (!g.walk[k]) g.occ[k] = 1; });
-    const R8 = rng(1875); for (const D of LAY.LANES) { const s = { ...D, pwL: D.pw, pwR: D.pw }; streets.push(s); markWalk(s); markRoad(s); for (const e of [1, -1]) { const from = D.side[e > 0 ? 0 : 1], line = offset(D.pts, e * (D.cw / 2 + D.pw + 0.12)), len = Math.min(lengthOf(line), D.until?.[e > 0 ? 0 : 1] ?? 1e9); if (from === null) continue; let d = from;
+    const R8 = rng(1875); { const i = streets.findIndex(s => s.id === 'college'), old = streets.splice(i, 1)[0]; for (let c = carriage.length; c--;) if (carriage[c].s === old) carriage.splice(c, 1); g.fillPoly([[-2, 155.5], [11.3, 155.5], [11.3, 160.4], [-2, 160.4]], k => { g.occ[k] = 0; g.tall[k] = 0; g.walk[k] = 1; g.h[k] = 1; }); } // College Street gets its new line
+    for (const D of LAY.LANES) { const s = { ...D, pwL: D.pw, pwR: D.pw }; streets.push(s); markWalk(s); markRoad(s); for (const e of [1, -1]) { const from = D.side[e > 0 ? 0 : 1], line = offset(D.pts, e * (D.cw / 2 + D.pw + 0.12)), len = Math.min(lengthOf(line), D.until?.[e > 0 ? 0 : 1] ?? 1e9); if (from === null) continue; let d = from;
       while (d < len - 4.5) { const w = Math.min(6 + R8() * 3.5, len - d), A = along(line, d), B = along(line, d + w), dir = norm(B.p[0] - A.p[0], B.p[1] - A.p[1]), inward = [dir[1] * e, -dir[0] * e], box = q => [A.p, B.p, [B.p[0] + inward[0] * q, B.p[1] + inward[1] * q], [A.p[0] + inward[0] * q, A.p[1] + inward[1] * q]], deep = [12, 9, 7, 5, 3.5].find(q => g.free(shrinkPoly(box(q), 0.3))); if (!deep) { d += 1.5; continue; }
         const h = makeHouse(b, D.style, A.p, B.p, inward, deep, R8, kenney, D); g.occupy(box(deep), h); houses.push({ pts: box(deep), h, style: D.style }); d += w; } } } }
   // ---------- the houses of the two quays: shops and front doors towards the river ----------
@@ -354,7 +357,7 @@ export function buildWorld(r, kenney) {
   }
 
   for (const q of LAY.PLOTS) g.fillPoly(q, k => { g.occ[k] = 0; g.tall[k] = 0; });
-  buildSites(b, g, W, { tree, lamp, bench }, bridgeHeight); buildPlaces(b, g, W, { tree, lamp, bench }, bridgeHeight, d => along(LAY.STREETS[0].pts, d)); buildLiberties(b, g, W, { tree, lamp, bench }); buildGaol(b, g, W, { tree, lamp, bench }); buildRiverside(b, g, W, { tree, lamp, bench }); buildGreenside(b, g, W, { tree, lamp, bench }); buildParkGate(b, g, W, { tree, lamp });
+  buildSites(b, g, W, { tree, lamp, bench }, bridgeHeight); buildPlaces(b, g, W, { tree, lamp, bench }, bridgeHeight, d => along(LAY.STREETS[0].pts, d)); buildLiberties(b, g, W, { tree, lamp, bench }); buildGaol(b, g, W, { tree, lamp, bench }); buildRiverside(b, g, W, { tree, lamp, bench }); buildGreenside(b, g, W, { tree, lamp, bench }); buildEastside(b, g, W, { tree, lamp, bench }); buildParkGate(b, g, W, { tree, lamp });
   // ---------- street furniture ----------
   const lampCol = C('#1f3b2e', 0.25);
   for (const s of streets) {

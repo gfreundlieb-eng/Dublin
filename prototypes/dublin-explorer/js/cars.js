@@ -87,7 +87,7 @@ export function lookMark(b, at, yaw, right, ground, col = C('#ece9dd')) {
 }
 /** Where people cross: street, a place near it, and how the cars come: 2 = both ways, 1 = one way (the quays), 0 = two roads with a strip in the middle. */
 const CROSS = [['oconnell', -12, -60, 0], ['oconnell', -34, -140, 0], ['westmoreland', 0, 60, 2], ['westmoreland', -5, 140, 2], ['dame', -120, 206, 2], ['dame', -262, 235, 2], ['quayN', -770, 60, 1], ['quayN', -676, 90, 1], ['quayN', -560, 98, 1], ['quayN', -346, 72, 1], ['quayS', -346, 114, 1], ['quayS', -648, 136, 1], ['quayS', -840, 78, 1], ['quayS', -150, 95, 1],
-  ['thomasSt', -760, 284, 2], ['thomasSt', -960, 285, 2], ['green', -30, 352, 2], ['green', 60, 352, 2], ['merrion', 196, 300, 2], ['parliament', -331, 135, 2], ['patrickSt', -551, 440, 2], ['college', 60, 165, 2]];
+  ['thomasSt', -760, 284, 2], ['thomasSt', -960, 285, 2], ['green', -30, 352, 2], ['green', 60, 352, 2], ['merrion', 196, 300, 2], ['parliament', -331, 135, 2], ['patrickSt', -551, 440, 2], ['college', 100, 154, 2]];
 /** Two rows of studs across the road and the words in front of both kerbs. Returns the places for the hint: [x, z, right, one way]. */
 export function crossings(b, streets, free) {
   const out = [];

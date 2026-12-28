@@ -136,11 +136,11 @@ export function buildLandmarks(b, g, W, kenney, R) {
   {
     const fx = -2; // west front line (facing west, onto College Green)
     const wz0 = 156, wz1 = 216, gz0 = 182, gz1 = 193, depth = 13; const yaw = -Math.PI / 2; // local +z = west
-    const wing = (z0, z1) => { const zc = (z0 + z1) / 2, wl = z1 - z0, cx = fx + depth / 2; b.at(cx, zc);
+    const wing = (z0, z1, was = z0) => { const zc = (z0 + z1) / 2, wl = z1 - z0, cx = fx + depth / 2; b.at(cx, zc);
       b.box(cx, zc, wl, depth, 0, 5, yaw, { front: { layer: L.granite, col: GRAN, ur: wl / 3, vr: 1.7 }, back: { layer: L.granite, col: GRAN, ur: wl / 3, vr: 1.7 }, left: { layer: L.granite, col: GRAN }, right: { layer: L.granite, col: GRAN } });
       b.box(cx, zc, wl, depth, 5, 15.5, yaw, { front: { layer: L.classicBay, col: C('#efe9dc'), ur: Math.round(wl / 3.3), vr: 2.5 }, back: { layer: L.classicBay, col: C('#efe9dc'), ur: Math.round(wl / 3.3), vr: 2.5 }, left: { layer: L.portland, col: STONE }, right: { layer: L.portland, col: STONE }, top: { layer: L.slate, col: C('#80858b') } });
-      occupy(rectPts(cx, zc, wl, depth, yaw), 17); };
-    wing(wz0, gz0); wing(gz1, wz1);
+      occupy([[fx, was], [fx + depth, was], [fx + depth, z1], [fx, z1]], 17); };
+    wing(160.5, gz0, wz0); wing(gz1, wz1); // the ground up to the old line stays taken until the houses of the city stand, see COLLEGE in layout.js
     const cz = (gz0 + gz1) / 2, gw = gz1 - gz0, cx = fx + depth / 2; b.at(cx, cz);
     b.box(cx, cz, gw, depth, 6, 18.5, yaw, { front: { layer: L.portland, col: STONE, ur: 4, vr: 4 }, back: { layer: L.portland, col: STONE, ur: 4, vr: 4 }, left: { layer: L.portland, col: STONE }, right: { layer: L.portland, col: STONE }, top: { layer: L.slate, col: C('#80858b') } });
     b.box(cx, cz, gw, depth, 5.6, 6, yaw, { bottom: { layer: L.portland, col: STONE } });
@@ -151,10 +151,10 @@ export function buildLandmarks(b, g, W, kenney, R) {
     for (const sz of [gz0, gz1]) b.wall(fx + depth, sz, fx, sz, 0, 6, L.granite, GRAN, 4, 2); // passage walls
     g.fillPoly(rectPts(cx, cz, gw, depth, yaw), k => { g.tall[k] = Math.max(g.tall[k], 18); });
     // ranges around Front Square
-    const range = (x0, z0, x1, z1, h, layer) => { const cxr = (x0 + x1) / 2, czr = (z0 + z1) / 2, wr = x1 - x0, dr = z1 - z0; b.at(cxr, czr);
-      const f = { layer: layer || L.classicBay, col: C('#ece5d6'), ur: Math.max(1, Math.round(wr / 3.3)), vr: Math.round(h / 4.2) }, s = { layer: L.classicBay, col: C('#ece5d6'), ur: Math.max(1, Math.round(dr / 3.3)), vr: Math.round(h / 4.2) };
-      b.box(cxr, czr, wr, dr, 0, h, 0, { front: f, back: f, left: s, right: s, top: { layer: L.slate, col: C('#80858b') } }); occupy([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], h); };
-    range(fx + depth, 150, 160, 166.5, 14);
+    const range = (x0, z0, x1, z1, h, layer, taken, tone = '#ece5d6') => { const cxr = (x0 + x1) / 2, czr = (z0 + z1) / 2, wr = x1 - x0, dr = z1 - z0; b.at(cxr, czr);
+      const f = { layer: layer || L.classicBay, col: C(tone), ur: Math.max(1, Math.round(wr / 3.3)), vr: Math.round(h / 4.2) }, s = { layer: L.classicBay, col: C(tone), ur: Math.max(1, Math.round(dr / 3.3)), vr: Math.round(h / 4.2) };
+      b.box(cxr, czr, wr, dr, 0, h, 0, { front: f, back: f, left: s, right: s, top: { layer: L.slate, col: C('#80858b') } }); { const [a, c, e, f] = taken || [x0, z0, x1, z1]; occupy([[a, c], [e, c], [e, f], [a, f]], h); } };
+    range(fx + depth, 162, 180, 166.5, 14, null, [fx + depth, 150, 160, 166.5], '#8c8576');
     // Campanile
     { const x = 52, z = 191; b.at(x, z); b.block(x, z, 8, 8, 0.13, 1.2, 0, L.granite, GRAN);
       for (const [dx, dz] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) b.block(x + dx, z + dz, 1.8, 1.8, 1.2, 9, 0, L.portland, STONE);
@@ -173,7 +173,7 @@ export function buildLandmarks(b, g, W, kenney, R) {
       occupy(rectPts(cxl, czl, w, d, yawL), 20); g.loosen(rectPts(cxl, czl, w, d, yawL)); // the arches on the ground floor are open
       out.library = [x0, lz]; }
     // east & south ranges of the campus
-    range(100, 244, 170, 262, 13); range(4, 244, 34, 262, 13); range(160, 166.5, 180, 244, 14);
+    range(100, 244, 170, 262, 13); range(4, 244, 34, 262, 13); range(160, 166.5, 166, 244, 14, null, [160, 166.5, 180, 244]);
   }
 
   // ---------------- Dublin Castle ----------------
