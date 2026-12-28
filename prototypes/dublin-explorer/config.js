@@ -122,6 +122,11 @@ window.CONFIG = {
   route_sentences: { value: 5, min: 1, max: 8, step: 1 }, // Challenge: sentences in the text after a route
   postcard_words_easy: { value: 40, min: 10, max: 200, step: 5 }, // Easy: least words of the postcard
   postcard_words: { value: 60, min: 10, max: 200, step: 5 }, // Challenge: least words of the postcard
+  pad_dead: { value: 0.16, min: 0.05, max: 0.4, step: 0.01 }, // controller: how far a stick must be pushed before it counts
+  pad_look: { value: 2.6, min: 0.5, max: 6, step: 0.1 }, // controller: turning the view with the right stick, radians a second
+  pad_tilt: { value: 1.3, min: 0.3, max: 4, step: 0.1 }, // controller: looking up and down
+  pad_scroll: { value: 900, min: 200, max: 2500, step: 50 }, // controller: scrolling a card, pixels a second
+  pad_map: { value: 620, min: 150, max: 1500, step: 10 }, // controller: moving the city map, pixels a second
   map_zoom_max: { value: 12, min: 2, max: 20, step: 1 }, // how close the map can go
   map_zoom_start: { value: 1, min: 1, max: 12, step: 0.5 }, // 1 = the map opens as wide as it fits, more = close to you
   ink_line: { value: 1, min: 0, max: 3, step: 0.1 }, // the dark line round people who are near, 0 = none
