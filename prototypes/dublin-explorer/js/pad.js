@@ -28,8 +28,9 @@ const text = e => e.textContent.trim();
 export class Pad {
   /** ui: { tune, joy, cam, mode(), late(), inside(), shots(), map(), act(), jump(), close(), menu(), sound, toast, shell } (game.js). */
   constructor(ui) {
-    this.ui = ui; this.on = false; this.run = false; this.lock = false; this.looking = 0; this.was = []; this.cur = null; this.held = null; this.rep = 0; this.way = 0; this.hud = 0; this.bar = 0; this.last = 0; this.state = 'wait'; this.name = '';
+    this.ui = ui; this.on = false; this.run = false; this.lock = false; this.looking = 0; this.cur = null; this.held = null; this.rep = 0; this.way = 0; this.hud = 0; this.bar = 0; this.last = 0; this.state = 'wait'; this.name = ''; this.now = []; this.hits = []; this.gone = 0; this.lost = 0; this.stale = null;
     document.addEventListener('pointerdown', e => { if (e.isTrusted && this.on) this.off(); }, true); document.addEventListener('visibilitychange', () => { if (!document.hidden && this.on) this.awake(); });
+    setInterval(() => this.sample(), 8); addEventListener('blur', () => { const p = this.pad; if (this.on && p) this.stale = this.mark(p); }); // without the focus a browser may go on repeating the last thing it saw
     const loop = now => { requestAnimationFrame(loop); const dt = Math.min(0.1, (now - this.last) / 1000); this.last = now; this.tick(dt); }; requestAnimationFrame(loop);
   }
   /** The controller that somebody is holding, or null. */
@@ -37,25 +38,36 @@ export class Pad {
     let all; try { all = [...(navigator.getGamepads?.() || [])].filter(Boolean); this.state = all.length ? 'here' : document.permissionsPolicy?.allowsFeature?.('gamepad') === false || !navigator.getGamepads ? 'blocked' : 'wait'; } catch (e) { this.state = 'blocked'; return null; }
     const busy = all.find(p => p.connected !== false && (p.buttons.some(b => b.pressed) || p.axes.slice(0, 4).some(a => Math.abs(a) > 0.5))); if (busy) this.index = busy.index; return all.find(p => p.index === this.index) || null;
   }
+  /** All values of the controller in one word. */
+  mark(p) { return p.buttons.map(b => b.value).join() + p.axes.join(); }
+  /** Looks at the buttons several times for each picture, so that a short press counts even when the pictures are slow. */
+  sample() {
+    const p = this.pad = this.read(); if (!p) { this.now = []; return null; }
+    if (this.stale !== null) { if (this.mark(p) === this.stale) { this.now = []; return p; } this.stale = null; }
+    const down = p.buttons.map((b, i) => b.pressed || (i === LT || i === RT) && b.value > 0.35); down.forEach((d, i) => { if (d && !this.now[i]) this.hits[i] = true; }); this.now = down; return p;
+  }
+  /** Nothing is pressed any more. */
+  still() { this.run = this.lock = false; this.way = 0; this.hits = []; if (this.ui.joy.id === null) this.ui.joy.x = this.ui.joy.y = 0; if (this.held) { this.fire(this.held, 'pointerup'); this.held = null; } }
   tick(dt) {
-    const p = this.read(); this.tell(); if (!p) { if (this.on) { this.ui.toast('🎮 The controller is gone. You can go on with your finger.', 3000); this.off(); } return; }
-    const down = p.buttons.map((b, i) => b.pressed || (i === LT || i === RT) && b.value > 0.35), hit = down.map((d, i) => d && !this.was[i]), let_ = this.was.map((d, i) => d && !down[i]); this.was = down;
-    const dead = this.ui.tune.pad_dead, stick = i => { const x = p.axes[i] || 0, y = p.axes[i + 1] || 0, m = Math.hypot(x, y); if (m < dead) return [0, 0]; const k = Math.min(1, (m - dead) / (0.95 - dead)) / m; return [x * k, y * k]; }, l = stick(0), r = stick(2);
+    const p = this.sample(); this.tell(); if (!p) { if (!this.on) return; if (!this.gone) { this.lost++; this.still(); } this.gone += dt; if (this.gone > this.ui.tune.pad_wait) { this.ui.toast('🎮 The controller is gone. You can go on with your finger.', 3000); this.off(); } return; } // a short gap in the radio link only stops the player
+    this.gone = 0; const asleep = this.stale !== null; if (asleep && this.on) this.still(); const down = this.now, hit = p.buttons.map((b, i) => !!this.hits[i]); this.hits = [];
+    const dead = this.ui.tune.pad_dead, stick = i => { if (asleep) return [0, 0]; const x = p.axes[i] || 0, y = p.axes[i + 1] || 0, m = Math.hypot(x, y); if (m < dead) return [0, 0]; const k = Math.min(1, (m - dead) / (0.95 - dead)) / m; return [x * k, y * k]; }, l = stick(0), r = stick(2);
     if (!this.on) { if (!hit.some(Boolean) && Math.hypot(...l) < 0.5 && Math.hypot(...r) < 0.5) return; if (!this.met) hit.fill(false); this.start(p); } // the very first press only says hello
-    if (let_[A] && this.held) { this.fire(this.held, 'pointerup'); this.held = null; }
+    if (this.held && !down[A] && !hit[A]) { this.fire(this.held, 'pointerup'); this.held = null; }
     const root = this.root(); if (!root) { this.game(dt, l, r, down, hit); return; } if (this.ui.joy.id === null) this.ui.joy.x = this.ui.joy.y = 0; this.run = this.lock = false; this.hud = 0; this.label(false); this.surface(root, dt, l, r, down, hit);
   }
   start(p) {
-    const first = !this.met; this.on = this.met = true; this.name = p.id; if (first) this.bar = 30; if (!this.css) { this.css = document.createElement('style'); this.css.textContent = CSS; document.head.appendChild(this.css); this.ring = document.createElement('div'); this.ring.id = 'padRing'; this.ring.className = 'hide'; document.body.appendChild(this.ring); this.more = document.createElement('div'); this.more.id = 'padMore'; this.more.className = 'hide'; this.more.innerHTML = '<b>A</b> ▼ read on'; document.body.appendChild(this.more); }
+    const first = !this.met, { joy } = this.ui; this.on = this.met = true; this.gone = 0; joy.id = null; joy.x = joy.y = 0; const knob = document.getElementById('knob'); if (knob) knob.style.transform = ''; try { window.focus(); } catch (e) { } // a finger still on the joystick must not go on steering
+    this.name = p.id; if (first) this.bar = 30; if (!this.css) { this.css = document.createElement('style'); this.css.textContent = CSS; document.head.appendChild(this.css); this.ring = document.createElement('div'); this.ring.id = 'padRing'; this.ring.className = 'hide'; document.body.appendChild(this.ring); this.more = document.createElement('div'); this.more.id = 'padMore'; this.more.className = 'hide'; this.more.innerHTML = '<b>A</b> ▼ read on'; document.body.appendChild(this.more); }
     document.body.classList.add('pad'); this.awake(); if (!this.help) { this.help = document.createElement('div'); this.help.id = 'padBar'; this.help.innerHTML = '<b>LS</b>walk<b>RT</b>run<b>X</b>jump<b>Y</b>map<b>☰</b>menu<b>✚</b>buttons'; document.getElementById('hud').appendChild(this.help); }
     if (!first) return; this.ui.toast('🎮 Controller connected', 2600); this.ui.sound.wake?.(); setTimeout(() => { if (this.on && !this.ui.shell.open && this.ui.sound.on && this.ui.sound.ctx?.state !== 'running') this.ui.toast('🔇 No sound yet: tap the screen of the tablet once.', 6000); }, 4000);
   }
   /** Back to finger and keyboard. */
-  off() { this.on = this.run = this.lock = false; this.cur = null; this.hud = 0; if (this.ui.joy.id === null) this.ui.joy.x = this.ui.joy.y = 0; document.body.classList.remove('pad'); this.ring?.classList.add('hide'); this.more?.classList.add('hide'); this.label(false); this.wake?.release?.().catch(() => { }); this.wake = null; }
+  off() { this.still(); this.on = false; this.gone = 0; this.stale = null; this.cur = null; this.hud = 0; document.body.classList.remove('pad'); this.ring?.classList.add('hide'); this.more?.classList.add('hide'); this.label(false); this.wake?.release?.().catch(() => { }); this.wake = null; }
   /** Without a finger on it a tablet would soon switch its screen off. */
   async awake() { try { this.wake = await navigator.wakeLock?.request('screen'); } catch (e) { this.wake = null; } }
   /** The line in the help that says whether the controller has been found. */
-  tell() { const e = document.getElementById('padNow'); if (!e) return; const t = this.on ? `✅ Found: ${this.name.replace(/\s*\(.*/, '') || 'controller'}` : this.state === 'blocked' ? '❌ This page or browser does not let the game use a controller. Try another browser, for example Safari or Chrome.' : '⏳ No controller yet. Connect it and press any button.'; if (e.textContent !== t) e.textContent = t; }
+  tell() { const e = document.getElementById('padNow'); if (!e) return; const t = this.on ? `✅ Found: ${this.name.replace(/\s*\(.*/, '') || 'controller'}${this.lost ? ` · signal lost ${this.lost} times` : ''}` : this.state === 'blocked' ? '❌ This page or browser does not let the game use a controller. Try another browser, for example Safari or Chrome.' : '⏳ No controller yet. Connect it and press any button.'; if (e.textContent !== t) e.textContent = t; }
 
   // ------------------------------------------------------------------ in the city
   game(dt, l, r, down, hit) {
@@ -88,8 +100,8 @@ export class Pad {
   list(root) { return [...root.querySelectorAll(CAN)].filter(seen); }
   /** One step of the cross or of the left stick, again and again while it is held. */
   step(dt, l, down, hit, repeat = true) {
-    let w = 0; for (const k of [UP, DOWN, LEFT, RIGHT]) if (down[k]) w = k; if (!w && Math.hypot(...l) > 0.55) w = Math.abs(l[0]) > Math.abs(l[1]) ? l[0] > 0 ? RIGHT : LEFT : l[1] > 0 ? DOWN : UP;
-    if (w !== this.way) { this.way = w; this.rep = 0.38; return w ? WAYS[w] : null; } if (!w || !repeat || (this.rep -= dt) > 0) return null; this.rep = 0.13; return WAYS[w];
+    let w = 0; for (const k of [UP, DOWN, LEFT, RIGHT]) if (down[k] || hit[k]) w = k; if (!w && Math.hypot(...l) > 0.55) w = Math.abs(l[0]) > Math.abs(l[1]) ? l[0] > 0 ? RIGHT : LEFT : l[1] > 0 ? DOWN : UP;
+    if (w !== this.way || hit[w]) { this.way = w; this.rep = 0.38; return w ? WAYS[w] : null; } if (!w || !repeat || (this.rep -= dt) > 0) return null; this.rep = 0.13; return WAYS[w];
   }
   /** The nearest button in that direction, first of all in the same scrolling part. */
   move(list, [dx, dy], box) {
@@ -115,7 +127,7 @@ export class Pad {
     const map = this.cur?.id === 'mapCv' && this.ui.map(), s = scroller(this.cur || root.querySelector('.opts,.body,main') || root.host || root);
     if (map) { const v = this.ui.tune.pad_map / map.sc * dt, [mx, my] = Math.hypot(...l) > Math.hypot(...r) ? l : r; if (mx || my) { map.cx += mx * v; map.cz += my * v; map.hold(); map.later(); } if (down[RT] || down[LT]) map.zoom(Math.exp((down[RT] ? 1 : -1) * dt * 1.6)); }
     else if (root.id === 'creator' && Math.abs(r[0]) > Math.abs(r[1])) this.ui.turn(r[0] * dt * 3); else if (r[1] && s) { s.scrollTop += r[1] * this.ui.tune.pad_scroll * dt; }
-    const w = this.step(dt, map ? [0, 0] : l, down, hit); if (w) { const all = list(); if (!this.cur || !map && !this.inView(this.cur)) { const v = all.filter(e => this.inView(e) && !e.matches('.x,.aa')), y = e => e.getBoundingClientRect().top; v.sort((a, b) => y(a) - y(b)); const n = w[1] < 0 ? v[v.length - 1] : v[0]; if (n) this.cur = n; else if (s) s.scrollTop += w[1] * s.clientHeight * 0.6; } else if (!this.move(all, w, s) && s) s.scrollTop += w[1] * 120; if (this.cur) { this.bring(this.cur); this.cur.focus?.({ preventScroll: true }); this.seenFocus = this.cur; } }
+    const w = this.step(dt, map ? [0, 0] : l, down, hit); if (w) { const all = list(); if (!this.cur || !map && !this.inView(this.cur)) { const v = all.filter(e => this.inView(e) && !e.matches('.x,.aa')), y = e => e.getBoundingClientRect().top; v.sort((a, b) => y(a) - y(b)); const n = w[1] < 0 ? v[v.length - 1] : v[0]; if (n) this.cur = n; else if (s) s.scrollTop += w[1] * s.clientHeight * 0.6; } else if (!this.move(all, w, s) && s) s.scrollTop += w[1] * 120; if (this.cur) { this.bring(this.cur); if (!this.cur.matches('input,textarea')) this.cur.focus?.({ preventScroll: true }); this.seenFocus = this.cur; } }
     if (hit[A]) { if (map) map.tap(map.w / 2, map.h / 2); else if (this.cur) { this.old = [...root.querySelectorAll('.btn')].filter(seen); this.look = 0.12; this.press(this.cur); } else if (s) s.scrollTop += s.clientHeight * 0.7; if (map) { const b = root.querySelector('.mi:not(.hide) .btn'); if (b) this.cur = b; } }
     if (this.look > 0 && (this.look -= dt) <= 0) { const now = [...root.querySelectorAll('.btn')].filter(seen), next = now.find(e => !this.old.includes(e)) || this.cur?.matches('.ok') && now[0]; if (next && !this.cur?.matches('.btn') && next !== this.cur) { this.cur = next; this.bring(next); } } // answered: on to the button that has just appeared
     if (hit[B]) this.back(root); if (hit[MENU]) { if (root.id === 'card') this.ui.close(); else if (root.id === 'creator') document.getElementById('startBtn').click(); } if (hit[Y] && root.id === 'card' && root.querySelector('#mapCv')) this.ui.close();

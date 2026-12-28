@@ -122,7 +122,8 @@ window.CONFIG = {
   route_sentences: { value: 5, min: 1, max: 8, step: 1 }, // Challenge: sentences in the text after a route
   postcard_words_easy: { value: 40, min: 10, max: 200, step: 5 }, // Easy: least words of the postcard
   postcard_words: { value: 60, min: 10, max: 200, step: 5 }, // Challenge: least words of the postcard
-  pad_dead: { value: 0.16, min: 0.05, max: 0.4, step: 0.01 }, // controller: how far a stick must be pushed before it counts
+  pad_dead: { value: 0.22, min: 0.05, max: 0.4, step: 0.01 }, // controller: how far a stick must be pushed before it counts
+  pad_wait: { value: 2, min: 0.2, max: 10, step: 0.2 }, // controller: seconds without a signal until the finger buttons come back
   pad_look: { value: 2.6, min: 0.5, max: 6, step: 0.1 }, // controller: turning the view with the right stick, radians a second
   pad_tilt: { value: 1.3, min: 0.3, max: 4, step: 0.1 }, // controller: looking up and down
   pad_scroll: { value: 900, min: 200, max: 2500, step: 50 }, // controller: scrolling a card, pixels a second
