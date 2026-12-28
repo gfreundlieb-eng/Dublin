@@ -29,7 +29,7 @@ export class Voice {
   /** Can the people of the city be heard? */
   get ready() { return this.device || !!this.index; }
   /** Fetches the recordings of one person or place before they are needed. */
-  warm(pack) { if (!this.has?.has(pack)) return null; return this.packs[pack] = this.packs[pack] || fetchPacked(`./assets/voices_${pack}.bin.json`).catch(() => { delete this.packs[pack]; return null; }); }
+  warm(pack) { if (!this.has?.has(pack)) return null; const had = this.packs[pack]; delete this.packs[pack]; const all = Object.keys(this.packs); if (all.length >= this.tune.voice_packs) delete this.packs[all[0]]; return this.packs[pack] = had || fetchPacked(`./assets/voices_${pack}.bin.json`).catch(() => { delete this.packs[pack]; return null; }); }
   /** The recordings for these sentences, in as few pieces of the same voice as possible: [[recording, first sentence, sentences], ...], or null. */
   find(parts, body, who) {
     if (!this.index) return null; const one = (a, b) => { const l = this.index.lines[key(parts.slice(a, b).join(''))]; return l && [...l].sort((p, q) => fit(q) - fit(p))[0]; }, V = this.index.voices, fit = e => (who && V[e[1]] === who ? 4 : 0) + (e[2] === body ? 2 : 0);

@@ -379,6 +379,9 @@ void main(){
   o = vec4(film(haze(mix(c, uFogCol, smoothstep(uFog.x, uFog.y, d)), -v, 1.0 / gl_FragCoord.w)), 1.0);
 }`;
 
+/** Directions in four bytes instead of twelve: ten bits each for x, y and z. */
+function small(n) { const o = new Int32Array(n.length / 3), q = v => Math.round(Math.max(-1, Math.min(1, v)) * 511) & 1023; for (let i = 0, k = 0; k < o.length; i += 3, k++) { const l = Math.max(1, Math.hypot(n[i], n[i + 1], n[i + 2])); o[k] = q(n[i] / l) | q(n[i + 1] / l) << 10 | q(n[i + 2] / l) << 20; } return o; }
+
 export class Renderer {
   constructor(canvas, opts = {}) {
     const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: !!opts.preserve, powerPreference: 'high-performance' });
@@ -459,15 +462,15 @@ export class Renderer {
     const gl = this.gl; const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
     const all = [], buf = (data, loc, size, type, norm) => { const b = gl.createBuffer(); all.push(b); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
       gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, type, norm, 0, 0); };
-    buf(a.pos, 0, 3, gl.FLOAT, false); buf(a.nrm, 1, 3, gl.FLOAT, false); buf(a.uv, 2, 2, gl.FLOAT, false);
+    buf(a.pos, 0, 3, gl.FLOAT, false); buf(small(a.nrm), 1, 4, gl.INT_2_10_10_10_REV, true); buf(a.uv, 2, 2, gl.FLOAT, false);
     buf(a.layer, 3, 1, gl.UNSIGNED_BYTE, false); buf(a.col, 4, 4, gl.UNSIGNED_BYTE, true);
     const ib = gl.createBuffer(); all.push(ib); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); const I = a.idx, F = a.far || [], order = new Uint32Array(I.length + F.length), cut = i => a.layer[i] >= CUT_LAYER && a.layer[i] < HEATH; let k = 0;
     // in this order: only far | always | only nearby | leaves and railings: from nearby one draws from the second part on, from far away all but the third
     const close = new Uint8Array(I.length / 3); for (const [p, q] of a.near || []) close.fill(1, p / 3, q / 3); const add = (S, ok) => { for (let i = 0; i < S.length; i += 3) if (ok(i)) { order[k++] = S[i]; order[k++] = S[i + 1]; order[k++] = S[i + 2]; } return k; };
     const from = add(F, () => true), always = add(I, i => !cut(I[i]) && !close[i / 3]), solid = add(I, i => !cut(I[i]) && close[i / 3]); add(I, i => cut(I[i]));
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, order, gl.STATIC_DRAW);
+    const wide = a.layer.length > 65535; gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, wide ? order : Uint16Array.from(order), gl.STATIC_DRAW); // two bytes are enough for most
     gl.bindVertexArray(null);
-    return { vao, all, from, always, solid, count: k, type: gl.UNSIGNED_INT, min: a.min, max: a.max };
+    return { vao, all, from, always, solid, count: k, type: wide ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, min: a.min, max: a.max };
   }
   /** Give back the memory of meshes that are no longer needed. */
   drop(meshes) { const gl = this.gl; for (const m of meshes) { gl.deleteVertexArray(m.vao); for (const b of m.all) gl.deleteBuffer(b); } }
@@ -557,7 +560,7 @@ export class Renderer {
   drawCut() { const all = this.later; if (all.length) { this.useStatic(false, true); for (const [m, model] of all) this.part(m, model, m.solid, m.count - m.solid); } this.later = []; this.gl.disable(this.gl.SAMPLE_ALPHA_TO_COVERAGE); }
   part(m, model, from, count) {
     const gl = this.gl, dirt = model && this.cur.u.uWear; if (model) gl.uniformMatrix4fv(this.cur.u.uModel, false, model); if (dirt) gl.uniform2f(dirt, 0, 0); // it would swim over moving things
-    gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, count, m.type, from * 4);
+    gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, count, m.type, from * (m.type === gl.UNSIGNED_INT ? 4 : 2));
     if (model) gl.uniformMatrix4fv(this.cur.u.uModel, false, this.identity); if (dirt) gl.uniform2fv(dirt, this.dirt);
   }
   drawWater(m) {

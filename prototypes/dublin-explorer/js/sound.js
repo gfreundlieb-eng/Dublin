@@ -34,7 +34,7 @@ export class Sound {
   async load() { const info = {}; try { const b = await fetchPacked('./assets/sounds.bin.json', null, info); this.pack = { b, list: info.list }; for (const n of ['rain', 'hum', 'murmur', 'step0', 'step1', 'step2', 'step3', 'wet0', 'wet1', 'wet2', 'wet3', 'door']) this.buf(n); } catch (e) { this.pack = null; } }
   /** What to play for a name: the recorded sound { b, from, len }, or the calculated one while there is no other. */
   buf(n) {
-    const r = this.real[n]; if (r?.b) return r; const l = this.pack?.list[n]; if (l && !r) { this.real[n] = {}; const done = b => { this.real[n] = { b, from: l[2] || 0, len: l[3] || 0 }; }; try { this.ctx.decodeAudioData(this.pack.b.slice(l[0], l[0] + l[1]), done, () => { })?.catch?.(() => { }); } catch (e) { } }
+    const r = this.real[n]; if (r?.b) return r; const l = this.pack?.list[n]; if (l && !r) { this.real[n] = {}; const done = b => { this.real[n] = { b, from: l[2] || 0, len: l[3] || 0 }; delete this.bufs[n]; this.jobs = this.jobs.filter(j => j[0] !== n); }; try { this.ctx.decodeAudioData(this.pack.b.slice(l[0], l[0] + l[1]), done, () => { })?.catch?.(() => { }); } catch (e) { } }
     return this.bufs[n] ? { b: this.bufs[n], from: 0, len: 0 } : null;
   }
   /** One of the four steps, never the same twice. */

@@ -32,6 +32,7 @@ import { Voice } from './voice.js';
 import { isPub } from './rooms.js';
 import { LORE, PubLore } from './publore.js';
 import { dress as aid, bindAids, split, mark } from './reading.js';
+import { Rescue } from './rescue.js';
 import { Inside } from './inside.js';
 import { ROOMS } from './roomlore.js';
 import { MISSION, DUBLIN } from './story.js';
@@ -142,13 +143,13 @@ async function main(hot) {
   multi.start().catch(() => {});
   setupInput(); setupHUD();
   $('load').classList.add('hide');
-  if (S.started) startGame(); else openCreator();
+  rescue.begin(cv); if (S.started) { startGame(); rescue.offer(); } else openCreator();
   window.claude?.hot?.snapshot?.(() => ({ S: late.on ? JSON.parse(late.kept) : S }));
   requestAnimationFrame(frame);
 }
 const frameYield = () => new Promise(res => requestAnimationFrame(() => setTimeout(res, 0)));
 function resize() {
-  const s = Math.min(quality.scale, window.devicePixelRatio || 1, 2); cv.width = Math.round(innerWidth * s); cv.height = Math.round(innerHeight * s);
+  const s = Math.min(quality.scale, window.devicePixelRatio || 1, 2); const w = Math.round(innerWidth * s), h = Math.round(innerHeight * s); if (cv.width !== w) cv.width = w; if (cv.height !== h) cv.height = h; // the same size again would only cost memory
 }
 
 // ---------------------------------------------------------------- people
@@ -307,7 +308,7 @@ function addPoints(n) { S.points += n; updateStats(); save(); }
 let stepOut = null, nearDoor = null, held = null, boogie = 0;
 let last = performance.now(), fpsAcc = 0, fpsN = 0, fpsCheck = 0, nearAct = null, capture = false, emote = 'dance', elapsed = 0, speed = 0;
 function frame(now) {
-  requestAnimationFrame(frame); if (shell.open) { last = now; return; }
+  requestAnimationFrame(frame); if (rescue.lost) return; if (shell.open) { last = now; return; }
   const real = Math.min(1, (now - last) / 1000), dt = Math.min(0.05, real); last = now; elapsed += dt; r.time = elapsed;
   if (mode === 'game' && !late.on) { late.watch(real); routes.tick(real); pass.tick(real, $('cheer')); }
   if (mode === 'game' || mode === 'creator') {
@@ -329,6 +330,7 @@ function frame(now) {
     r.lastDt = dt; sound.update(dt, { room: inside.room, tune: inside.home.hush ? null : inside.tune, mode, player, crowd, traffic, luas, match, swim, ducks, festival, W, yaw: cam.yaw, dip: !!dip, air: jump.air, fast: player.cur.clip === 'jog' ? player.runAt / player.speedMul * 14 / 30 : 0, reading: !$('modal').classList.contains('hide') });
     render();
     if (capture) { capture = false; finishPhoto(); }
+    if (mode === 'game') { rescue.settle(!$('modal').classList.contains('hide')); rescue.tick(real); }
     if (mode === 'game') { updateMarkers(); updateAction(); updateTarget(); }
     // adaptive quality
     fpsAcc += real; fpsN++; fpsCheck += real;
@@ -342,8 +344,9 @@ let good = 0, tried = false;
 const GFX = { auto: 'automatic', beautiful: 'beautiful', medium: 'medium', fast: 'fast' };
 function setGraphics(kind) {
   S.gfx = kind; tried = false; good = 0; const most = devicePixelRatio || 1;
-  quality.shadows = kind !== 'fast'; quality.rich = kind === 'medium' ? 1 : 2; quality.scale = Math.min(most, kind === 'fast' ? 1.2 : 1.5); if (kind === 'beautiful' || kind === 'medium') quality.scale = top = Math.min(quality.scale, Math.max(1, Math.sqrt(tune.most_points * 1e6 / (innerWidth * innerHeight)))); wait = 1;
+  quality.shadows = kind !== 'fast'; quality.rich = kind === 'medium' ? 1 : 2; quality.scale = Math.min(most, kind === 'fast' ? 1.2 : 1.5); if (kind === 'beautiful' || kind === 'medium') quality.scale = top = Math.min(quality.scale, Math.max(1, Math.sqrt(tune.most_points * 1e6 / (innerWidth * innerHeight)))); cap = quality.scale; ups = 0; wait = 1;
 }
+let cap = 1.5, ups = 0; // never sharper than at the start, and not up and down for ever: every new size costs memory
 let top = 1.5, wait = 1; // sharpness a hand-picked choice starts with; how many measurements to leave out (loading, new size)
 /** Too slow: first the costly effects go, then a little sharpness, then the shadows; the picture never gets coarser than the screen's own size. Very fast: full sharpness. */
 function adapt(fps) {
@@ -351,7 +354,7 @@ function adapt(fps) {
   if (S.gfx && S.gfx !== 'auto') { // chosen by hand: all effects stay; only the sharpness follows the speed, so that it runs smoothly
     if (wait > 0) { wait--; return; } const was = quality.scale; good = fps > 50 ? good + 1 : 0;
     if (fps < 27) { quality.scale = Math.max(Math.min(tune.least_sharp, most), was * Math.max(0.6, Math.sqrt(fps / 32))); if (was - quality.scale < 0.02) return; top = quality.scale; good = 0; }
-    else if (good >= 5 && was < Math.min(top * 1.12, 1.5, most)) { quality.scale = Math.min(was * 1.12, 1.5, most); good = 0; } // plenty of time left: try one step sharper
+    else if (good >= 5 && ups < 3 && was < Math.min(top * 1.12, cap, most) - 0.01) { quality.scale = Math.min(was * 1.12, cap, most); good = 0; ups++; } // plenty of time left: try one step sharper
     else return; wait = 1; resize(); return;
   }
   if (fps < 13 && quality.shadows && quality.rich > 1) { quality.rich = 1; quality.scale = Math.min(quality.scale, 1.2); resize(); return; } // much too slow: two steps at once
@@ -1040,7 +1043,14 @@ function openCert(photoIdx) {
 }
 
 addEventListener('pagehide', () => { if (gone || mode === 'load' || late.on) return; if (player && mode === 'game' && !inside.room) { S.pos = [...player.pos]; S.yaw = player.yaw; } try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } });
-window.__dbg = { get late() { return late; }, frameActs: () => { updateMarkers(); updateAction(); updateTarget(); }, get quay() { return quay; }, peopleBlock, get bikes() { return bikes; }, purse, eats, getOnBike, getOffBike, mapItems, hunt, learn, weather, get festival() { return festival; }, friends, get animals() { return animals; }, caseFile, stage, letters, games, pass, shop, safari, HUNT, takePhoto, world: () => safari.ui.world(), grid: () => grid, get clovers() { return clovers; }, doEmote, get boogie() { return [boogie, emote]; }, inside, enter, leave, ROOMS, get mode() { return mode; }, get map() { return cityMap; }, lore, LORE, words, chats, CHATS, talkers, get LEARN() { return words.all; }, get level() { return level(); }, get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, get life() { return life; }, get routes() { return routes; }, ride, takeDip, get dip() { return dip; }, sound, get ducks() { return ducks; }, get luas() { return luas; }, openLuas, voice, openTalk, cast, jump, tryJump, get mode() { return mode; } };
+const TRIPS = ['howth', 'glendalough', 'moher', 'bus', 'coach', 'dart'];
+const rescue = new Rescue({ S: () => S, save, tune, openModal, closeModal, head, esc, name: id => ROOMS[id] && (TRIPS.includes(id) || ROOMS[ROOMS[id].inside]?.trip) ? ROOMS[id].title : '', reload: () => location.reload(),
+  flush: () => { clearTimeout(saveT); if (!gone && !late.on) try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } },
+  where: () => mode === 'game' && !late.on && inside.room && (TRIPS.includes(inside.id) || inside.away) ? { id: inside.id, pos: inside.trips.comfort.seat ? [...inside.trips.comfort.seat.from] : [...player.pos], yaw: player.yaw, home: !!inside.trips.journey.home } : null,
+  info: () => `${inside.id} ${player.pos.map(v => Math.round(v)).join('/')}, ${S.gfx || 'auto'}, ${cv.width} × ${cv.height}, ${Math.round(speed)} pictures per second, ${Math.round(elapsed / 60)} min`,
+  graphics: kind => { if (kind) { setGraphics(kind); resize(); setCrowdQuality(); save(); } return S.gfx || 'auto'; },
+  back: at => dark(() => { inside.trips.journey.home = !!at.home; enter(at.id); if (grid.canStand(at.pos[0], at.pos[2])) place(at.pos[0], inside.open ? grid.ground(at.pos[0], at.pos[2]) : 0, at.pos[2], at.yaw); rescue.t = 0; }) });
+window.__dbg = { get rescue() { return rescue; },  get late() { return late; }, frameActs: () => { updateMarkers(); updateAction(); updateTarget(); }, get quay() { return quay; }, peopleBlock, get bikes() { return bikes; }, purse, eats, getOnBike, getOffBike, mapItems, hunt, learn, weather, get festival() { return festival; }, friends, get animals() { return animals; }, caseFile, stage, letters, games, pass, shop, safari, HUNT, takePhoto, world: () => safari.ui.world(), grid: () => grid, get clovers() { return clovers; }, doEmote, get boogie() { return [boogie, emote]; }, inside, enter, leave, ROOMS, get mode() { return mode; }, get map() { return cityMap; }, lore, LORE, words, chats, CHATS, talkers, get LEARN() { return words.all; }, get level() { return level(); }, get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, get life() { return life; }, get routes() { return routes; }, ride, takeDip, get dip() { return dip; }, sound, get ducks() { return ducks; }, get luas() { return luas; }, openLuas, voice, openTalk, cast, jump, tryJump, get mode() { return mode; } };
 boot(hot => { // the city is built when somebody opens it; after an update of the page the game goes on where it was
   let begun = false; sound.rest(true);
   shell.link({

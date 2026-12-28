@@ -132,6 +132,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Hostel-Abende: Finns Drachen, Sophies Scones, gelbe Gummistiefel für Pfützen, Gästebuchseite nach jedem Ausflug (iteration 84)
 - [x] Runde 85: Con löscht abends die Lampen bis auf die Lichterkette, Pangur schläft auf der Matte, Snap gegen Freya, Sternschnuppe mit Wunsch auf der Bank. (iteration 85)
 - [x] Runde 86: Hinsetzen in Bus und DART; der Becher bleibt nicht mehr in der Hand. (iteration 86)
+- [x] Absturzschutz mit Rückkehr an die alte Stelle, weniger Speicher; Bild auf der beschlagenen Scheibe, Bonbon, Decke auf der Heimfahrt, Bredas Strickmuster (iteration 87)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

@@ -13,6 +13,9 @@ import { rideUV, STOPS } from './rideart.js';
 const UV = [[0, 0], [1, 0], [1, 1], [0, 1]], EVEN = [[0.5, 0.3], [0.5, 0.3], [0.5, 0.3], [0.5, 0.3]], ROOM = C('#ffcc80'), LIT = C('#fff3c4'), DARK = C('#23262b', 0.3), GREEN = C('#1f8a4c', 0.35), LIME = C('#b9d23a', 0.3), STEEL = C('#c9ced1', 0.7), CREAM = C('#c9c4b6', 0.15);
 const LEN = 200; // length of the strip outside
 
+/** A tartan blanket over the knees of somebody who sits at 0/0 and looks to +z. */
+export function rugOn(b) { const P = [[1.02, -0.17], [0.86, -0.1], [0.72, -0.04], [0.67, 0.06], [0.63, 0.16], [0.46, 0.21], [0.28, 0.21]], W = 0.27, col = [C('#8a2a34'), C('#c9a24a'), C('#8a2a34'), C('#2f5a4a')], n = 8; for (let i = 0; i + 1 < P.length; i++) for (let j = 0; j < n; j++) { const a = -W + 2 * W * j / n, f = -W + 2 * W * (j + 1) / n, y = u => 0.03 * Math.cos(u / W * 1.5); b.quad([a, P[i + 1][0] + y(a), P[i + 1][1]], [f, P[i + 1][0] + y(f), P[i + 1][1]], [f, P[i][0] + y(f), P[i][1]], [a, P[i][0] + y(a), P[i][1]], UV, L.white, col[(i + j) % 4 === 0 ? 1 : (i + (j >> 1)) % 2 ? 0 : 3]); } }
+
 /** The middle of the benches along the carriage and the sides of the windows. */
 export const BAYS = [-5.6, -2.7, 2.7, 5.6], CAR = { w: 4, d: 16, h: 2.55, env: { sky: [0.5, 0.46, 0.44], fogCol: [0.2, 0.17, 0.26], fog: [30, 190], skyTop: [0.1, 0.11, 0.25], skyHor: [0.78, 0.4, 0.26] } };
 export function carriage(m, sophie) {
@@ -62,7 +65,7 @@ export class Ride {
     this.stop = mesh(b => { b.block(4.6, 0, 4.4, 44, -1.3, -0.04, 0, L.paving, C('#8f8b84')); b.quad([2.42, -0.03, 22], [2.7, -0.03, 22], [2.7, -0.03, -22], [2.42, -0.03, -22], UV, L.white, C('#e6c83a'), [0, 1, 0]); b.block(6.2, 5, 1.1, 9, 2.7, 2.82, 0, L.white, GREEN); b.block(6.75, 5, 0.06, 9, 0, 2.7, 0, L.white, C('#6f8f86', 0.5)); for (const z of [0.6, 5, 9.4]) b.cyl(5.8, z, 0, 2.7, 0.05, 0.05, 8, L.white, GREEN); b.block(6.4, 5, 0.42, 5, 0.42, 0.48, 0, L.wood, C('#8a5f3a')); b.block(6.4, 5, 0.5, 5.4, 2.6, 2.66, 0, L.white, LIT); for (const z of [-18, -9, 14, 21]) { b.cyl(5.9, z, 0, 3.7, 0.055, 0.045, 8, L.white, DARK); b.ball(5.9, 3.8, z, 0.19, L.white, LIT, 0.85, 9, 7); } for (const z of [-13, 12]) { b.cyl(6.1, z, 0, 0.5, 0.3, 0.36, 12, L.white, C('#7a4a34')); b.ball(6.1, 0.8, z, 0.42, L.white, C('#3a6a3a'), 0.9, 9, 6); } });
     this.names = STOPS.map((_, i) => mesh(b => { for (const z of [-4.4, 11.8]) { for (const q of [-1.3, 1.3]) b.cyl(5.4, z + q, 0, 2.25, 0.04, 0.04, 8, L.white, GREEN); b.quad([5.36, 1.62, z - 1.6], [5.36, 1.62, z + 1.6], [5.36, 2.02, z + 1.6], [5.36, 2.02, z - 1.6], rideUV('stop' + i), L.ride, WHITE); b.block(5.41, z, 0.06, 3.3, 1.58, 2.06, 0, L.white, GREEN); } }));
     // a tartan rug for somebody who sleeps
-    this.rug = mesh(b => { const P = [[1.02, -0.17], [0.86, -0.1], [0.72, -0.04], [0.67, 0.06], [0.63, 0.16], [0.46, 0.21], [0.28, 0.21]], W = 0.27, col = [C('#8a2a34'), C('#c9a24a'), C('#8a2a34'), C('#2f5a4a')], n = 8; for (let i = 0; i + 1 < P.length; i++) for (let j = 0; j < n; j++) { const a = -W + 2 * W * j / n, f = -W + 2 * W * (j + 1) / n, y = u => 0.03 * Math.cos(u / W * 1.5); b.quad([a, P[i + 1][0] + y(a), P[i + 1][1]], [f, P[i + 1][0] + y(f), P[i + 1][1]], [f, P[i][0] + y(f), P[i][1]], [a, P[i][0] + y(a), P[i][1]], UV, L.white, col[(i + j) % 4 === 0 ? 1 : (i + (j >> 1)) % 2 ? 0 : 3]); } });
+    this.rug = mesh(rugOn);
     this.all = [this.near, this.far, this.stop, ...this.names, this.rug]; this.begin(); void S;
   }
   /** A new ride: the train still stands in the station of Howth. */

@@ -20,6 +20,11 @@ window.CONFIG = {
   most_points: { value: 1.5, min: 0.5, max: 4, step: 0.1 }, // Graphics chosen by hand: with how many million points of picture it starts at most, so that large tablets do not work harder than others
   detail_far: { value: 35, min: 0, max: 400, step: 5 }, // metres from which on houses, lamps and window sills are drawn in a simple form
   hide: { value: 1, min: 0, max: 1, step: 1 }, // 1 = what stands behind the houses is not drawn
+  sweet_wait: { value: 16, min: 3, max: 120, step: 1 }, // seconds on a seat in the bus or train until the neighbour offers a sweet
+  nap_wait: { value: 40, min: 5, max: 240, step: 5 }, // seconds on a seat on the way home until one's eyes close
+  nap_time: { value: 8, min: 3, max: 30, step: 1 }, // how long one sleeps, seconds
+  keep_place: { value: 3, min: 1, max: 30, step: 1 }, // seconds between two notes of where one is on a day trip, for the case that the tablet stops the game
+  voice_packs: { value: 12, min: 6, max: 60, step: 1 }, // recordings of how many people or places are kept ready at the same time
   least_sharp: { value: 0.85, min: 0.5, max: 1.5, step: 0.05 }, // Graphics chosen by hand: how soft the picture may get to run smoothly, 1 = one point for each of the screen's own
   relief_strength: { value: 1, min: 0, max: 2, step: 0.1 }, // depth of cobbles, bricks and stone; only with Graphics: beautiful
   window_depth: { value: 1, min: 0, max: 2, step: 0.1 }, // how far windows and doors lie behind the wall, 0 = flat; only with Graphics: beautiful
