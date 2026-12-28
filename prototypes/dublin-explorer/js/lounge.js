@@ -21,7 +21,7 @@ const TABLE = [-1.6, 1.3], KITE = [-3.1, 2.72, 1.15], BOOTS = [3.55, 6.12], YELL
 /** The page after a day trip: icon, title, how the sentence can begin (with the German), what somebody writes under it. */
 const TRIPS = {
   howth: ['🌊', 'Howth', 'From the cliffs I could see', 'Von den Klippen aus konnte ich … sehen', 'I slept all the way home, but I dreamt about the seals!', 'Sophie', 'I could SEE, I could HEAR: nach “could” steht die Grundform.'],
-  glendalough: ['⛰️', 'Glendalough', 'It was so quiet that', 'Es war so still, dass …', 'I read this with my tea. See you on the bus!', 'Patrick, the driver', 'so … that = so …, dass (no comma in English)'],
+  glendalough: ['⛰️', 'Glendalough', 'It was so quiet that', 'Es war so still, dass …', 'I read this with my tea. See you on the bus!', 'Mossy, the driver', 'so … that = so …, dass (no comma in English)'],
   moher: ['🌅', 'the Cliffs of Moher', 'When the sun went down,', 'Als die Sonne unterging, …', "You're a star, love. Come west again soon!", 'Carmel, the driver', 'als = WHEN (not “as” and not “if”)'],
 };
 /** What one learns about being wet, puddle after puddle. */

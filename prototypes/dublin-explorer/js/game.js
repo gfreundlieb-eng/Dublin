@@ -32,6 +32,7 @@ import { Voice } from './voice.js';
 import { isPub } from './rooms.js';
 import { LORE, PubLore } from './publore.js';
 import { dress as aid, bindAids, split, mark } from './reading.js';
+import { BREDA } from './visits.js';
 import { Rescue } from './rescue.js';
 import { Inside } from './inside.js';
 import { ROOMS } from './roomlore.js';
@@ -194,6 +195,7 @@ function makePeople() {
   for (const t of [...CHATS, NORA, ...caseFile.cast(), ...friends.cast(), ...quay.cast()]) { const s = t.stall === undefined ? null : traffic.free(t.stall), [x, z] = s ? [s.seller[0], s.seller[2]] : t.exact ? t.exact : grid.nearestWalkable(t.pos[0], t.pos[1], 6);
     const ch = new Character(models[t.body], { ...dress(R7, t.body, 'stand'), body: t.body, beard: false, prop: null, pattern: 0, patCol: '#ffffff', bottom: 'trousers', ...t.look }); ch.pos = [x, grid.ground(x, z), z]; ch.yaw = ch.baseYaw = s ? s.yaw : t.exact ? t.exact[2] : -2.2; ch.chat = t; ch.goal = s ? [s.front[1][0], s.front[1][2]] : t.goal || [x, z]; ch.home = [...ch.pos]; ch.play('idle', 0.01); talkers.push(ch); }
   { const l = MISSION.steps[0].look, c = new Character(models.f, { ...dress(rng(77), 'f', 'stand'), body: 'f', beard: false, pattern: 0, patCol: '#ffffff', bottom: 'trousers', ...l, top: 'long', topCol: '#c26a3a', hat: 'none', prop: null }); quay.meet(talkers, c); }
+  { const c = new Character(models.f, { ...dress(rng(78), 'f', 'stand'), beard: false, pattern: 0, patCol: '#ffffff', skin: '#efcdb6', ...BREDA }); Object.assign(c, { uid: 12900, greetT: 0, far: 1e9, animAcc: 0, kind: 'static', yaw: 0 }); quay.nook.tuesday.meet(c); crowd.all.push(c); }
   stage();
 }
 
@@ -320,7 +322,7 @@ function frame(now) {
     for (const c of tourists) { const d = Math.hypot(c.pos[0] - player.pos[0], c.pos[2] - player.pos[2]); c.far = d; if (d < 14 && !S.helped[c.tour.id] && sound.on) voice.warm('tourists');
       if (d < 7) { c.play(S.helped[c.tour.id] ? 'idle' : 'talk'); const ty = Math.atan2(player.pos[0] - c.pos[0], player.pos[2] - c.pos[2]); c.yaw += angDiff(ty, c.yaw) * Math.min(1, dt * 4); } else c.play('idle');
       if (d < 90) c.update(dt); }
-    for (const c of [...cast, ...talkers]) { c.far = Math.hypot(c.pos[0] - player.pos[0], c.pos[2] - player.pos[2]); if (c.far > 90 || !onStage(c)) continue; if (c.far < 16 && !c.away && sound.on) { voice.warm(packOf(c.chat)); if (c.chat?.quay === 'cart') voice.warm('ciara'); } c.play(c.far < 7 ? 'talk' : 'idle'); if (c.far < 7 && !c.chat?.still) c.yaw += angDiff(Math.atan2(player.pos[0] - c.pos[0], player.pos[2] - c.pos[2]), c.yaw) * Math.min(1, dt * 4); if (c.look.manner) friends.live(c, !$('modal').classList.contains('hide')); c.update(dt); }
+    for (const c of [...cast, ...talkers]) { c.far = Math.hypot(c.pos[0] - player.pos[0], c.pos[2] - player.pos[2]); if (c.far > 90 || !onStage(c)) continue; if (c.far < 16 && !c.away && sound.on) { voice.warm(packOf(c.chat)); if (c.chat?.quay === 'cart') voice.warm('ciara'); } c.play(c.seated ? 'sit' : c.far < 7 ? 'talk' : 'idle'); if (c.far < 7 && !c.chat?.still) c.yaw += angDiff(Math.atan2(player.pos[0] - c.pos[0], player.pos[2] - c.pos[2]), c.yaw) * Math.min(1, dt * 4); if (c.look.manner) friends.live(c, !$('modal').classList.contains('hide')); c.update(dt); }
     for (const c of statues) c.far = Math.hypot(c.pos[0] - player.pos[0], c.pos[2] - player.pos[2]);
     if (late.on) multi.publish(dt, false, ...late.ghost); else { hunt.update(dt); multi.star = pass.rank >= 5; multi.publish(dt, mode === 'game', S.name, S.look, player); } multi.update(dt, player.pos[0], player.pos[2]);
     quay.update(dt, player, false, !$('modal').classList.contains('hide')); match.update(dt, player); swim.update(dt, player); traffic.update(dt, player); if ($('modal').classList.contains('hide') || !luas.rider) luas.update(dt, player); ducks.update(dt, player); festival.update(dt, player); weather.update(dt, $('modal').classList.contains('hide') && !luas.rider && !dip && !games.shots.on); animals.update(dt, player, false, !!luas.rider || !!dip); life.update(dt, player); if (!late.on) { clovers.update(dt, player.pos); letters.update(); } crowd.lean = tune.body_lean; crowd.update(dt, player, multi.remote.size ? [...tourists, ...multi.chars] : tourists, inView);

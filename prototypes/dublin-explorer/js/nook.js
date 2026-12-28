@@ -14,6 +14,7 @@ import { rod } from './traffic.js';
 import { block, egg } from './place.js';
 import { WINDOWS } from './world.js';
 import { SIGHTS } from './content.js';
+import { Tuesday } from './visits.js';
 
 const FLAME = [255, 243, 196, 0], UV = [[0, 0], [1, 0], [1, 1], [0, 1]], M4 = m4.create();
 const SOCKS = [
@@ -43,7 +44,7 @@ export class Nook {
     const z = 77, wall = d => { let x = -656; while (Math.abs(x + 656) < 14 && !(g.tallAt(x, z) > 3)) x += d * 0.0625; return x; }; this.line = { x0: wall(-1), x1: wall(1), y: 5.75, z };
     let nz = 90; const nx = this.line.x0 - 1.6; while (nz > 74 && !(g.tallAt(nx, nz) > 3)) nz -= 0.0625; this.nuala = { x: nx, z: nz, yaw: 0.35, y: g.ground(nx, nz + 1.2) }; this.basket = { x: nx + 0.95, z: nz + 0.62, y: this.nuala.y, yaw: 0.3 };
     const px = -590; let pz = 94; while (pz > 74 && !(g.tallAt(px, pz) > 3)) pz -= 0.0625; this.post = { x: px, z: pz + 0.75, yaw: 0, y: g.ground(px, pz + 1.9) };
-    const T = at(c.box, 3.15, 1.0); this.table = { x: T[0], z: T[1], y: c.box.y, yaw: 0 }; const low = WINDOWS.filter(w => w.n[1] > 0.6 && w.p[1] < 1.6 && Math.abs(w.p[2] - c.box.z) < 1), W0 = low.sort((a, b) => Math.abs(a.p[0] - T[0]) - Math.abs(b.p[0] - T[0]))[0]?.p || [T[0], 1, c.box.z + 0.1]; this.sill = [W0[0], W0[2], W0[1]];
+    const T = at(c.box, 3.15, 1.0); this.tuesday = new Tuesday(this); this.table = { x: T[0], z: T[1], y: c.box.y, yaw: 0 }; const low = WINDOWS.filter(w => w.n[1] > 0.6 && w.p[1] < 1.6 && Math.abs(w.p[2] - c.box.z) < 1), W0 = low.sort((a, b) => Math.abs(a.p[0] - T[0]) - Math.abs(b.p[0] - T[0]))[0]?.p || [T[0], 1, c.box.z + 0.1]; this.sill = [W0[0], W0[2], W0[1]];
     this.slot = (([x, z]) => ({ x, z, y: Q.bay.y, yaw: Q.bay.yaw }))(at(Q.bay, 1.95, 0.02));
     for (const [o, w, d] of [[this.post, 0.3, 0.3], [this.basket, 0.28, 0.22], [this.table, 0.95, 0.4]]) block(g, o.x, o.z, o.yaw, w, d);
     this.spots = [[...at(c.box, 1.1, 0.5), c.box.y], [...at(c.shop, -2.05, 0.4), c.shop.y], [...at(c.shelf, 0.72, 0.42), c.shelf.y]];
@@ -156,7 +157,7 @@ export class Nook {
   }
 
   update(dt, player, still) {
-    const Q = this.Q, st = this.st, p = player.pos, { toast, warm, save } = this.ui; this.t += dt; this.p = player;
+    const Q = this.Q, st = this.st, p = player.pos, { toast, warm, save } = this.ui; this.t += dt; this.p = player; this.tuesday.update(dt, p, still);
     if (this.seated) { if (!still) this.sit(false); else { player.play('sit'); Q.people.lady?.play('sit'); } }
     if (this.dist(p, this.sill[0], this.sill[1]) < 18) warm('nook'); if (st.candle) this.glow += dt; if (this.hint > 0 && !still && (this.hint -= dt) <= 0) toast('🧁 You keep some crumbs of your scone. Go outside, stand still and wait …', 5200);
     if (st.crumbs > 0 || this.bird) this.fly(dt, player, still); if (st.mail && st.mail.day !== this.day && !still && this.told !== st.mail.day && this.dist(p, this.slot.x, this.slot.z) < 60) { this.told = st.mail.day; toast('💌 There is a letter for you in the letter box of the hostel!', 5200); }
@@ -175,7 +176,7 @@ export class Nook {
     if (this.lost) { const [x, z, y] = this.spots[this.which]; if (Math.hypot(x - cam[0], z - cam[2]) < Math.min(40, reach)) { m4.fromRT(M4, [Math.SQRT1_2, 0, 0, Math.SQRT1_2], [x, y + 0.045, z - 0.15]); Q.r.drawMesh(M.sock[this.which], M4); } }
     const s = this.sill, by = this.sill[2]; if (Math.hypot(s[0] - cam[0], s[1] - cam[2]) < Math.min(70, reach)) { Q.put(M.candle, s[0], by, s[1], 0, 1.5); if (st.candle) Q.put(M.flame, s[0], by, s[1], 0, 1.5, 1.5 + Math.sin(this.t * 11) * 0.08); }
     for (const g of this.windows) { if (Math.hypot(g.x - cam[0], g.z - cam[2]) > Math.min(130, reach + 25)) continue; Q.put(g.wax, g.x, 0, g.z, 0); if (this.lit(g)) Q.put(g.fire, g.x, 0, g.z, 0); }
-    if ((st.bloom || 0) > 2 && on(this.table, 60)) it(M.table, this.table); if (st.tea && on(Q.bay, 45)) { const q = Q.at(Q.bay, 0.44, 0.97); Q.put(M.pot, q[0], Q.bay.y + 0.655, q[1], Q.bay.yaw + 0.4); }
+    if (((st.bloom || 0) > 2 || this.tuesday.on) && on(this.table, 60)) it(M.table, this.table); if (on(this.table, 60)) this.tuesday.draw(); if (st.tea && on(Q.bay, 45)) { const q = Q.at(Q.bay, 0.44, 0.97); Q.put(M.pot, q[0], Q.bay.y + 0.655, q[1], Q.bay.yaw + 0.4); }
     const b = this.bird; if (b && reach > 30) { const dip = b.peck > 0 ? Math.max(0, Math.sin(this.t * 13)) * 0.75 : 0, sy = Math.sin(b.yaw / 2), cy = Math.cos(b.yaw / 2), sx = Math.sin(dip / 2), cx = Math.cos(dip / 2); m4.fromRT(M4, [sx * cy, cx * sy, -sx * sy, cx * cy], b.pos); Q.r.drawMesh(M.robin, M4); const f = b.flap ? Math.sin(this.t * 42) * 0.9 : 0; for (const [i, w] of M.wing.entries()) { const e = i ? 1 : -1, a = b.flap ? e * (0.3 + f) : e * -1.25, c = Math.cos(b.yaw), s2 = Math.sin(b.yaw), qz = Math.sin(a / 2), qw = Math.cos(a / 2); m4.fromRT(M4, [qz * sy, qw * sy, qz * cy, qw * cy], [b.pos[0] + e * 0.032 * c, b.pos[1] + 0.085, b.pos[2] - e * 0.032 * s2]); Q.r.drawMesh(w, M4); } if (b.crumb) Q.put(M.crumb, b.crumb[0] + Math.sin(b.yaw) * 0.09, b.crumb[1], b.crumb[2] + Math.cos(b.yaw) * 0.09, 0); }
   }
   rope(b) { const l = this.line, n = 16, w = l.x1 - l.x0, p = i => [-w / 2 + w * i / n, l.y - Math.sin(i / n * Math.PI) * 0.42, 0]; for (let i = 0; i < n; i++) rod(b, p(i), p(i + 1), 0.012, C('#e9e2d0')); for (const s of [-1, 1]) { b.block(s * w / 2 - s * 0.05, 0, 0.12, 0.12, l.y - 0.09, l.y + 0.09, 0, L.white, C('#2b2f33', 0.5)); } }
@@ -198,7 +199,7 @@ const CLOTHES = [
   b => { pegs(b, 0.8); const c = ['#d98a3a', '#f3efe4', '#5a8f8a']; for (let i = 0; i < 9; i++) sheet(b, -0.4 + i * 0.1, 0.1, -1.2, 0, c[i % 3]); }, // a blanket
   b => { pegs(b, 0.3); sheet(b, 0, 0.36, -0.5, 0, '#e58a9a'); b.block(0, 0, 0.5, 0.02, -0.62, -0.42, 0, L.white, C('#e58a9a')); b.block(0, 0, 0.62, 0.018, -0.78, -0.6, 0, L.white, C('#ee9fae')); }]; // a small dress
 /** Hangs from its open end at y = 0, the foot points to +x. */
-function sock(b, s) {
+export function sock(b, s) {
   const c = C(s.col), w = C(s.two), n = 8; b.block(0, 0.012, 0.018, 0.03, -0.05, 0.03, 0, L.white, C('#c99a5a')); for (let i = 0; i < n; i++) egg(b, [0, -0.03 - i * 0.034, 0], [0.056, 0.03, 0.03], i === 0 || s.mark === 'stripes' && i % 2 ? w : c, 10, 6); for (let i = 0; i < 5; i++) egg(b, [0.012 + i * 0.032, -0.29 - i * 0.004, 0], [0.034, 0.05, 0.03], s.mark === 'stripes' && i % 2 ? w : i === 4 || i === 0 ? w : c, 10, 6);
   if (s.mark === 'dots') for (const [x, y] of [[-0.025, -0.08], [0.025, -0.12], [-0.02, -0.165], [0.025, -0.21], [-0.01, -0.25], [0.075, -0.28], [0.11, -0.31]]) for (const z of [-1, 1]) egg(b, [x, y, z * 0.028], [0.012, 0.012, 0.006], w, 7, 4);
   if (s.mark === 'heart') for (const z of [-1, 1]) { for (const e of [-1, 1]) egg(b, [e * 0.013, -0.13, z * 0.027], [0.018, 0.018, 0.008], w, 8, 5); b.tri(...(z > 0 ? [[-0.03, -0.136, 0.034], [0, -0.18, 0.031], [0.03, -0.136, 0.034]] : [[0.03, -0.136, -0.034], [0, -0.18, -0.031], [-0.03, -0.136, -0.034]]), [[0, 0], [1, 0], [1, 1]], L.white, w); }
