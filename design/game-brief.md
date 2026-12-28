@@ -135,6 +135,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Absturzschutz mit Rückkehr an die alte Stelle, weniger Speicher; Bild auf der beschlagenen Scheibe, Bonbon, Decke auf der Heimfahrt, Bredas Strickmuster (iteration 87)
 - [x] Breda dienstags bei Mrs Kinsella, Brambles Sockenversteck, Tee für Mossy mit gedimmtem Licht, Bild des Mädchens auf der Scheibe (iteration 88)
 - [x] Klassenfahrt in fünf Kapiteln mit einem Vorschlag für den nächsten Schritt (iteration 89)
+- [x] Neue Orte: Christ Church mit Dublinia und Windmühlenturm, Merrion Square mit Oscar Wilde, Custom House, Samuel Beckett Bridge, Moore Street Market (iteration 90)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

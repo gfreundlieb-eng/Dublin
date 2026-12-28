@@ -186,9 +186,57 @@ export const SIGHTS = {
     facts: ['The shopping centre opened in November 1988.', 'Some Dubliners call it “the Wedding Cake”.', 'U2 played some of their first concerts at the market here in 1979.'],
     check: { q: 'Who played here at the Dandelion Market in 1979?', a: ['Molly Malone', 'The band U2', 'The Dublin hurling team'], correct: 1 },
   },
+  christ: {
+    title: "Christ Church Cathedral", irish: "Ardeaglais Theampall Chríost", icon: '🔔',
+    text: [
+      "Sitric Silkenbeard was a [[Viking]] king of Dublin. Around the year 1030 he and Bishop Dúnán [[founded]] a church on this hill. That makes Christ Church the oldest cathedral in the city.",
+      "The first church was made of wood. After the [[Normans]] came to Dublin, a new one was built of stone. The knight Strongbow helped to pay for it, and you can see his [[tomb]] inside.",
+      "Under the cathedral there is a very big [[crypt]]. Its strangest visitors are a cat and a rat. People say that the cat [[chased]] the rat into a pipe of the [[organ]] and both got stuck. The dry air turned them into [[mummies]].",
+      "Do you see the covered stone bridge over the street? It was finished in 1875. It goes to a building where church meetings took place. Since 1993 the museum Dublinia has been there. It shows how people lived in Dublin at the time of the Vikings and in the [[Middle Ages]].",
+    ],
+    facts: ["The Viking king Sitric founded the first church here around 1030.", "A mummified cat and rat lie in the crypt under the cathedral.", "A stone bridge from 1875 goes to Dublinia, a museum about the Vikings and the Middle Ages."],
+    check: { q: "Who founded the first church here?", a: ["A Viking king and a bishop", "Arthur Guinness", "Queen Victoria"], correct: 0 },
+  },
+  wilde: {
+    title: "Oscar Wilde in Merrion Square", irish: "Oscar Wilde i gCearnóg Mhuirfean", icon: '🖋️',
+    text: [
+      "The man on the big stone is Oscar Wilde, one of Ireland's most famous writers. He was born in Dublin in 1854 and lived in a house at number 1, Merrion Square, when he was a child.",
+      "Wilde wrote stories, a novel and very funny plays. “The Picture of Dorian Gray” is about a man who never looks old, but his [[portrait]] does. Children all over the world know “The Selfish Giant” and “The Happy Prince”.",
+      "Wilde was famous for his [[wit]], but his life was not easy. In 1895 he had to go to [[prison]] because he loved a man. In those days that was against the law. He died in Paris in 1900, only 46 years old.",
+      "The [[sculptor]] Danny Osborne made this statue in 1997. The big stone comes from the Wicklow [[Mountains]]. The two small figures on the pillars belong to it, too. One of them shows Wilde's wife, Constance.",
+    ],
+    facts: ["Oscar Wilde was born in Dublin in 1854 and lived at 1 Merrion Square as a child.", "He wrote “The Picture of Dorian Gray” and “The Happy Prince”.", "The statue by Danny Osborne has been here since 1997."],
+    check: { q: "What did Oscar Wilde do?", a: ["He built bridges.", "He wrote plays and stories.", "He was a king of Ireland."], correct: 1 },
+  },
+  custom: {
+    title: "The Custom House", irish: "Teach an Chustaim", icon: '⚓',
+    text: [
+      "This long white building is the Custom House. The architect James Gandon built it between 1781 and 1791. A few years later he also finished the Four Courts, further up the river.",
+      "Two hundred years ago, big ships from all over the world stopped here. Their [[captains]] had to pay [[customs]] in this building. That is money that you pay when you bring [[goods]] into a country.",
+      "In May 1921, during the War of [[Independence]], the IRA set fire to the house. It burned for days, and many important papers were lost. Later the Custom House was built up again.",
+      "Today people of the [[government]] work here. Look up at the green [[dome]]: the woman on the top stands for [[commerce]]. In the evening the lights of the house shine in the water of the Liffey.",
+    ],
+    facts: ["James Gandon built the Custom House between 1781 and 1791.", "Captains of ships paid customs for their goods here.", "It was burned in 1921, during the War of Independence, and built up again."],
+    check: { q: "Why did captains come to this building?", a: ["They wanted to sleep here.", "They had to pay customs for their goods.", "They bought new ships here."], correct: 1 },
+  },
+  beckett: {
+    title: "Samuel Beckett Bridge", irish: "Droichead Samuel Beckett", icon: '🎼',
+    text: [
+      "Doesn't this bridge look like a [[harp]] that lies on its side? The harp is the symbol of Ireland. You can see it on Irish coins and passports, too.",
+      "The Spanish architect Santiago Calatrava had the idea. The bridge opened in December 2009. Its [[steel]] arch and its [[cables]] were built in the Netherlands and came to Dublin by ship.",
+      "The bridge can do a trick: it can turn to the side like a big door. Then tall ships can go up the river.",
+      "It has the name of Samuel Beckett. He was born in Dublin in 1906 and studied at Trinity College. In his play “Waiting for Godot” two men wait for a man who never comes. Beckett won the [[Nobel Prize]] in 1969.",
+    ],
+    facts: ["The bridge opened in 2009 and looks like a harp.", "It can turn to the side to let ships through.", "Samuel Beckett wrote “Waiting for Godot” and won the Nobel Prize in 1969."],
+    check: { q: "What does the bridge look like?", a: ["A ship", "A big fish", "A harp"], correct: 2 },
+  },
 };
 
 export const GLOSSARY = {
+  "harp": "Harfe", "steel": "Stahl", "cables": "Seile", "Nobel Prize": "Nobelpreis",
+  "captains": "Kapitäne", "customs": "Zoll", "goods": "Waren", "government": "Regierung", "commerce": "Handel",
+  "Independence": "Unabhängigkeit", "portrait": "Porträt, Bildnis", "wit": "Witz, geistreicher Humor", "prison": "Gefängnis", "sculptor": "Bildhauer/in", "Mountains": "Berge, Gebirge",
+  "cathedral": "Kathedrale, Dom", "Viking": "Wikinger", "Normans": "Normannen", "tomb": "Grab, Grabmal", "crypt": "Krypta (Raum unter einer Kirche)", "chased": "jagte", "organ": "Orgel", "mummies": "Mumien", "Middle Ages": "Mittelalter",
   'shopping centre': 'Einkaufszentrum', 'iron': 'Eisen', 'nickname': 'Spitzname', 'market': 'Markt', 'second-hand': 'gebraucht', 'band': 'Band', 'concerts': 'Konzerte', 'plans': 'Pläne', 'pull down': 'abreißen',
   'court': 'Gericht', 'judges': 'Richterinnen und Richter', 'lawyers': 'Anwältinnen und Anwälte', 'dome': 'Kuppel', 'landmark': 'Wahrzeichen, Orientierungspunkt', 'civil war': 'Bürgerkrieg', 'occupied': 'besetzte', 'records': 'Urkunden, Akten', 'justice': 'Gerechtigkeit', 'mercy': 'Gnade', 'restored': 'wiederhergestellt',
   'bronze': 'Bronze', 'quay': 'Kai, Uferstraße (sprich: „ki“)', 'hungry': 'hungrig', 'hunger': 'Hunger', 'Famine': 'Hungersnot', 'disease': 'Krankheit', 'illnesses': 'Krankheiten', 'crowded': 'überfüllt', 'survived': 'überlebt', 'replica': 'Nachbau', 'fishmonger': 'Fischverkäuferin', 'wheelbarrow': 'Schubkarre', 'cockles': 'Herzmuscheln', 'mussels': 'Miesmuscheln', 'fever': 'Fieber', 'ghost': 'Geist', 'proof': 'Beweis', 'tram': 'Straßenbahn', 'Luas': 'Straßenbahn in Dublin (irisch: Geschwindigkeit, sprich: „Lu-es“)', 'busker': 'Straßenmusiker',
@@ -224,6 +272,10 @@ export const TOURISTS = [
   { id: 't16', name: 'Emily', from: 'Canada', at: 'famine', about: 'famine', look: 'f', q: 'My family came to Canada from Ireland in 1847. Why did so many people leave?', a: ["Because they didn't like the rain.", "Because the potatoes were destroyed and they had nothing to eat.", "Because they wanted to see the world."], correct: 1, thanks: 'Yes. My great-great-grandparents were two of them. Thank you for telling me.' },
   { id: 't17', name: 'Priya', from: 'India', at: 'fourcourts', about: 'fourcourts', look: 'f', q: 'What a beautiful green dome! Is it a church?', a: ['Yes, it is the biggest church in Ireland.', 'No, it is a court building. Judges and lawyers work there.', 'No, it is a hotel for sailors.'], correct: 1, thanks: 'A court! Now I know. I will use the dome to find my way back.' },
   { id: 't18', name: 'Marco', from: 'Austria', at: 'centre', about: 'centre', look: 'm', q: 'Wow, is this glass building from the time of Queen Victoria?', a: ['Yes, it is almost 200 years old.', 'No, it only looks old. It opened in 1988.', 'No, they built it last week.'], correct: 1, thanks: 'From 1988? My mum is older than that!' },
+  { id: 't19', name: 'Ingrid', from: 'Norway', at: 'christ', about: 'christ', look: 'f', q: "Is it true that there is a cat in this church?", a: ["Yes, it sleeps on the roof every night.", "Yes, a mummified cat. It lies in the crypt next to a rat.", "No, animals have never been in there."], correct: 1, thanks: "A cat mummy! My children will love that. Tusen takk – thank you!" },
+  { id: 't20', name: 'Noah', from: 'the Netherlands', at: 'wilde', about: 'wilde', look: 'm', q: "Why is the statue of Oscar Wilde here and not in another park?", a: ["He lived in a house on this square when he was a child.", "He was a gardener in this park.", "He won the park in a card game."], correct: 0, thanks: "So he could see this park from his window! Thank you, that's a lovely story." },
+  { id: 't21', name: 'Mei', from: 'China', at: 'custom', about: 'custom', look: 'f', q: "Is this a palace? Did a king live here?", a: ["Yes, a king lived here until 1921.", "No, it was a hotel for sailors.", "No, it's the Custom House. Ships had to pay for their goods here."], correct: 2, thanks: "Ah, so the money came from the ships! Now I understand. Xièxie – thank you!" },
+  { id: 't22', name: 'Finn', from: 'Denmark', at: 'beckett', about: 'beckett', look: 'm', q: "How can tall ships get past this bridge?", a: ["The bridge turns to the side like a door.", "They can't. No ships are allowed here.", "The ships dive under the water."], correct: 0, thanks: "A bridge that opens like a door – clever! Tak, thank you very much!" },
 ];
 
 export const QUIZ = [
@@ -248,6 +300,10 @@ export const QUIZ = [
   { q: 'Why do people call the shopping centre at St Stephen\'s Green “the Wedding Cake”?', a: ['You can only buy cakes there.', 'It is white and looks like a big cake.', 'It has no windows.', 'A king got married there.'], c: 1, s: 'centre' },
   { q: 'What was destroyed at the Four Courts in 1922?', a: ['A ship', 'Hundreds of years of old papers', 'A famous painting', 'A zoo'], c: 1, s: 'fourcourts' },
   { q: 'When did the Great Famine in Ireland begin?', a: ['In 1916', 'In 1592', 'In 1845', 'In 1988'], c: 2, s: 'famine' },
+  { q: "What can you find in the crypt of Christ Church Cathedral?", a: ["The Book of Kells", "A swimming pool", "A cat and a rat that are mummies", "A Viking ship"], c: 2, s: 'christ' },
+  { q: "Which story did Oscar Wilde write?", a: ["Gulliver's Travels", "Dracula", "Harry Potter", "The Happy Prince"], c: 3, s: 'wilde' },
+  { q: "Which two buildings did James Gandon build on the River Liffey?", a: ["The Custom House and the Four Courts", "The GPO and the Spire", "Trinity College and Dublin Castle", "Croke Park and the Storehouse"], c: 0, s: 'custom' },
+  { q: "Who wrote “Waiting for Godot”?", a: ["James Joyce", "Samuel Beckett", "Oscar Wilde", "Bram Stoker"], c: 1, s: 'beckett' },
 ];
 
 export const POSTCARD = {

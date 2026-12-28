@@ -76,6 +76,22 @@ export const GREENST = { id: 'green', name: "St Stephen's Green", pts: [[-36, 35
 // Dawson Street, for the Luas; built last, the houses in its way are left out
 export const DAWSON = { id: 'dawson', name: 'Dawson Street', pts: [[-10, 213], [-8.5, 218], [-3.7, 229], [-4, 262], [3, 300], [8, 345]], cw: 7.2, pw: 2.3, surf: 'asphalt', style: 'none' };
 
+// Later places. PLOTS = ground that is cleared of houses again once they all stand, so that the rest of the city keeps its houses;
+// LANES = streets laid after that, like Dawson Street (side: distance from which the fronts begin on the left and the right, null = none).
+// Winetavern Street joins the quay and High Street; Christ Church stands on its east side, Dublinia on its west side.
+export const WINETAVERN = { id: 'winetavern', name: 'Winetavern Street', pts: [[-539.5, 150], [-545.5, 290.5]], cw: 7, pw: 2.4, surf: 'asphalt', style: 'georgian', side: [1, 1], until: [88, 96] };
+// at = a corner on the pavement line, yaw = where the front looks; u runs along the street, v towards it
+export const CHRIST = { at: [-550.4, 291.3], yaw: 0.2721, box: [11.6, 88, -45, 0] };
+export const DUBLINIA = { at: [-552.4, 290.3], yaw: -0.1419, box: [-35, -0.4, -34, 0] };
+export const WINDMILL = { at: [-934, 272.6], yaw: 0, box: [-11, 11, -24, 0] };
+// the park of Merrion Square: its gate looks east to the coloured doors; Oscar Wilde lies on his stone near the gate
+export const PARK = { at: [186.6, 289], yaw: Math.PI / 2, box: [-37, 37, -64.6, 0], wilde: [12.5, -13.5] };
+export const CUSTOM = { at: [203.75, -69.9], yaw: 0, box: [-40.2, 40.2, -43, 0] };
+export const MOORE = { id: 'moore', name: 'Moore Street', pts: [[-130, -193], [-128, -272]], cw: 9, pw: 1.6, surf: 'cobble', style: 'georgian', side: [2.6, 2.6] };
+const plot = ({ at: [x, z], yaw, box: [a, e, p, q] }) => [[a, q], [e, q], [e, p], [a, p]].map(([u, v]) => [x + u * Math.cos(yaw) + v * Math.sin(yaw), z - u * Math.sin(yaw) + v * Math.cos(yaw)]);
+export const LANES = [WINETAVERN, MOORE];
+export const PLOTS = [...[CHRIST, DUBLINIA, WINDMILL, PARK, CUSTOM].map(plot), ...LANES.map(({ pts: [a, e], cw, pw }) => { const h = cw / 2 + pw + 0.1, l = Math.hypot(e[0] - a[0], e[1] - a[1]), n = [(e[1] - a[1]) / l * h, -(e[0] - a[0]) / l * h]; return [[a[0] + n[0], a[1] + n[1]], [e[0] + n[0], e[1] + n[1]], [e[0] - n[0], e[1] - n[1]], [a[0] - n[0], a[1] - n[1]]]; })];
+
 // Stephen's Green Shopping Centre (js/mall.js) stands west of the Green; the houses north of this z make room for it
 export const MALL = 398;
 // The Four Courts on the north quay (js/courts.js): middle and width
@@ -115,6 +131,7 @@ export const BRIDGES = [
   { id: 'millennium', c: [-246, 86], len: 17.8, w: 2.2, kind: 'modern' },
   { id: 'fatherMathew', c: [-662, 114], len: 22, w: 6, kind: 'stone' },
   { id: 'mellows', c: [-853, 54], len: 22, w: 5, kind: 'stone' },
+  { id: 'beckett', name: 'Samuel Beckett Bridge', c: [343, -43.9], len: 17.8, w: 4.2, kind: 'harp' },
 ];
 
 // sights (info boards). pos = where the board stands; look = point to face
@@ -136,6 +153,10 @@ export const STATIONS = [
   { id: 'famine', pos: [272.5, -67.5], look: [283, -63], title: 'Famine Memorial' },
   { id: 'fourcourts', pos: [-566, 88.6], look: [-580, 80], title: 'The Four Courts' },
   { id: 'centre', pos: [-63.6, 386], look: [-68, 386], title: "Stephen's Green Shopping Centre" },
+  { id: 'christ', pos: [-503.9, 279.4], look: [-506, 257], title: 'Christ Church Cathedral' },
+  { id: 'wilde', pos: [181.4, 282.4], look: [173, 276.5], title: 'Oscar Wilde in Merrion Square' },
+  { id: 'custom', pos: [195.5, -66.2], look: [203.75, -78], title: 'The Custom House' },
+  { id: 'beckett', pos: [334.5, -68.5], look: [343, -50], title: 'Samuel Beckett Bridge' },
 ];
 
 // Pubs with a front of their own (js/pubs.js). on + take = they stand where the houses of that street at these points would be;

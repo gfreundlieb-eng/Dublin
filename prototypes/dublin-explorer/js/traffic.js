@@ -15,7 +15,7 @@ import { CARS, vehicle, halfOf } from './cars.js';
 
 const UV = [[0, 0], [1, 0], [1, 1], [0, 1]], LIT = C('#fff3c4'), ROOM = C('#ffcc80'), TYRE = C('#15161a'), RED = C('#c81e1e', 0.6);
 const SKIN = ['#f3d1b8', '#e8b896', '#d9a27c', '#a8744e'];
-const SAY = { flowers: ['Flowers! Lovely fresh flowers!', 'Five euro for the roses!', 'A nice bunch for your mammy?'], pies: ['Hot chocolate! Mince pies!', 'Two mince pies for three euro!', 'Mind, it is hot!'], gifts: ['Christmas presents! Only ten euro!', 'Have a look, love!', 'Woolly hats and scarves!'],
+const SAY = { fruit: ['Six apples for two euro!', 'Sweet oranges! Five for two euro!', 'Bananas, lovely bananas!'], veg: ['Fresh carrots! Fresh potatoes!', 'Potatoes for your Christmas dinner!', 'Who wants the last cabbage?'], roses: ['Flowers, five euro a bunch!', 'Get your holly here!', 'Two bunches for nine euro, love!'], flowers: ['Flowers! Lovely fresh flowers!', 'Five euro for the roses!', 'A nice bunch for your mammy?'], pies: ['Hot chocolate! Mince pies!', 'Two mince pies for three euro!', 'Mind, it is hot!'], gifts: ['Christmas presents! Only ten euro!', 'Have a look, love!', 'Woolly hats and scarves!'],
   post: ['Good morning! Any letters?', 'A parcel for number fourteen!', 'Mind yourself!'], bike: ['Ding ding!', 'Sorry!', 'Watch out!'], queue: ["I'm starving!", 'One of each, please!', 'Salt and vinegar on the chips?', 'The queue is very long tonight.'] };
 /** The postman: navy jacket and cap, with a moustache or beard. */
 const POSTMAN = { top: 'jacket', topCol: '#1c2647', shirtCol: '#c9c4b6', bottom: 'trousers', bottomCol: '#161c33', shoeCol: '#121214', hat: 'cap', hatCol: '#1c2647', hair: 'buzz', hairCol: '#1d1410', beard: true, prop: null, skin: '#8a5a3a' };

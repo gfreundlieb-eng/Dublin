@@ -69,7 +69,7 @@ const sound = new Sound(tune), voice = new Voice(sound, tune); voice.load();
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SAVE_KEY = 'dublinExplorer.v1';
-const ORDER = ['hapenny', 'templebar', 'trinity', 'kells', 'oconnell', 'gpo', 'spire', 'castle', 'patricks', 'guinness', 'croke', 'fortyfoot', 'molly', 'green', 'famine', 'fourcourts', 'centre'];
+const ORDER = ['hapenny', 'templebar', 'trinity', 'kells', 'oconnell', 'gpo', 'spire', 'castle', 'patricks', 'guinness', 'croke', 'fortyfoot', 'molly', 'green', 'famine', 'fourcourts', 'centre', 'christ', 'wilde', 'custom', 'beckett'];
 
 // ---------------------------------------------------------------- look options
 const SKINS = ['#f3d1b8', '#e8b896', '#d49a6a', '#b07447', '#8d5a3b', '#5a3825'];
@@ -166,6 +166,7 @@ function makePeople() {
   W.steam.push(...W.stalls.filter((s, i) => i % 2 === 0).map(s => [s.seller[0] + Math.sin(s.yaw) * 0.7, 1.25, s.seller[2] + Math.cos(s.yaw) * 0.7])); if (W.chips) { const p = W.chips.P(-1, 0, 0.7); W.steam.push([p[0], 1.35, p[2]]); }
   // statues
   for (const st of W.statues) {
+    if (st.look) { const ch = new Character(models[st.kind], st.look); Object.assign(ch, { pos: [...st.pos], yaw: st.yaw, scale: st.scale }); ch.play(st.clip, 0.01); ch.a = ch.b || ch.a; ch.b = null; ch.a.t = st.t; ch.speedMul = 0; ch.tilt = st.tilt; ch.update(0); ch.static = true; statues.push(ch); continue; } // a statue in colour
     const c = st.col || (st.mat === 'bronze' ? '#636849' : '#d6d0c1');
     const ch = new Character(models[st.kind], { body: st.kind, skin: c, hair: st.kind === 'm' ? 'parted' : 'long', prop: st.prop || null, hairCol: c, top: 'long', topCol: c, pattern: 0, bottom: 'trousers', bottomCol: c, shoeCol: c, fine: true });
     ch.pos = [...st.pos]; ch.yaw = st.yaw; ch.scale = st.scale; ch.play(st.clip, 0.01); ch.a = ch.b || ch.a; ch.b = null; ch.a.t = st.t; ch.speedMul = 0; ch.update(0); ch.static = true;
@@ -867,7 +868,7 @@ function openMap() {
   });
 }
 let cityMap = null;
-const mapStreets = () => [...LAY.STREETS, LAY.MERRION, LAY.JONES, LAY.GREENST, LAY.DAWSON].filter(s => s.pts.length && s.id !== 'smithLink' && s.id !== 'merchants').map(s => ({ name: s.name, pts: s.pts }));
+const mapStreets = () => [...LAY.STREETS, LAY.MERRION, LAY.JONES, LAY.GREENST, LAY.DAWSON, ...LAY.LANES].filter(s => s.pts.length && s.id !== 'smithLink' && s.id !== 'merchants').map(s => ({ name: s.name, pts: s.pts }));
 function buildMapImage() {
   const g = grid; const step = 2; const nx = Math.floor(g.nx / step * 0.5) * 2, nz = Math.floor(g.nz / step * 0.5) * 2;
   const c = document.createElement('canvas'); c.width = nx; c.height = nz; const ctx = c.getContext('2d'); const img = ctx.createImageData(nx, nz); const d = img.data;

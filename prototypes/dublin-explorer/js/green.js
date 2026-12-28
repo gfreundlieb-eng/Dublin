@@ -46,7 +46,7 @@ export function markGreen(g) {
 }
 
 /** A round rod between two places. */
-function rod(b, p, q, rad, col, n = 5) {
+export function rod(b, p, q, rad, col, n = 5) {
   const d = q.map((v, i) => v - p[i]), l = Math.hypot(...d) || 1, w = d.map(v => v / l), h = Math.abs(w[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], cross = (a, c) => [a[1] * c[2] - a[2] * c[1], a[2] * c[0] - a[0] * c[2], a[0] * c[1] - a[1] * c[0]]; let u = cross(w, h); const ul = Math.hypot(...u); u = u.map(v => v / ul); const v = cross(w, u);
   const at = (o, i) => { const t = i / n * 6.2832; return o.map((c, k) => c + (u[k] * Math.cos(t) + v[k] * Math.sin(t)) * rad); }; for (let i = 0; i < n; i++) b.quad(at(p, i + 1), at(p, i), at(q, i), at(q, i + 1), [[0, 1], [1, 1], [1, 0], [0, 0]], L.white, col);
 }
@@ -74,7 +74,7 @@ function arch(b, g) {
   b.lights.push([x - Math.sin(yaw) * 0, 4.2, z, 0.7]);
 }
 
-function railing(b, g, A, B) {
+export function railing(b, g, A, B) {
   const l = Math.hypot(B[0] - A[0], B[1] - A[1]), n = Math.max(1, Math.round(l / 8)), yaw = Math.atan2(B[0] - A[0], B[1] - A[1]) - Math.PI / 2, N = [Math.sin(yaw), 0, Math.cos(yaw)];
   for (let i = 0; i < n; i++) { const p = t => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t], a = p(i / n), c = p((i + 1) / n), m = p((i + 0.5) / n), w = l / n; b.at(...m); b.block(...m, w, 0.4, 0, 0.42, yaw, L.granite, DARK);
     b.quad([a[0], 0.42, a[1]], [c[0], 0.42, c[1]], [c[0], 1.75, c[1]], [a[0], 1.75, a[1]], [[0, 1], [w / 2.4, 1], [w / 2.4, 0], [0, 0]], L.railing, IRON, N); b.block(...a, 0.34, 0.34, 0, 1.95, yaw, L.white, IRON); }

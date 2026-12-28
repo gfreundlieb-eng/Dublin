@@ -7,8 +7,9 @@ import * as LAY from './layout.js';
 import { crossings } from './cars.js';
 import { buildCourts } from './courts.js';
 import { buildMall } from './mall.js';
+import { buildSites, buildMarket } from './sites.js';
 import { buildLandmarks } from './landmarks.js';
-import { terraceHouse } from './terrace.js';
+import { BRIGHT_DOORS, terraceHouse } from './terrace.js';
 import { buildCroke } from './croke.js';
 import { buildSeaside } from './seaside.js';
 import { buildFestive } from './festive.js';
@@ -259,6 +260,7 @@ export function buildWorld(r, kenney) {
   }
 
   // ---------- houses along streets ----------
+  const cleared = [], onPlot = pts => LAY.PLOTS.some(q => { for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) { const p = lerp2(lerp2(pts[0], pts[1], i / 4), lerp2(pts[3], pts[2], i / 4), j / 4); if (pointInPoly(p[0], p[1], q)) return true; } return q.some(p => pointInPoly(p[0], p[1], pts)); }); // houses in the way of the later places
   const fronts = [], houses = [], D = LAY.DAWSON, half = D.cw / 2 + D.pw, bare = new Builder(), plots = {}, onDawson = pts => { for (let d = 0, n = lengthOf(D.pts); d < n; d += 1.5) { const A = along(D.pts, d); for (const o of [-half, 0, half]) if (pointInPoly(A.p[0] + A.d[1] * o, A.p[1] - A.d[0] * o, pts)) return true; } return false; }, westSide = z => { for (let i = 1; i < D.pts.length; i++) { const [p, q] = [D.pts[i - 1], D.pts[i]]; if (z <= q[1]) return p[0] + (q[0] - p[0]) * (z - p[1]) / (q[1] - p[1]) - half - 0.25; } return 1e9; };
   for (const s of streets) {
     if (s.id === 'green') { // remember what was free before, so that the blocks elsewhere in the city keep their random numbers
@@ -288,12 +290,14 @@ export function buildWorld(r, kenney) {
           if (!g.free(shrink)) continue;
           let to = b, deep = depth; if (onDawson(pts)) { if (s.id === 'grafton') { deep = Math.min(depth, westSide(A.p[1]) - A.p[0], westSide(B.p[1]) - B.p[0]); if (deep < 1.5) to = bare; } else to = bare; } // in the way of Dawson Street: less deep, or left out
           const gone = s.id === 'green' && A.p[0] < -60 && B.p[0] < -60 && (A.p[1] + B.p[1]) / 2 < LAY.MALL, smoke = CHIMNEYS.length; if (gone) to = bare; // the shopping centre stands here
+          const off = onPlot(pts), sills = WINDOWS.length, bright = BRIGHT_DOORS.length; if (off) to = bare; // a later place stands here
           const pub = pubFor(s.id, A.p, B.p), was = SHOP_DOORS.length; if (pub) to = bare; // a pub stands here instead, see pubs.js
           const h = style === 'doors' ? terraceHouse(to, A.p, B.p, inward, depth, doors++, s.id === 'green' ? R6 : R4) : makeHouse(to, style, A.p, B.p, inward, deep, s.id === 'jones' || s.id === 'sandycove' ? R5 : R, kenney, s);
           if (pub) { (plots[pub.id] = plots[pub.id] || []).push({ A: A.p, B: B.p, inward, depth: deep }); for (const o of SHOP_DOORS.slice(was)) o.swap = pub.id; }
+          if (off) { CHIMNEYS.length = smoke; WINDOWS.length = sills; BRIGHT_DOORS.length = bright; SHOP_DOORS.length = was; cleared.push(pts); }
           if (!pub && to === b) fronts.push({ street: s.id, A: A.p, B: B.p, inward });
           g.occupy(pts, h); if (style === 'kenney' && !pub) g.loosen(pts);
-          if (gone) { razed.push(A.p, B.p); CHIMNEYS.length = smoke; g.fillPoly(pts, k => { g.occ[k] = 0; g.tall[k] = 0; }); } else houses.push({ pts, h, style }); placed = true; d += w + (style !== 'doors' && R() < 0.08 ? 3 : 0.0);
+          if (gone) { razed.push(A.p, B.p); CHIMNEYS.length = smoke; g.fillPoly(pts, k => { g.occ[k] = 0; g.tall[k] = 0; }); } else if (!off) houses.push({ pts, h, style }); placed = true; d += w + (style !== 'doors' && R() < 0.08 ? 3 : 0.0);
         }
         if (!placed) d += 2;
       }
@@ -311,6 +315,14 @@ export function buildWorld(r, kenney) {
       for (const q of [10, 7, 5, 3.5, 2.2]) if (!deep && w > 4.5 && g.free(shrinkPoly(box(q), 0.3))) deep = q; let h = 14;
       if (deep) h = makeHouse(b, 'georgian', A.p, B.p, inward, deep, R7, kenney, D); else { const yaw = Math.atan2(-inward[0], -inward[1]), c = Math.cos(yaw), q = Math.sin(yaw), x = (A.p[0] + B.p[0]) / 2, z = (A.p[1] + B.p[1]) / 2; front(b, x - w / 2, x + w / 2, z, 14, yaw, Math.max(1, Math.round(w / 3.2)), R7, 0.3); }
       g.occupy(box(deep || 0.5), h); houses.push({ pts: box(deep || 0.5), h, style: 'georgian' }); d += w; } } }
+  // ---------- later places: their ground is cleared, new streets get fronts (the blocks elsewhere keep their random numbers) ----------
+  { const near = LAY.PLOTS.map(q => [Math.min(...q.map(p => p[0])) - 22, Math.max(...q.map(p => p[0])) + 22, Math.min(...q.map(p => p[1])) - 22, Math.max(...q.map(p => p[1])) + 22]);
+    for (let z = LAY.OLD_NORTH - 240; z < LAY.BOUNDS.z1; z += 6) for (let x = LAY.BOUNDS.x0; x < LAY.OLD_EAST; x += 6) if (near.some(q => x + 6 > q[0] && x < q[1] && z + 6 > q[2] && z < q[3]) && g.free([[x, z], [x + 6, z], [x + 6, z + 6], [x, z + 6]])) { early.add(x + ',' + z); split.add(z); }
+    for (const q of [...cleared, ...LAY.PLOTS]) g.fillPoly(q, k => { if (!g.walk[k]) { g.occ[k] = 0; g.tall[k] = 0; } });
+    for (const q of LAY.PLOTS) g.fillPoly(q, k => { if (!g.walk[k]) g.occ[k] = 1; });
+    const R8 = rng(1875); for (const D of LAY.LANES) { const s = { ...D, pwL: D.pw, pwR: D.pw }; streets.push(s); markWalk(s); markRoad(s); for (const e of [1, -1]) { const from = D.side[e > 0 ? 0 : 1], line = offset(D.pts, e * (D.cw / 2 + D.pw + 0.12)), len = Math.min(lengthOf(line), D.until?.[e > 0 ? 0 : 1] ?? 1e9); if (from === null) continue; let d = from;
+      while (d < len - 4.5) { const w = Math.min(6 + R8() * 3.5, len - d), A = along(line, d), B = along(line, d + w), dir = norm(B.p[0] - A.p[0], B.p[1] - A.p[1]), inward = [dir[1] * e, -dir[0] * e], box = q => [A.p, B.p, [B.p[0] + inward[0] * q, B.p[1] + inward[1] * q], [A.p[0] + inward[0] * q, A.p[1] + inward[1] * q]], deep = [12, 9, 7, 5, 3.5].find(q => g.free(shrinkPoly(box(q), 0.3))); if (!deep) { d += 1.5; continue; }
+        const h = makeHouse(b, D.style, A.p, B.p, inward, deep, R8, kenney, D); g.occupy(box(deep), h); houses.push({ pts: box(deep), h, style: D.style }); d += w; } } } }
   // ---------- filler blocks behind facades ----------
   const FS = 6, R0 = R;
   for (const [from, to, R] of [[LAY.OLD_NORTH, LAY.BOUNDS.z1, R0], [LAY.OLD_NORTH - FS * 40, LAY.OLD_NORTH, R5]]) for (let z = from; z < to; z += FS) {
@@ -329,6 +341,8 @@ export function buildWorld(r, kenney) {
     flush();
   }
 
+  for (const q of LAY.PLOTS) g.fillPoly(q, k => { g.occ[k] = 0; g.tall[k] = 0; });
+  buildSites(b, g, W, { tree, lamp, bench }, bridgeHeight);
   // ---------- street furniture ----------
   const lampCol = C('#1f3b2e', 0.25);
   for (const s of streets) {
@@ -359,7 +373,7 @@ export function buildWorld(r, kenney) {
     if (!g.walkable(x, z)) continue; bench(b, x, z, yaw); W.benches.push([x, z, yaw, empty]); g.fillCircle(x, z, 0.8, k => g.walk[k] = 0);
   }
 
-  buildGreen(b, g, W, { tree, lamp, bench }); buildMolly(b, g, W); buildFestive(b, g, W, streets); buildPubs(b, g, W, plots, SHOP_DOORS);
+  buildGreen(b, g, W, { tree, lamp, bench }); buildMolly(b, g, W); buildFestive(b, g, W, streets); buildMarket(b, g, W); buildPubs(b, g, W, plots, SHOP_DOORS);
 
   // ---------- info boards ----------
   for (const st0 of LAY.STATIONS) {
@@ -379,9 +393,9 @@ export function buildWorld(r, kenney) {
       k.box(-2.4, 2.4, 2.95, 3.75, 0.02, 0.28, L.white, C('#1a1210')); pic(-1.5, 1.5, 2.98, 3.72, 0.285, [0.012, 0.115]); for (const e of [-1, 1]) { k.box(e * 1.05 - 0.12, e * 1.05 + 0.12, 0, 2.95, 0.02, 0.2, L.white, C('#1a1210')); k.lantern(e * 1.95, 2.55, 0.42, 0.8); } k.box(-2.5, 2.5, 3.75, 3.85, 0, 0.38, L.white, C('#d9ae45', 0.5)); k.light(0, 2.6, 1, 0.8);
       const at = k.P(0, 0, 1.3), [px, pz] = g.nearestWalkable(at[0], at[2], 5); W.bewleys = { pos: [px, pz], yaw }; } }
   buildShops(b, g, W, fronts);
-  { // Dawson Street: asphalt and pavements, where the city leaves room for them
-    const D = LAY.DAWSON, len = lengthOf(D.pts), at = (d, o) => { const A = along(D.pts, Math.min(d, len - 0.01)); return [A.p[0] + A.d[1] * o, A.p[1] - A.d[0] * o]; }, c = D.cw / 2;
-    for (let d = 0; d < len; d += 2) for (const [o0, o1, y, lay, sc] of [[-c, c, 0.008, L.asphalt, SURF_SCALE.asphalt], [c, c + D.pw, 0.12, L.paving, 3], [-c - D.pw, -c, 0.12, L.paving, 3]]) {
+  for (const D of [LAY.DAWSON, ...LAY.LANES]) { // Dawson Street and the later streets: asphalt and pavements, where the city leaves room for them
+    const len = lengthOf(D.pts), at = (d, o) => { const A = along(D.pts, Math.min(d, len - 0.01)); return [A.p[0] + A.d[1] * o, A.p[1] - A.d[0] * o]; }, c = D.cw / 2;
+    for (let d = 0; d < len; d += 2) for (const [o0, o1, y, lay, sc] of [[-c, c, D.surf === 'cobble' ? 0.03 : 0.008, L[D.surf], SURF_SCALE[D.surf]], [c, c + D.pw, 0.12, L.paving, 3], [-c - D.pw, -c, 0.12, L.paving, 3]]) {
       const m = at(d + 1, (o0 + o1) / 2), k = g.idx(...m); if (k < 0 || g.occ[k] || Math.abs(g.h[k] / 100 - y) > 0.05) continue; b.at(...m); b.poly([at(d, o0), at(d + 2, o0), at(d + 2, o1), at(d, o1)], y, lay, WHITE, sc);
       if (y > 0.1) { const e = o0 > 0 ? o0 : o1; curbAlong(b, at(d, e), at(d + 2, e), 0, y); }
     }

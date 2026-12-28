@@ -1,7 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // Question: none; added to a game brought in (evidence/door.md)
 // Date: 2026-12-26
-// Six everyday conversations: ordering a drink, buying a present, asking the way, the doctor, a hotel, lost property. More than one answer can be
+// Seven everyday conversations: ordering a drink, buying a present, asking the way, the doctor, a hotel, lost property, the market. More than one answer can be
 // right, and the talk goes on with what the player said. In Challenge some sentences are built word by word.
 // A step: say = the person's line, task = what to do, de = the same in German (Easy).
 //   opts: { t, re (what the person answers), set (kept for later lines), stay (good, but ask again), no (why it does not work) }
@@ -176,6 +176,32 @@ export const CHATS = [
         { t: "Thank you so much! You've saved my day.", re: 'Ah, go on! Safe home, love.' },
         { t: "I will. Thanks for your help!", re: 'You are welcome!' },
         { t: 'Thank you, I will look for it.', no: '“Look for” is “suchen”. “Look after” is “aufpassen auf”: I\'ll look after it.' }] },
+    ] },
+  { id: 'market', icon: '🍎', title: 'At the market', who: 'Bernie', body: 'f', face: '👵', stall: 5, where: 'at the first fruit stall in Moore Street', look: { top: 'jacket', topCol: '#1c4a86', shirtCol: '#e9d9c0', hair: 'buns', hairCol: '#c9c6be', skin: '#efc9ae', hat: 'beanie', hatCol: '#b3262e' },
+    keep: [['How much are the apples?', 'Was kosten die Äpfel?'], ["I'll take six, please.", 'Ich nehme sechs, bitte.'], ['Are they sweet?', 'Sind sie süß?'], ["That's a bit too much.", 'Das ist ein bisschen zu viel.'], ['Could I have a bag, please?', 'Könnte ich bitte eine Tüte haben?']],
+    steps: [
+      { say: 'Apples! Lovely Irish apples! What are you looking for, love?', task: 'You need fruit for your friends at the hostel.', de: 'Du brauchst Obst für deine Freunde im Hostel.', opts: [
+        { t: "I'm looking for some fruit for my friends.", re: 'Then you came to the right place!' },
+        { t: 'I need something healthy, please.', re: 'Healthy? Everything here is healthy, love!' },
+        { t: 'I look some fruits.', no: 'You are “looking for” something. And “fruit” has no -s here: some fruit.' }] },
+      { say: 'The apples and the oranges came in this morning. Which would you like?', task: 'Choose one of them.', de: 'Suche dir etwas aus.', opts: [
+        { t: "I'd like some apples, please.", re: 'Good choice. They are from County Meath.', set: { fruit: 'apples', it: 'apple', n: 'six', price: 2 } },
+        { t: 'The oranges look nice. Are they sweet?', re: 'Sweet? Like honey!', set: { fruit: 'oranges', it: 'orange', n: 'five', price: 2 } },
+        { t: 'I become the apples.', no: '“Become” means “werden”. Say “I\'d like …” or “I\'ll take …”.' }] },
+      { say: 'Here, feel this {it}. Lovely, isn\'t it?', task: 'Ask for the price of the {fruit}.', de: 'Frage nach dem Preis.', opts: [
+        { t: 'How much are the {fruit}?', re: "They're {n} for two euro. You won't find better ones in Dublin!" },
+        { t: 'How much is the {fruit}?', no: 'There is more than one: How much are the {fruit}?' },
+        { t: 'How many are the {fruit}?', no: '“How many” asks for a number. For the price you say “How much …?”' }] },
+      { say: 'And look at my strawberries. Six euro a box!', task: 'That is a lot of money. Say so in a friendly way.', de: 'Das ist viel Geld. Sage es freundlich.', build: "That's a bit too much for me.", wrong: ['That is a bit to many for me.', "That's me too much a bit."], why: '“Too much” means “zu viel”. “A bit” makes it friendlier.', re: "Fair enough! Strawberries in December, that's madness. All right, for you: four euro." },
+      { say: 'So, will you take a box?', task: 'Yes or no? You decide.', de: 'Ja oder nein? Du entscheidest.', opts: [
+        { t: "Go on, then. I'll take one.", re: "You're a star! Your friends will love you.", set: { box: ' and a box of strawberries', b: 4 } },
+        { t: 'No, thank you. Just the {fruit}, please.', re: "No bother, love. Maybe in June, when they're Irish.", set: { box: '', b: 0 } },
+        { t: 'No, they are too expensive and bad!', no: 'Ouch! Bernie is proud of her fruit. Say no in a friendly way.' }] },
+      { say: "That's {n} {fruit}{box}. What does that make?", task: 'You give her a ten-euro note. How much do you get back?', de: 'Du gibst ihr einen Zehn-Euro-Schein. Wie viel bekommst du zurück?', sum: v => 10 - v.price - v.b, off: [2, -1], re: "You're quick! Here's your change." },
+      { say: 'My granny sold apples in this street, and her mother did, too. Mind yourself now!', task: 'Say something nice and say goodbye.', de: 'Sage etwas Nettes und verabschiede dich.', opts: [
+        { t: 'What a lovely story! Thank you. Bye!', re: 'Bye, love! Come back and see me!' },
+        { t: 'That is a long time! Have a nice day!', re: 'It is! You too, pet. Safe home!' },
+        { t: 'I am not interested. Bye.', no: 'That sounds rude. She has just told you something about her family.' }] },
     ] },
 ];
 const fill = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => k === 'sum' ? eur(v.a + v.b) : v[k] ?? '');
