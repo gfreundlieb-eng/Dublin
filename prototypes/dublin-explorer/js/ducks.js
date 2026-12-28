@@ -16,7 +16,8 @@ const [LX, LZ] = GREEN.lake, inLake = (x, z) => onLake(x, z) && !(Math.abs(x - G
 
 export class Ducks {
   constructor({ r, crowd, models, grid }) {
-    this.crowd = crowd; const R = this.R = rng(2207); this.near = false; this.sayT = 3; this.model = new Float32Array(16); this.model[15] = 1; this.quack = 0;
+    this.crowd = crowd; const R = this.R = rng(2207); this.near = false; this.feast = 0; // seconds in which all of them come at once, js/ducktruce.js
+    this.sayT = 3; this.model = new Float32Array(16); this.model[15] = 1; this.quack = 0;
     const mesh = f => { const b = new Builder(); b.at(0, 0); f(b); return b.finish(r)[0]; }, bird = (body, wing, head, beak, neck, k) => mesh(b => { // looks along +z
       egg(b, [0, 0.1 * k, 0], [0.15 * k, 0.12 * k, 0.27 * k], C(body)); for (const s of [-1, 1]) egg(b, [s * 0.11 * k, 0.14 * k, -0.03 * k], [0.06 * k, 0.08 * k, 0.2 * k], C(wing), L.white, 6, 4); egg(b, [0, 0.17 * k, -0.27 * k], [0.05 * k, 0.04 * k, 0.09 * k], C(wing), L.white, 5, 3);
       for (let i = 0; i <= 4; i++) { const t = i / 4; egg(b, [0, 0.16 * k + neck * t, 0.2 * k + Math.sin(t * 3.1) * 0.05 * k], [0.05 * k, 0.06 * k + neck * 0.1, 0.055 * k], C(i > 1 || body === head ? head : '#e8e4da'), L.white, 6, 4); }
@@ -28,10 +29,10 @@ export class Ducks {
       Object.assign(ch, { uid: uid++, greetT: 0, far: 1e9, animAcc: 0, kind: 'static', pos: [x, grid.ground(x, z), z], yaw: Math.atan2(to[0] - x, to[1] - z) }); if (small) ch.scale = 0.7; ch.a.t = R() * 2; ch.play(small ? 'wave' : 'idle', 0.01); crowd.all.push(ch); this.people.push(ch); }
   }
   update(dt, player) {
-    const [px, , pz] = player.pos; this.near = Math.hypot(px - LX, pz - LZ) < 125; if (!this.near) return; dt = Math.min(dt, 0.05); const R = this.R; this.quack = 0; const hungry = onLake(px + (LX - px) * 0.12, pz + (LZ - pz) * 0.5) || Math.hypot(px - LX, (pz - LZ) * 2.4) < 66;
+    const [px, , pz] = player.pos; this.near = Math.hypot(px - LX, pz - LZ) < 125; if (!this.near) return; dt = Math.min(dt, 0.05); const R = this.R; this.quack = 0; if (this.feast > 0) this.feast -= dt; const hungry = this.feast > 0 || onLake(px + (LX - px) * 0.12, pz + (LZ - pz) * 0.5) || Math.hypot(px - LX, (pz - LZ) * 2.4) < 66;
     for (const b of this.birds) {
-      b.t -= dt; b.w += dt * 3; const d = Math.hypot(px - b.x, pz - b.z), come = hungry && d < 34; if (b.t <= 0) { b.t = 2 + R() * 4; b.turn = (R() - 0.5) * 0.9; b.go = 0.15 + R() * 0.45; }
-      const want = come ? (d < 3.2 ? 0.05 : b.kind === 2 ? 0.8 : 1.1) : b.go || 0.3; b.v += (want - b.v) * Math.min(1, dt * 1.5); const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw); let turn = b.turn;
+      b.t -= dt; b.w += dt * 3; const d = Math.hypot(px - b.x, pz - b.z), come = hungry && d < (this.feast > 0 ? 80 : 34); if (b.t <= 0) { b.t = 2 + R() * 4; b.turn = (R() - 0.5) * 0.9; b.go = 0.15 + R() * 0.45; }
+      const want = come ? (d < 3.2 ? 0.05 : (b.kind === 2 ? 0.8 : 1.1) * (this.feast > 0 ? 2.2 : 1)) : b.go || 0.3; b.v += (want - b.v) * Math.min(1, dt * 1.5); const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw); let turn = b.turn;
       if (come) { let a = Math.atan2(px - b.x, pz - b.z) - b.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); turn = Math.max(-1.6, Math.min(1.6, a * 1.6)); }
       for (const o of this.birds) if (o !== b) { const x = o.x - b.x, z = o.z - b.z, q = Math.hypot(x, z), room = (b.kind === 2 || o.kind === 2) ? 1.1 : 0.62; if (q < room && q > 0.001) { b.x -= x / q * (room - q) * 0.5; b.z -= z / q * (room - q) * 0.5; } }
       if (!inLake(b.x + fx * 1.1, b.z + fz * 1.1)) { let a = Math.atan2(LX + (b.x - LX) * 0.6 - b.x, LZ - b.z) - b.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); if (!come) turn = Math.sign(a || 1) * 1.8; b.v = Math.min(b.v, come ? 0.02 : 0.25); }

@@ -154,6 +154,8 @@ window.CONFIG = {
   way_laps: { value: 3, min: 1, max: 5, step: 1 }, // how often one walks round the old fountain
   boat_speed: { value: 9, min: 2, max: 20, step: 0.5 }, // the boat on the Liffey: metres per second during a ride
   boat_camera: { value: 11, min: 5, max: 20, step: 0.5 }, // how far the camera stays away on the boat, in metres
+  points_truce: { value: 10, min: 0, max: 50, step: 5 }, // a message of the duck truce told correctly; three times as many at the end
+  duck_feast: { value: 45, min: 10, max: 120, step: 5 }, // how long all the ducks come to the player after the truce, in seconds
   points_boat: { value: 10, min: 0, max: 50, step: 5 }, // a question of the passengers answered; three times as many for all ten
   points_small: { value: 5, min: 0, max: 50, step: 5 }, // a little place read and its question answered, once
   points_chat: { value: 20, min: 0, max: 100, step: 5 }, // an everyday conversation, once

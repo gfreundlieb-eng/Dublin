@@ -35,7 +35,7 @@ const near = (x, z, pts) => { let m = 1e9; for (let i = 0; i + 1 < pts.length; i
 const AREA = [[X0 + K, Z0], [X1, Z0], [X1, Z1], [X0, Z1], [X0, Z0 + K]], LINK = [[-41.8, 339], [-29.8, 339], [-29.8, 345], [-41.8, 345]], CORNER = [[X0, Z0], [X0 + K, Z0], [X0, Z0 + K]];
 
 /** Merrion Row: the short street of shops from the Green to the bright doors of Merrion Square. */
-const ROW = [[145.5, 435.5], [186.5, 435.5], [186.5, 430], [205.5, 430], [205.5, 447.5], [145.5, 447.5]], ROWS = [[147, 186.4, 435.4, 0, 3, 11], [147, 205.5, 447.6, Math.PI, 6, 17], [198, 213, 439.5, -Math.PI / 2, 6, 5]];
+const ROW = [[145.5, 435.5], [186.5, 435.5], [186.5, 430], [205.5, 430], [205.5, 447.5], [145.5, 447.5]], ROWS = [[147, 162.8, 435.4, 0, 3, 4], [147, 205.5, 447.6, Math.PI, 6, 17], [198, 213, 439.5, -Math.PI / 2, 6, 5]];
 export const LANE = { id: 'merrionRow', name: 'Merrion Row', pts: [[143, 441.5], [196, 441.5], [196, 431]], w: 8 };
 /** Where one can walk. Called when all older houses stand. */
 export function markGreen(g) {

@@ -141,6 +141,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Thomas Street und James's Street mit Kirchen, Markt, Brunnen und Pilgerpass bis zum Storehouse (iteration 93)
 - [x] Kilmainham Gaol: vier Räume und fünf Karten ohne Namen (iteration 94)
 - [x] Die beiden Quays: echte Häuserfronten, sieben Orte und ein Liffey-Boot mit Reiseführer-Aufgabe (iteration 95)
+- [x] Leere Straßen um St Stephen's Green und Patrick Street: elf Orte, Marsh's Library von innen, Aufgabe „The duck truce“ (iteration 96)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep
