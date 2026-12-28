@@ -61,3 +61,11 @@ Gut gefunden: Book Exchange (cosy.js), Gespräch mit Garda Byrne. Behalten, davo
   Schlafen beendet den Tag. Rose' Abreise gibt die Zahl der Tage. Zuerst prüfen, wie Tageslicht heute aussieht und läuft.
 - **Notruf für alle (gehört zur dunklen Gasse):** Weil die Gasse freiwillig ist, nennt Garda Byrne den Notruf 112 oder 999 schon im
   Gespräch beim Rucksack (Pflichtweg), mit kurzer Verständnisfrage. Wer später in die Gasse gerät, braucht die Nummer selbst wieder.
+
+## Feedback vom 2026-12-28 (3): Saoirses Auftritt miterleben
+Heute springt friends.js von Teil 2 ("Good luck tonight", man kann sogar "I'll be there" sagen) direkt zu Teil 3 "After the concert".
+Neu dazwischen: der Auftritt am Abend im Pub (The Auld Dubliner oder ein anderer am Platz), vorhandene Teile nutzen: Pubraum, Band,
+Gäste, Musik, Tanz (joinDance), Bodhrán (games.js drum). Ablauf: Saoirse ist nervös, man macht ihr Mut; sie spielt; man klatscht,
+tanzt oder trommelt mit; Applaus. Verbindung: Sie spielt das Lied von Rose und Jack aus dem grünen Notenbuch. Der alte Mann, der sie
+danach lobt (steht schon in Teil 3), ist Jack mit Mütze: Er geht, bevor man ihn sprechen kann. Teil 3 an "du warst dabei" anpassen.
+Allgemein: Was das Spiel ankündigt, muss man erleben können. Alle anderen Versprechen in Dialogen darauf prüfen.
