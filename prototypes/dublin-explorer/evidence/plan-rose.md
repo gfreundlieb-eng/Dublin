@@ -59,3 +59,5 @@ Gut gefunden: Book Exchange (cosy.js), Gespräch mit Garda Byrne. Behalten, davo
   Vorschlag: Morgen, Mittag, Nachmittag, Abend; Wechsel durch Handlungen der Geschichte, nicht durch eine Uhr im Nacken. Leiste
   "Energy": Hunger macht langsamer (nicht mehr rennen), nie Spielende; Suppe im Hostel ist kostenlos. Abends holt Sophie einen heim,
   Schlafen beendet den Tag. Rose' Abreise gibt die Zahl der Tage. Zuerst prüfen, wie Tageslicht heute aussieht und läuft.
+- **Notruf für alle (gehört zur dunklen Gasse):** Weil die Gasse freiwillig ist, nennt Garda Byrne den Notruf 112 oder 999 schon im
+  Gespräch beim Rucksack (Pflichtweg), mit kurzer Verständnisfrage. Wer später in die Gasse gerät, braucht die Nummer selbst wieder.
