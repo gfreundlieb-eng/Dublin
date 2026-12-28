@@ -5,6 +5,7 @@
 // wellies one may borrow to jump in the puddles, and a page in the guest book after each day trip.
 // S.trips.gift = 1 the kite is rolled up in the bag, 2 it hangs in the lounge; S.trips.wrote = { trip: [day, sentence, answered] };
 // S.scone = { side: 'jam' | 'cream', day }; S.boots = { day: borrowed on that day, n: puddles }.
+import { Farewell } from './farewell.js';
 import { Builder, C } from './builder.js';
 import { L } from './textures.js';
 import { rng } from './math.js';
@@ -37,11 +38,14 @@ export const puddle = (x, z) => { const a = x * 0.33, b = z * 0.33, n = fbm(a + 
 
 export class Lounge {
   /** ui: the helpers of inside.js, and feet() = put on or take off the wellies, storm() = heavy rain, crowd(), bits(). */
-  constructor(ui, inside) { this.ui = ui; this.in = inside; this.key = ''; this.meshes = []; this.t = 0; this.burst = 0; this.last = []; this.R = rng(8484); }
+  constructor(ui, inside) { this.ui = ui; this.in = inside; this.key = ''; this.meshes = []; this.t = 0; this.burst = 0; this.last = []; this.R = rng(8484); this.bye = new Farewell(this); }
   get S() { return this.ui.S(); }
   get st() { return this.in.trips.st; }
   get day() { return this.ui.purse().day.n; }
   say(t, who = 'zoey', body = 'f') { if (this.ui.canSpeak()) this.ui.voice.say(t, { body, who, only: true }); }
+  /** The last evening: the talk at the table is a different one. */
+  get last1() { return !!this.ui.thread?.().bye; }
+  wave() { const m = this.in.room; for (const c of m?.bakers || []) { c.play('wave', 0.2); c.cheer = 2.6; } }
   gain(n = this.ui.tune.points_find) { this.ui.addPoints(n); this.ui.save(); return ` +${n} points`; }
   quiz(q, next) { this.ui.purse().quiz({ mute: 1, ...q }, next); if (q.voice) this.say(q.say, q.who, q.body); }
 
@@ -62,6 +66,7 @@ export class Lounge {
   get baking() { const S = this.S, n = Object.values(S.visited || {}).filter(Boolean).length, need = this.ui.tune.scones_sights; return n >= need && (S.mission || 0) >= 4 || n >= need + 5; }
   get full() { return this.S.scone?.day === this.day; }
   scones() {
+    if (this.last1) return this.bye.start();
     const { closeModal, toast } = this.ui, m = this.in.room, sc = this.S.scone; if (this.full) { this.in.tell(m.bakers[sc.side === 'jam' ? 0 : 1], sc.side === 'jam' ? 'Jam people are nicer. It is a fact.' : 'You are one of us now!'); return toast('🧁 You have had your scone for today. The crumbs belong to Pangur.', 3600); }
     if (sc) return this.choose();
     this.quiz({ icon: '🧁', title: 'Sophie, with flour on her nose', sub: 'It smells of butter in the whole lounge', face: '👩', voice: 1, say: SAY.baked, ask: 'You would like to know what is wrong. What do you ask?', a: ["Oh no! What's the matter?", "Oh no! What's loose?", "Oh no! What goes on?"], no: 'Was ist los? = WHAT’S THE MATTER? A tooth or a button can be “loose”.', key: 'scone1' }, () => this.choose());
@@ -88,7 +93,7 @@ export class Lounge {
   porter(m) { const [x, z] = TABLE; return m.porter ||= m.stand(x - 0.95, z + 0.1, Math.PI / 2, 'idle', { body: 'm', skin: '#efc3a4', top: 'jacket', topCol: '#2f4a3c', shirtCol: '#e9e2d0', hair: 'buzz', hairCol: '#b9b5ac', beard: true, hat: 'none', prop: null, bottom: 'trousers', bottomCol: '#2a2c33', wear: {} }); }
   /** The argument goes on, whether one listens or not. */
   argue(dt, m, p) {
-    this.row -= dt; if (this.in.night.mode || this.in.night.dark || this.row > 0 || Math.hypot(TABLE[0] - p[0], TABLE[1] - p[2]) > 6) return; this.row = 4.6; const L = [[0, 'Jam. Then cream. Easy!'], [1, 'Would you put butter on top of jam?'], [2, 'Can I just eat it?'], [0, 'Cream is not butter!'], [1, 'My mother always said: cream first.'], [0, 'My granny always said: jam first!'], [2, "They're getting cold …"]], [i, t] = L[this.turn = ((this.turn ?? -1) + 1) % L.length]; this.in.tell(m.bakers[i], t);
+    this.row -= dt; if (this.last1 || this.in.night.mode || this.in.night.dark || this.row > 0 || Math.hypot(TABLE[0] - p[0], TABLE[1] - p[2]) > 6) return; this.row = 4.6; const L = [[0, 'Jam. Then cream. Easy!'], [1, 'Would you put butter on top of jam?'], [2, 'Can I just eat it?'], [0, 'Cream is not butter!'], [1, 'My mother always said: cream first.'], [0, 'My granny always said: jam first!'], [2, "They're getting cold …"]], [i, t] = L[this.turn = ((this.turn ?? -1) + 1) % L.length]; this.in.tell(m.bakers[i], t);
   }
 
   // ---------------------------------------------------------------- the wellies
@@ -133,17 +138,17 @@ export class Lounge {
 
   // ---------------------------------------------------------------- in the lounge
   enter(m) {
-    if (m.id !== 'hostel') return; this.turn = -1; if (this.baking) this.bakers(m); const W = this.st.wrote || {}, id = Object.keys(W).find(k => !W[k][2]);
+    if (m.id !== 'hostel') return; this.turn = -1; if (this.baking || this.last1) this.bakers(m); const W = this.st.wrote || {}, id = Object.keys(W).find(k => !W[k][2]);
     if (id) { if (this.seen) { W[id][2] = 1; this.ui.save(); setTimeout(() => { if (this.in.id === 'hostel') this.ui.toast('📖 Somebody has written an answer in the guest book!', 4600); }, 3200); } this.seen = true; }
     if (this.st.gift === 1) setTimeout(() => { if (this.in.id === 'hostel' && this.st.gift === 1) this.ui.toast("🪁 Finn's kite is still in your bag. Look for a free place under the ceiling!", 5000); }, 2800);
   }
   update(dt, m, p) { this.t += dt; if (this.sway > 0) this.sway -= dt; if (this.worn !== this.had) this.tick(0); if (m.id === 'hostel' && m.bakers) this.argue(dt, m, p); }
   places(m) {
     if (m.id !== 'hostel') return []; const o = [{ id: 'lBoots', pos: [BOOTS[0], BOOTS[1] - 0.75], at: [BOOTS[0], 0.95, BOOTS[1]], icon: '🥾', done: this.worn }];
-    if (m.bakers) o.push({ id: 'lScone', pos: [TABLE[0] + 0.1, TABLE[1] + 1], at: [TABLE[0], 1.75, TABLE[1]], icon: '🧁', done: this.full }); if (this.st.gift) o.push({ id: 'lKite', pos: [KITE[0] - 0.35, KITE[2] + 0.95], at: [KITE[0], this.st.gift === 2 ? 2.1 : 2.5, KITE[2]], icon: '🪁', done: this.st.gift === 2 }); return o;
+    if (m.bakers) o.push({ id: 'lScone', pos: [TABLE[0] + 0.1, TABLE[1] + 1], at: [TABLE[0], 1.75, TABLE[1]], icon: this.last1 ? '🌙' : '🧁', done: this.full && !this.last1 }); if (this.st.gift) o.push({ id: 'lKite', pos: [KITE[0] - 0.35, KITE[2] + 0.95], at: [KITE[0], this.st.gift === 2 ? 2.1 : 2.5, KITE[2]], icon: '🪁', done: this.st.gift === 2 }); return o;
   }
   spot(m, p, reach) { let best = null, b = Math.min(1.5, reach); for (const s of this.places(m)) { const d = Math.hypot(s.pos[0] - p[0], s.pos[1] - p[2]); if (d < b) { b = d; best = { id: s.id }; } } return best; }
-  what(id) { return { lBoots: this.worn ? '🥾 Put the wellies back' : '🥾 Borrow the wellies', lScone: this.full ? '🧁 Look at the scones' : '🧁 Try a scone', lKite: this.st.gift === 2 ? '🪁 Blow at the kite' : "🪁 Hang up Finn's kite" }[id] || ''; }
+  what(id) { return { lBoots: this.worn ? '🥾 Put the wellies back' : '🥾 Borrow the wellies', lScone: this.last1 ? '🌙 Sit down with Sophie' : this.full ? '🧁 Look at the scones' : '🧁 Try a scone', lKite: this.st.gift === 2 ? '🪁 Blow at the kite' : "🪁 Hang up Finn's kite" }[id] || ''; }
   marks(m, p) { return this.places(m).map(s => ({ key: s.id, x: s.at[0], y: s.at[1], z: s.at[2], cls: s.done ? 'mk done' : 'mk', icon: s.icon, label: '', d: Math.hypot(s.pos[0] - p[0], s.pos[1] - p[2]) })); }
   act(id) { return { lBoots: () => this.boots(), lScone: () => this.scones(), lKite: () => this.kite() }[id](); }
   note() {

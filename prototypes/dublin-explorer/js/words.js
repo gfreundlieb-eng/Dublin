@@ -7,6 +7,8 @@
 import { SIGHTS, GLOSSARY } from './content.js';
 import { MISSION, DUBLIN } from './story.js';
 import { rng } from './math.js';
+import { ROOMS } from './roomlore.js';
+import './triplore.js'; import './glenlore.js'; import './moherlore.js';
 import { read, levelOf } from './levels.js';
 
 /** Words that are too special to learn at this level, or the same in German; their help in the texts stays. */
@@ -29,6 +31,7 @@ function around(text, w) {
 const collect = level => {
   const out = new Map();
   for (const id of Object.keys(SIGHTS)) for (const t of read(id, level).text) for (const m of t.matchAll(/\[\[(.+?)\]\]/g)) { const w = m[1]; if (!out.has(w) && !SKIP.has(w) && german(w)) out.set(w, { w, de: german(w), from: [id], parts: around(t, w) }); else out.get(w)?.from.push(id); }
+  for (const id of ['howth', 'dart', 'glendalough', 'bus', 'moher', 'coach', 'abbey', 'stream', 'caseys', 'heather', 'fisher', 'mcgann']) for (const [k, s] of Object.entries(ROOMS[id]?.spots || {})) for (const t of s.text ? [].concat(s.text) : []) for (const m of t.matchAll(/\[\[(.+?)\]\]/g)) { const w = m[1], had = out.get(w); if (had) (had.trip ||= []).push([id, k]); else if (german(w)) out.set(w, { w, de: german(w), from: [], trip: [[id, k]], place: ROOMS[id].title, parts: around(t, w) }); }
   for (const w of Object.keys(DUBLIN)) for (const st of MISSION.steps) for (const t of [...st.talk.map(x => x.say), st.then]) { if (out.has(w)) break; const parts = around(t, w); if (parts) out.set(w, { w, de: DUBLIN[w], from: null, parts }); }
   return [...out.values()];
 };
@@ -46,7 +49,7 @@ export class Words {
   /** The words of the level; the steps a word has reached count in both levels. */
   get all() { return ALL[levelOf(this.ui.S())]; }
   /** Words the player has met. */
-  met() { const S = this.ui.S(); return this.all.filter(x => x.from ? x.from.some(id => S.visited[id]) : S.words?.[x.w]); }
+  met() { const S = this.ui.S(); return this.all.filter(x => x.from ? x.from.some(id => S.visited[id]) || x.trip?.some(([r, k]) => S.rooms?.[r]?.[k]) : S.words?.[x.w]); }
   step(w) { return this.store.box[w]?.[0] || 0; }
   due() { const v = this.store; return this.met().filter(x => (v.box[x.w]?.[1] || 0) <= v.round); }
   known() { return this.met().filter(x => this.step(x.w) >= KNOWN).length; }
@@ -77,7 +80,7 @@ export class Words {
     const x = q.x, step = q.step ?? (q.step = Math.min(2, this.step(x.w))), [a, mid, b] = x.parts, hear = canSpeak(), wrong = this.others(x), write = step === 2, last = () => !r.queue.length;
     const line = step === 0 ? `${esc(a)}<b class="wd">${esc(mid)}</b>${esc(b)}` : `${esc(a)}<b class="gap">${write ? esc(mid[0]) : ''}${'_'.repeat(5)}</b>${esc(b)}`;
     const list = step === 0 ? [x.de, ...wrong.map(y => y.de)] : [x.w, ...wrong.map(y => y.w)];
-    openModal(`${head('🔤', q.again ? 'Once more' : `Word ${r.done + 1} of ${r.n}`, x.from ? SIGHTS[x.from[0]].title : 'Dublin English')}<div class="body"><div class="prog"><i style="width:${r.done / r.n * 100}%"></i></div>
+    openModal(`${head('🔤', q.again ? 'Once more' : `Word ${r.done + 1} of ${r.n}`, x.from ? SIGHTS[x.from[0]]?.title || x.place : 'Dublin English')}<div class="body"><div class="prog"><i style="width:${r.done / r.n * 100}%"></i></div>
       <div class="bubble"><span>${line}</span></div>${hear && step === 0 ? '<div class="say"><button id="wS">🔊 Listen</button></div>' : ''}
       <div class="q"><h3>${step === 0 ? `What does “${esc(mid)}” mean?` : `Which word is missing?<br><span class="de">🇩🇪 ${esc(x.de)}</span>`}</h3>
       ${write ? `<form class="wr"><input id="wI" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="30" aria-label="Write the missing word" placeholder="${esc(mid[0])} …"><button class="btn" type="submit">Check</button></form><p class="small" style="margin:8px 0 0">${x.w.includes(' ') ? `${x.w.split(' ').length} words` : `${mid.length} letters`}, starts with “${esc(mid[0])}”</p>` : `<div class="ans two">${answers(list, x.w + this.store.round)}</div>`}

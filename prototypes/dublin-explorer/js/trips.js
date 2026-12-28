@@ -29,19 +29,29 @@ const STONES = { round: ['#8f959b', "I'll take the roundest one.", 'grey and per
 const CARD = [-0.87, 1.38], ROPE = [-0.87, 2.3]; // postcard and rope: to the side of the poster, height
 const WALL = [-2.1, 6.5], SILL = [-4.16, 6.5]; // the poster and the shelf under the window, in the room of the hostel (rooms.js)
 
+const ORDER = ['howth', 'glendalough', 'moher'], NAMES = { howth: 'Howth', glendalough: 'Glendalough', moher: 'the Cliffs of Moher' };
 export class Trips {
   /** ui: the helpers of inside.js; also sights() = [visited, all]. */
   constructor(ui, inside) { this.ui = ui; this.inside = inside; this.key = ''; this.meshes = []; this.harbour = new Harbour(this); this.journey = new Journey(this); this.comfort = new Comforts(this); this.side = new Seatside(this); this.visits = new Visits(this); this.west = new Westward(this); }
   get st() { const S = this.ui.S(); return S.trips = S.trips || {}; }
-  get need() { return Math.min(this.ui.sights()[1], this.ui.tune.trips_need); }
-  get open() { return this.ui.sights()[0] >= this.need; }
+  /** So many sights one has to know before this trip; the first is Howth. */
+  needs(id) { const { trips_need: a, trips_step: b } = this.ui.tune; return a ? Math.min(this.ui.sights()[1], a + b * ORDER.indexOf(id)) : 0; }
+  may(id) { return this.ui.sights()[0] >= this.needs(id); }
+  get open() { return this.may('howth'); }
+  /** The name of the trip that opens with exactly n sights. */
+  news(n) { const id = ORDER.find(id => this.needs(id) === n); return id ? NAMES[id] : ''; }
+  went(id) { return this.st[id === 'howth' ? 'went' : 'went_' + id] || 0; }
+  /** How many of the three places one has been to, and where one has found everything. */
+  been() { return ORDER.filter(id => this.went(id)).length; }
+  full() { return Object.fromEntries(ORDER.map(id => [id, this.inside.count(id) === finds(id).length])); }
+  list() { const n = this.ui.sights()[0]; return ORDER.map(id => ({ id, name: NAMES[id], open: this.may(id), left: Math.max(0, this.needs(id) - n), went: this.went(id) })); }
   gain(n = this.ui.tune.points_find) { this.ui.addPoints(n); this.ui.save(); return ` +${n} points`; }
   say(t, body, who) { if (this.ui.canSpeak()) this.ui.voice.say(t, { body, who }); }
 
   // ---------------------------------------------------------------- the poster
   poster() {
-    const { openModal, head, sights } = this.ui, [n] = sights(), open = this.open, trip = (id, name, icon) => { if (!open) return ''; const k = this.inside.count(id), all = finds(id).length; return `${k ? `<p class="small">${k === all ? '✓ You have found everything there.' : `${k} of ${all} things found`}</p>` : ''}<div class="btnrow"><button class="btn" data-trip="${id}"${id === 'howth' ? ' id="tGo"' : ''}>${icon} ${k ? `Go to ${name} again` : `Go to ${name}`}</button></div>`; }, card = (icon, name, text, more) => `<div style="border:2px solid #0002;border-radius:14px;padding:12px 14px;margin:0 0 10px"><h3 style="margin:0 0 4px">${icon} ${name}</h3><p style="margin:0">${text}</p>${more}</div>`; if (open) { this.ui.warm('howth'); this.ui.warm('glendalough'); this.ui.warm('moher'); }
-    openModal(`${head('🎒', 'Day trips from Dublin', open ? 'Where would you like to go?' : 'For people who know the city')}<div class="body">${open ? '' : `<p>First see all the sights of Dublin, then the countryside is waiting for you.</p><p><b>${n} of ${this.need} sights visited</b></p><div class="pbar" style="height:10px;border-radius:6px;background:#0002;overflow:hidden;margin-bottom:14px"><i style="display:block;height:100%;width:${Math.round(n / this.need * 100)}%;background:#1f8a4c"></i></div>`}${card('🌊', 'Howth', 'A fishing harbour with seals, a path along the cliffs, and a lighthouse at the end of it. By DART, about half an hour.', trip('howth', 'Howth', '🚆'))}${card('⛰️', 'Glendalough', 'Two lakes and a round tower in the mountains. By Saint Kevin\'s Bus, about an hour and a half.', trip('glendalough', 'Glendalough', '🚌'))}${card('🌅', 'The Cliffs of Moher', 'On the other side of Ireland, where the sun goes down. By bus, about three hours: pack a warm hat!', trip('moher', 'the Cliffs of Moher', '🚌'))}<div class="btnrow"><button class="btn sec" data-close>Not today</button></div></div>`, c => c.querySelectorAll('[data-trip]').forEach(b => { b.onclick = () => this.leave(b.dataset.trip); }));
+    const { openModal, head, sights } = this.ui, [n] = sights(), open = this.open, trip = (id, name, icon) => { if (!this.may(id)) return `<p class="small" style="margin:8px 0 0"><b>🔒 Find ${this.needs(id) - n} more sight${this.needs(id) - n > 1 ? 's' : ''} in Dublin first.</b></p>`; const k = this.inside.count(id), all = finds(id).length; return `${k ? `<p class="small">${k === all ? '✓ You have found everything there.' : `${k} of ${all} things found`}</p>` : ''}<div class="btnrow"><button class="btn" data-trip="${id}"${id === 'howth' ? ' id="tGo"' : ''}>${icon} ${k ? `Go to ${name} again` : `Go to ${name}`}</button></div>`; }, card = (icon, name, text, more) => `<div style="border:2px solid #0002;border-radius:14px;padding:12px 14px;margin:0 0 10px"><h3 style="margin:0 0 4px">${icon} ${name}</h3><p style="margin:0">${text}</p>${more}</div>`; if (open) { this.ui.warm('howth'); this.ui.warm('glendalough'); this.ui.warm('moher'); }
+    openModal(`${head('🎒', 'Day trips from Dublin', open ? 'Where would you like to go?' : 'For people who know the city')}<div class="body">${open ? '' : `<p>First get to know Dublin, then the countryside is waiting for you. With every few sights you can go a little further.</p><p><b>${n} of ${this.needs('howth')} sights visited</b></p><div class="pbar" style="height:10px;border-radius:6px;background:#0002;overflow:hidden;margin-bottom:14px"><i style="display:block;height:100%;width:${Math.round(n / this.needs('howth') * 100)}%;background:#1f8a4c"></i></div>`}${card('🌊', 'Howth', 'A fishing harbour with seals, a path along the cliffs, and a lighthouse at the end of it. By DART, about half an hour.', trip('howth', 'Howth', '🚆'))}${card('⛰️', 'Glendalough', 'Two lakes and a round tower in the mountains. By Saint Kevin\'s Bus, about an hour and a half.', trip('glendalough', 'Glendalough', '🚌'))}${card('🌅', 'The Cliffs of Moher', 'On the other side of Ireland, where the sun goes down. By bus, about three hours: pack a warm hat!', trip('moher', 'the Cliffs of Moher', '🚌'))}<div class="btnrow"><button class="btn sec" data-close>Not today</button></div></div>`, c => c.querySelectorAll('[data-trip]').forEach(b => { b.onclick = () => this.leave(b.dataset.trip); }));
   }
   /** Out of the door: the first time Sophie comes after the player with a paper bag. */
   leave(id = 'howth') {

@@ -47,3 +47,12 @@ const PUBS = {
 Object.assign(GLOSSARY, { turf: 'Torf', battle: 'Schlacht', headland: 'Landspitze, die ins Meer ragt', nests: 'Nester', tread: 'treten, gehen', blossom: 'Blüte', mud: 'Schlamm', crumbs: 'Krümel', keepers: 'Wärter' });
 // not in the lists of all houses: nobody sees a trip before it is there
 for (const [k, value] of Object.entries({ howth: HOWTH, dart: DART, ...PUBS })) Object.defineProperty(ROOMS, k, { value, configurable: true, enumerable: false });
+/** Questions for the big quiz about things one has read on a day trip: room and spot = where it is written. */
+export const TRIPQUIZ = [
+  { q: 'What does the name “Howth” come from?', a: ['An English word for “house”', 'A Viking word for “head”', 'An Irish word for “fish”', 'The name of a king'], c: 1, room: 'howth', spot: 'name' },
+  { q: 'Who looks after the Baily Lighthouse today?', a: ['A family with a dog', 'Fishermen', 'A computer', 'The army'], c: 2, room: 'howth', spot: 'light' },
+  { q: 'What does “Glendalough” mean in Irish?', a: ['The valley of the two lakes', 'The house of the monk', 'The town of the bells', 'The hill of the sheep'], c: 0, room: 'glendalough', spot: 'name' },
+  { q: 'How did the monks get into the round tower?', a: ['Through a tunnel', 'By boat', 'Over a bridge', 'With a ladder'], c: 3, room: 'glendalough', spot: 'tower' },
+  { q: "Why did Cornelius O'Brien build his tower at the Cliffs of Moher?", a: ['To look out for pirates', 'For visitors, because of the view', 'As a church', 'To keep his sheep in it'], c: 1, room: 'moher', spot: 'tower' },
+  { q: 'Which language do many people on the Aran Islands speak at home?', a: ['Latin', 'Welsh', 'Irish', 'Spanish'], c: 2, room: 'moher', spot: 'aran' },
+];

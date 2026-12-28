@@ -13,6 +13,8 @@ export const RANKS = [
   { at: 400, icon: '👟', name: 'City walker', gives: 'You sprint faster.' },
   { at: 700, icon: '🏘️', name: 'Local', gives: 'You jump higher.' },
   { at: 1100, icon: '👑', name: 'True Dubliner', gives: 'A golden star stands in front of your name for other players.' },
+  { at: 1700, icon: '🎩', name: 'Lord Mayor', gives: 'You never pay for a rented bike again.' },
+  { at: 2400, icon: '🌈', name: 'Legend of Dublin', gives: 'You get €10 more pocket money every day.' },
 ];
 /** Badges: [id, icon, name, what to do, (n) => done]. n = the numbers from game.js. */
 export const BADGES = [
@@ -52,13 +54,14 @@ export class Passport {
     if (more) this.ui.save();
   }
   /** A banner at the top; several wait for their turn. */
-  cheer(icon, title, text) { this.queue.push([icon, title, text]); }
+  cheer(icon, title, text, time = 3.6) { this.queue.push([icon, title, text, time]); }
+  get count() { return BADGES.length + this.extra.length; }
   /** Several times a second: is there a new badge or a new rank? quiet = say nothing (a game saved before there were badges). */
   tick(dt, el) {
     if (this.show > 0) { this.show -= dt; if (this.show <= 0) { el.classList.remove('on'); this.rest = 0.4; } } else if (this.rest > 0) this.rest -= dt;
-    else if (this.queue.length && !this.ui.busy()) { const [i, h, t] = this.queue.shift(), { esc } = this.ui; el.innerHTML = `<b>${i}</b><div><strong>${esc(h)}</strong><span>${esc(t)}</span></div>`; el.classList.add('on'); this.show = 3.6; this.ui.sound.play('found', 0.5); }
+    else if (this.queue.length && !this.ui.busy()) { const [i, h, t, long] = this.queue.shift(), { esc } = this.ui; el.innerHTML = `<b>${i}</b><div><strong>${esc(h)}</strong><span>${esc(t)}</span></div>`; el.classList.add('on'); this.show = long; this.ui.sound.play('found', 0.5); }
     this.t -= dt; if (this.t > 0) return; this.t = 0.5; const S = this.ui.S(), quiet = !S.badges; S.badges = S.badges || {}; const n = this.ui.numbers();
-    for (const [id, icon, name, , ok] of [...BADGES, ...this.extra]) if (!S.badges[id] && ok(n)) { S.badges[id] = 1; this.ui.save(); if (!quiet) this.cheer(icon, `New badge: ${name}`, 'Look at your passport!'); }
+    for (const [id, icon, name, , ok] of [...BADGES, ...this.extra]) if (!S.badges[id] && ok(n)) { S.badges[id] = 1; this.ui.save(); if (!quiet) this.cheer(icon, `New badge: ${name}`, 'Tap your points to see your passport.'); }
     const k = Passport.rankAt(S.points); if (k > (S.rank || 0)) { S.rank = k; this.ui.save(); if (!quiet || k) this.cheer(RANKS[k].icon, `You are now: ${RANKS[k].name}`, RANKS[k].gives); } this.ui.rankIcon(RANKS[S.rank || 0].icon);
   }
   open() {

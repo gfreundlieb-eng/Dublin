@@ -45,7 +45,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - Touristen mit dem Gelernten helfen → weitere Punkte. *(inferred (strong))*
 
 ## Goal & fail state
-- Ziel: 10 Sehenswürdigkeiten finden, 11 Touristen helfen, Quiz und Postkarte schaffen; am Ende steht die Urkunde. Quiz und Postkarte öffnen sich ab 6 Sehenswürdigkeiten. *(inferred (strong))*
+- Ziel: eine Klassenfahrt in fünf Kapiteln: Sophies Rucksack, Dublin entdecken (6 Sehenswürdigkeiten), Quiz und Postkarte, drei Tagesausflüge (ab 8, 12 und 16 Sehenswürdigkeiten), letzter Abend. Danach bleibt die Stadt offen: 17 Sehenswürdigkeiten, 18 Touristen, Freunde, Briefe, Abzeichen.
 - Scheitern: gibt es nicht. *(inferred (strong))*
 
 ## Features
@@ -134,6 +134,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Runde 86: Hinsetzen in Bus und DART; der Becher bleibt nicht mehr in der Hand. (iteration 86)
 - [x] Absturzschutz mit Rückkehr an die alte Stelle, weniger Speicher; Bild auf der beschlagenen Scheibe, Bonbon, Decke auf der Heimfahrt, Bredas Strickmuster (iteration 87)
 - [x] Breda dienstags bei Mrs Kinsella, Brambles Sockenversteck, Tee für Mossy mit gedimmtem Licht, Bild des Mädchens auf der Scheibe (iteration 88)
+- [x] Klassenfahrt in fünf Kapiteln mit einem Vorschlag für den nächsten Schritt (iteration 89)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

@@ -6,7 +6,7 @@
 /** What the map shows of the world, in metres. */
 const VIEW = { x0: -1255, x1: 560, z0: -470, z1: 590 };
 const AREAS = [['River Liffey', -480, 92, '#3f6c88'], ['Dublin Bay', 470, 110, '#3f6c88'], ['Smithfield', -770, -60], ['Temple Bar', -245, 124], ["St Stephen's Green", 40, 440, '#3d6b2c'], ['Sandycove', 392, 350], ['Merrion Square', 235, 350]];
-export const GROUPS = [['sights', '🟡 Sights'], ['pubs', '☘ Pubs'], ['shops', '🛍️ Shops'], ['people', '💬 People'], ['transport', '🚊 Transport']];
+export const GROUPS = [['sights', '🟡 Sights'], ['tourists', '❓ Tourists'], ['pubs', '☘ Pubs'], ['shops', '🛍️ Shops'], ['people', '💬 People'], ['transport', '🚊 Transport']];
 const FONT = 'Nunito, sans-serif', clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export class CityMap {
@@ -45,7 +45,7 @@ export class CityMap {
     else if (this.ptr.size === 2) { const other = [...this.ptr].find(([id]) => id !== e.pointerId)[1], d0 = Math.hypot(old[0] - other[0], old[1] - other[1]), d1 = Math.hypot(now[0] - other[0], now[1] - other[1]); this.moved += 8; this.cx -= (now[0] - old[0]) / 2 / this.sc; this.cz -= (now[1] - old[1]) / 2 / this.sc; if (d0 > 8) this.zoom(d1 / d0, (now[0] + other[0]) / 2, (now[1] + other[1]) / 2); }
     this.ptr.set(e.pointerId, now);
   }
-  tap(u, v) { let best = null, bd = 26; for (const i of this.seen()) { const [x, y] = this.px(i.x, i.z), d = Math.hypot(x - u, y - v); if (d < bd) { bd = d; best = i; } } this.select(best); }
+  tap(u, v) { let best = null, bd = 26; for (const i of this.seen()) { const q = this.px(i.x, i.z), x = q[0] + (i.dx || 0), y = q[1] + (i.dy || 0), d = Math.hypot(x - u, y - v); if (d < bd) { bd = d; best = i; } } this.select(best); }
   select(i) { this.sel = i; this.o.onSelect(i); this.later(); }
   seen() { return this.o.items.filter(i => i.first || i.target || this.o.show[i.group] !== false); }
   later() { if (this.wait) return; this.wait = true; requestAnimationFrame(() => { this.wait = false; if (this.cv.isConnected) this.draw(); }); }
@@ -57,7 +57,7 @@ export class CityMap {
     const line = (pts, col, width, dash) => { g.save(); g.lineJoin = g.lineCap = 'round'; if (dash) g.setLineDash(dash); g.strokeStyle = col; g.lineWidth = width; g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...P(p[0], p[1]))); g.stroke(); g.restore(); };
     if (o.show.transport !== false) { line(o.tram, '#fbf8f0', 5); line(o.tram, '#6a3d94', 2.6); const [a, b] = o.dart, mid = [330, 80], q = []; for (let i = 0; i <= 16; i++) { const t = i / 16, n = 1 - t; q.push([n * n * a[0] + 2 * n * t * mid[0] + t * t * b[0], n * n * a[1] + 2 * n * t * mid[1] + t * t * b[1]]); } line(q, '#1e7a3c', 2.6, [7, 6]); }
     // signs: the important ones last, so that they lie on top
-    const [mx, my] = P(o.me.x, o.me.z), list = this.seen().map(i => ({ i, p: P(i.x, i.z), s: (i.size || 9) * (i.first || i === this.sel ? 1 : clamp(0.62 + k * 0.16, 0.62, 1.15)) })).filter(q => q.p[0] > -20 && q.p[0] < w + 20 && q.p[1] > -20 && q.p[1] < h + 20).sort((a, b) => this.rank(b.i) - this.rank(a.i));
+    const [mx, my] = P(o.me.x, o.me.z), list = this.seen().map(i => ({ i, p: P(i.x, i.z).map((q, n) => q + ((n ? i.dy : i.dx) || 0)), s: (i.size || 9) * (i.first || i === this.sel ? 1 : clamp(0.62 + k * 0.16, 0.62, 1.15)) })).filter(q => q.p[0] > -20 && q.p[0] < w + 20 && q.p[1] > -20 && q.p[1] < h + 20).sort((a, b) => this.rank(b.i) - this.rank(a.i));
     for (const { i, p: [x, y], s } of list) { g.beginPath(); g.arc(x, y, s + 2, 0, 7); g.fillStyle = i === this.sel || i.target ? '#c62828' : '#fff'; g.fill(); g.beginPath(); g.arc(x, y, s, 0, 7); g.fillStyle = i.col; g.fill(); if (s > 5.5 && i.sign) { g.fillStyle = i.ink || '#fff'; g.font = `900 ${Math.round(s * 1.25)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(i.sign, x, y + 0.5); } used.push([x - s, y - s, s * 2, s * 2]); }
     { g.save(); g.translate(mx, my); g.beginPath(); g.arc(0, 0, 17, 0, 7); g.fillStyle = 'rgba(198,40,40,0.2)'; g.fill(); g.rotate(-o.me.yaw + Math.PI); g.beginPath(); g.moveTo(0, -12); g.lineTo(8, 9); g.lineTo(0, 5); g.lineTo(-8, 9); g.closePath(); g.fillStyle = '#c62828'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); g.restore(); used.push([mx - 10, my - 10, 20, 20]); }
     // names: the most important first; a name without room is left out until you zoom in
