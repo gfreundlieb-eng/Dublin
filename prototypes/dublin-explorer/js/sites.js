@@ -145,12 +145,10 @@ function buildHarp(b, g, br, height) {
   g.fillCircle(pt(-11.5, 0, 0)[0], pt(-11.5, 0, 0)[2], 1.6, i => { g.walk[i] = 0; });
   for (let d = -3; d < 16; d += 1.9) { const p = pt(d, 0, 0); b.block(p[0], p[2], 0.5, 0.35, height(br, d), height(br, d) + 0.3, 0, L.white, WH); } for (const d of [-8, 0, 8]) for (const e of [-1, 1]) b.lights.push([...pt(d, e * 3.6, 1.6), 0.5]); for (const t of [0.35, 0.7]) { const [s, y] = mast(t); b.lights.push([...pt(s + 2, 0, y), 0.8]); }
 }
-/** Moore Street: stalls with fruit, vegetables and flowers between the old houses. Comes after the stalls of Grafton Street. */
-export function buildMarket(b, g, W) {
-  const [A, E] = MOORE.pts, len = Math.hypot(E[0] - A[0], E[1] - A[1]), dx = (E[0] - A[0]) / len, dz = (E[1] - A[1]) / len, at = (d, o) => [A[0] + dx * d - dz * o, A[1] + dz * d + dx * o], R = rng(1916), WOOD = C('#8a6238'), WAX = C('#fff3c4');
-  { const [x, z] = at(8.4, 0), k = local(b, g, { at: [x, z], yaw: Math.atan2(-dx, -dz) }); for (const e of [-1, 1]) { const p = k.P(e * 4.6, 0); b.at(...p); b.cyl(...p, 0, 5.2, 0.09, 0.07, 8, L.white, C('#1c4a86', 0.4)); b.ball(p[0], 5.3, p[1], 0.14, L.white, C('#d9b050', 0.4)); g.fillCircle(...p, 0.3, i => { g.walk[i] = 0; }); } k.block(0, 0, 9.2, 0.08, 3.95, 5.15, C('#1c4a86', 0.4), L.white); for (const f of [1, -1]) { k.face([-4.5, 4.5, f * 0.05], 4.38, 5.1, 0, f, siteUV('moore'), L.sites); k.face([-2.4, 2.4, f * 0.05], 4, 4.36, 0, f, siteUV('mooreIr'), L.sites); } }
-  for (const [d, side, kind] of [[15, 1, 'fruit'], [24, -1, 'veg'], [33, 1, 'roses'], [42, -1, 'fruit'], [51, 1, 'veg'], [60, -1, 'roses']]) {
-    const [x, z] = at(d, side * 4.2), yaw = Math.atan2(side * dz, -side * dx), k = local(b, g, { at: [x, z], yaw }), { block, Q, P } = k, blue = kind === 'veg', cols = (blue ? ['#f1ece0', '#28509c'] : kind === 'fruit' ? ['#f1ece0', '#2f7a3f'] : ['#f1ece0', '#b3262e']).map(c => C(c)); b.at(x, z);
+/** One stall with a striped roof: fruit, veg or roses. */
+export function marketStall(b, g, W, [x, z], yaw, kind, R) {
+    const WOOD = C('#8a6238'), WAX = C('#fff3c4');
+    const k = local(b, g, { at: [x, z], yaw }), { block, Q, P } = k, blue = kind === 'veg', cols = (blue ? ['#f1ece0', '#28509c'] : kind === 'fruit' ? ['#f1ece0', '#2f7a3f'] : ['#f1ece0', '#b3262e']).map(c => C(c)); b.at(x, z);
     block(0, -0.25, 3.3, 0.55, 0, 0.9, WOOD, L.wood); block(0, 0.3, 3.3, 0.6, 0, 0.55, WOOD, L.wood); for (const u of [-1.6, 1.6]) for (const v of [-0.95, 0.75]) { const p = P(u, v); b.cyl(...p, 0, 2.4, 0.035, 0.035, 5, L.white, C('#d9d4c6')); }
     for (let i = 0; i < 9; i++) { const a = -1.85 + i * 0.411, e = a + 0.411, c = cols[i % 2]; b.quad(Q(a, 2.25, 1.1), Q(e, 2.25, 1.1), Q(e, 2.8, -0.1), Q(a, 2.8, -0.1), FULL, L.white, c); b.quad(Q(e, 2.25, -1.2), Q(a, 2.25, -1.2), Q(a, 2.8, -0.1), Q(e, 2.8, -0.1), FULL, L.white, c); b.quad(Q(a, 2, 1.1), Q(e, 2, 1.1), Q(e, 2.25, 1.1), Q(a, 2.25, 1.1), FULL, L.white, c); b.quad(Q(a, 2.24, 1.1), Q(a, 2.79, -0.1), Q(e, 2.79, -0.1), Q(e, 2.24, 1.1), FULL, L.white, C('#c9bfa8')); }
     for (let i = 0; i < 10; i++) b.ball(...Q(-1.65 + i * 0.367, 2.18, 1.12), 0.045, L.white, WAX, 1.25);
@@ -158,6 +156,13 @@ export function buildMarket(b, g, W) {
     if (GOODS) for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) { const u = -1.22 + i * 0.815, v = r ? 0.3 : -0.25, y = r ? 0.55 : 0.9, [col, card] = GOODS[(i + r * 2) % 4], c = C(col, 0.35); block(u, v, 0.74, 0.5, y, y + 0.17, C('#b58b57'), L.wood); b.faraway(() => block(u, v, 0.66, 0.42, y + 0.17, y + 0.25, c, L.white)); b.nearby(() => { block(u, v, 0.68, 0.44, y + 0.12, y + 0.17, c, L.white); for (let q = 0; q < 12; q++) b.ball(...Q(u - 0.25 + (q % 4) * 0.165, y + 0.2 + (q % 3) * 0.012, v - 0.14 + Math.floor(q / 4) * 0.14), col === '#5f9a3f' ? 0.1 : 0.075, L.white, C(col, 0.35), 1, 7, 5); }); if (card && !r) { const o = v + 0.27; k.face([u - 0.19, u + 0.19, o], y + 0.1, y + 0.29, 0, 1, siteUV(card), L.sites); } }
     else { for (let r = 0; r < 2; r++) for (let i = 0; i < 6; i++) { const p = Q(-1.35 + i * 0.54, r ? 0.55 : 0.9, r ? 0.32 : -0.25); b.cyl(p[0], p[2], p[1], p[1] + 0.28, 0.12, 0.16, 8, L.white, C(['#4b5058', '#2f4a3a', '#8b9097'][i % 3], 0.3)); b.cross(p[0], p[1] + 0.5, p[2], 0.66, L.flowers, C(['#ffffff', '#ffd0d8', '#fff0b0', '#ffb0a0'][(i + r) % 4]), 2, R() * 3); } k.face([-0.3, 0.3, 0.62], 0.12, 0.42, 0, 1, siteUV('p4'), L.sites); }
     g.occupy(k.poly(-1.85, 1.85, -0.62, 0.62), 1, true); k.light(0, 2.05, 0.4, 0.8); const S = (u, v) => { const p = P(u, v); return [p[0], 0, p[1]]; }; W.stalls.push({ kind, yaw, seller: S(0, -0.95), front: [-0.9, 0.1].map(u => S(u, 1.25 + R() * 0.25)), toStall: yaw + Math.PI });
+}
+/** Moore Street: stalls with fruit, vegetables and flowers between the old houses. Comes after the stalls of Grafton Street. */
+export function buildMarket(b, g, W) {
+  const [A, E] = MOORE.pts, len = Math.hypot(E[0] - A[0], E[1] - A[1]), dx = (E[0] - A[0]) / len, dz = (E[1] - A[1]) / len, at = (d, o) => [A[0] + dx * d - dz * o, A[1] + dz * d + dx * o], R = rng(1916), WOOD = C('#8a6238'), WAX = C('#fff3c4');
+  { const [x, z] = at(8.4, 0), k = local(b, g, { at: [x, z], yaw: Math.atan2(-dx, -dz) }); for (const e of [-1, 1]) { const p = k.P(e * 4.6, 0); b.at(...p); b.cyl(...p, 0, 5.2, 0.09, 0.07, 8, L.white, C('#1c4a86', 0.4)); b.ball(p[0], 5.3, p[1], 0.14, L.white, C('#d9b050', 0.4)); g.fillCircle(...p, 0.3, i => { g.walk[i] = 0; }); } k.block(0, 0, 9.2, 0.08, 3.95, 5.15, C('#1c4a86', 0.4), L.white); for (const f of [1, -1]) { k.face([-4.5, 4.5, f * 0.05], 4.38, 5.1, 0, f, siteUV('moore'), L.sites); k.face([-2.4, 2.4, f * 0.05], 4, 4.36, 0, f, siteUV('mooreIr'), L.sites); } }
+  for (const [d, side, kind] of [[15, 1, 'fruit'], [24, -1, 'veg'], [33, 1, 'roses'], [42, -1, 'fruit'], [51, 1, 'veg'], [60, -1, 'roses']]) {
+    marketStall(b, g, W, at(d, side * 4.2), Math.atan2(side * dz, -side * dx), kind, R);
   }
   { const [x, z] = at(len + 1.6, 0); front(b, x - 6.4, x + 6.4, z, 13.2, 0, 4, rng(1798), 0.6); g.fillPoly([[x - 6.4, z - 1.5], [x + 6.4, z - 1.5], [x + 6.4, z], [x - 6.4, z]], i => { g.occ[i] = 1; g.walk[i] = 0; g.tall[i] = 13; }); } // the end of the street
 }

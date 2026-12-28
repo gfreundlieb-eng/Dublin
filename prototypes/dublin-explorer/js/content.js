@@ -263,9 +263,32 @@ export const SIGHTS = {
     facts: ["The Garden of Remembrance opened in 1966, fifty years after the Easter Rising.", "It is for the people who died for Irish freedom.", "The statue shows the Children of Lir, who were swans for 900 years."],
     check: { q: "What happened to the Children of Lir?", a: ["They became kings.", "They became swans.", "They built the garden."], correct: 1 },
   },
+  emmet: {
+    title: "St Catherine's and Robert Emmet", irish: "Sráid Thomáis", icon: '📜',
+    text: [
+      "St Catherine's Church was built between 1760 and 1769. Many people say that its [[granite]] front is one of the finest in Dublin. Look at the short tower: it never got a [[spire]].",
+      "In July 1803 a young man called Robert Emmet led a [[rising]] against the British. It began here in Thomas Street and was over after one night. He was only 25 years old.",
+      "He could hide for some weeks, but then the soldiers found him. At his [[trial]] he gave a speech that people in Ireland still know. On 20 September 1803 he was [[hanged]] in the street in front of this church.",
+      "Emmet lost, but he became a hero in songs and stories. Later leaders remembered him when they fought for Irish [[freedom]].",
+    ],
+    facts: ["St Catherine's Church was built between 1760 and 1769.", "Robert Emmet led a rising in Thomas Street in July 1803.", "He was hanged in front of the church on 20 September 1803."],
+    check: { q: "Why do people in Ireland remember Robert Emmet?", a: ["He built the church.", "He led a rising and gave a famous speech.", "He sold flowers in Thomas Street."], correct: 1 },
+  },
+  camino: {
+    title: "St James's Church and the Camino", irish: "Séipéal Naomh Séamas", icon: '🐚',
+    text: [
+      "Why are there yellow [[shells]] in this street? The shell is the sign of Saint James. For hundreds of years, [[pilgrims]] have walked to his [[grave]] in Santiago de Compostela in Spain.",
+      "In the [[Middle Ages]] many pilgrims from Ireland started their long [[journey]] here, near St James's Gate. First they went to Spain by ship, and then they walked.",
+      "The brewery next door got its name from the same gate. So the name of a saint is on Guinness barrels all over the world!",
+      "Today people still walk the Camino. The Camino Society Ireland has its office here at St James's Church. You can get a pilgrim passport there. On the way you collect a [[stamp]] in every place where you stay.",
+    ],
+    facts: ["The shell is the sign of Saint James.", "Irish pilgrims started their journey to Spain near St James's Gate.", "Today you can get a pilgrim passport at St James's Church."],
+    check: { q: "Where do the pilgrims with the shell want to go?", a: ["To Santiago de Compostela in Spain", "To the Cliffs of Moher", "To the Guinness Storehouse"], correct: 0 },
+  },
 };
 
 export const GLOSSARY = {
+  "granite": "Granit", "spire": "Turmspitze", "rising": "Aufstand", "trial": "Gerichtsverhandlung", "hanged": "gehängt", "shells": "Muscheln", "pilgrims": "Pilger", "grave": "Grab", "journey": "Reise", "stamp": "Stempel",
   "died": "starben", "freedom": "Freiheit", "cross": "Kreuz", "statue": "Statue", "legend": "Sage", "swans": "Schwäne",
   "aunts": "Tanten", "short story": "Kurzgeschichte", "architect": "Architekt", "designed": "entwarf", "Bloomsday": "Bloomsday (Feiertag zu Ehren von James Joyce)",
   "army": "Armee", "yard": "Hof", "arches": "Bögen", "barracks": "Kaserne", "furniture": "Möbel",
@@ -315,6 +338,8 @@ export const TOURISTS = [
   { id: 't23', name: 'Pavel', from: 'the Czech Republic', at: 'barracks', about: 'barracks', look: 'm', q: "I saw two old guns in the yard. Do soldiers still live here?", a: ["Yes, but only in winter.", "No, the soldiers left in 1997. Now it's a museum.", "No, it was always a school."], correct: 1, thanks: "A museum! Then I can go in without a uniform. Děkuji – thank you!" },
   { id: 't24', name: 'Giulia', from: 'Italy', at: 'joyce', about: 'joyce', look: 'f', q: "Why did they open this bridge on 16 June?", a: ["Because it is Bloomsday, the day of the book “Ulysses”.", "Because it is the birthday of the architect.", "Because it always snows on that day."], correct: 0, thanks: "A bridge for a book! I love that. Grazie mille!" },
   { id: 't25', name: 'Aylin', from: 'Turkey', at: 'garden', about: 'garden', look: 'f', q: "Why are there swans and children on that statue?", a: ["The children worked in a zoo.", "The swans lived in the pool.", "It's an old legend: the Children of Lir became swans for 900 years."], correct: 2, thanks: "900 years! And I hate waiting for the bus. Teşekkürler – thank you!" },
+  { id: 't26', name: 'Mateo', from: 'Argentina', at: 'emmet', about: 'emmet', look: 'm', q: "There is a stone for Robert Emmet behind the fence. What did he do?", a: ["He built this church.", "He led a rising against the British in 1803.", "He was the first president of Ireland."], correct: 1, thanks: "In 1803! And he was only 25. ¡Gracias – thank you!" },
+  { id: 't27', name: 'Ania', from: 'Poland', at: 'camino', about: 'camino', look: 'f', q: "I can see yellow shells everywhere. Is there a beach near here?", a: ["No, the shell is the sign of the pilgrims to Santiago.", "Yes, it is behind the church.", "No, a fish shop put them there."], correct: 0, thanks: "So no beach, but a way to Spain! Dziękuję – thank you!" },
 ];
 
 export const QUIZ = [
@@ -346,6 +371,8 @@ export const QUIZ = [
   { q: "Who gave Collins Barracks its name?", a: ["A leader in the War of Independence", "A king of England", "A famous singer", "The first president of the USA"], c: 0, s: 'barracks' },
   { q: "Which story by James Joyce takes place at 15 Usher's Island?", a: ["“Ulysses”", "“The Dead”", "“Dracula”", "“Gulliver's Travels”"], c: 1, s: 'joyce' },
   { q: "When did the Garden of Remembrance open?", a: ["In 1702", "In 1845", "In 1966", "In 2003"], c: 2, s: 'garden' },
+  { q: "What happened to Robert Emmet in Thomas Street?", a: ["He was hanged there in 1803.", "He opened a market there.", "He was born there.", "He met the king there."], c: 0, s: 'emmet' },
+  { q: "Which sign do the pilgrims to Santiago follow?", a: ["A harp", "A shamrock", "A crown", "A shell"], c: 3, s: 'camino' },
 ];
 
 export const POSTCARD = {

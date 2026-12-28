@@ -148,6 +148,8 @@ window.CONFIG = {
   sea_drizzle: { value: 0.3, min: 0, max: 1, step: 0.05 }, // how much of Dublin's rain falls on a day trip to the sea
   room_camera: { value: 3.6, min: 1.5, max: 6, step: 0.1 }, // how far behind you the camera stays inside a house
   points_pub: { value: 5, min: 0, max: 50, step: 5 }, // a pub spotted and its question answered, once
+  points_way: { value: 10, min: 0, max: 50, step: 5 }, // a stamp in the pilgrim passport
+  way_laps: { value: 3, min: 1, max: 5, step: 1 }, // how often one walks round the old fountain
   points_small: { value: 5, min: 0, max: 50, step: 5 }, // a little place read and its question answered, once
   points_chat: { value: 20, min: 0, max: 100, step: 5 }, // an everyday conversation, once
   points_mission: { value: 50, min: 0, max: 200, step: 5 }, // mission finished

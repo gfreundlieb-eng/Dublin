@@ -9,6 +9,7 @@ import { buildCourts } from './courts.js';
 import { buildMall } from './mall.js';
 import { buildSites, buildMarket } from './sites.js';
 import { buildPlaces } from './places.js';
+import { buildLiberties, libertyStalls } from './liberties.js';
 import { buildParkGate } from './parkgate.js';
 import { buildLandmarks } from './landmarks.js';
 import { BRIGHT_DOORS, terraceHouse } from './terrace.js';
@@ -344,7 +345,7 @@ export function buildWorld(r, kenney) {
   }
 
   for (const q of LAY.PLOTS) g.fillPoly(q, k => { g.occ[k] = 0; g.tall[k] = 0; });
-  buildSites(b, g, W, { tree, lamp, bench }, bridgeHeight); buildPlaces(b, g, W, { tree, lamp, bench }, bridgeHeight, d => along(LAY.STREETS[0].pts, d)); buildParkGate(b, g, W, { tree, lamp });
+  buildSites(b, g, W, { tree, lamp, bench }, bridgeHeight); buildPlaces(b, g, W, { tree, lamp, bench }, bridgeHeight, d => along(LAY.STREETS[0].pts, d)); buildLiberties(b, g, W, { tree, lamp, bench }); buildParkGate(b, g, W, { tree, lamp });
   // ---------- street furniture ----------
   const lampCol = C('#1f3b2e', 0.25);
   for (const s of streets) {
@@ -375,7 +376,7 @@ export function buildWorld(r, kenney) {
     if (!g.walkable(x, z)) continue; bench(b, x, z, yaw); W.benches.push([x, z, yaw, empty]); g.fillCircle(x, z, 0.8, k => g.walk[k] = 0);
   }
 
-  buildGreen(b, g, W, { tree, lamp, bench }); buildMolly(b, g, W); buildFestive(b, g, W, streets); buildMarket(b, g, W); buildPubs(b, g, W, plots, SHOP_DOORS);
+  buildGreen(b, g, W, { tree, lamp, bench }); buildMolly(b, g, W); buildFestive(b, g, W, streets); buildMarket(b, g, W); libertyStalls(b, g, W); buildPubs(b, g, W, plots, SHOP_DOORS);
 
   // ---------- info boards ----------
   for (const st0 of LAY.STATIONS) {

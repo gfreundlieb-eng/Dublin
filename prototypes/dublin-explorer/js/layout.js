@@ -100,10 +100,18 @@ export const ABBEY = { at: [66, -71.4], yaw: Math.PI + 0.0624, box: [-10.5, 10.5
 export const ARCADE = { at: [-259, 247.7], yaw: Math.PI + 0.2411, box: [-12.5, 12.5, -19, 0] };
 export const MOLI = { at: [40, 535.8], yaw: Math.PI, box: [-10, 10, -13, 0] };
 export const HAGS = { at: [-157.2, 53], yaw: 0.25 }, LYNOTT = { at: [-34.4, 299], yaw: 1.5 }, LARKIN = 93.5, PARNELL = 197; // the last two: metres along O'Connell Street, in its middle
+// Thomas Street and James's Street, the way to the Storehouse (js/liberties.js); LAPS = the old fountain in the middle of the street
+export const JOHNS = { at: [-770, 272.9], yaw: 0, box: [-13, 13, -34, 0] };
+export const LIBERTY = { at: [-815, 293.85], yaw: Math.PI, box: [-14, 14, -20, 0] };
+export const CATHERINE = { at: [-905, 294.2], yaw: Math.PI, box: [-17, 17, -28, 0] };
+export const BREWHOUSE = { at: [-1000.5, 295.6], yaw: Math.PI, box: [-12.5, 12.5, -18, 0] };
+export const STJAMES = { at: [-1035, 296.2], yaw: Math.PI + 0.026, box: [-14, 14, -31, 0] };
+export const SPIRE_CHURCH = { at: [-1052, 276.4], yaw: 0.026, box: [-13, 13, -28, 0] };
+export const LAPS = [-1125, 288.4];
 export const POOLBEG = [[590, 62], [607, 108]];
 const plot = ({ at: [x, z], yaw, box: [a, e, p, q] }) => [[a, q], [e, q], [e, p], [a, p]].map(([u, v]) => [x + u * Math.cos(yaw) + v * Math.sin(yaw), z - u * Math.sin(yaw) + v * Math.cos(yaw)]);
 export const LANES = [WINETAVERN, MOORE];
-export const PLOTS = [...[CHRIST, DUBLINIA, WINDMILL, PARK, CUSTOM, BARRACKS, JOYCE, HEUSTON, BREWERY, GARDEN, AUDOEN, MICHAN, ABBEY, ARCADE, MOLI].map(plot), ...LANES.map(({ pts: [a, e], cw, pw }) => { const h = cw / 2 + pw + 0.1, l = Math.hypot(e[0] - a[0], e[1] - a[1]), n = [(e[1] - a[1]) / l * h, -(e[0] - a[0]) / l * h]; return [[a[0] + n[0], a[1] + n[1]], [e[0] + n[0], e[1] + n[1]], [e[0] - n[0], e[1] - n[1]], [a[0] - n[0], a[1] - n[1]]]; })];
+export const PLOTS = [...[CHRIST, DUBLINIA, WINDMILL, PARK, CUSTOM, BARRACKS, JOYCE, HEUSTON, BREWERY, GARDEN, AUDOEN, MICHAN, ABBEY, ARCADE, MOLI, JOHNS, LIBERTY, CATHERINE, BREWHOUSE, STJAMES, SPIRE_CHURCH].map(plot), ...LANES.map(({ pts: [a, e], cw, pw }) => { const h = cw / 2 + pw + 0.1, l = Math.hypot(e[0] - a[0], e[1] - a[1]), n = [(e[1] - a[1]) / l * h, -(e[0] - a[0]) / l * h]; return [[a[0] + n[0], a[1] + n[1]], [e[0] + n[0], e[1] + n[1]], [e[0] - n[0], e[1] - n[1]], [a[0] - n[0], a[1] - n[1]]]; })];
 
 // Stephen's Green Shopping Centre (js/mall.js) stands west of the Green; the houses north of this z make room for it
 export const MALL = 398;
@@ -174,6 +182,8 @@ export const STATIONS = [
   { id: 'barracks', pos: [-1004.6, 5.6], look: [-1000, -20], title: 'Collins Barracks' },
   { id: 'joyce', pos: [-917.5, 71], look: [-925, 74], title: 'The House of The Dead' },
   { id: 'garden', pos: [-69.7, -250.6], look: [-78, -255], title: 'The Garden of Remembrance' },
+  { id: 'emmet', pos: [-899.5, 292.6], look: [-905, 299], title: "St Catherine's and Robert Emmet" },
+  { id: 'camino', pos: [-1029, 294.6], look: [-1035, 301], title: "St James's Church and the Camino" },
 ];
 
 // Pubs with a front of their own (js/pubs.js). on + take = they stand where the houses of that street at these points would be;

@@ -20,7 +20,7 @@ const CAST = { body: 'm', skin: '#66563c', hair: 'parted', hairCol: '#40372a', t
 const FULL = [[0, 1], [1, 1], [1, 0], [0, 0]], PANE = [[0.1, 0.7], [0.9, 0.7], [0.9, 0.28], [0.1, 0.28]], P0 = L.portland;
 
 /** What every place here needs besides local() of sites.js. */
-function kit(b, g, W, at) {
+export function kit(b, g, W, at) {
   const k = local(b, g, at), { block, face, P, Q } = k;
   k.lawn = (u0, u1, v0, v1) => { k.open(k.poly(u0, u1, v0, v1), 7); k.tiles(u0, u1, v0, v1, 0.07, L.grass, LAWN, 4); };
   k.pave = (u0, u1, v0, v1, layer = L.paving, col = WHITE) => { k.open(k.poly(u0, u1, v0, v1), 12); k.tiles(u0, u1, v0, v1, 0.12, layer, col, 3); };
@@ -38,7 +38,7 @@ function kit(b, g, W, at) {
   return k;
 }
 /** The round blue plaque on a post, looking to the street: here one can read about the place. */
-function plaque(b, g, W, id, k, u, v, turn = 0) {
+export function plaque(b, g, W, id, k, u, v, turn = 0) {
   const [x, z] = k.P(u, v), q = local(b, g, { at: [x, z], yaw: k.yaw + turn }); q.here(0, 0); b.cyl(x, z, 0, 1.24, 0.05, 0.045, 8, L.white, IRON); const n = 20, y = 1.55, r = 0.36, [[ax, ay], [bx], , [, cy]] = placeUV('plaque'), mx = (ax + bx) / 2, my = (ay + cy) / 2, w = (bx - ax) / 2, h = (ay - cy) / 2;
   for (const f of [1, -1]) for (let i = 0; i < n; i++) { const p = j => { const a = j / n * 6.28318; return [Math.cos(a), Math.sin(a)]; }, [c0, s0] = p(i), [c1, s1] = p(i + 1), at = (c, s) => q.Q(f * c * r, y + s * r, f * 0.035); b.tri(q.Q(0, y, f * 0.035), at(c0, s0), at(c1, s1), [[mx, my], [mx + c0 * w, my - s0 * h], [mx + c1 * w, my - s1 * h]], L.places, WHITE); if (f > 0) b.quad(q.Q(c1 * r, y + s1 * r, 0.035), q.Q(c0 * r, y + s0 * r, 0.035), q.Q(c0 * r, y + s0 * r, -0.035), q.Q(c1 * r, y + s1 * r, -0.035), FULL, L.white, IRON); }
   g.fillCircle(x, z, 0.25, i => { g.walk[i] = 0; }); q.light(0, 1.9, 0.7, 0.3); W.small.push({ id, pos: [x, g.ground(x, z), z] });
