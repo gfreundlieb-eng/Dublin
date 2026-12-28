@@ -147,6 +147,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Die letzten leeren Straßen: vierzehn echte Orte (iteration 99)
 - [x] Echter Ballflug, Gras das sich unter den Füßen biegt, räumliches Kaminfeuer (iteration 100)
 - [x] Licht, Stofffalten, tiefes Pflaster, Nebel, Oberleitungen und neue Häuser nach Bauregeln (iteration 102)
+- [x] Das alte Foto: eine offene Frage durch alle fünf Kapitel, Neugierfragen an jeder Sehenswürdigkeit, Taxi vor den Ausflügen (iteration 103)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

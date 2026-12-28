@@ -7,7 +7,7 @@
 
 /** done(n) with the numbers of game.js; say = what Sophie says when the chapter begins. */
 export const CHAPTERS = [
-  { icon: '🎒', title: 'The lost backpack', aim: 'Help Sophie to find her backpack.', done: n => n.mission },
+  { icon: '🎒', title: 'The lost backpack', aim: 'Help Sophie to find her backpack. Her passport is inside, and she needs it before the class flies home!', done: n => n.mission },
   { icon: '🔭', title: 'Discovering Dublin', aim: n => `Find ${n.final} sights and read the green boards. (${Math.min(n.sights, n.final)}/${n.final})`, done: n => n.sights >= n.final, say: "Thank you again for your help! Now let's see the city. Read the green boards: the tourists always ask about something that you have read there." },
   { icon: '✉️', title: 'The class task', aim: 'Do the Dublin quiz and write a postcard.', done: n => n.S.finished, say: 'You know so much about Dublin already! Our teacher has got a task for the class: a short quiz, and then a postcard to somebody at home.' },
   { icon: '🥾', title: 'Out of the city', aim: n => `Go on three day trips with Sophie. (${n.trips}/3)`, done: n => n.trips >= 3, say: 'Have you seen the poster in our hostel? We can go on day trips! The more you know about Dublin, the further we can go: first the sea, then the mountains, then the cliffs in the west.' },
@@ -45,10 +45,10 @@ export class Thread {
   options() {
     const { ui } = this, k = this.at, n = ui.numbers(), out = [], near = (a, b) => a.far - b.far;
     const [sight, ...others] = ui.sights().filter(s => !s.done).sort(near), ask = ui.tourists().filter(t => t.ready).sort(near)[0], S = sight && { key: 's' + sight.id, icon: '📖', text: sight.name, go: sight.id, far: sight.far }, T = ask && { key: 't' + ask.id, icon: '❓', text: `${ask.name} needs your help`, go: 'tour:' + ask.id, far: ask.far };
-    const walk = [S, T].filter(Boolean).sort(near);
+    const walk = [S, T].filter(Boolean).sort(near), old = k && ui.photo().option(); if (old) out.push(old); // the open question of the story comes first
     if (k === 0) { const m = ui.mission(); if (m) out.push({ key: 'm' + m.step, icon: '🎒', text: m.who, go: 'mission', far: m.far }); }
     if (k === 2) out.push(n.S.quiz ? { key: 'post', icon: '✉️', text: 'Write your postcard', act: () => ui.final() } : { key: 'quiz', icon: '⭐', text: 'Start the Dublin quiz', act: () => ui.final() });
-    if (k === 3) { const l = ui.trips().filter(t => !t.went), t = l.find(t => t.open); if (t) out.push({ key: 'trip' + t.id, icon: '🎒', text: `Day trip to ${t.name}: go to the hostel`, go: 'home:0', far: ui.home() }); else if (S && l[0]) S.text += ` (${l[0].left} more for ${l[0].name})`; }
+    if (k === 3) { const l = ui.trips().filter(t => !t.went), t = l.find(t => t.open); if (t) { const far = ui.home(); out.push({ key: 'trip' + t.id, icon: '🎒', text: `Day trip to ${t.name}${far > ui.tune.lift_from ? '' : ': go to the hostel'}`, ...(far > ui.tune.lift_from ? { act: () => this.lift(t.name) } : { go: 'home:0' }), far }); } else if (S && l[0]) S.text += ` (${l[0].left} more for ${l[0].name})`; }
     if (k === 4) out.push({ key: 'bye', icon: '🌙', text: 'Sophie is waiting in the lounge', go: 'home:0', far: ui.home() });
     out.push(...walk, ...(k ? others.slice(0, 2).map(s => ({ key: 's' + s.id, icon: '📖', text: s.name, go: s.id, far: s.far })) : [])); if (k > 4 || !walk.length) for (const e of ui.ends()) if (e.have < e.all && e.go && !out.some(o => o.go === e.go)) out.push({ key: 'e' + e.name, icon: e.icon, text: e.name, go: e.go });
     return out;
@@ -60,23 +60,31 @@ export class Thread {
   skip() { if (this.now) this.skipped.add(this.now.key); this.look(); this.ui.sound.play('tap', 0.4); }
   take(o = this.now) { if (!o) return; this.skipped.delete(o.key); if (o.act) return o.act(); this.ui.lead(o.go); this.now = null; }
 
+  /** A long way back to the hostel before a day trip: Sophie can come with a taxi. */
+  lift(name) {
+    const { openModal, head, esc, closeModal, ride } = this.ui, km = (this.ui.home() / 1000).toFixed(1); openModal(`${head('🚕', 'A message from Sophie', `Day trip to ${name}`)}<div class="body"><div class="tour"><div class="av">👩</div><div class="bubble"><span>“Our trip to ${esc(name)} is ready! The hostel is ${km} kilometres away from you. I'm in a taxi just round the corner. Shall I pick you up?”</span></div></div><div class="btnrow"><button class="btn" id="lYes">🚕 Yes, please!</button><button class="btn sec" id="lNo">I'd rather go on my own</button></div></div>`, c => { c.querySelector('#lYes').onclick = () => { closeModal(); ride(); }; c.querySelector('#lNo').onclick = () => { closeModal(); this.ui.lead('home:0'); }; });
+  }
+
   // ---------------------------------------------------------------- the chapters
   tick(dt) {
     this.gap -= dt; this.t -= dt; if (this.t > 0) return; this.t = 0.5; const S = this.S, k = this.at;
     if (S.ch === undefined) S.ch = S.points > 0 ? k : 0; if (!S.tips) S.tips = S.points > 100 ? Object.fromEntries(Object.keys(TIPS).map(t => [t, 1])) : {};
+    if (k && !this.off && this.ui.calm() && this.ui.photo().tick(this.ui.at())) return; // first the new piece, then the new chapter
     if (S.ch !== k && this.ui.calm()) { const on = k > S.ch; S.ch = k; this.skipped.clear(); this.ui.save(); if (on && k < CHAPTERS.length && !this.off) return this.card(k); }
     this.look();
   }
+  /** The question of the story that is still open. */
+  open1() { const q = this.ui.photo().question(), { esc } = this.ui; return q ? `<div class="note"><h3>❓ ${esc(q.q)}</h3><p style="margin:0">${esc(q.how)}</p></div>` : ''; }
   steps(k) { return `<div class="chs" role="img" aria-label="Chapter ${Math.min(k + 1, CHAPTERS.length)} of ${CHAPTERS.length}">${CHAPTERS.map((c, i) => `<i class="${i < k ? 'got' : i === k ? 'on' : ''}">${i < k ? '✓' : c.icon}</i>`).join('')}</div>`; }
   /** A new chapter begins. */
   card(k = this.at) {
     const { openModal, head, esc, closeModal, sound } = this.ui, c = CHAPTERS[k]; this.look(); const o = this.now || this.options()[0]; sound.play('found', 0.6); if (k === 2) this.tip('photo', true);
-    openModal(`${head(c.icon, c.title, `Chapter ${k + 1} of ${CHAPTERS.length}`)}<div class="body">${this.steps(k)}<div class="tour"><div class="av">👩</div><div class="bubble"><span>“${esc(c.say)}”</span></div></div><p><b>${esc(this.aim(c))}</b></p><div class="btnrow">${o ? `<button class="btn" id="chGo">${o.act ? `${o.icon} ${esc(o.text)}` : 'Show me the way ➜'}</button>` : ''}<button class="btn sec" data-close>I'd like to look around first</button></div></div>`, q => { const b = q.querySelector('#chGo'); if (b) b.onclick = () => { closeModal(); this.take(o); }; });
+    openModal(`${head(c.icon, c.title, `Chapter ${k + 1} of ${CHAPTERS.length}`)}<div class="body">${this.steps(k)}<div class="tour"><div class="av">👩</div><div class="bubble"><span>“${esc(c.say)}”</span></div></div><p><b>${esc(this.aim(c))}</b></p>${this.open1()}<div class="btnrow">${o ? `<button class="btn" id="chGo">${o.act ? `${o.icon} ${esc(o.text)}` : 'Show me the way ➜'}</button>` : ''}<button class="btn sec" data-close>I'd like to look around first</button></div><p class="small">💾 Everything is saved. The end of a chapter is a good place for a break.</p></div>`, q => { const b = q.querySelector('#chGo'); if (b) b.onclick = () => { closeModal(); this.take(o); }; });
   }
   /** The story so far, what makes sense now, and what is still open. */
   open() {
     const { openModal, head, esc, closeModal, ends } = this.ui, k = this.at, l = this.options().slice(0, 3), left = ends(), m = o => o.far === undefined ? '' : ` · ${Math.round(o.far)} m`;
-    openModal(`${head('🧳', 'My trip to Dublin', k < CHAPTERS.length ? `Chapter ${k + 1} of ${CHAPTERS.length}: ${CHAPTERS[k].title}` : 'You have finished the story')}<div class="body">${this.steps(k)}${k < CHAPTERS.length ? `<p><b>${esc(this.aim(CHAPTERS[k]))}</b></p>` : '<p><b>The story is over, but Dublin is still there for you.</b></p>'}
+    openModal(`${head('🧳', 'My trip to Dublin', k < CHAPTERS.length ? `Chapter ${k + 1} of ${CHAPTERS.length}: ${CHAPTERS[k].title}` : 'You have finished the story')}<div class="body">${this.steps(k)}${k < CHAPTERS.length ? `<p><b>${esc(this.aim(CHAPTERS[k]))}</b></p>` : '<p><b>The story is over, but Dublin is still there for you.</b></p>'}${this.open1()}
       ${l.length ? `<div class="note"><h3>💡 What can I do next?</h3><div class="btnrow" style="flex-direction:column;align-items:stretch;margin:0">${l.map((o, i) => `<button class="btn ${i ? 'sec' : ''}" data-o="${i}">${o.icon} ${esc(o.text)}${m(o)}</button>`).join('')}</div></div>` : ''}
       <div class="note"><h3>🧩 What is still open?</h3><p class="small" style="margin:0 0 8px">You don't have to do all this. Choose what you like.</p><div class="ends">${left.map((e, i) => `<div class="${e.have >= e.all ? 'got' : ''}"><span>${e.icon} ${esc(e.name)}</span><div class="prog"><i style="width:${Math.min(100, e.have / e.all * 100)}%"></i></div><b>${e.have >= e.all ? '✓' : `${e.have}/${e.all}`}</b>${e.have < e.all && e.go ? `<button class="gl" data-e="${i}" aria-label="Show me the way: ${esc(e.name)}">Go ➜</button>` : '<s></s>'}</div>`).join('')}</div></div>
       <div class="btnrow"><button class="btn sec" data-close>Back to the city</button></div></div>`, c => { c.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { closeModal(); this.take(l[+b.dataset.o]); }); c.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { closeModal(); this.ui.lead(left[+b.dataset.e].go); }); });
