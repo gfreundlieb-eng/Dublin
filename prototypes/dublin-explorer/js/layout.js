@@ -145,11 +145,25 @@ export const WYNNS = { at: [32, -69.1], yaw: Math.PI + 0.0737, box: [-10, 10, -1
 export const BUSARAS = { at: [137, -92.9], yaw: 0.0737, box: [-14, 14, -13, 0] };
 export const CHARIOT = { at: [89, -89.3], yaw: 0.0737, box: [-12, 12, -13, 0] };
 export const CHAPTER = { at: [-214, -85.6], yaw: -0.0245, box: [-9, 9, -12, 0] };
+// The six streets of the runaway pony (js/trail.js): Queen Street, Bridgefoot Street, Winetavern Street, Church Street, Liffey Street and Jones's Road
+export const BLUECOAT = { at: [-855.4, -96], yaw: Math.PI / 2 - 0.0288, box: [-16, 16, -13, 0] };
+export const HORSEYARD = { at: [-843.4, -30], yaw: -Math.PI / 2 - 0.0288, box: [-11, 11, -14, 0] };
+export const MELLOWS = { at: [-860.5, 76.5], yaw: 0 };
+export const FOOTPARK = { at: [-871.5, 166], yaw: Math.PI / 2 - 0.1031, box: [-20, 20, -22, 0] };
+export const DIRTYLANE = { at: [-864.4, 236], yaw: -Math.PI / 2 - 0.1031, box: [-8, 8, -9, 0] };
+export const POWDER = { at: [-547.7, 203], yaw: Math.PI / 2 - 0.0427, box: [-9, 9, -11, 0] };
+export const HUNGRY = { at: [-657.9, -140], yaw: Math.PI / 2 - 0.0222, box: [-15, 15, -20, 0] };
+export const HENRIETTA = { at: [-644.2, -112], yaw: -Math.PI / 2 - 0.0222, box: [-9, 9, -13, 0] };
+export const FALLEN = { at: [-659.4, -66], yaw: Math.PI / 2 - 0.0222, box: [-7, 7, -9, 0] };
+export const STMARY = { at: [-162.9, -98], yaw: Math.PI / 2 + 0.0496, box: [-10, 10, -17, 0] };
+export const VOLTA = { at: [-148.4, -32], yaw: -Math.PI / 2 + 0.0496, box: [-6, 6, -11, 0] };
+export const CANAL = { at: [48, -329.2], yaw: 0.092, box: [-25, 25, -17, 0] };
+export const HILL = { at: [-26.3, -300.3], yaw: 0.537, box: [-10, 10, -8, 0] };
 export const CLEAR = [[-171, 68], [-168, 72], TONE.at, FATES.at, [-482, 456], LODGE.at, [191.5, 352]]; // no trees here: one is to see the bookshop
 export const POOLBEG = [[590, 62], [607, 108]];
 const plot = ({ at: [x, z], yaw, box: [a, e, p, q] }) => [[a, q], [e, q], [e, p], [a, p]].map(([u, v]) => [x + u * Math.cos(yaw) + v * Math.sin(yaw), z - u * Math.sin(yaw) + v * Math.cos(yaw)]);
 export const LANES = [WINETAVERN, MOORE, COLLEGE];
-export const PLOTS = [...[CHRIST, DUBLINIA, WINDMILL, PARK, CUSTOM, BARRACKS, JOYCE, HEUSTON, BREWERY, GARDEN, AUDOEN, MICHAN, ABBEY, ARCADE, MOLI, JOHNS, LIBERTY, CATHERINE, BREWHOUSE, STJAMES, SPIRE_CHURCH, KILMAINHAM, ADAM, WOODQUAY, SUNLIGHT, BELL, WINDING, LIBERTYHALL, CONVENTION, SURGEONS, SHELBOURNE, HUGUENOT, PLAYCENTRE, TRUST, PARKSIDE, MARSH, WERBURGH, DEADZOO, GALLERY, LINCOLN, STATION, INDEPENDENT, WYNNS, BUSARAS, CHARIOT, CHAPTER].map(plot), ...LANES.map(({ pts: [a, e], cw, pw }) => { const h = cw / 2 + pw + 0.1, l = Math.hypot(e[0] - a[0], e[1] - a[1]), n = [(e[1] - a[1]) / l * h, -(e[0] - a[0]) / l * h]; return [[a[0] + n[0], a[1] + n[1]], [e[0] + n[0], e[1] + n[1]], [e[0] - n[0], e[1] - n[1]], [a[0] - n[0], a[1] - n[1]]]; })];
+export const PLOTS = [...[CHRIST, DUBLINIA, WINDMILL, PARK, CUSTOM, BARRACKS, JOYCE, HEUSTON, BREWERY, GARDEN, AUDOEN, MICHAN, ABBEY, ARCADE, MOLI, JOHNS, LIBERTY, CATHERINE, BREWHOUSE, STJAMES, SPIRE_CHURCH, KILMAINHAM, ADAM, WOODQUAY, SUNLIGHT, BELL, WINDING, LIBERTYHALL, CONVENTION, SURGEONS, SHELBOURNE, HUGUENOT, PLAYCENTRE, TRUST, PARKSIDE, MARSH, WERBURGH, DEADZOO, GALLERY, LINCOLN, STATION, INDEPENDENT, WYNNS, BUSARAS, CHARIOT, CHAPTER, BLUECOAT, HORSEYARD, FOOTPARK, DIRTYLANE, POWDER, HUNGRY, HENRIETTA, FALLEN, STMARY, VOLTA, CANAL, HILL].map(plot), ...LANES.map(({ pts: [a, e], cw, pw }) => { const h = cw / 2 + pw + 0.1, l = Math.hypot(e[0] - a[0], e[1] - a[1]), n = [(e[1] - a[1]) / l * h, -(e[0] - a[0]) / l * h]; return [[a[0] + n[0], a[1] + n[1]], [e[0] + n[0], e[1] + n[1]], [e[0] - n[0], e[1] - n[1]], [a[0] - n[0], a[1] - n[1]]]; })];
 
 // Stephen's Green Shopping Centre (js/mall.js) stands west of the Green; the houses north of this z make room for it
 export const MALL = 398;

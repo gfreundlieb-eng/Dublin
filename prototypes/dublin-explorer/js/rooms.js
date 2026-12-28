@@ -28,6 +28,7 @@ import { goods, board, sheep } from './shops.js';
 import { GAOL_SIZE, GAOL_HALL } from './gaolhouse.js';
 import { MARSH_SIZE, MARSH_HALL } from './marsh.js';
 import { ZOO_SIZE, ZOO_HALL } from './deadzoo.js';
+import { HENRY_SIZE, HENRY_HALL } from './henrietta.js';
 
 const LIT = C('#fff3c4'), ROOM = C('#ffcc80'), GOLD = C('#d9ae45', 0.5), BRASS = C('#c99a3c', 0.55), DARK = C('#1b1411'), OAK = C('#6b4326'), SHINE = [255, 255, 255, 0], CREAM = C('#efe3c4'), STONE = C('#cfc8b8'), UV = [[0, 1], [1, 1], [1, 0], [0, 0]], PI = Math.PI;
 const mix = (a, b, t) => a + (b - a) * t;
@@ -306,7 +307,7 @@ function cell(m) {
   { const q = m.wall('n', true); q.box(0.6, 2.2, 0, 0.98, 0, 0.55, L.wood, OAK); q.box(1.1, 1.5, 0.98, 1.3, 0.15, 0.4, L.white, C('#26282f', 0.3)); m.pic(m.wall('n'), 2, -1.9, -1.1, 1.5, 2.3); m.cup(0.95, 0.98, -d / 2 + 0.3); } m.b.cyl(-w / 2 + 0.45, d / 2 - 0.5, 0, 0.3, 0.13, 0.17, 14, L.white, grey);
   m.stand(-0.25, z - 0.75, 0, 'talk', { ...GARDA, body: 'm', skin: '#e8b896', beard: true, prop: 'cup' }); m.pendant(0, 0.5, 2.3, C('#5d6a62'), 0.7); m.light(0, 2.4, -2.3, 0.5); m.murmur = 0; m.quiet = true;
 }
-Object.assign(SIZE, GAOL_SIZE); Object.assign(HALL, GAOL_HALL); Object.assign(SIZE, MARSH_SIZE); Object.assign(HALL, MARSH_HALL); Object.assign(SIZE, ZOO_SIZE); Object.assign(HALL, ZOO_HALL); // the old prison and the old library, last in the list so that the other rooms keep their people
+Object.assign(SIZE, GAOL_SIZE); Object.assign(HALL, GAOL_HALL); Object.assign(SIZE, MARSH_SIZE); Object.assign(HALL, MARSH_HALL); Object.assign(SIZE, ZOO_SIZE); Object.assign(HALL, ZOO_HALL); Object.assign(SIZE, HENRY_SIZE); Object.assign(HALL, HENRY_HALL); // the old prison and the old library, last in the list so that the other rooms keep their people
 SIZE.dart = CAR; HALL.dart = m => carriage(m, MISSION.steps[0].look); SIZE.bus = COACH; HALL.bus = coach; SIZE.coach = COACH; HALL.coach = coach;
 const TRIP = { howth: Howth, glendalough: Glendalough, moher: Moher, phoenix: Phoenix }; // whole landscapes, for the day trips
 export const ROOM_IDS = [...Object.keys(PUB), ...Object.keys(SIZE)].filter(id => id !== 'dart' && id !== 'bus' && id !== 'coach'); // the way home is no house

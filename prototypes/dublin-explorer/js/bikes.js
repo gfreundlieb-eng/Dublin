@@ -45,8 +45,10 @@ export class Bikes {
     if (i >= 0) { this.from = i; const d = this.docks[i], [x, z] = this.grid.nearestWalkable(...d.front, 5); player.pos[0] = x; player.pos[2] = z; player.pos[1] = this.grid.ground(x, z); player.yaw = d.yaw; } else if (this.parked) { player.pos[0] = this.parked.pos[0]; player.pos[2] = this.parked.pos[2]; player.yaw = this.parked.yaw; }
     this.on = true; this.parked = null; this.rider = player; player.ride = { a: 0 }; player.footing = null; player.play('sit', 0.12); player.speedMul = 1;
   }
-  leave(player) { if (!this.on) return; this.on = false; this.rider = null; player.ride = null; player.tilt = null; this.parked = { pos: [...player.pos], yaw: player.yaw }; player.play('idle', 0.15); const c = Math.cos(player.yaw), s = Math.sin(player.yaw); for (const u of [0.75, -0.75]) { const x = player.pos[0] + u * c, z = player.pos[2] - u * s; if (this.grid.canStand(x, z)) { player.pos[0] = x; player.pos[2] = z; break; } } }
-  roll(metres) { this.wheel += metres / 0.34; if (this.rider) this.rider.ride.a += metres / 0.34 * 0.42; }
+  /** On the back of the pony (pony.js); a rented bike goes on waiting where it stands. */
+  saddle(player, pony) { player.pos[0] = pony.pos[0]; player.pos[2] = pony.pos[2]; player.yaw = pony.yaw; this.on = true; this.steed = pony; pony.ridden = true; pony.v = 0; this.rider = player; player.ride = { a: 0, seat: 1.36 }; player.footing = null; player.play('sit', 0.12); player.speedMul = 1; }
+  leave(player) { if (!this.on) return; const pony = this.steed; this.on = false; this.rider = null; player.ride = null; player.tilt = null; if (pony) { this.steed = null; pony.ridden = false; } else this.parked = { pos: [...player.pos], yaw: player.yaw }; player.play('idle', 0.15); const c = Math.cos(player.yaw), s = Math.sin(player.yaw); for (const u of pony ? [1.05, -1.05, 0.7, -0.7] : [0.75, -0.75]) { const x = player.pos[0] + u * c, z = player.pos[2] - u * s; if (this.grid.canStand(x, z)) { player.pos[0] = x; player.pos[2] = z; break; } } }
+  roll(metres, v, sound) { if (this.steed) { const q = this.steed, p = this.rider; q.walk(metres, v, sound); q.pos[0] = p.pos[0]; q.pos[1] = p.pos[1]; q.pos[2] = p.pos[2]; q.yaw = p.yaw; p.ride.seat = (1.36 + q.bob()) / (p.scale || 1); return; } this.wheel += metres / 0.34; if (this.rider) this.rider.ride.a += metres / 0.34 * 0.42; }
   /** pos, yaw and how far it leans; dy, dz = place on the bike, spin = turned like a wheel. */
   put(mesh, pos, yaw, lean, k, dy = 0, dz = 0, spin = 0) {
     const M = this.model, c = Math.cos(yaw), s = Math.sin(yaw), e = Math.cos(lean), f = Math.sin(lean), X = [c * e, f, -s * e], Y = [-c * f, e, s * f], Z = [s, 0, c], a = Math.cos(spin), b = Math.sin(spin); const U = Y.map((v, i) => v * a + Z[i] * b), F = Z.map((v, i) => v * a - Y[i] * b);
@@ -58,7 +60,7 @@ export class Bikes {
     for (const [i, d] of this.docks.entries()) { const far = Math.hypot(d.x - cam[0], d.z - cam[2]); if (far > reach) continue; const c = Math.cos(d.yaw), s = Math.sin(d.yaw); this.put(this.mesh.stand, [d.x, d.y, d.z], d.yaw, 0, 1);
       if (far < 55) for (let k = 0; k < SLOTS; k++) { if (k === 1 && this.from === i && (this.on || this.parked)) continue; const u = (k - (SLOTS - 1) / 2) * GAP; this.one([d.x + u * c, d.y, d.z - u * s], d.yaw, 0); } }
     const q = this.parked; if (q && Math.hypot(q.pos[0] - cam[0], q.pos[2] - cam[2]) < reach) { this.one(q.pos, q.yaw, 0.16); if (this.goods) this.put(this.goods, q.pos, q.yaw, 0.16, 1); }
-    const p = this.rider; if (p) { this.one(p.pos, p.yaw, p.tilt?.[1] || 0, p.scale || 1, this.wheel, p.ride.a); if (this.goods) this.put(this.goods, p.pos, p.yaw, p.tilt?.[1] || 0, p.scale || 1); }
+    const p = this.rider; if (!this.room) this.pony?.draw(cam, reach); if (p && !this.steed) { this.one(p.pos, p.yaw, p.tilt?.[1] || 0, p.scale || 1, this.wheel, p.ride.a); if (this.goods) this.put(this.goods, p.pos, p.yaw, p.tilt?.[1] || 0, p.scale || 1); }
     for (const o of others) if (o.ride && o.far < Math.min(reach, 60)) this.one(o.pos, o.yaw, 0, o.scale || 1, o.ride.a / 0.42, o.ride.a);
   }
 }

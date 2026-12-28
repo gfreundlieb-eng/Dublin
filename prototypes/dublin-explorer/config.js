@@ -57,6 +57,8 @@ window.CONFIG = {
   lamp_glow: { value: 1, min: 0, max: 2, step: 0.1 }, // brightness of street lamps and shop windows on their surroundings
   ps2_look: { value: 0, min: 0, max: 1.5, step: 0.1 }, // the old retro look: faceted people and film grain in the evening, 0 = smooth
   bike_speed: { value: 10.5, min: 4, max: 18, step: 0.5 }, // rented bike: metres per second
+  pony_speed: { value: 7, min: 2, max: 14, step: 0.5 }, // on the pony: metres per second
+  pony_fast: { value: 13, min: 4, max: 20, step: 0.5 }, // the same with RUN
   bike_fast: { value: 14, min: 5, max: 22, step: 0.5 }, // the same with RUN
   bike_turn: { value: 2.8, min: 0.8, max: 5, step: 0.1 }, // how fast a bike takes a curve
   bike_push: { value: 1.3, min: 0.3, max: 5, step: 0.1 }, // how fast it gets going
@@ -156,6 +158,7 @@ window.CONFIG = {
   boat_camera: { value: 11, min: 5, max: 20, step: 0.5 }, // how far the camera stays away on the boat, in metres
   points_truce: { value: 10, min: 0, max: 50, step: 5 }, // a message of the duck truce told correctly; three times as many at the end
   duck_feast: { value: 45, min: 10, max: 120, step: 5 }, // how long all the ducks come to the player after the truce, in seconds
+  points_pony: { value: 10, min: 0, max: 50, step: 5 }, // a good conclusion about the runaway pony; three times as many at the end
   points_paper: { value: 10, min: 0, max: 50, step: 5 }, // a good question or a sentence for the front page; three times as many at the end
   points_boat: { value: 10, min: 0, max: 50, step: 5 }, // a question of the passengers answered; three times as many for all ten
   points_small: { value: 5, min: 0, max: 50, step: 5 }, // a little place read and its question answered, once

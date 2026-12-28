@@ -25,7 +25,7 @@ export class Inside {
     for (const q of W.pubs) add(q.id, q.pos[0], q.pos[2], q.yaw, false);
     for (const [id, room] of Object.entries(ROOMS)) { const st = W.stations.find(s => s.id === room.at); if (!st) continue; let dx = st.look[0] - st.pos[0], dz = st.look[1] - st.pos[1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; // from the board towards the house, a little to the side, as far as one can walk
       let best = null; for (const side of [1.4, -1.4, 2.4, -2.4, 0]) { let p = null; for (let t = -1.5; t < Math.min(l, 16); t += 0.25) { const x = st.pos[0] + dx * t - dz * side, z = st.pos[1] + dz * t + dx * side; if (g.canStand(x, z, 0.4)) p = [x, z, t]; else if (p && t > 0) break; } if (p && (!best || p[2] > best[2] + 1)) best = p; } const [x, z] = best || g.nearestWalkable(...st.pos, 6); add(id, x, z, Math.atan2(-dx, -dz)); }
-    if (W.parkgate) add('phoenix', ...g.nearestWalkable(...W.parkgate.pos, 6), W.parkgate.yaw); add('hostel', ...g.nearestWalkable(...layout.HOSTEL.door, 8), Math.PI / 2); if (W.bewleys) add('bewleys', ...W.bewleys.pos, W.bewleys.yaw); for (const id of ['marsh', 'deadzoo', 'sweny']) if (W[id]) add(id, ...W[id].pos, W[id].yaw);
+    if (W.parkgate) add('phoenix', ...g.nearestWalkable(...W.parkgate.pos, 6), W.parkgate.yaw); add('hostel', ...g.nearestWalkable(...layout.HOSTEL.door, 8), Math.PI / 2); if (W.bewleys) add('bewleys', ...W.bewleys.pos, W.bewleys.yaw); for (const id of ['marsh', 'deadzoo', 'sweny', 'henrietta']) if (W[id]) add(id, ...W[id].pos, W[id].yaw);
     for (const q of W.shopfronts) if (q.room) this.doors.push({ id: q.room, name: q.name, pos: q.pos, yaw: q.yaw, own: true });
   }
   /** Shops with several doors share a room; one comes out where one went in. */

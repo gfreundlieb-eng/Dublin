@@ -154,6 +154,7 @@ export class Crowd {
     const k = Math.min(1, dt * 6); m.pos[0] += (x - m.pos[0]) * k; m.pos[2] += (z - m.pos[2]) * k;
     const gy = this.grid.smooth(m.pos[0], m.pos[2]); m.pos[1] += (gy - m.pos[1]) * Math.min(1, dt * 10);
   }
+  inWall([x, , z]) { const g = this.grid, k = g.idx(x, z); return !!g.occ[k] && g.tall[k] > 2; }
   // put a walker somewhere 78–125 m from the player (people are not drawn beyond 75 m, so nobody pops up in view)
   respawn(ch, px, pz, d0 = 78, d1 = 112) {
     let q = null;
@@ -162,7 +163,8 @@ export class Crowd {
     if (!q) return false; const p = q.p; ch.task = null;
     ch.path = p; ch.s = q.s + (this.R() - 0.5) * 6; ch.s = Math.max(0.5, Math.min(p.len - 0.5, ch.s)); ch.o = {}; ch.dir = this.R() < 0.5 ? 1 : -1;
     ch.lane = this.laneFor(p); ch.lat = ch.dir * ch.lane; ch.dodge = 0; ch.pause = 0; ch.stuck = 0;
-    this.placeWalker(ch, true); if (ch.mate) { ch.mate.pos = [...ch.pos]; this.placeMate(ch.mate, 1); }
+    this.placeWalker(ch, true); for (let k = 0; k < 24 && this.inWall(ch.pos); k++) { ch.s = Math.max(0.5, Math.min(p.len - 0.5, ch.s + (k % 2 ? 1 : -1) * (k + 1) * 1.5)); this.placeWalker(ch, true); } // some ways touch the corner of a house: begin beside it
+    if (ch.mate) { ch.mate.pos = [...ch.pos]; this.placeMate(ch.mate, 1); }
     return true;
   }
   // at the end of a path: turn into a connected path (no sharp U-turns) or walk back
@@ -243,6 +245,8 @@ export class Crowd {
       ch.pos[0] = x0; ch.pos[2] = z0; ch.s = s0; ch.lat = lat0; ch.vNow *= 0.5; ch.stuck += dt;
       if (ch.stuck > 2.5) { ch.dir = -ch.dir; ch.dodge = 0; ch.stuck = 0; }
     } else ch.stuck = Math.max(0, ch.stuck - dt);
+    if (this.inWall(ch.pos)) { // the way touches the corner of a house: far away begin somewhere else, near by walk out of the wall
+      if (ch.far > 30 && this.respawn(ch, player.pos[0], player.pos[2])) return; const w = g.nearestWalkable(ch.pos[0], ch.pos[2], 4); if (w) { const dx = w[0] - x0, dz = w[1] - z0, d = Math.hypot(dx, dz) || 1, q = ch.far > 30 ? d : Math.min(d, dt * 2.5); ch.pos[0] = x0 + dx / d * q; ch.pos[2] = z0 + dz / d * q; } }
   }
   /** Whoever comes close is looked at for a moment. */
   glance(c, dt, px, pz) {

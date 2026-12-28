@@ -202,11 +202,12 @@ export class Character {
   }
   /** On a bicycle: on the saddle, leaning forward, hands on the bars, feet on the pedals (measures: traffic.js). */
   cycle() {
-    const W = this.world, m = this.m, P = m.pelvis * 16, dy = 1.0 - W[P + 13], dz = -0.2 - W[P + 14]; for (let b = 0; b < m.nb; b++) { W[b * 16 + 13] += dy; W[b * 16 + 14] += dz; }
+    const W = this.world, m = this.m, P = m.pelvis * 16, seat = this.ride.seat, dy = (seat || 1.0) - W[P + 13], dz = (seat ? -0.06 : -0.2) - W[P + 14]; for (let b = 0; b < m.nb; b++) { W[b * 16 + 13] += dy; W[b * 16 + 14] += dz; }
     const s = m.bone('spine_01'), o = [W[s * 16 + 12], W[s * 16 + 13], W[s * 16 + 14]], head = m.bone('Head'), kids = new Set([s]); for (let b = 0; b < m.nb; b++) if (kids.has(m.parents[b])) kids.add(b);
     const lean = (set, a, at) => { m4.fromRT(TURN, [Math.sin(a / 2), 0, 0, Math.cos(a / 2)], [0, 0, 0]); for (const b of set) { const M = W.subarray(b * 16, b * 16 + 16), p = [M[12] - at[0], M[13] - at[1], M[14] - at[2]], c = Math.cos(a), e = Math.sin(a); M[12] = M[13] = M[14] = 0; m4.mul(TURNED, TURN, M); M.set(TURNED); M[12] = at[0] + p[0]; M[13] = at[1] + p[1] * c - p[2] * e; M[14] = at[2] + p[1] * e + p[2] * c; } };
-    lean(kids, 0.42, o); const up = new Set([head]); for (let b = 0; b < m.nb; b++) if (up.has(m.parents[b])) up.add(b); lean(up, -0.34, [W[head * 16 + 12], W[head * 16 + 13], W[head * 16 + 14]]);
+    lean(kids, seat ? 0.06 : 0.42, o); const up = new Set([head]); for (let b = 0; b < m.nb; b++) if (up.has(m.parents[b])) up.add(b); lean(up, seat ? -0.02 : -0.34, [W[head * 16 + 12], W[head * 16 + 13], W[head * 16 + 14]]);
     for (let b = 0; b < m.nb; b++) this.skin(b); const a = this.ride.a;
+    if (seat) { for (const [k, d] of [['l', 1], ['r', -1]]) { this.reach(m.legs[k], [d * 0.335, seat - 0.7, 0.1], [d * 0.5, 0.2, 1]); this.reach(m.arms[k], [d * 0.09, seat + 0.17, 0.36], [d * 0.7, -1, -0.4]); } return; } // on a pony: legs down at her sides, hands together at the reins
     for (const [k, d] of [['l', 1], ['r', -1]]) { this.reach(m.legs[k], [d * 0.12, 0.3 + Math.cos(a) * 0.16 * d + 0.1, -0.06 + Math.sin(a) * 0.16 * d], [d * 0.15, 0.3, 1]); this.reach(m.arms[k], [d * 0.25, 1.1, 0.31], [d * 0.6, -1, -0.3]); }
   }
   /** An umbrella is only up while it rains. */
