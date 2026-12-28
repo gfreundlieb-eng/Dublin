@@ -31,8 +31,12 @@ export class Bikes {
     const mesh = f => { const b = new Builder(); b.at(0, 0); f(b); return b.finish(r)[0]; };
     this.mesh = { bike: mesh(b => { bicycle(b, false, PAINT); basket(b); }), wheel: mesh(spokes), crank: mesh(crank), stand: mesh(station) };
     const busy = [...W.stations.map(s => s.pos), ...W.luas.map(s => s.pos), ...W.pubs.map(s => [s.pos[0], s.pos[2]]), ...W.shopfronts.map(s => s.pos), ...W.dart.map(s => s.pos)];
-    for (const d of DOCKS) { const p = site(grid, d.near, busy, ways, SLOTS * GAP / 2 + 0.55); if (!p) { console.warn('no place for the bikes at', d.name); continue; } this.docks.push({ ...d, ...p }); busy.push([p.x, p.z]); }
+    for (const d of DOCKS) { const p = site(grid, d.near, busy, ways, SLOTS * GAP / 2 + 0.55); if (!p) { console.warn('no place for the bikes at', d.name); continue; } this.docks.push({ ...d, ...p }); busy.push([p.x, p.z]); } this.city = this.docks; this.room = null;
   }
+  /** Into a room with a station of its own (the Phoenix Park): the bike in the city waits where it stands. */
+  into(room) { if (this.room === room) return; if (!this.room) this.left = { grid: this.grid, parked: this.parked, from: this.from }; this.room = room; this.grid = room.grid; this.docks = room.docks; this.parked = null; this.from = -1; }
+  /** Back in the city. */
+  home() { if (!this.room) return; Object.assign(this, this.left); this.docks = this.city; this.room = null; }
   /** What lies in the basket: the last five souvenirs. */
   load(ids = []) { const l = ids.slice(-5); if (!l.length) { this.goods = null; return; } const b = new Builder(); b.at(0, 0); l.forEach((id, i) => GOODS[id]?.(b, [-0.075, 0.08, 0, -0.08, 0.075][i], [0.98, 0.98, 1.05, 1.06, 1.07][i], [0.55, 0.56, 0.6, 0.65, 0.64][i])); this.goods = b.tris ? b.finish(this.r)[0] : null; }
   /** The station or the parked bike the player stands at. */

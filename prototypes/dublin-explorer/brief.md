@@ -137,6 +137,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Klassenfahrt in fünf Kapiteln mit einem Vorschlag für den nächsten Schritt (iteration 89)
 - [x] Neue Orte: Christ Church mit Dublinia und Windmühlenturm, Merrion Square mit Oscar Wilde, Custom House, Samuel Beckett Bridge, Moore Street Market (iteration 90)
 - [x] Westliche Kais, Garden of Remembrance und 13 kleine Orte mit blauer Plakette (iteration 91)
+- [x] Phoenix Park als eigenes Gebiet: Hirsche zählen, Laternen anzünden, Wellington-Obelisk, Haus des Präsidenten (iteration 92)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

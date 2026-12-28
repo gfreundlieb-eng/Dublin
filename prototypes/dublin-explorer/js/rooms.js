@@ -8,6 +8,7 @@
 import { Howth } from './howth.js';
 import { Glendalough } from './glendalough.js';
 import { Moher } from './moher.js';
+import { Phoenix } from './phoenix.js';
 import { coach, COACH } from './bus.js';
 import { carriage, CAR } from './ride.js';
 import { MISSION } from './story.js';
@@ -136,6 +137,7 @@ const TAVERN = {
   heather: { seed: 44, w: 12, d: 15, h: 3, door: -2.2, flip: 1, wall: '#c9bfa6', layer: 'rubble', wood: null, ceil: '#a58a68', floor: ['wood', '#80583a'], cloth: '#4f3a6a', band: ['guitar', 'fiddle', 'bodhran'], dance: 4, beams: 8, turf: 1, lights: 1, cells: [2, 7, 5, 11], tune: 'reel' },
   fisher: { seed: 45, w: 13.4, d: 16, h: 3, door: 2.4, wall: '#e9d9b4', wood: '#1c3a52', ceil: '#c9b084', floor: ['granite', '#5a554d'], cloth: '#1d4a6a', band: ['fiddle', 'guitar', 'bodhran'], dance: 4, beams: 8, turf: 1, ship: 1, lights: 1, cells: [7, 2, 11, 4], tune: 'reel' },
   mcgann: { seed: 46, w: 12.4, d: 15, h: 3.1, door: -2.2, flip: 1, wall: '#8a3a30', wood: '#5b3220', ceil: '#d8c69c', floor: ['wood', '#7a4e30'], cloth: '#23483a', band: ['guitar', 'fiddle'], dance: 4, beams: 7, turf: 1, cells: [4, 7, 2, 11], tune: 'jig' },
+  wall: { seed: 47, w: 15.6, d: 13.5, h: 3.1, door: -2.2, flip: 1, wall: '#7c2f2c', wood: '#4a2c1c', ceil: '#d8c69c', floor: ['wood', '#7a4e30'], cloth: '#1d3a2c', band: ['fiddle', 'guitar'], dance: 4, beams: 8, turf: 1, cells: [5, 3, 1, 9], tune: 'reel' },
 };
 /** A high table where people stand. */
 function high(m, x, z, n, col) { const b = m.b; b.cyl(x, z, 0, 0.05, 0.25, 0.2, 16, L.white, DARK); b.cyl(x, z, 0.05, 1.03, 0.045, 0.045, 12, L.white, DARK, 1, 1, false); b.cyl(x, z, 1.03, 1.08, 0.34, 0.34, 20, L.wood, col, 3); m.shut(x, z, 0.5); const t = []; for (let i = 0; i < n; i++) { const a = i / n * PI * 2 + 0.7; t.push(m.stand(x + Math.sin(a) * 0.72, z + Math.cos(a) * 0.72, a + PI, 'idle')); m.serve(x + Math.sin(a) * 0.2, 1.08, z + Math.cos(a) * 0.2, i === 1 ? 'juice' : 'stout'); } m.team(t, TALK); }
@@ -300,7 +302,7 @@ function cell(m) {
   m.stand(-0.25, z - 0.75, 0, 'talk', { ...GARDA, body: 'm', skin: '#e8b896', beard: true, prop: 'cup' }); m.pendant(0, 0.5, 2.3, C('#5d6a62'), 0.7); m.light(0, 2.4, -2.3, 0.5); m.murmur = 0; m.quiet = true;
 }
 SIZE.dart = CAR; HALL.dart = m => carriage(m, MISSION.steps[0].look); SIZE.bus = COACH; HALL.bus = coach; SIZE.coach = COACH; HALL.coach = coach;
-const TRIP = { howth: Howth, glendalough: Glendalough, moher: Moher }; // whole landscapes, for the day trips
+const TRIP = { howth: Howth, glendalough: Glendalough, moher: Moher, phoenix: Phoenix }; // whole landscapes, for the day trips
 export const ROOM_IDS = [...Object.keys(PUB), ...Object.keys(SIZE)].filter(id => id !== 'dart' && id !== 'bus' && id !== 'coach'); // the way home is no house
 export const PUBS = Object.keys(PUB).length;
 export const isPub = id => !!(PUB[id] || TAVERN[id]);

@@ -31,7 +31,7 @@ function around(text, w) {
 const collect = level => {
   const out = new Map();
   for (const id of Object.keys(SIGHTS)) for (const t of read(id, level).text) for (const m of t.matchAll(/\[\[(.+?)\]\]/g)) { const w = m[1]; if (!out.has(w) && !SKIP.has(w) && german(w)) out.set(w, { w, de: german(w), from: [id], parts: around(t, w) }); else out.get(w)?.from.push(id); }
-  for (const id of ['howth', 'dart', 'glendalough', 'bus', 'moher', 'coach', 'abbey', 'stream', 'caseys', 'heather', 'fisher', 'mcgann']) for (const [k, s] of Object.entries(ROOMS[id]?.spots || {})) for (const t of s.text ? [].concat(s.text) : []) for (const m of t.matchAll(/\[\[(.+?)\]\]/g)) { const w = m[1], had = out.get(w); if (had) (had.trip ||= []).push([id, k]); else if (german(w)) out.set(w, { w, de: german(w), from: [], trip: [[id, k]], place: ROOMS[id].title, parts: around(t, w) }); }
+  for (const id of ['howth', 'dart', 'glendalough', 'bus', 'moher', 'coach', 'abbey', 'stream', 'caseys', 'heather', 'fisher', 'mcgann', 'phoenix', 'wall']) for (const [k, s] of Object.entries(ROOMS[id]?.spots || {})) for (const t of s.text ? [].concat(s.text) : []) for (const m of t.matchAll(/\[\[(.+?)\]\]/g)) { const w = m[1], had = out.get(w); if (had) (had.trip ||= []).push([id, k]); else if (german(w)) out.set(w, { w, de: german(w), from: [], trip: [[id, k]], place: ROOMS[id].title, parts: around(t, w) }); }
   for (const w of Object.keys(DUBLIN)) for (const st of MISSION.steps) for (const t of [...st.talk.map(x => x.say), st.then]) { if (out.has(w)) break; const parts = around(t, w); if (parts) out.set(w, { w, de: DUBLIN[w], from: null, parts }); }
   return [...out.values()];
 };

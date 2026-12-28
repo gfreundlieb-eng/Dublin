@@ -43,6 +43,9 @@ window.CONFIG = {
   dark_edges: { value: 0.6, min: 0, max: 1.5, step: 0.1 }, // evening: how dark the edges of the picture get, 0 = off; only with Graphics: beautiful
   photo_sky: { value: 1, min: 0, max: 1, step: 0.1 }, // photographed sky (HDRI): seen behind the houses, in glass and water, and in the colour of the light, 0 = painted; only with Graphics: beautiful
   noise_detail: { value: 1, min: 0, max: 1.5, step: 0.1 }, // drifting clouds, banks of mist and puddles with ragged edges, 0 = without; only with Graphics: beautiful
+  deer_shy: { value: 18, min: 5, max: 60, step: 1 }, // the deer lift their heads when somebody is nearer than this, metres
+  deer_flee: { value: 12, min: 3, max: 40, step: 1 }, // nearer than this they run away (from further off when one runs or rides)
+  deer_back: { value: 11, min: 2, max: 60, step: 1 }, // so long they stay away before they come back, seconds
   water_mirror: { value: 1, min: 0, max: 1, step: 0.1 }, // how clearly the Liffey, the bay and the lake mirror houses, bridges and people, 0 = only the sky; only with Graphics: beautiful
   skin_depth: { value: 1, min: 0, max: 2, step: 0.1 }, // light that goes into skin and leaves and comes out again (subsurface scattering), 0 = off; only with Graphics: beautiful
   particles: { value: 1, min: 0, max: 2, step: 0.1 }, // breath, chimney smoke, steam, falling leaves, splashes, dust and sparks, 0 = none; only with Graphics: beautiful

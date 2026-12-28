@@ -11,6 +11,7 @@ import { paintRide } from './rideart.js';
 import { paintGlen } from './glenart.js';
 import { paintSites } from './sitesart.js';
 import { paintPlaces } from './placesart.js';
+import { paintPhoenix } from './phoenixart.js';
 import { paintMoher, paintTuft, paintStrata } from './moherart.js';
 import { paintTrips, paintTaverns } from './tripart.js';
 import { relief, rough, glow, grey } from './relief.js';
@@ -18,9 +19,9 @@ export const S = 512;
 export const L = {
   white: 0, kenney: 1, brickBay: 2, brickBay2: 3, renderBay: 4, shop: 5, door: 6, pub: 7, granite: 8, portland: 9, classicBay: 10,
   slate: 11, cobble: 12, paving: 13, asphalt: 14, grass: 15, brick: 16, gothic: 17, signs: 18, rubble: 19, copper: 20, wood: 21, gravel: 22, info: 23,
-  leaves: 24, railing: 25, flowers: 26, bunting: 27, signs2: 28, autumn: 29, fallen: 30, fans: 31, croke: 32, sea: 33, town: 34, pubs: 35, pubart: 36, books: 37, decor: 38, vellum: 39, plank: 40, names: 41, goods: 42, chalk: 43, photo: 44, trips: 45, tuft: 46, heath: 47, taverns: 48, ride: 49, glen: 50, moher: 51, strata: 52, sites: 53, places: 54,
+  leaves: 24, railing: 25, flowers: 26, bunting: 27, signs2: 28, autumn: 29, fallen: 30, fans: 31, croke: 32, sea: 33, town: 34, pubs: 35, pubart: 36, books: 37, decor: 38, vellum: 39, plank: 40, names: 41, goods: 42, chalk: 43, photo: 44, trips: 45, tuft: 46, heath: 47, taverns: 48, ride: 49, glen: 50, moher: 51, strata: 52, sites: 53, places: 54, phoenix: 55,
 };
-const N = 55;
+const N = 56;
 
 function cv() { const c = document.createElement('canvas'); c.width = c.height = S; return c; }
 function finish(colorC, maskC) { // mask: white where tinted
@@ -337,7 +338,7 @@ export function buildTextures(kenneyImg) {
   layers[L.photo] = paintLayer(cv); // what hands have written and one photo (morning.js)
   layers[L.chalk] = paintChalk(cv, S, rng(1916)); // the bakery on the quays
   { const c = cv(), g = c.getContext('2d'), q = rng(1235); g.fillStyle = '#c9c9c4'; g.fillRect(0, 0, S, S); for (let i = 0; i < 24000; i++) { const v = q(); g.fillStyle = v > 0.5 ? `rgba(255,255,250,${0.3 * q()})` : `rgba(60,55,45,${0.24 * q()})`; g.fillRect(q() * S, q() * S, 1.5 + q() * 2, 2 + q() * 5); } const m = cv(), h = m.getContext('2d'); h.fillStyle = '#fff'; h.fillRect(0, 0, S, S); layers[L.heath] = finish(c, m); } // short grass, sand, earth: the colour comes from the Builder
-  layers[L.glen] = paintGlen(cv); layers[L.moher] = paintMoher(cv); layers[L.sites] = paintSites(cv); layers[L.places] = paintPlaces(cv); layers[L.tuft] = paintTuft(cv); layers[L.strata] = finish(...paintStrata(cv)); layers[L.ride] = paintRide(cv); layers[L.taverns] = paintTaverns(cv); layers[L.trips] = paintTrips(cv); // the day trips
+  layers[L.glen] = paintGlen(cv); layers[L.moher] = paintMoher(cv); layers[L.phoenix] = paintPhoenix(cv); layers[L.sites] = paintSites(cv); layers[L.places] = paintPlaces(cv); layers[L.tuft] = paintTuft(cv); layers[L.strata] = finish(...paintStrata(cv)); layers[L.ride] = paintRide(cv); layers[L.taverns] = paintTaverns(cv); layers[L.trips] = paintTrips(cv); // the day trips
   if (layers.length !== N) console.warn('layers', layers.length);
   return layers;
 }

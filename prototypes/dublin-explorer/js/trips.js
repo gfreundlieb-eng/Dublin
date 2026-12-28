@@ -15,6 +15,8 @@ import { ROOMS, finds } from './roomlore.js';
 import './triplore.js';
 import './glenlore.js';
 import './moherlore.js';
+import './phoenixlore.js';
+import { ParkDay } from './parkday.js';
 import { Harbour } from './harbour.js';
 import { Journey } from './journey.js';
 import { rideUV } from './rideart.js';
@@ -32,7 +34,7 @@ const WALL = [-2.1, 6.5], SILL = [-4.16, 6.5]; // the poster and the shelf under
 const ORDER = ['howth', 'glendalough', 'moher'], NAMES = { howth: 'Howth', glendalough: 'Glendalough', moher: 'the Cliffs of Moher' };
 export class Trips {
   /** ui: the helpers of inside.js; also sights() = [visited, all]. */
-  constructor(ui, inside) { this.ui = ui; this.inside = inside; this.key = ''; this.meshes = []; this.harbour = new Harbour(this); this.journey = new Journey(this); this.comfort = new Comforts(this); this.side = new Seatside(this); this.visits = new Visits(this); this.west = new Westward(this); }
+  constructor(ui, inside) { this.ui = ui; this.inside = inside; this.key = ''; this.meshes = []; this.harbour = new Harbour(this); this.journey = new Journey(this); this.comfort = new Comforts(this); this.side = new Seatside(this); this.visits = new Visits(this); this.west = new Westward(this); this.park = new ParkDay(this); }
   get st() { const S = this.ui.S(); return S.trips = S.trips || {}; }
   /** So many sights one has to know before this trip; the first is Howth. */
   needs(id) { const { trips_need: a, trips_step: b } = this.ui.tune; return a ? Math.min(this.ui.sights()[1], a + b * ORDER.indexOf(id)) : 0; }
@@ -60,7 +62,7 @@ export class Trips {
   }
   ride(id) { const k = id === 'howth' ? 'went' : 'went_' + id; this.st[k] = (this.st[k] || 0) + 1; this.journey.home = false; if (id === 'howth') this.ui.sound.play('train', 0.8); this.ui.go({ howth: 'howth', moher: 'coach' }[id] || 'bus'); }
   /** Just arrived. */
-  arrived(id) { if (id === 'moher') return this.ui.toast(this.st.went_moher > 1 ? '🌅 The Cliffs of Moher again! Hold on to your hat.' : '🌅 Doolin, on the Atlantic. The path along the cliffs begins at the end of the street. Follow the lanterns, and be at the last bench when the sun goes down!', 6200); if (id !== 'howth') return this.ui.toast(this.st.went_glendalough > 1 ? '⛰️ Glendalough again! The valley has been waiting for you.' : '⛰️ Glendalough. Four o\'clock in December: the sun goes down behind the Upper Lake. Follow the lanterns!', 5200); const n = this.st.went; this.ui.toast(n > 1 ? '🚆 Howth again! The sea looks different every time.' : '🚆 Half an hour later: Howth, the end of the line. In December the sun goes down at four. Look at that sky!', 5200); }
+  arrived(id) { if (id === 'phoenix') return this.park.arrived(); if (id === 'moher') return this.ui.toast(this.st.went_moher > 1 ? '🌅 The Cliffs of Moher again! Hold on to your hat.' : '🌅 Doolin, on the Atlantic. The path along the cliffs begins at the end of the street. Follow the lanterns, and be at the last bench when the sun goes down!', 6200); if (id !== 'howth') return this.ui.toast(this.st.went_glendalough > 1 ? '⛰️ Glendalough again! The valley has been waiting for you.' : '⛰️ Glendalough. Four o\'clock in December: the sun goes down behind the Upper Lake. Follow the lanterns!', 5200); const n = this.st.went; this.ui.toast(n > 1 ? '🚆 Howth again! The sea looks different every time.' : '🚆 Half an hour later: Howth, the end of the line. In December the sun goes down at four. Look at that sky!', 5200); }
 
   // ---------------------------------------------------------------- things in Howth
   /** A picture was taken; seen(x, y, z) = is this place in it? small = a canvas with the picture. */
@@ -74,7 +76,7 @@ export class Trips {
     openModal(`${head('🪨', 'Choose a stone', 'The little beach')}<div class="body"><p>The sea has polished these stones for thousands of years. One of them can come home with you. Which one?</p><div class="btnrow" style="flex-direction:column;align-items:stretch">${Object.entries(STONES).map(([n, [col, t, d]]) => `<button class="btn sec" data-n="${n}" style="display:flex;align-items:center;gap:12px;text-align:left"><i style="flex:none;width:42px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff9,${col} 55%)${n === 'round' ? ';border:3px solid #f4f1e8;outline:3px solid ' + col : ''}"></i><span><b>${esc(t)}</b><br><small>${esc(d)}</small></span></button>`).join('')}</div><p class="small">One stone out of three: the round<b>est</b>, the green<b>est</b>, the smooth<b>est</b>.</p></div>`, c => c.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { this.st.stone = b.dataset.n; const S = this.ui.S(); (S.rooms.howth = S.rooms.howth || {}).stone = 1; const p = this.gain(); sound.play('found', 0.5); closeModal(); this.ui.toast(`🪨 It feels cold and heavy in your pocket. It will look good on the window sill in the hostel.${p}`, 5200); }));
   }
   /** Something was found: the packed lunch is a meal. */
-  found(id, k) { const P = this.ui.purse(); if (id === 'glendalough' && k === 'ranger') setTimeout(() => this.ui.toast('📗 Aisling is looking for something in her pocket. Talk to her again!', 4600), 2500); if (id === 'howth' && k === 'lunch') P.pay({ id: 'packed', cents: 0, kind: 'meal', say: 'a packed lunch from Sophie' }); }
+  found(id, k) { if (id === 'phoenix') this.park.found(k); const P = this.ui.purse(); if (id === 'glendalough' && k === 'ranger') setTimeout(() => this.ui.toast('📗 Aisling is looking for something in her pocket. Talk to her again!', 4600), 2500); if (id === 'howth' && k === 'lunch') P.pay({ id: 'packed', cents: 0, kind: 'meal', say: 'a packed lunch from Sophie' }); }
 
   // ---------------------------------------------------------------- in the lounge
   build() {
@@ -93,10 +95,10 @@ export class Trips {
   spot(room, p, reach) {
     if (room.seats) { const on = this.comfort.seat, near = room.spots.some(s => { const d = Math.hypot(s.pos[0] - p[0], s.pos[1] - p[2]); return on ? d < 0.3 || d < 1.7 && !this.inside.has(room.id, s.id) : d < 0.9; }); return (!near || this.side.hot) && (on || this.comfort.free(room, p)) ? { id: 'tSeat' } : null; }
     const d = s => Math.hypot(s.pos[0] - p[0], s.pos[1] - p[2]), s = this.places(room).sort((a, b) => d(a) - d(b))[0]; return s && d(s) < Math.min(1.6, reach) ? { id: s.id } : null; }
-  what(id) { return this.visits.what(id, this.inside.id) || this.known(id); }
+  what(id) { return this.inside.id === 'phoenix' && this.park.what(id) || this.visits.what(id, this.inside.id) || this.known(id); }
   known(id) { return id === 'tSeat' ? this.comfort.seat ? this.side.label() : '🪑 Sit down' : id === 'tPoster' ? '🎒 Look at the poster: Day trips' : id === 'tCard' ? '🏞️ Read your postcard' : this.comfort.what(id, this.inside.id) || this.west.what(id, this.inside.id); }
   marks(room, p) { return this.places(room).map(s => ({ key: s.id, x: s.at[0], y: s.at[1], z: s.at[2], cls: 'mk', icon: s.icon, label: '', d: Math.hypot(s.pos[0] - p[0], s.pos[1] - p[2]) })); }
-  note() { return this.harbourPage() + this.valleyPage() + this.west.page(this.ui.esc, `${this.inside.count('moher')}/${finds('moher').length}`); }
+  note() { return this.harbourPage() + this.valleyPage() + this.west.page(this.ui.esc, `${this.inside.count('moher')}/${finds('moher').length}`) + this.park.page(); }
   valleyPage() { const { esc } = this.ui, t = this.st; if (!t.went_glendalough) return ''; const small = [t.hum && '🎵 I know what the driver hums.', t.bread && '🥪 Breda makes the best sandwiches.', t.flock && '🐑 Sheep like polite people.', t.bird && '🐦 A blackbird sat on my head.', t.skim && `🪨 My best stone: ${t.skim} jumps.`, ...this.comfort.small(), ...this.side.small(), ...this.visits.small()].filter(Boolean); return `<div class="note"><h3>⛰️ Glendalough (${this.inside.count('glendalough')}/${finds('glendalough').length})</h3>${small.length ? `<p>${small.join('<br>')}</p>` : ''}<p class="mine"><b>Dublin English</b><br>${['ranger', 'walker'].filter(k => this.inside.has('glendalough', k)).map(k => ROOMS.glendalough.spots[k]).map(s => `${esc(s.phrase)} = ${esc(s.means)}`).join('<br>') || 'Talk to the people in the valley.'}</p>${this.comfort.page()}</div>`; }
   harbourPage() { const { esc } = this.ui, t = this.st, n = this.inside.count('howth'); if (!t.went) return ''; const all = finds('howth').length, small = [t.cat && '🐈 Skipper the cat has had her fish.', t.knot && '🪢 I can tie a bowline.', t.card && '🏞️ My postcard hangs in the hostel.', t.rug && '💤 Sophie slept all the way home.'].filter(Boolean); return `<div class="note"><h3>🌊 Howth (${n}/${all})</h3>${t.seal ? `<img src="${t.seal}" alt="Your photo of a seal in the harbour" style="width:100%;max-width:300px;border:6px solid #fff;box-shadow:0 2px 8px #0004;transform:rotate(-1.2deg)">` : ''}${t.stone ? `<p>My stone from the beach is ${esc(STONES[t.stone][2])}.</p>` : ''}${small.length ? `<p>${small.join('<br>')}</p>` : ''}<p class="mine"><b>Dublin English</b><br>${['fisher', 'pup', 'walker'].filter(k => this.inside.has('howth', k)).map(k => ROOMS.howth.spots[k]).map(s => `${esc(s.phrase)} = ${esc(s.means)}`).join('<br>') || 'Talk to the people in Howth.'}</p></div>`; }
 }
