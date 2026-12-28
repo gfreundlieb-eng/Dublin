@@ -284,11 +284,22 @@ export const SIGHTS = {
     ],
     facts: ["The shell is the sign of Saint James.", "Irish pilgrims started their journey to Spain near St James's Gate.", "Today you can get a pilgrim passport at St James's Church."],
     check: { q: "Where do the pilgrims with the shell want to go?", a: ["To Santiago de Compostela in Spain", "To the Cliffs of Moher", "To the Guinness Storehouse"], correct: 0 },
+  },  kilmainham: {
+    title: "Kilmainham Gaol", irish: "Príosún Chill Mhaighneann", icon: '🗝️',
+    text: [
+      "“Gaol” is an old way to write “jail”, and you say it the same way. This grey prison opened in 1796. Look up: over the door there are [[snakes]] in [[chains]]. They show that evil is locked up here.",
+      "Most of the prisoners were poor. Some had only stolen bread. During the [[Great Famine]] the cells were full of hungry people, and there were children among them.",
+      "Many people who fought for a free Ireland were here, too: Anne Devlin, who did not betray Robert Emmet, and the leaders of the Easter Rising. Fourteen of them were shot in the yard in May 1916.",
+      "The gaol was closed in 1924 and nearly fell down. In 1960, [[volunteers]] began to repair it in their free time. Today it is one of the most important museums in Ireland. Go inside: Orla, the guide, needs your help!",
+    ],
+    facts: ["Kilmainham Gaol opened in 1796 and closed in 1924.", "Fourteen men were shot here after the Easter Rising of 1916.", "Volunteers began to repair the building in 1960."],
+    check: { q: "Who saved the old prison?", a: ["The last prisoners", "Volunteers who repaired it", "A rich king"], correct: 1 },
   },
+
 };
 
 export const GLOSSARY = {
-  "granite": "Granit", "spire": "Turmspitze", "rising": "Aufstand", "trial": "Gerichtsverhandlung", "hanged": "gehängt", "shells": "Muscheln", "pilgrims": "Pilger", "grave": "Grab", "journey": "Reise", "stamp": "Stempel",
+  "snakes": "Schlangen", "chains": "Ketten", "volunteers": "Freiwillige", "Great Famine": "Große Hungersnot", "guard": "Wächter", "locked up": "eingesperrt", "corridor": "Flur", "chapel": "Kapelle", "granite": "Granit", "spire": "Turmspitze", "rising": "Aufstand", "trial": "Gerichtsverhandlung", "hanged": "gehängt", "shells": "Muscheln", "pilgrims": "Pilger", "grave": "Grab", "journey": "Reise", "stamp": "Stempel",
   "died": "starben", "freedom": "Freiheit", "cross": "Kreuz", "statue": "Statue", "legend": "Sage", "swans": "Schwäne",
   "aunts": "Tanten", "short story": "Kurzgeschichte", "architect": "Architekt", "designed": "entwarf", "Bloomsday": "Bloomsday (Feiertag zu Ehren von James Joyce)",
   "army": "Armee", "yard": "Hof", "arches": "Bögen", "barracks": "Kaserne", "furniture": "Möbel",
@@ -340,6 +351,7 @@ export const TOURISTS = [
   { id: 't25', name: 'Aylin', from: 'Turkey', at: 'garden', about: 'garden', look: 'f', q: "Why are there swans and children on that statue?", a: ["The children worked in a zoo.", "The swans lived in the pool.", "It's an old legend: the Children of Lir became swans for 900 years."], correct: 2, thanks: "900 years! And I hate waiting for the bus. Teşekkürler – thank you!" },
   { id: 't26', name: 'Mateo', from: 'Argentina', at: 'emmet', about: 'emmet', look: 'm', q: "There is a stone for Robert Emmet behind the fence. What did he do?", a: ["He built this church.", "He led a rising against the British in 1803.", "He was the first president of Ireland."], correct: 1, thanks: "In 1803! And he was only 25. ¡Gracias – thank you!" },
   { id: 't27', name: 'Ania', from: 'Poland', at: 'camino', about: 'camino', look: 'f', q: "I can see yellow shells everywhere. Is there a beach near here?", a: ["No, the shell is the sign of the pilgrims to Santiago.", "Yes, it is behind the church.", "No, a fish shop put them there."], correct: 0, thanks: "So no beach, but a way to Spain! Dziękuję – thank you!" },
+  { id: 't28', name: 'Jonas', from: 'Denmark', at: 'kilmainham', about: 'kilmainham', look: 'm', q: "My map says “gaol”. I can't find that word in my school book. What is it?", a: ["It is a goal, like in football.", "It is an old word for a jail. You say it the same way.", "It is an Irish kind of coal."], correct: 1, thanks: "So it's a prison, not a football ground! Tak – thank you!" },
 ];
 
 export const QUIZ = [
@@ -373,6 +385,7 @@ export const QUIZ = [
   { q: "When did the Garden of Remembrance open?", a: ["In 1702", "In 1845", "In 1966", "In 2003"], c: 2, s: 'garden' },
   { q: "What happened to Robert Emmet in Thomas Street?", a: ["He was hanged there in 1803.", "He opened a market there.", "He was born there.", "He met the king there."], c: 0, s: 'emmet' },
   { q: "Which sign do the pilgrims to Santiago follow?", a: ["A harp", "A shamrock", "A crown", "A shell"], c: 3, s: 'camino' },
+  { q: "What happened in the yard of Kilmainham Gaol in May 1916?", a: ["A museum was opened.", "Prisoners escaped.", "A film was made.", "Leaders of the Easter Rising were shot."], c: 3, s: 'kilmainham' },
 ];
 
 export const POSTCARD = {

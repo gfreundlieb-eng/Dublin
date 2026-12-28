@@ -108,10 +108,11 @@ export const BREWHOUSE = { at: [-1000.5, 295.6], yaw: Math.PI, box: [-12.5, 12.5
 export const STJAMES = { at: [-1035, 296.2], yaw: Math.PI + 0.026, box: [-14, 14, -31, 0] };
 export const SPIRE_CHURCH = { at: [-1052, 276.4], yaw: 0.026, box: [-13, 13, -28, 0] };
 export const LAPS = [-1125, 288.4];
+export const KILMAINHAM = { at: [-1168, 289.55], yaw: Math.PI / 2, box: [-21, 21, -31, 0] }; // js/gaolhouse.js
 export const POOLBEG = [[590, 62], [607, 108]];
 const plot = ({ at: [x, z], yaw, box: [a, e, p, q] }) => [[a, q], [e, q], [e, p], [a, p]].map(([u, v]) => [x + u * Math.cos(yaw) + v * Math.sin(yaw), z - u * Math.sin(yaw) + v * Math.cos(yaw)]);
 export const LANES = [WINETAVERN, MOORE];
-export const PLOTS = [...[CHRIST, DUBLINIA, WINDMILL, PARK, CUSTOM, BARRACKS, JOYCE, HEUSTON, BREWERY, GARDEN, AUDOEN, MICHAN, ABBEY, ARCADE, MOLI, JOHNS, LIBERTY, CATHERINE, BREWHOUSE, STJAMES, SPIRE_CHURCH].map(plot), ...LANES.map(({ pts: [a, e], cw, pw }) => { const h = cw / 2 + pw + 0.1, l = Math.hypot(e[0] - a[0], e[1] - a[1]), n = [(e[1] - a[1]) / l * h, -(e[0] - a[0]) / l * h]; return [[a[0] + n[0], a[1] + n[1]], [e[0] + n[0], e[1] + n[1]], [e[0] - n[0], e[1] - n[1]], [a[0] - n[0], a[1] - n[1]]]; })];
+export const PLOTS = [...[CHRIST, DUBLINIA, WINDMILL, PARK, CUSTOM, BARRACKS, JOYCE, HEUSTON, BREWERY, GARDEN, AUDOEN, MICHAN, ABBEY, ARCADE, MOLI, JOHNS, LIBERTY, CATHERINE, BREWHOUSE, STJAMES, SPIRE_CHURCH, KILMAINHAM].map(plot), ...LANES.map(({ pts: [a, e], cw, pw }) => { const h = cw / 2 + pw + 0.1, l = Math.hypot(e[0] - a[0], e[1] - a[1]), n = [(e[1] - a[1]) / l * h, -(e[0] - a[0]) / l * h]; return [[a[0] + n[0], a[1] + n[1]], [e[0] + n[0], e[1] + n[1]], [e[0] - n[0], e[1] - n[1]], [a[0] - n[0], a[1] - n[1]]]; })];
 
 // Stephen's Green Shopping Centre (js/mall.js) stands west of the Green; the houses north of this z make room for it
 export const MALL = 398;
@@ -184,6 +185,7 @@ export const STATIONS = [
   { id: 'garden', pos: [-69.7, -250.6], look: [-78, -255], title: 'The Garden of Remembrance' },
   { id: 'emmet', pos: [-899.5, 292.6], look: [-905, 299], title: "St Catherine's and Robert Emmet" },
   { id: 'camino', pos: [-1029, 294.6], look: [-1035, 301], title: "St James's Church and the Camino" },
+  { id: 'kilmainham', pos: [-1178.4, 286], look: [-1183, 289.55], title: 'Kilmainham Gaol' },
 ];
 
 // Pubs with a front of their own (js/pubs.js). on + take = they stand where the houses of that street at these points would be;

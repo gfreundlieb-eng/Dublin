@@ -25,6 +25,7 @@ import { dress, GARDA } from './outfits.js';
 import { envFor } from './evening.js';
 import { rng } from './math.js';
 import { goods, board, sheep } from './shops.js';
+import { GAOL_SIZE, GAOL_HALL } from './gaolhouse.js';
 
 const LIT = C('#fff3c4'), ROOM = C('#ffcc80'), GOLD = C('#d9ae45', 0.5), BRASS = C('#c99a3c', 0.55), DARK = C('#1b1411'), OAK = C('#6b4326'), SHINE = [255, 255, 255, 0], CREAM = C('#efe3c4'), STONE = C('#cfc8b8'), UV = [[0, 1], [1, 1], [1, 0], [0, 0]], PI = Math.PI;
 const mix = (a, b, t) => a + (b - a) * t;
@@ -43,6 +44,8 @@ class Room {
   /** Tools for a wall, looking into the room: u to the right, v towards the middle. n is far from the door, s the door side, w left, e right. */
   wall(side, solid) { const { w, d } = this, [x, z, yaw, len] = { n: [0, -d / 2, 0, w], s: [0, d / 2, PI, w], w: [-w / 2, 0, PI / 2, d], e: [w / 2, 0, -PI / 2, d] }[side], k = kit(solid ? this.b : this.s, x, z, yaw); k.len = len; return k; }
   close(x, z, w, d, h = 1) { this.grid.fillPoly(this.rect(x, z, w, d), k => { this.grid.walk[k] = 0; this.grid.tall[k] = Math.max(this.grid.tall[k], h > 1.9 ? Math.ceil(h) : 0); }); }
+  /** The same for a place given by the tools of a wall. */
+  shutAt(k, u, v, r) { const p = k.P(u, 0, v); this.shut(p[0], p[2], r); }
   shut(x, z, r) { this.grid.fillCircle(x, z, r, k => this.grid.walk[k] = 0); }
   floor(layer, col, su, sv = su) { const { w, d } = this, p = [[-w / 2, d / 2], [w / 2, d / 2], [w / 2, -d / 2], [-w / 2, -d / 2]]; this.s.quad(...p.map(([x, z]) => [x, 0, z]), p.map(([x, z]) => [x / su, z / sv]), layer, col, [0, 1, 0]); }
   mat(x, z, w, d, y, layer, col, su = 1, sv = su) { const p = [[x - w / 2, z + d / 2], [x + w / 2, z + d / 2], [x + w / 2, z - d / 2], [x - w / 2, z - d / 2]]; this.s.quad(...p.map(([a, c]) => [a, y, c]), p.map(([a, c]) => [a / su, c / sv]), layer, col, [0, 1, 0]); }
@@ -301,6 +304,7 @@ function cell(m) {
   { const q = m.wall('n', true); q.box(0.6, 2.2, 0, 0.98, 0, 0.55, L.wood, OAK); q.box(1.1, 1.5, 0.98, 1.3, 0.15, 0.4, L.white, C('#26282f', 0.3)); m.pic(m.wall('n'), 2, -1.9, -1.1, 1.5, 2.3); m.cup(0.95, 0.98, -d / 2 + 0.3); } m.b.cyl(-w / 2 + 0.45, d / 2 - 0.5, 0, 0.3, 0.13, 0.17, 14, L.white, grey);
   m.stand(-0.25, z - 0.75, 0, 'talk', { ...GARDA, body: 'm', skin: '#e8b896', beard: true, prop: 'cup' }); m.pendant(0, 0.5, 2.3, C('#5d6a62'), 0.7); m.light(0, 2.4, -2.3, 0.5); m.murmur = 0; m.quiet = true;
 }
+Object.assign(SIZE, GAOL_SIZE); Object.assign(HALL, GAOL_HALL); // the old prison, last in the list so that the other rooms keep their people
 SIZE.dart = CAR; HALL.dart = m => carriage(m, MISSION.steps[0].look); SIZE.bus = COACH; HALL.bus = coach; SIZE.coach = COACH; HALL.coach = coach;
 const TRIP = { howth: Howth, glendalough: Glendalough, moher: Moher, phoenix: Phoenix }; // whole landscapes, for the day trips
 export const ROOM_IDS = [...Object.keys(PUB), ...Object.keys(SIZE)].filter(id => id !== 'dart' && id !== 'bus' && id !== 'coach'); // the way home is no house
