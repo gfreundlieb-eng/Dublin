@@ -109,10 +109,20 @@ export const STJAMES = { at: [-1035, 296.2], yaw: Math.PI + 0.026, box: [-14, 14
 export const SPIRE_CHURCH = { at: [-1052, 276.4], yaw: 0.026, box: [-13, 13, -28, 0] };
 export const LAPS = [-1125, 288.4];
 export const KILMAINHAM = { at: [-1168, 289.55], yaw: Math.PI / 2, box: [-21, 21, -31, 0] }; // js/gaolhouse.js
+// The quays (js/riverside.js), from west to east; the first three on the south side
+export const ADAM = { at: [-596, 147.7], yaw: Math.PI + 0.035, box: [-9, 9, -24, 0] };
+export const WOODQUAY = { at: [-480, 144.0], yaw: Math.PI - 0.1537, box: [-20, 20, -30, 0] };
+export const SUNLIGHT = { at: [-347.8, 122.0], yaw: Math.PI - 0.082, box: [-6, 6, -12, 0] };
+export const BELL = { at: [255.75, -13.35], yaw: Math.PI, box: [-5.7, 5.7, -8.5, 0] };
+export const WINDING = { at: [-172.6, 54.5], yaw: 0.166, box: [-4.2, 4.2, -11, 0] };
+export const LIBERTYHALL = { at: [99.8, -60.8], yaw: 0.155, box: [-11, 11, -18, 0] };
+export const CONVENTION = { at: [330.4, -72], yaw: 0.008, box: [-17.2, 17.2, -24, 0] };
+export const CLEAR = [[-171, 68], [-168, 72]]; // no trees here: one is to see the bookshop
+export const QUAY_HOUSES = [-1195, [148, 108]]; // where the quays have houses of their own: from here in the west to there in the east (north, south)
 export const POOLBEG = [[590, 62], [607, 108]];
 const plot = ({ at: [x, z], yaw, box: [a, e, p, q] }) => [[a, q], [e, q], [e, p], [a, p]].map(([u, v]) => [x + u * Math.cos(yaw) + v * Math.sin(yaw), z - u * Math.sin(yaw) + v * Math.cos(yaw)]);
 export const LANES = [WINETAVERN, MOORE];
-export const PLOTS = [...[CHRIST, DUBLINIA, WINDMILL, PARK, CUSTOM, BARRACKS, JOYCE, HEUSTON, BREWERY, GARDEN, AUDOEN, MICHAN, ABBEY, ARCADE, MOLI, JOHNS, LIBERTY, CATHERINE, BREWHOUSE, STJAMES, SPIRE_CHURCH, KILMAINHAM].map(plot), ...LANES.map(({ pts: [a, e], cw, pw }) => { const h = cw / 2 + pw + 0.1, l = Math.hypot(e[0] - a[0], e[1] - a[1]), n = [(e[1] - a[1]) / l * h, -(e[0] - a[0]) / l * h]; return [[a[0] + n[0], a[1] + n[1]], [e[0] + n[0], e[1] + n[1]], [e[0] - n[0], e[1] - n[1]], [a[0] - n[0], a[1] - n[1]]]; })];
+export const PLOTS = [...[CHRIST, DUBLINIA, WINDMILL, PARK, CUSTOM, BARRACKS, JOYCE, HEUSTON, BREWERY, GARDEN, AUDOEN, MICHAN, ABBEY, ARCADE, MOLI, JOHNS, LIBERTY, CATHERINE, BREWHOUSE, STJAMES, SPIRE_CHURCH, KILMAINHAM, ADAM, WOODQUAY, SUNLIGHT, BELL, WINDING, LIBERTYHALL, CONVENTION].map(plot), ...LANES.map(({ pts: [a, e], cw, pw }) => { const h = cw / 2 + pw + 0.1, l = Math.hypot(e[0] - a[0], e[1] - a[1]), n = [(e[1] - a[1]) / l * h, -(e[0] - a[0]) / l * h]; return [[a[0] + n[0], a[1] + n[1]], [e[0] + n[0], e[1] + n[1]], [e[0] - n[0], e[1] - n[1]], [a[0] - n[0], a[1] - n[1]]]; })];
 
 // Stephen's Green Shopping Centre (js/mall.js) stands west of the Green; the houses north of this z make room for it
 export const MALL = 398;

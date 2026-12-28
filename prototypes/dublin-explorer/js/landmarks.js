@@ -302,6 +302,15 @@ export function buildLandmarks(b, g, W, kenney, R) {
 }
 function shrink(pts) { const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cz = pts.reduce((a, p) => a + p[1], 0) / pts.length; return pts.map(([x, z]) => [x + Math.sign(cx - x) * 0.4, z + Math.sign(cz - z) * 0.4]); }
 
+/** The three arches of a stone bridge: half as wide as r, h above the water at y. */
+export const ARCH = { r: 3.9, h: 2.2, y: -2.4 };
+const n0 = (br, i) => br.n[i];
+/** A piece of the side of a stone bridge, open where an arch is. */
+function stoneFace(b, br, pt, prof, s0, s1, sgn) {
+  const low = s => { const d = Math.abs(s - Math.max(-9, Math.min(9, Math.round(s / 9) * 9))); return d < ARCH.r ? ARCH.y + ARCH.h * Math.sqrt(1 - (d / ARCH.r) ** 2) : ARCH.y - 0.5; }, n = 5, GR = C('#b0aba1');
+  for (let i = 0; i < n; i++) { const a = s0 + (s1 - s0) * i / n, e = s0 + (s1 - s0) * (i + 1) / n, p = pt(a, sgn * br.w), q = pt(e, sgn * br.w), ya = low(a), ye = low(e), ta = prof(a) + 0.12, te = prof(e) + 0.12, uv = (s, y) => [s / 1.5, -y / 1.5], A = [p[0], ya, p[1]], B = [q[0], ye, q[1]], E = [q[0], te, q[1]], F = [p[0], ta, p[1]];
+    if (sgn > 0) b.quad(A, B, E, F, [uv(a, ya), uv(e, ye), uv(e, te), uv(a, ta)], L.granite, GR); else b.quad(B, A, F, E, [uv(e, ye), uv(a, ya), uv(a, ta), uv(e, te)], L.granite, GR); }
+}
 function buildBridge(b, br) {
   const { c, t, n, len, w, kind } = br; b.at(c[0], c[1]);
   const pt = (s, u) => [c[0] + n[0] * s + t[0] * u, c[1] + n[1] * s + t[1] * u]; // s across river (north +), u along river
@@ -320,9 +329,10 @@ function buildBridge(b, br) {
       else b.quad([a2[0], y0 + 0.13, a2[1]], [b2[0], y1 + 0.13, b2[1]], [b1[0], y1 + 0.13, b1[1]], [a1[0], y0 + 0.13, a1[1]], [[0, 0], [1, 0], [1, 1], [0, 1]], L.paving, WHITE); }
     for (const sgn of [-1, 1]) {
       const p0 = pt(s0, sgn * w), p1 = pt(s1, sgn * w); const bot = kind === 'stone' ? -2.4 : y0 - 0.5, bot1 = kind === 'stone' ? -2.4 : y1 - 0.5;
+      if (kind === 'stone' && br.over(...pt((s0 + s1) / 2, sgn * w))) stoneFace(b, br, pt, prof, s0, s1, sgn); else {
       const lay = kind === 'stone' ? L.granite : L.white, col = kind === 'stone' ? C('#b0aba1') : kind === 'hapenny' ? IRON : C('#e6e8ea', 0.3);
       if (sgn > 0) b.quad([p0[0], bot, p0[1]], [p1[0], bot1, p1[1]], [p1[0], y1 + 0.12, p1[1]], [p0[0], y0 + 0.12, p0[1]], [[0, 1], [1, 1], [1, 0], [0, 0]], lay, col);
-      else b.quad([p1[0], bot1, p1[1]], [p0[0], bot, p0[1]], [p0[0], y0 + 0.12, p0[1]], [p1[0], y1 + 0.12, p1[1]], [[0, 1], [1, 1], [1, 0], [0, 0]], lay, col);
+      else b.quad([p1[0], bot1, p1[1]], [p0[0], bot, p0[1]], [p0[0], y0 + 0.12, p0[1]], [p1[0], y1 + 0.12, p1[1]], [[0, 1], [1, 1], [1, 0], [0, 0]], lay, col); }
       if (!br.over(...pt((s0 + s1) / 2, sgn * w))) continue; // on the quay people walk past, so no wall there
       // parapet / railing
       if (kind === 'stone') { const q0 = pt(s0, sgn * (w + 0.5)), q1 = pt(s1, sgn * (w + 0.5));
@@ -332,13 +342,11 @@ function buildBridge(b, br) {
         b.quad([pp0[0], y0, pp0[1]], [pp1[0], y1, pp1[1]], [pp1[0], y1 + h, pp1[1]], [pp0[0], y0 + h, pp0[1]], [[0, 1], [len * 2 / N / 2.4, 1], [len * 2 / N / 2.4, 0], [0, 0]], lay2, kind === 'hapenny' ? IRON : C('#bfc5ca'), [t[0] * sgn, 0, t[1] * sgn]); }
     }
   }
-  if (kind === 'stone') { // fake arches on both faces
-    for (const sgn of [-1, 1]) for (const k of [-1, 0, 1]) {
-      const sc = k * 9, rr = 3.9; const pts = [];
-      for (let q = 0; q <= 10; q++) { const a = Math.PI * q / 10; pts.push([sc + Math.cos(a) * rr, -2.4 + Math.sin(a) * 2.2]); }
-      for (let q = 0; q < 10; q++) { const A = pts[q], B = pts[q + 1]; const pa = pt(A[0], sgn * (w + 0.03)), pb = pt(B[0], sgn * (w + 0.03));
-        b.tri([pt(sc, sgn * (w + 0.03))[0], -2.4, pt(sc, sgn * (w + 0.03))[1]], [pa[0], A[1], pa[1]], [pb[0], B[1], pb[1]], [[0, 0], [0, 0], [0, 0]], L.white, C('#2c2f30'), [t[0] * sgn, 0, t[1] * sgn]); }
-    }
+  if (kind === 'stone') { // the vaults under the bridge: open from one side to the other, boats go through (js/liffeyboat.js)
+    const n = 10, parts = Math.max(2, Math.round(w / 3)), DIM = C('#8f8b83');
+    for (const sc of [-9, 0, 9]) for (let q = 0; q < n; q++) { const p = i => { const a = Math.PI * i / n; return [sc + Math.cos(a) * ARCH.r, ARCH.y + Math.sin(a) * ARCH.h]; }, [sa, ya] = p(q), [sb, yb] = p(q + 1), m = Math.PI * (q + 0.5) / n, up = [-n0(br, 0) * Math.cos(m), -Math.sin(m), -n0(br, 1) * Math.cos(m)];
+      for (let k = 0; k < parts; k++) { const u0 = -w + 2 * w * k / parts, u1 = -w + 2 * w * (k + 1) / parts, [A, B, E, F] = [pt(sa, u0), pt(sa, u1), pt(sb, u1), pt(sb, u0)]; b.at(...A); b.quad([A[0], ya, A[1]], [B[0], ya, B[1]], [E[0], yb, E[1]], [F[0], yb, F[1]], [[u0 / 1.4, q * 0.6], [u1 / 1.4, q * 0.6], [u1 / 1.4, q * 0.6 + 0.6], [u0 / 1.4, q * 0.6 + 0.6]], L.granite, DIM, up); } }
+    b.at(c[0], c[1]);
     if (br.id === 'oconnellBridge') for (const s of [-6, -1, 4]) { const p = pt(s, 0); b.at(p[0], p[1]); b.cyl(p[0], p[1], 0.12, 0.6, 0.6, 0.5, 8, L.granite, GRAN); b.cyl(p[0], p[1], 0.6, 6.5, 0.12, 0.1, 6, L.white, C('#1f2a24', 0.3)); for (const a of [0, Math.PI]) { const q = [p[0] + t[0] * Math.cos(a) * 0.9, p[1] + t[1] * Math.cos(a) * 0.9]; b.block(q[0], q[1], 0.45, 0.45, 5.6, 6.2, 0, L.white, C('#fff1bd')); } }
   }
   if (kind === 'hapenny') {

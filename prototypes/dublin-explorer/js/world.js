@@ -11,6 +11,7 @@ import { buildSites, buildMarket } from './sites.js';
 import { buildPlaces } from './places.js';
 import { buildLiberties, libertyStalls } from './liberties.js';
 import { buildGaol } from './gaolhouse.js';
+import { buildRiverside } from './riverside.js';
 import { buildParkGate } from './parkgate.js';
 import { buildLandmarks } from './landmarks.js';
 import { BRIGHT_DOORS, terraceHouse } from './terrace.js';
@@ -327,6 +328,12 @@ export function buildWorld(r, kenney) {
     const R8 = rng(1875); for (const D of LAY.LANES) { const s = { ...D, pwL: D.pw, pwR: D.pw }; streets.push(s); markWalk(s); markRoad(s); for (const e of [1, -1]) { const from = D.side[e > 0 ? 0 : 1], line = offset(D.pts, e * (D.cw / 2 + D.pw + 0.12)), len = Math.min(lengthOf(line), D.until?.[e > 0 ? 0 : 1] ?? 1e9); if (from === null) continue; let d = from;
       while (d < len - 4.5) { const w = Math.min(6 + R8() * 3.5, len - d), A = along(line, d), B = along(line, d + w), dir = norm(B.p[0] - A.p[0], B.p[1] - A.p[1]), inward = [dir[1] * e, -dir[0] * e], box = q => [A.p, B.p, [B.p[0] + inward[0] * q, B.p[1] + inward[1] * q], [A.p[0] + inward[0] * q, A.p[1] + inward[1] * q]], deep = [12, 9, 7, 5, 3.5].find(q => g.free(shrinkPoly(box(q), 0.3))); if (!deep) { d += 1.5; continue; }
         const h = makeHouse(b, D.style, A.p, B.p, inward, deep, R8, kenney, D); g.occupy(box(deep), h); houses.push({ pts: box(deep), h, style: D.style }); d += w; } } } }
+  // ---------- the houses of the two quays: shops and front doors towards the river ----------
+  { const [xa, xb] = LAY.QUAY_HOUSES, far = rh + 14.55; for (let z = LAY.OLD_NORTH; z < LAY.BOUNDS.z1; z += 6) for (let x = LAY.BOUNDS.x0; x < 160; x += 6) if (riv.some(p => { const d = Math.hypot(p[0] - x - 3, p[1] - z - 3); return d > far - 6 && d < far + 20; }) && g.free([[x, z], [x + 6, z], [x + 6, z + 6], [x, z + 6]])) { early.add(x + ',' + z); split.add(z); }
+    const R9 = rng(1820); for (const s of quays) { const e = 1, line = offset(s.pts, s.cw / 2 + s.pwL + 0.05), len = lengthOf(line), end = xb[s.id === 'quayN' ? 0 : 1]; let d = 1;
+      while (d < len - 5) { const w = 6 + R9() * 4, A = along(line, d), B = along(line, d + w); if (!A || !B) break; if (Math.min(A.p[0], B.p[0]) < xa || Math.max(A.p[0], B.p[0]) > end) { d += 2; continue; }
+        const dir = norm(B.p[0] - A.p[0], B.p[1] - A.p[1]), inward = [dir[1] * e, -dir[0] * e], box = q => [A.p, B.p, [B.p[0] + inward[0] * q, B.p[1] + inward[1] * q], [A.p[0] + inward[0] * q, A.p[1] + inward[1] * q]], deep = [12, 9, 7, 5, 3.5].find(q => g.free(shrinkPoly(box(q), 0.3))); if (!deep) { d += 1; continue; }
+        const style = R9() < 0.72 ? 'georgian' : 'render', h = makeHouse(b, style, A.p, B.p, inward, deep, R9, kenney, s); g.occupy(box(deep), h); houses.push({ pts: box(deep), h, style }); d += w; } } }
   // ---------- filler blocks behind facades ----------
   const FS = 6, R0 = R;
   for (const [from, to, R] of [[LAY.OLD_NORTH, LAY.BOUNDS.z1, R0], [LAY.OLD_NORTH - FS * 40, LAY.OLD_NORTH, R5]]) for (let z = from; z < to; z += FS) {
@@ -346,7 +353,7 @@ export function buildWorld(r, kenney) {
   }
 
   for (const q of LAY.PLOTS) g.fillPoly(q, k => { g.occ[k] = 0; g.tall[k] = 0; });
-  buildSites(b, g, W, { tree, lamp, bench }, bridgeHeight); buildPlaces(b, g, W, { tree, lamp, bench }, bridgeHeight, d => along(LAY.STREETS[0].pts, d)); buildLiberties(b, g, W, { tree, lamp, bench }); buildGaol(b, g, W, { tree, lamp, bench }); buildParkGate(b, g, W, { tree, lamp });
+  buildSites(b, g, W, { tree, lamp, bench }, bridgeHeight); buildPlaces(b, g, W, { tree, lamp, bench }, bridgeHeight, d => along(LAY.STREETS[0].pts, d)); buildLiberties(b, g, W, { tree, lamp, bench }); buildGaol(b, g, W, { tree, lamp, bench }); buildRiverside(b, g, W, { tree, lamp, bench }); buildParkGate(b, g, W, { tree, lamp });
   // ---------- street furniture ----------
   const lampCol = C('#1f3b2e', 0.25);
   for (const s of streets) {
@@ -361,6 +368,7 @@ export function buildWorld(r, kenney) {
     }
   }
   // trees: O'Connell median, quays (north), College Green, parks
+  W.noTree.push(...LAY.CLEAR, ...W.stages.map(q => q.pos));
   const treeAt = (x, z, s = 1) => { if (!g.walkable(x, z)) return; if (W.noTree.some(q => Math.hypot(q[0] - x, q[1] - z) < 8)) return tree(new Builder(), x, z, s, R); tree(b, x, z, s, R); g.fillCircle(x, z, 0.4, k => g.walk[k] = 0); };
   { const s = LAY.STREETS[0]; const len = lengthOf(s.pts); for (let d = 26; d < len - 6; d += 15) { const A = along(s.pts, d); if (Math.hypot(A.p[0] - LAY.P.spire[0], A.p[1] - LAY.P.spire[1]) < 10) continue; if (Math.hypot(A.p[0] + 4, A.p[1] + 36) < 9) continue; if (Math.hypot(A.p[0] - LAY.P.gpo[0] - 25, A.p[1] - LAY.P.gpo[1]) < 10) continue; treeAt(A.p[0], A.p[1], 0.9); } }
   { const line = offset(riv, rh + 1.6); const len = lengthOf(line); for (let d = 10; d < len; d += 18) { const A = along(line, d); if (onBridge(A.p[0], A.p[1])) continue; if (A.p[0] < -500 || A.p[0] > 250) continue; treeAt(A.p[0], A.p[1], 1.1); } }
