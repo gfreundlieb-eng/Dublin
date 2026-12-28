@@ -15,6 +15,7 @@ import { buildRiverside } from './riverside.js';
 import { buildGreenside } from './greenside.js';
 import { buildEastside } from './eastside.js';
 import { buildTrail } from './trail.js';
+import { buildLast } from './lastgaps.js';
 import { buildParkGate } from './parkgate.js';
 import { buildLandmarks } from './landmarks.js';
 import { BRIGHT_DOORS, terraceHouse } from './terrace.js';
@@ -358,7 +359,7 @@ export function buildWorld(r, kenney) {
   }
 
   for (const q of LAY.PLOTS) g.fillPoly(q, k => { g.occ[k] = 0; g.tall[k] = 0; });
-  buildSites(b, g, W, { tree, lamp, bench }, bridgeHeight); buildPlaces(b, g, W, { tree, lamp, bench }, bridgeHeight, d => along(LAY.STREETS[0].pts, d)); buildLiberties(b, g, W, { tree, lamp, bench }); buildGaol(b, g, W, { tree, lamp, bench }); buildRiverside(b, g, W, { tree, lamp, bench }); buildGreenside(b, g, W, { tree, lamp, bench }); buildEastside(b, g, W, { tree, lamp, bench }); buildTrail(b, g, W, { tree, lamp, bench }); buildParkGate(b, g, W, { tree, lamp });
+  buildSites(b, g, W, { tree, lamp, bench }, bridgeHeight); buildPlaces(b, g, W, { tree, lamp, bench }, bridgeHeight, d => along(LAY.STREETS[0].pts, d)); buildLiberties(b, g, W, { tree, lamp, bench }); buildGaol(b, g, W, { tree, lamp, bench }); buildRiverside(b, g, W, { tree, lamp, bench }); buildGreenside(b, g, W, { tree, lamp, bench }); buildEastside(b, g, W, { tree, lamp, bench }); buildTrail(b, g, W, { tree, lamp, bench }); buildLast(b, g, W, { tree, lamp, bench }); buildParkGate(b, g, W, { tree, lamp });
   // ---------- street furniture ----------
   const lampCol = C('#1f3b2e', 0.25);
   for (const s of streets) {

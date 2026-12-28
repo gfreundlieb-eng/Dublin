@@ -159,11 +159,26 @@ export const STMARY = { at: [-162.9, -98], yaw: Math.PI / 2 + 0.0496, box: [-10,
 export const VOLTA = { at: [-148.4, -32], yaw: -Math.PI / 2 + 0.0496, box: [-6, 6, -11, 0] };
 export const CANAL = { at: [48, -329.2], yaw: 0.092, box: [-25, 25, -17, 0] };
 export const HILL = { at: [-26.3, -300.3], yaw: 0.537, box: [-10, 10, -8, 0] };
-export const CLEAR = [[-171, 68], [-168, 72], TONE.at, FATES.at, [-482, 456], LODGE.at, [191.5, 352]]; // no trees here: one is to see the bookshop
+// The last empty stretches (js/lastgaps.js); the Linesman stands at the river wall, the plate of Father Pat Noise on O'Connell Bridge
+export const CAPEL = { at: [-349.8, -45.6], yaw: 1.6234, box: [-9, 9, -11, 0] };
+export const READS = { at: [-336.1, 200.4], yaw: 1.6194, box: [-6, 6, -10, 0] };
+export const EARL = { at: [4, -181.6], yaw: -Math.PI / 2 + 0.0666 };
+export const TAILORS = { at: [-571.3, 305.8], yaw: 2.9997, box: [-12, 12, -17, 0] };
+export const MARKETS = { at: [-563.4, 539.8], yaw: 1.5441, box: [-13, 13, -12, 0] };
+export const CONCERT = { at: [145.6, 412], yaw: -Math.PI / 2, box: [-14.2, 14.2, -13, 0] };
+export const GASWORKS = { at: [45.9, 96.2], yaw: -1.3819, box: [-8, 8, -9.2, 0] };
+export const SWIFT = { at: [-408.9, 408.8], yaw: -1.6893, box: [-6, 6, -9, 0] };
+export const SUPPER = { at: [-262.5, 58.9], yaw: 0.0642, box: [-8, 8, -7, 0] };
+export const PAULS = { at: [-735.6, 64], yaw: -0.3288, box: [-9, 9, -20, 0] };
+export const CROPPIES = { at: [-904, 16.4], yaw: -0.1377, box: [-17, 17, -18, 0] };
+export const FORD = { at: [-724.3, 128.1], yaw: 2.828, box: [-8, 8, -8, 0] };
+export const LINESMAN = { at: [68.4, -8.9], yaw: -2.8626 };
+export const NOISE = { at: [-19.9, 2], yaw: Math.PI / 2 };
+export const CLEAR = [LINESMAN.at, NOISE.at, [-171, 68], [-168, 72], TONE.at, FATES.at, [-482, 456], LODGE.at, [191.5, 352]]; // no trees here: one is to see the bookshop
 export const POOLBEG = [[590, 62], [607, 108]];
 const plot = ({ at: [x, z], yaw, box: [a, e, p, q] }) => [[a, q], [e, q], [e, p], [a, p]].map(([u, v]) => [x + u * Math.cos(yaw) + v * Math.sin(yaw), z - u * Math.sin(yaw) + v * Math.cos(yaw)]);
 export const LANES = [WINETAVERN, MOORE, COLLEGE];
-export const PLOTS = [...[CHRIST, DUBLINIA, WINDMILL, PARK, CUSTOM, BARRACKS, JOYCE, HEUSTON, BREWERY, GARDEN, AUDOEN, MICHAN, ABBEY, ARCADE, MOLI, JOHNS, LIBERTY, CATHERINE, BREWHOUSE, STJAMES, SPIRE_CHURCH, KILMAINHAM, ADAM, WOODQUAY, SUNLIGHT, BELL, WINDING, LIBERTYHALL, CONVENTION, SURGEONS, SHELBOURNE, HUGUENOT, PLAYCENTRE, TRUST, PARKSIDE, MARSH, WERBURGH, DEADZOO, GALLERY, LINCOLN, STATION, INDEPENDENT, WYNNS, BUSARAS, CHARIOT, CHAPTER, BLUECOAT, HORSEYARD, FOOTPARK, DIRTYLANE, POWDER, HUNGRY, HENRIETTA, FALLEN, STMARY, VOLTA, CANAL, HILL].map(plot), ...LANES.map(({ pts: [a, e], cw, pw }) => { const h = cw / 2 + pw + 0.1, l = Math.hypot(e[0] - a[0], e[1] - a[1]), n = [(e[1] - a[1]) / l * h, -(e[0] - a[0]) / l * h]; return [[a[0] + n[0], a[1] + n[1]], [e[0] + n[0], e[1] + n[1]], [e[0] - n[0], e[1] - n[1]], [a[0] - n[0], a[1] - n[1]]]; })];
+export const PLOTS = [...[CHRIST, DUBLINIA, WINDMILL, PARK, CUSTOM, BARRACKS, JOYCE, HEUSTON, BREWERY, GARDEN, AUDOEN, MICHAN, ABBEY, ARCADE, MOLI, JOHNS, LIBERTY, CATHERINE, BREWHOUSE, STJAMES, SPIRE_CHURCH, KILMAINHAM, ADAM, WOODQUAY, SUNLIGHT, BELL, WINDING, LIBERTYHALL, CONVENTION, SURGEONS, SHELBOURNE, HUGUENOT, PLAYCENTRE, TRUST, PARKSIDE, MARSH, WERBURGH, DEADZOO, GALLERY, LINCOLN, STATION, INDEPENDENT, WYNNS, BUSARAS, CHARIOT, CHAPTER, BLUECOAT, HORSEYARD, FOOTPARK, DIRTYLANE, POWDER, HUNGRY, HENRIETTA, FALLEN, STMARY, VOLTA, CANAL, HILL, CAPEL, READS, TAILORS, MARKETS, CONCERT, GASWORKS, SWIFT, SUPPER, PAULS, CROPPIES, FORD].map(plot), ...LANES.map(({ pts: [a, e], cw, pw }) => { const h = cw / 2 + pw + 0.1, l = Math.hypot(e[0] - a[0], e[1] - a[1]), n = [(e[1] - a[1]) / l * h, -(e[0] - a[0]) / l * h]; return [[a[0] + n[0], a[1] + n[1]], [e[0] + n[0], e[1] + n[1]], [e[0] - n[0], e[1] - n[1]], [a[0] - n[0], a[1] - n[1]]]; })];
 
 // Stephen's Green Shopping Centre (js/mall.js) stands west of the Green; the houses north of this z make room for it
 export const MALL = 398;
