@@ -40,3 +40,11 @@ ihren Namen. Neu ordnen. Alte Spielstände müssen weitergehen. Neue Sätze erst
 5. Noras Briefe (letters.js): an allen sechs Zielen eine echte Person, "Give the letter" statt "I'm here!". Fehler: in Räumen
    wird mit Raumkoordinaten gemessen, dort klappt es nie. Barmann drinnen an der Theke; vor der Tür Hinweis hineinzugehen; im falschen
    Pub freundlicher Hinweis. "The red pub" und die Wegbeschreibungen bleiben. "I'm lost" gibt einen Tipp.
+
+## Idee vom 2026-12-28: die dunkle Gasse (Easter Egg, freiwillig)
+Lange Gasse hinter dem Auld Dubliner am Platz in Temple Bar, wo Saoirse spielt. Wer allein hineingeht: Licht und Musik werden
+schwächer, ein aufdringlicher Fremder ("Are you on your own? Come with me, I know a shortcut."). Altersgerecht: nur Unbehagen,
+keine Berührung, keine Gewalt, kein Scheitern. Der Spieler wählt: laut "No! Leave me alone!", umdrehen und ins Helle laufen,
+Hilfe bei Saoirse, im Pub oder bei der Garda holen, 999 oder 112. Lauter Taschenalarm statt Pfefferspray (in Irland verboten).
+Danach: Garda oder Saoirse lobt, nie Vorwurf ("It wasn't your fault"). Belohnung: Abzeichen "Street smart", Taschenalarm.
+Vor dem Bau prüfen: Gasse im Spiel ansehen; Notruf und Rechtslage zum Pfefferspray mit Quelle belegen.
