@@ -230,9 +230,45 @@ export const SIGHTS = {
     facts: ["The bridge opened in 2009 and looks like a harp.", "It can turn to the side to let ships through.", "Samuel Beckett wrote “Waiting for Godot” and won the Nobel Prize in 1969."],
     check: { q: "What does the bridge look like?", a: ["A ship", "A big fish", "A harp"], correct: 2 },
   },
+  barracks: {
+    title: "Collins Barracks", irish: "Dún Uí Choileáin", icon: '🎖️',
+    text: [
+      "Collins Barracks was built in 1702. For almost three hundred years soldiers lived and trained here: first British soldiers, later the Irish [[army]]. The last soldiers left in 1997.",
+      "The big [[yard]] in the middle has open [[arches]] on the ground floor. Here the soldiers could walk even when it was raining.",
+      "The [[barracks]] got its name from Michael Collins. He was one of the leaders in the War of Independence.",
+      "Today it is a part of the National Museum of Ireland. You can see old [[furniture]], clothes, silver and stories of Irish soldiers. Like the other National Museums, it costs nothing to go in.",
+    ],
+    facts: ["Collins Barracks was built in 1702, and soldiers lived there until 1997.", "It got its name from Michael Collins, a leader in the War of Independence.", "Today it is a part of the National Museum of Ireland."],
+    check: { q: "What is Collins Barracks today?", a: ["A home for soldiers", "A museum", "A train station"], correct: 1 },
+  },
+  joyce: {
+    title: "The James Joyce House", irish: "Teach James Joyce", icon: '📖',
+    text: [
+      "This brick house stands at 15 Usher's Island. It was built in 1775. The [[aunts]] of the writer James Joyce's mother rented the upper floors and taught music there.",
+      "Joyce was often a guest at their Christmas parties. Later he used this house in “The Dead”, a famous [[short story]] about a winter evening with music, dancing and a big dinner.",
+      "In the story, snow falls all over Ireland at the end. James Joyce left Dublin when he was young, but nearly everything he wrote is about this city.",
+      "The white bridge in front of the house has his name, too. The Spanish [[architect]] Santiago Calatrava [[designed]] it. It opened on 16 June 2003. That day is [[Bloomsday]]: Joyce's novel “Ulysses” takes place on 16 June.",
+    ],
+    facts: ["James Joyce used this house in his short story “The Dead”.", "The James Joyce Bridge opened on 16 June 2003.", "16 June is called Bloomsday, because “Ulysses” takes place on that day."],
+    check: { q: "What happens in “The Dead”?", a: ["People have a winter party with music.", "A ship leaves Dublin in summer.", "Soldiers build a bridge."], correct: 0 },
+  },
+  garden: {
+    title: "The Garden of Remembrance", irish: "An Gairdín Cuimhneacháin", icon: '🦢',
+    text: [
+      "This quiet garden at the top of O'Connell Street is for all the people who [[died]] for Irish [[freedom]]. It opened at Easter 1966. That was fifty years after the Easter Rising of 1916.",
+      "The pool in the middle has the shape of a [[cross]]. People come here to sit, to think and to be quiet for a moment.",
+      "The [[statue]] at the end shows an old Irish [[legend]], the Children of Lir. The jealous second wife of King Lir turned his four children into [[swans]].",
+      "The children had to live as swans for 900 years. Then they became people again. In the garden the story stands for a new start after a long and hard time.",
+    ],
+    facts: ["The Garden of Remembrance opened in 1966, fifty years after the Easter Rising.", "It is for the people who died for Irish freedom.", "The statue shows the Children of Lir, who were swans for 900 years."],
+    check: { q: "What happened to the Children of Lir?", a: ["They became kings.", "They became swans.", "They built the garden."], correct: 1 },
+  },
 };
 
 export const GLOSSARY = {
+  "died": "starben", "freedom": "Freiheit", "cross": "Kreuz", "statue": "Statue", "legend": "Sage", "swans": "Schwäne",
+  "aunts": "Tanten", "short story": "Kurzgeschichte", "architect": "Architekt", "designed": "entwarf", "Bloomsday": "Bloomsday (Feiertag zu Ehren von James Joyce)",
+  "army": "Armee", "yard": "Hof", "arches": "Bögen", "barracks": "Kaserne", "furniture": "Möbel",
   "harp": "Harfe", "steel": "Stahl", "cables": "Seile", "Nobel Prize": "Nobelpreis",
   "captains": "Kapitäne", "customs": "Zoll", "goods": "Waren", "government": "Regierung", "commerce": "Handel",
   "Independence": "Unabhängigkeit", "portrait": "Porträt, Bildnis", "wit": "Witz, geistreicher Humor", "prison": "Gefängnis", "sculptor": "Bildhauer/in", "Mountains": "Berge, Gebirge",
@@ -276,6 +312,9 @@ export const TOURISTS = [
   { id: 't20', name: 'Noah', from: 'the Netherlands', at: 'wilde', about: 'wilde', look: 'm', q: "Why is the statue of Oscar Wilde here and not in another park?", a: ["He lived in a house on this square when he was a child.", "He was a gardener in this park.", "He won the park in a card game."], correct: 0, thanks: "So he could see this park from his window! Thank you, that's a lovely story." },
   { id: 't21', name: 'Mei', from: 'China', at: 'custom', about: 'custom', look: 'f', q: "Is this a palace? Did a king live here?", a: ["Yes, a king lived here until 1921.", "No, it was a hotel for sailors.", "No, it's the Custom House. Ships had to pay for their goods here."], correct: 2, thanks: "Ah, so the money came from the ships! Now I understand. Xièxie – thank you!" },
   { id: 't22', name: 'Finn', from: 'Denmark', at: 'beckett', about: 'beckett', look: 'm', q: "How can tall ships get past this bridge?", a: ["The bridge turns to the side like a door.", "They can't. No ships are allowed here.", "The ships dive under the water."], correct: 0, thanks: "A bridge that opens like a door – clever! Tak, thank you very much!" },
+  { id: 't23', name: 'Pavel', from: 'the Czech Republic', at: 'barracks', about: 'barracks', look: 'm', q: "I saw two old guns in the yard. Do soldiers still live here?", a: ["Yes, but only in winter.", "No, the soldiers left in 1997. Now it's a museum.", "No, it was always a school."], correct: 1, thanks: "A museum! Then I can go in without a uniform. Děkuji – thank you!" },
+  { id: 't24', name: 'Giulia', from: 'Italy', at: 'joyce', about: 'joyce', look: 'f', q: "Why did they open this bridge on 16 June?", a: ["Because it is Bloomsday, the day of the book “Ulysses”.", "Because it is the birthday of the architect.", "Because it always snows on that day."], correct: 0, thanks: "A bridge for a book! I love that. Grazie mille!" },
+  { id: 't25', name: 'Aylin', from: 'Turkey', at: 'garden', about: 'garden', look: 'f', q: "Why are there swans and children on that statue?", a: ["The children worked in a zoo.", "The swans lived in the pool.", "It's an old legend: the Children of Lir became swans for 900 years."], correct: 2, thanks: "900 years! And I hate waiting for the bus. Teşekkürler – thank you!" },
 ];
 
 export const QUIZ = [
@@ -304,6 +343,9 @@ export const QUIZ = [
   { q: "Which story did Oscar Wilde write?", a: ["Gulliver's Travels", "Dracula", "Harry Potter", "The Happy Prince"], c: 3, s: 'wilde' },
   { q: "Which two buildings did James Gandon build on the River Liffey?", a: ["The Custom House and the Four Courts", "The GPO and the Spire", "Trinity College and Dublin Castle", "Croke Park and the Storehouse"], c: 0, s: 'custom' },
   { q: "Who wrote “Waiting for Godot”?", a: ["James Joyce", "Samuel Beckett", "Oscar Wilde", "Bram Stoker"], c: 1, s: 'beckett' },
+  { q: "Who gave Collins Barracks its name?", a: ["A leader in the War of Independence", "A king of England", "A famous singer", "The first president of the USA"], c: 0, s: 'barracks' },
+  { q: "Which story by James Joyce takes place at 15 Usher's Island?", a: ["“Ulysses”", "“The Dead”", "“Dracula”", "“Gulliver's Travels”"], c: 1, s: 'joyce' },
+  { q: "When did the Garden of Remembrance open?", a: ["In 1702", "In 1845", "In 1966", "In 2003"], c: 2, s: 'garden' },
 ];
 
 export const POSTCARD = {

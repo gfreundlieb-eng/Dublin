@@ -88,9 +88,22 @@ export const WINDMILL = { at: [-934, 272.6], yaw: 0, box: [-11, 11, -24, 0] };
 export const PARK = { at: [186.6, 289], yaw: Math.PI / 2, box: [-37, 37, -64.6, 0], wilde: [12.5, -13.5] };
 export const CUSTOM = { at: [203.75, -69.9], yaw: 0, box: [-40.2, 40.2, -43, 0] };
 export const MOORE = { id: 'moore', name: 'Moore Street', pts: [[-130, -193], [-128, -272]], cw: 9, pw: 1.6, surf: 'cobble', style: 'georgian', side: [2.6, 2.6] };
+// The emptier streets (js/places.js). West quays: the old barracks with its lawn, the house and the bridge of James Joyce, Heuston Station, the brewery gate
+export const BARRACKS = { at: [-1000, 4.7], yaw: -0.1216, box: [-47, 47, -66, 0] };
+export const JOYCE = { at: [-925, 71.7], yaw: Math.PI - 0.1244, box: [-12, 12, -13, 0] };
+export const HEUSTON = { at: [-1158, 44.2], yaw: Math.PI - 0.1135, box: [-24, 24, -27, 0] };
+export const BREWERY = { at: [-1062, 56], yaw: Math.PI - 0.1116, box: [-13, 13, -16, 0], barge: [-1064, 34.6] };
+export const GARDEN = { at: [-72, -255], yaw: Math.PI / 2, box: [-17, 17, -37, 0] };
+export const AUDOEN = { at: [-626, 279.8], yaw: -0.1419, box: [-12.5, 12.5, -30, 0] };
+export const MICHAN = { at: [-660.6, -20], yaw: Math.PI / 2 - 0.0222, box: [-9.5, 9.5, -30, 0] };
+export const ABBEY = { at: [66, -71.4], yaw: Math.PI + 0.0624, box: [-10.5, 10.5, -10, 0] };
+export const ARCADE = { at: [-259, 247.7], yaw: Math.PI + 0.2411, box: [-12.5, 12.5, -19, 0] };
+export const MOLI = { at: [40, 535.8], yaw: Math.PI, box: [-10, 10, -13, 0] };
+export const HAGS = { at: [-157.2, 53], yaw: 0.25 }, LYNOTT = { at: [-34.4, 299], yaw: 1.5 }, LARKIN = 93.5, PARNELL = 197; // the last two: metres along O'Connell Street, in its middle
+export const POOLBEG = [[590, 62], [607, 108]];
 const plot = ({ at: [x, z], yaw, box: [a, e, p, q] }) => [[a, q], [e, q], [e, p], [a, p]].map(([u, v]) => [x + u * Math.cos(yaw) + v * Math.sin(yaw), z - u * Math.sin(yaw) + v * Math.cos(yaw)]);
 export const LANES = [WINETAVERN, MOORE];
-export const PLOTS = [...[CHRIST, DUBLINIA, WINDMILL, PARK, CUSTOM].map(plot), ...LANES.map(({ pts: [a, e], cw, pw }) => { const h = cw / 2 + pw + 0.1, l = Math.hypot(e[0] - a[0], e[1] - a[1]), n = [(e[1] - a[1]) / l * h, -(e[0] - a[0]) / l * h]; return [[a[0] + n[0], a[1] + n[1]], [e[0] + n[0], e[1] + n[1]], [e[0] - n[0], e[1] - n[1]], [a[0] - n[0], a[1] - n[1]]]; })];
+export const PLOTS = [...[CHRIST, DUBLINIA, WINDMILL, PARK, CUSTOM, BARRACKS, JOYCE, HEUSTON, BREWERY, GARDEN, AUDOEN, MICHAN, ABBEY, ARCADE, MOLI].map(plot), ...LANES.map(({ pts: [a, e], cw, pw }) => { const h = cw / 2 + pw + 0.1, l = Math.hypot(e[0] - a[0], e[1] - a[1]), n = [(e[1] - a[1]) / l * h, -(e[0] - a[0]) / l * h]; return [[a[0] + n[0], a[1] + n[1]], [e[0] + n[0], e[1] + n[1]], [e[0] - n[0], e[1] - n[1]], [a[0] - n[0], a[1] - n[1]]]; })];
 
 // Stephen's Green Shopping Centre (js/mall.js) stands west of the Green; the houses north of this z make room for it
 export const MALL = 398;
@@ -132,6 +145,7 @@ export const BRIDGES = [
   { id: 'fatherMathew', c: [-662, 114], len: 22, w: 6, kind: 'stone' },
   { id: 'mellows', c: [-853, 54], len: 22, w: 5, kind: 'stone' },
   { id: 'beckett', name: 'Samuel Beckett Bridge', c: [343, -43.9], len: 17.8, w: 4.2, kind: 'harp' },
+  { id: 'joyce', name: 'James Joyce Bridge', c: [-926, 43.6], len: 17.8, w: 5, kind: 'joyce' },
 ];
 
 // sights (info boards). pos = where the board stands; look = point to face
@@ -157,6 +171,9 @@ export const STATIONS = [
   { id: 'wilde', pos: [181.4, 282.4], look: [173, 276.5], title: 'Oscar Wilde in Merrion Square' },
   { id: 'custom', pos: [195.5, -66.2], look: [203.75, -78], title: 'The Custom House' },
   { id: 'beckett', pos: [334.5, -68.5], look: [343, -50], title: 'Samuel Beckett Bridge' },
+  { id: 'barracks', pos: [-1004.6, 5.6], look: [-1000, -20], title: 'Collins Barracks' },
+  { id: 'joyce', pos: [-917.5, 71], look: [-925, 74], title: 'The House of The Dead' },
+  { id: 'garden', pos: [-69.7, -250.6], look: [-78, -255], title: 'The Garden of Remembrance' },
 ];
 
 // Pubs with a front of their own (js/pubs.js). on + take = they stand where the houses of that street at these points would be;

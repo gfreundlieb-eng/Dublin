@@ -21,6 +21,7 @@ const TIPS = {
   luas: ['🚊', 'The Luas', "The tram goes from O'Connell Street to St Stephen's Green."],
   dart: ['🚆', 'The DART', 'This green train takes you to the sea.'],
   pub: ['🍀', 'A famous pub', 'Read about the house and answer one question.'],
+  small: ['🔵', 'A little place', 'A blue plaque tells you a short story. You can find all of them in your 📒 notes.'],
   door: ['🚪', 'You can go inside!', 'Look for the signs in the room, or order something.'],
   money: ['💶', 'Your pocket money', 'It has to last for lunch and dinner. Tap 💶 at the top.'],
   words: ['🔤', 'New words', 'You can practise the green words in your 📒 notes.'],

@@ -6,7 +6,7 @@
 /** What the map shows of the world, in metres. */
 const VIEW = { x0: -1255, x1: 560, z0: -470, z1: 590 };
 const AREAS = [['River Liffey', -480, 92, '#3f6c88'], ['Dublin Bay', 470, 110, '#3f6c88'], ['Smithfield', -770, -60], ['Temple Bar', -245, 124], ["St Stephen's Green", 40, 440, '#3d6b2c'], ['Sandycove', 392, 350], ['Merrion Square', 235, 350]];
-export const GROUPS = [['sights', '🟡 Sights'], ['tourists', '❓ Tourists'], ['pubs', '☘ Pubs'], ['shops', '🛍️ Shops'], ['people', '💬 People'], ['transport', '🚊 Transport']];
+export const GROUPS = [['sights', '🟡 Sights'], ['tourists', '❓ Tourists'], ['places', '🔵 Little places'], ['pubs', '☘ Pubs'], ['shops', '🛍️ Shops'], ['people', '💬 People'], ['transport', '🚊 Transport']];
 const FONT = 'Nunito, sans-serif', clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export class CityMap {
@@ -63,12 +63,12 @@ export class CityMap {
     // names: the most important first; a name without room is left out until you zoom in
     const text = (t, x, y, col, halo) => { g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = halo; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); }; g.textBaseline = 'middle'; g.textAlign = 'left';
     const put = (i, a, u, v) => { text(i.name, u, v + 8, i.done ? '#16673f' : '#1d2421', '#fbf8f0'); used.push([u - 3, v, a + 6, 16]); this.names.push(i.name); };
-    for (const { i, p: [x, y], s } of [...list].reverse()) { if (this.rank(i) > 3 && k < (i.group === 'pubs' ? 2.2 : 3)) continue; g.font = `800 ${i === this.sel || i.first ? 14 : 13}px ${FONT}`; const a = g.measureText(i.name).width, r = s + 5; for (const [u, v] of [[x - a / 2, y - r - 15], [x + r, y - 8], [x - r - a, y - 8], [x - a / 2, y + r - 1]]) if (free(u, v, a, 16)) { put(i, a, u, v); break; }
+    for (const { i, p: [x, y], s } of [...list].reverse()) { if (this.rank(i) > 3 && k < (i.group === 'pubs' || i.group === 'places' ? 2.2 : 3)) continue; g.font = `800 ${i === this.sel || i.first ? 14 : 13}px ${FONT}`; const a = g.measureText(i.name).width, r = s + 5; for (const [u, v] of [[x - a / 2, y - r - 15], [x + r, y - 8], [x - r - a, y - 8], [x - a / 2, y + r - 1]]) if (free(u, v, a, 16)) { put(i, a, u, v); break; }
       if (this.rank(i) < 2 && !this.names.includes(i.name)) put(i, a, clamp(x - a / 2, 4, w - a - 4), y - r - 15); } // the destination always has its name
     if (k > 1.3) for (const [t, x, z, col] of AREAS) { g.font = `italic 800 13px ${FONT}`; const a = g.measureText(t).width, [u, v] = P(x, z); if (free(u - a / 2, v - 8, a, 16)) { text(t, u - a / 2, v, col || '#7a6a4c', 'rgba(251,248,240,0.8)'); used.push([u - a / 2 - 3, v - 8, a + 6, 16]); this.names.push(t); } }
     if (k > 1.8) for (const st of o.streets) { g.font = `700 12px ${FONT}`; const a = g.measureText(st.name).width; let best = null; for (let i = 1; i < st.pts.length; i++) { const A = P(...st.pts[i - 1]), B = P(...st.pts[i]), l = Math.hypot(B[0] - A[0], B[1] - A[1]); if (l < a * 0.9) continue; for (const t of [0.5, 0.3, 0.7]) { const c = [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]; let n = Math.atan2(B[1] - A[1], B[0] - A[0]); if (n > Math.PI / 2 + 0.01) n -= Math.PI; if (n < -Math.PI / 2 - 0.01) n += Math.PI; const e = Math.abs(Math.cos(n)) * a + 13, f = Math.abs(Math.sin(n)) * a + 13; if (free(c[0] - e / 2, c[1] - f / 2, e, f)) { best = [c, n, e, f]; break; } } if (best) break; } // along the street
       if (best) { const [c, n, e, f] = best; g.save(); g.translate(...c); g.rotate(n); text(st.name, -a / 2, 0, '#5d574b', 'rgba(251,248,240,0.9)'); g.restore(); used.push([c[0] - e / 2, c[1] - f / 2, e, f]); this.names.push(st.name); } }
   }
   /** 0 = most important. */
-  rank(i) { return i === this.sel ? 0 : i.target ? 1 : i.first ? 2 : i.group === 'sights' ? 3 : i.group === 'pubs' ? 4 : 5; }
+  rank(i) { return i === this.sel ? 0 : i.target ? 1 : i.first ? 2 : i.group === 'sights' ? 3 : i.group === 'pubs' || i.group === 'places' ? 4 : 5; }
 }

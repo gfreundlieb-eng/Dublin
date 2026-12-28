@@ -8,6 +8,7 @@ import { crossings } from './cars.js';
 import { buildCourts } from './courts.js';
 import { buildMall } from './mall.js';
 import { buildSites, buildMarket } from './sites.js';
+import { buildPlaces } from './places.js';
 import { buildLandmarks } from './landmarks.js';
 import { BRIGHT_DOORS, terraceHouse } from './terrace.js';
 import { buildCroke } from './croke.js';
@@ -342,7 +343,7 @@ export function buildWorld(r, kenney) {
   }
 
   for (const q of LAY.PLOTS) g.fillPoly(q, k => { g.occ[k] = 0; g.tall[k] = 0; });
-  buildSites(b, g, W, { tree, lamp, bench }, bridgeHeight);
+  buildSites(b, g, W, { tree, lamp, bench }, bridgeHeight); buildPlaces(b, g, W, { tree, lamp, bench }, bridgeHeight, d => along(LAY.STREETS[0].pts, d));
   // ---------- street furniture ----------
   const lampCol = C('#1f3b2e', 0.25);
   for (const s of streets) {
@@ -357,7 +358,7 @@ export function buildWorld(r, kenney) {
     }
   }
   // trees: O'Connell median, quays (north), College Green, parks
-  const treeAt = (x, z, s = 1) => { if (!g.walkable(x, z)) return; tree(b, x, z, s, R); g.fillCircle(x, z, 0.4, k => g.walk[k] = 0); };
+  const treeAt = (x, z, s = 1) => { if (!g.walkable(x, z)) return; if (W.noTree.some(q => Math.hypot(q[0] - x, q[1] - z) < 8)) return tree(new Builder(), x, z, s, R); tree(b, x, z, s, R); g.fillCircle(x, z, 0.4, k => g.walk[k] = 0); };
   { const s = LAY.STREETS[0]; const len = lengthOf(s.pts); for (let d = 26; d < len - 6; d += 15) { const A = along(s.pts, d); if (Math.hypot(A.p[0] - LAY.P.spire[0], A.p[1] - LAY.P.spire[1]) < 10) continue; if (Math.hypot(A.p[0] + 4, A.p[1] + 36) < 9) continue; if (Math.hypot(A.p[0] - LAY.P.gpo[0] - 25, A.p[1] - LAY.P.gpo[1]) < 10) continue; treeAt(A.p[0], A.p[1], 0.9); } }
   { const line = offset(riv, rh + 1.6); const len = lengthOf(line); for (let d = 10; d < len; d += 18) { const A = along(line, d); if (onBridge(A.p[0], A.p[1])) continue; if (A.p[0] < -500 || A.p[0] > 250) continue; treeAt(A.p[0], A.p[1], 1.1); } }
   for (const [x, z] of [[-70, 175], [-70, 200], [-48, 213]]) treeAt(x, z, 1);
