@@ -81,7 +81,7 @@ export class Glendalough extends Howth {
 
   // ---------------------------------------------------------------- the village
   village() {
-    const b = this.b; this.tavern('caseys', 52, 13.6, '#efe6d2', '#4a1720', 'jig', 5.4); this.tavern('heather', 71, 12.8, null, '#43305a', 'reel', 5.2);
+    const b = this.b; this.tavern('caseys', 52, 13.6, '#efe6d2', '#4a1720', 'jig', 5.4); this.tavern('heather', 71, 12.8, null, '#43305a', 'set_bluehill', 5.2);
     // the bus that brought us
     this.coach(84, 5.2, 0.85);
     { const x = 77.4, z = 11.6, k = this.k(x, z, -PI / 2 + 0.5, 0.75); b.at(x, z); b.cyl(x, z, 0, 3.3, 0.05, 0.05, 10, L.white, DARK); k.box(-0.62, 0.62, 2.05, 2.35, 0.03, 0.06, L.white, C('#1f5a4a')); k.quad(-0.6, 0.6, 2.06, 2.34, 0.065, L.glen, WHITE, glenUV('halt4')); this.k(x, z, PI / 2 + 0.5, 0.75).quad(-0.6, 0.6, 2.06, 2.34, -0.025, L.glen, WHITE, glenUV('halt4')); this.shut(x, z, 0.3); }

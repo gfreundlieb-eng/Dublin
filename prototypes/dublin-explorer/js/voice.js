@@ -37,6 +37,21 @@ export class Voice {
   }
   /** Has this text (a list of paragraphs) been recorded? */
   knows(text) { return !!this.find(text.flatMap(t => sentences(t.replace(/\[\[|\]\]/g, ''))), 'm'); }
+  /** Fetches what is needed to read these paragraphs aloud. */
+  ahead(text) { const l = this.sound.on && this.find(text.flatMap(t => sentences(t.replace(/\[\[|\]\]/g, ''))), 'm'); for (const p of new Set((l || []).map(q => q[0][0]))) this.warm(p); }
+  /** What of a text on the screen is somebody's speech that has been recorded: all of it, or the parts in quotation marks. */
+  heard(text) { const t = text.replace(/\s+/g, ' ').trim(); if (!t || !this.index) return []; if (this.knows([t])) return [t]; return [...t.matchAll(/“([^“”]+)”/g)].map(m => m[1]).filter(q => /\s/.test(q.trim()) && this.knows([q])); }
+  /** Several people one after the other: [[text, options], ...]. */
+  row(list) { const [a, ...more] = list; if (a) this.say(a, { only: true, end: () => this.row(more) }); }
+  /** Something said in passing: placed in the city, one at a time, never over somebody who is speaking to the player. True if there is a recording that fits. */
+  street(text, { body, at, far }) {
+    const T = this.tune, c = this.sound.ctx, now = performance.now() / 1000, k = key(text), l = this.index?.lines[k]; if (!l || !c || c.state !== 'running' || !this.sound.on || far > T.street_far || this.run || this.by || now < (this.free || 0) || now < ((this.past = this.past || {})[k] ?? -1e9)) return false;
+    const e = l.find(q => q[2] === body && !q[0].startsWith('sight_')); if (!e) return false; const by = this.by = {}, over = () => { if (this.by === by) this.by = null; };
+    setTimeout(async () => { const p = this.run ? null : await this.warm(e[0]), b = p && await new Promise((ok, no) => { c.decodeAudioData(p.slice(e[3], e[3] + e[4]), ok, no)?.catch?.(no); }).catch(() => null); if (!b || this.run || this.by !== by || performance.now() / 1000 - now > 1.8) return over(); // too late: the bubble is almost gone
+      const g = by.g = c.createGain(), s = by.s = c.createBufferSource(), q = this.sound.pan(this.sound.world); g.gain.value = T.street_voice / (1 + (far / 4) ** 2); if (q.p) q.p.pan.value = this.sound.side(at[0], at[1]); s.buffer = b; s.connect(g); g.connect(q.node); s.start(); this.passed = (this.passed || 0) + 1; this.free = now + T.street_gap + b.duration; this.past[k] = now + T.street_again; s.onended = () => { g.disconnect(); q.p?.disconnect(); over(); }; }, 80); return true;
+  }
+  /** Lines of a list that somebody with this voice has recorded. */
+  fits(list, body) { return list.filter(t => this.index?.lines[key(t)]?.some(e => e[2] === body && !e[0].startsWith('sight_'))); }
   /** Plays recordings one after the other; false if that is not possible. */
   async play(run, list, parts, { slow, at, end }) {
     const c = this.sound.ctx, k = slow ? this.tune.voice_slow : 1, bufs = []; for (const [e] of list) { const p = await this.warm(e[0]); if (!p) return false; const b = await new Promise((ok, no) => { const q = c.decodeAudioData(p.slice(e[3], e[3] + e[4]), ok, no); q?.catch?.(no); }).catch(() => null); if (!b) return false; if (!slow) { bufs.push(b); continue; } const s = stretch(b.getChannelData(0), b.sampleRate, k), d = c.createBuffer(1, s.length, b.sampleRate); d.getChannelData(0).set(s); bufs.push(d); await new Promise(ok => setTimeout(ok)); }
@@ -51,7 +66,7 @@ export class Voice {
   /** text = one text or a list of sentences; at(i) is called when sentence i begins, and with -1 at the end. who = whose voice, if several
    *  people say the same; only = never with the voice of the device, rather later or not at all; own = the player speaks, so never with the voice of somebody else. */
   say(text, o = {}) {
-    const { body = 'f', at = null, who = '', own = false, only = false } = o; this.stop(); const parts = (Array.isArray(text) ? text : sentences(text)).map((p, i) => [clean(p).trim(), i, p]).filter(([p]) => p), raw = parts.map(p => p[2]), c = this.sound?.ctx, list = !own && c && c.state !== 'closed' && this.sound.on ? this.find(raw, body, who) : null;
+    const { body = 'f', at = null, who = '', own = false, only = false } = o; this.stop(); if (this.by) { try { this.by.s?.stop(); } catch (e) { } this.by = null; } const parts = (Array.isArray(text) ? text : sentences(text)).map((p, i) => [clean(p).trim(), i, p]).filter(([p]) => p), raw = parts.map(p => p[2]), c = this.sound?.ctx, list = !own && c && c.state !== 'closed' && this.sound.on ? this.find(raw, body, who) : null;
     if (!list) return !only && this.speak(parts, o); const run = this.run = { at, no: parts.map(p => p[1]) }, other = () => { if (this.run !== run || run.started || run.late) return; run.late = true; if (only || !this.speak(parts, o)) { this.run = null; at?.(-1); } };
     if (c.state !== 'running') c.resume?.()?.catch?.(() => { }); this.play(run, list, raw, o).then(ok => { if (!ok) other(); }, other); if (this.device && !only) setTimeout(other, this.tune.voice_wait * 1000); return true; // a slow connection: the voice of the tablet instead
   }

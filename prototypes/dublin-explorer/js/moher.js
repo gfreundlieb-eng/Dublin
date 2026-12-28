@@ -106,7 +106,7 @@ export class Moher extends Glendalough {
 
   // ---------------------------------------------------------------- Fisher Street
   street() {
-    const b = this.b, R = this.R; this.tavern('fisher', 52, 14, '#f0e4c4', '#12324a', 'reel', 5.3); this.tavern('mcgann', 71.4, 12.8, '#c9604a', '#5a1614', 'jig', 5.2); this.coach(84, 5.2, 0.12, '#1d4a7a', L.moher, moherUV); this.cottage(86, 9, '#e9b8b4', '#1d4a7a', 1); this.cottage(62, 4.4, '#f0d58a', '#2f6a4a', 0); this.cottage(37.4, 8, '#a9cbd6', '#c9402e', 1);
+    const b = this.b, R = this.R; this.tavern('fisher', 52, 14, '#f0e4c4', '#12324a', 'reel', 5.3); this.tavern('mcgann', 71.4, 12.8, '#c9604a', '#5a1614', 'set_patrick', 5.2); this.coach(84, 5.2, 0.12, '#1d4a7a', L.moher, moherUV); this.cottage(86, 9, '#e9b8b4', '#1d4a7a', 1); this.cottage(62, 4.4, '#f0d58a', '#2f6a4a', 0); this.cottage(37.4, 8, '#a9cbd6', '#c9402e', 1);
     { const x = 77.4, z = 11.6, k = this.k(x, z, -PI / 2 + 0.5); b.at(x, z); b.cyl(x, z, 0, 3.3, 0.05, 0.05, 10, L.white, DARK); k.box(-0.62, 0.62, 2.05, 2.35, 0.03, 0.06, L.white, C('#1d4a7a')); k.quad(-0.6, 0.6, 2.06, 2.34, 0.065, L.moher, WHITE, moherUV('halt4')); this.k(x, z, PI / 2 + 0.5).quad(-0.6, 0.6, 2.06, 2.34, -0.025, L.moher, WHITE, moherUV('halt4')); this.shut(x, z, 0.3); }
     for (const x of [88, 72, 58, 44, 31]) { lamp(b, x, 12.9, C('#26323e', 0.25)); this.shut(x, 12.9, 0.4); } for (const [a, c] of [[88, 72], [72, 58], [58, 44], [44, 31]]) { this.garland([a, 5.05, 12.9], [c, 5.05, 12.9], Math.round((a - c) * 1.6), 0.9); b.lights.push([mix(a, c, 0.5), 4, 12.9, 0.45]); }
     this.stones(94, 0.6, 26, 0.6, 0.95); this.stones(26, 0.6, 24, -20, 0.95); this.stones(30, 14.5, 24, 26, 0.9);

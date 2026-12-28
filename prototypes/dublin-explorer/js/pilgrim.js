@@ -62,7 +62,7 @@ export class Pilgrim {
     });
   }
   // ---------------------------------------------------------------- three times round the fountain
-  walk(begin) { this.on = true; this.turn = 0; this.last = null; this.done = 0; if (begin) { this.ui.closeModal(); this.ui.toast(`⛲ “It was an old custom: for the dead, and for good luck, some say. Go on, walk round it ${this.ui.tune.way_laps} times!”`, 6500); } }
+  walk(begin) { this.on = true; this.turn = 0; this.last = null; this.done = 0; if (begin) { this.ui.closeModal(); this.ui.toast(`⛲ “It was an old custom: for the dead, and for good luck, some say. Go on, walk round it ${this.ui.tune.way_laps === 3 ? 'three' : this.ui.tune.way_laps} times!”`, 6500); } }
   update(player, busy) {
     if (!this.on || busy) return; const x = player.pos[0] - LAPS[0], z = player.pos[2] - LAPS[1], d = Math.hypot(x, z); if (d > 40) { this.on = false; this.last = null; return this.ui.toast('⛲ You have left the fountain. Talk to Christy when you want to try again.', 4200); } if (d > 12) { this.last = null; return; }
     const a = Math.atan2(x, z); if (this.last !== null) { let k = a - this.last; k -= Math.round(k / 6.28318) * 6.28318; this.turn += k; } this.last = a; const n = Math.floor(Math.abs(this.turn) / 6.28318 + 0.02), all = this.ui.tune.way_laps; if (n <= this.done) return; this.done = n;

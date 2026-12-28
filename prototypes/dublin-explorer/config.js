@@ -95,6 +95,16 @@ window.CONFIG = {
   voice_wait: { value: 4, min: 1, max: 15, step: 0.5 }, // seconds until the voice of the tablet reads instead, if a recording does not come
   voice_near: { value: 45, min: 10, max: 150, step: 5 }, // metres to a letter or shamrock at which its recording is fetched
   music_volume: { value: 0.7, min: 0, max: 1, step: 0.05 }, // loudness of the buskers, the bells in Smithfield and the title tune
+  theme_volume: { value: 0.42, min: 0, max: 1, step: 0.02 }, // loudness of the theme (Molly Malone) and the airs in the city and on day trips
+  set_volume: { value: 1.6, min: 0, max: 3, step: 0.1 }, // loudness of the bands and buskers compared with the calculated tunes
+  theme_pause: { value: 35, min: 0, max: 300, step: 5 }, // seconds of silence between two pieces
+  theme_duck: { value: 0.3, min: 0, max: 1, step: 0.05 }, // how much of the theme is left while somebody speaks
+  theme_wait: { value: 20, min: 1, max: 120, step: 1 }, // seconds the piece waits, unheard, for example while the player is in a shop
+  ambient: { value: 1, min: 0, max: 2, step: 0.05 }, // loudness of birds, water, wind, harbour and the clock in the hostel
+  street_voice: { value: 0.7, min: 0, max: 1.5, step: 0.05 }, // loudness of people who say something in passing
+  street_far: { value: 7, min: 2, max: 20, step: 0.5 }, // metres up to which they can be heard
+  street_gap: { value: 6, min: 0, max: 60, step: 1 }, // seconds between two of them
+  street_again: { value: 45, min: 5, max: 600, step: 5 }, // seconds until the same line may be heard again
   match_speed: { value: 1, min: 0, max: 2, step: 0.1 }, // how fast the hurling match in Croke Park is played, 0 = it stands still
   final_tasks_sights: { value: 6, min: 0, max: 12, step: 1 }, // sights found before quiz and postcard open
   points_sight: { value: 20, min: 0, max: 100, step: 5 }, // first visit to a sight

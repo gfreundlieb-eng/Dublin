@@ -133,7 +133,7 @@ async function main(hot) {
   try {
     $('loadMsg').textContent = 'Loading people and buildings…';
     const [mM, mF] = await Promise.all([CharModel.load(r, 'assets', 'm', onBytes), CharModel.load(r, 'assets', 'f', onBytes)]);
-    models = { m: mM, f: mF };
+    models = { m: mM, f: mF }; mM.sex = 'm'; mF.sex = 'f';
     $('loadMsg').textContent = 'Painting the houses…'; await frameYield();
     const layers = buildTextures(); r.textureArray(layers, 512);
     const nrm = buildNormals(layers, 512); r.normalArray(nrm.maps, nrm.index, 512);
@@ -196,7 +196,7 @@ function makePeople() {
   const R6 = rng(1601); MISSION.steps.forEach((s, i) => { let [x, z] = s.pos === 'chips' ? (([a, , c]) => [a, c])(W.chips.P(3.8, 0, 2)) : s.pos; [x, z] = grid.nearestWalkable(x, z, 10); const look = s.look === 'garda' ? { ...dress(R6, 'm', 'stand'), ...GARDA } : { ...dress(R6, s.body, 'stand'), hat: 'none', prop: null, ...(MISSION.steps[s.look] || s).look };
     const ch = new Character(models[s.body], { body: s.body, skin: '#e8b896', beard: false, pattern: 0, patCol: '#ffffff', bottom: 'trousers', ...look }); ch.pos = [x, grid.ground(x, z), z]; ch.yaw = s.pos === 'chips' ? W.chips.yaw : i ? 0.4 : Math.atan2(LAY.START.pos[0] - x, LAY.START.pos[1] - z); ch.step = i; ch.play('idle', 0.01); cast.push(ch); });
   // everybody else: walkers, groups, buskers, tour groups, people on benches
-  crowd = new Crowd({ W, grid, models, randomLook, R: rng(4242) }).build(); setCrowdQuality();
+  crowd = new Crowd({ W, grid, models, randomLook, R: rng(4242) }).build(); setCrowdQuality(); crowd.voice = voice;
   match = new Hurling({ r, crowd, models, grid, tune }); swim = new Swim({ r, crowd, models, grid }); traffic = new Traffic({ r, crowd, models, grid, W, tune }); traffic.onLook = (right, oneWay) => toast(right ? `👉 LOOK RIGHT! ${oneWay ? 'This is a one-way street.' : 'In Ireland, cars drive on the left.'}` : '👈 LOOK LEFT! The cars come from this side now.', 4200); luas = new Luas({ r, crowd, grid, W, tune, traffic }); life = new StreetLife({ r, crowd, grid, W, tune, luas }); ducks = new Ducks({ r, crowd, models, grid });
   const lanes = [...new Set(traffic.cars.map(c => c.way.pts)), ...PATHS.map(q => q.pts)]; bikes = new Bikes({ r, W, grid, crowd, ways: lanes }); bikes.load(S.souvenirs);
   animals = new Animals({ r, grid, sound });
@@ -208,7 +208,7 @@ function makePeople() {
   pilgrim = new Pilgrim({ W }); pilgrim.ui = { S: () => S, save: () => save(), toast: (m, t) => toast(m, t), addPoints: n => addPoints(n), tune, sound, openModal: as('talk'), closeModal: () => closeModal(), head, esc, quiz: (q, f) => purse.quiz(q, f), seen: id => !!S.visited[id], lead: t => { S.target = t; save(); closeModal(); } };
   animals.ui = { S: () => S, player: () => player, save: () => save(), toast: t => toast(t), did: k => pass.did(k), esc, head, openModal, closeModal: () => closeModal(), easy: () => level() === 'easy', canSpeak: () => canRead(), say: (t, o) => voice.say(t, o), lostAt: () => friends.lost().find(f => f.item.dog)?.item.at || [0, 60] };
   clovers = new Clovers({ r, grid, W, sound }); clovers.bind({ warm: p => sound.on && voice.warm(p), S: () => S, tune, esc, head, sayRow, bindSay, openModal, addPoints, pos: () => player.pos, busy: () => !$('modal').classList.contains('hide') || mode !== 'game' || !!luas.rider || !!dip }); pass.ui.clovers = clovers;
-  festival = new Festivals({ r, crowd, models, grid }); festival.ui = { S: () => S, weather: k => { weather.force = k; }, addPoints: n => addPoints(n), tune, save: () => save(), sound, openModal, head, esc, cheer: (...a) => pass.cheer(...a), canSpeak: () => canSpeak(), warm: p => sound.on && voice.warm(p), say: (t, o) => voice.say(t, o), did: k => pass.did(k), lead: t => { S.target = t; save(); closeModal(); } }; festival.start(); weather.start();
+  festival = new Festivals({ r, crowd, models, grid }); festival.ui = { hearIt: t => hearIt(t), S: () => S, weather: k => { weather.force = k; }, addPoints: n => addPoints(n), tune, save: () => save(), sound, openModal, head, esc, cheer: (...a) => pass.cheer(...a), canSpeak: () => canSpeak(), warm: p => sound.on && voice.warm(p), say: (t, o) => voice.say(t, o), did: k => pass.did(k), lead: t => { S.target = t; save(); closeModal(); } }; festival.start(); weather.start();
   // the people for the everyday conversations
   const R7 = rng(1922); NORA.open = () => letters.open(); NORA.isDone = () => letters.finished; NORA.info = 'Six letters to deliver';
   for (const t of [...CHATS, NORA, ...caseFile.cast(), ...friends.cast(), ...quay.cast(), ...pilgrim.cast(), ...boat.cast(), ...truce.cast(), ...paper.cast(), ...pony.cast(), ...photo.cast()]) { const s = t.stall === undefined ? null : traffic.free(t.stall), [x, z] = s ? [s.seller[0], s.seller[2]] : t.exact ? t.exact : grid.nearestWalkable(t.pos[0], t.pos[1], 6);
@@ -322,7 +322,7 @@ function updateStats() { purse.shown();
 }
 addEventListener('tune', updateStats); // the tweak panel moved a value
 let toastT = 0;
-function toast(msg, ms = 2600) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
+function toast(msg, ms = 2600) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); if (mode === 'game' && canSpeak() && /“/.test(msg)) setTimeout(() => { if (!voice.run && t.textContent === msg) voice.row(voice.heard(msg)); }, 60); }
 function addPoints(n) { S.points += n; updateStats(); save(); }
 
 // ---------------------------------------------------------------- loop
@@ -348,7 +348,7 @@ function frame(now) {
     }
     if (late.on) late.update(dt, !$('modal').classList.contains('hide'));
     inside.lounge.tick(dt); if (!inside.room && quay && !late.on) inside.night.outside($('modal').classList.contains('hide') ? dt : 0, player); r.meteor = inside.room ? null : inside.night.meteor; r.trail = inside.night.trail; updateCamera(dt); r.bits.update(dt, { chimneys: tune.chimney_smoke, amount: quality.shadows ? tune.particles : inside.lounge.burst > 0 ? 0.001 : 0, room: inside.open ? null : inside.room, grid, cam: cam.pos, look: cam.yaw, player, people: inside.open ? [player, ...inside.room.people] : [player, ...tourists, ...cast.filter(onStage), ...talkers, ...crowd.drawList], cold: inside.open || tune.evening > 0, rain: tune.evening > 0 ? tune.rain * (inside.open ? tune.sea_drizzle : 1) : 0, wet: tune.evening > 0 && tune.wet_ground > 0 && !(inside.open && !room0(player.pos)), speed: Math.hypot(move.x, move.z), air: jump.air, smoke: (inside.open ? inside.room : W).smoke, steam: (inside.open ? inside.room : W).steam, glows: inside.open ? inside.room.glows : quay?.nook.glows, park: inside.open ? () => false : inPark, soil, env: r.env });
-    r.lastDt = dt; sound.update(dt, { room: inside.room, tune: inside.home.hush ? null : inside.tune, mode, player, crowd, traffic, luas, match, swim, ducks, festival, W, yaw: cam.yaw, dip: !!dip, air: jump.air, fast: player.cur.clip === 'jog' ? player.runAt / player.speedMul * 14 / 30 : 0, reading: !$('modal').classList.contains('hide') });
+    r.lastDt = dt; sound.update(dt, { room: inside.room, tune: inside.home.hush ? null : inside.tune, mode, player, crowd, traffic, luas, match, swim, ducks, festival, W, yaw: cam.yaw, dip: !!dip, air: jump.air, fast: player.cur.clip === 'jog' ? player.runAt / player.speedMul * 14 / 30 : 0, reading: !$('modal').classList.contains('hide'), talks: !!voice.run });
     render();
     if (capture) { capture = false; finishPhoto(); }
     if (mode === 'game') { rescue.settle(!$('modal').classList.contains('hide')); rescue.tick(real); }
@@ -712,7 +712,14 @@ function updateTarget() {
 
 // ---------------------------------------------------------------- modals
 function openModal(html, onOpen) { voice.stop(); learn.now = 'read'; $('card').innerHTML = html; $('modal').classList.remove('hide'); $('card').scrollTop = 0; joy.x = joy.y = 0; $('knob').style.transform = '';
-  $('card').querySelectorAll('[data-close]').forEach(b => b.onclick = closeModal); S.read = S.read || {}; aid($('card'), S.read); bindAids($('card'), S.read, () => save()); onOpen && onOpen($('card')); setTimeout(() => { if (!$('card').contains(document.activeElement)) ($('card').querySelector('.x') || $('card').querySelector('button,input,textarea'))?.focus({ preventScroll: true }); }, 50); } // never away from a field somebody already uses
+  $('card').querySelectorAll('[data-close]').forEach(b => b.onclick = closeModal); S.read = S.read || {}; aid($('card'), S.read); bindAids($('card'), S.read, () => save()); onOpen && onOpen($('card')); listen($('card')); setTimeout(() => { if (!$('card').contains(document.activeElement)) ($('card').querySelector('.x') || $('card').querySelector('button,input,textarea'))?.focus({ preventScroll: true }); }, 50); } // never away from a field somebody already uses
+/** Everybody on a card who has a recorded voice speaks when it opens; 🔊 next to a text reads that text. */
+function listen(c) {
+  c.querySelectorAll('[data-hear]').forEach(b => b.onclick = e => { e.stopPropagation(); voice.say(b.dataset.hear, { body: 'm', only: true }); }); if (!canSpeak()) return;
+  const t = [...c.querySelectorAll('.txt p:not(.look)')].map(p => p.textContent); if (t.length) voice.ahead(t); if (!voice.run) voice.row([...c.querySelectorAll('.bubble:not(.veil) span')].flatMap(s => voice.heard(s.textContent)));
+}
+/** The button for listen(), if somebody has read this text for the game. */
+const hearIt = t => canSpeak() && voice.knows([t]) ? `<button class="hear" data-hear="${esc(t)}" aria-label="Listen">🔊</button>` : '';
 function closeModal() { if ($('modal').classList.contains('hide')) return; $('modal').classList.add('hide'); $('card').innerHTML = ''; hideTip(); voice.stop(); }
 const head = (icon, title, sub) => `<header><div class="ic">${icon}</div><div><h2>${esc(title)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</div><button class="aa" data-aa aria-label="Reading aids" aria-expanded="false">Aa</button><button class="x" data-close aria-label="Close">✕</button></header>`;
 function gloss(p) { return esc(p).replace(/\[\[(.+?)\]\]/g, (m, w) => `<button class="gl" data-w="${w}">${w}</button>`); }
@@ -738,7 +745,7 @@ function openSight(id) {
     <div class="facts"><b>📒 Saved in your notebook</b><ul>${s.facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul></div>
     <div class="q"><h3>Quick check: ${esc(ch.q)}</h3><div class="ans">${answers(ch.a, ch.q)}</div><div class="fb" aria-live="polite"></div></div>
     ${easy ? '' : `<div class="q" id="open"><h3>💭 Your answer: ${esc(op.ask)}</h3><div class="phr">${op.start.map(p => `<button>${esc(p)}</button>`).join('')}</div><textarea id="oT" maxlength="600" aria-label="Your answer" placeholder="One or two sentences …">${esc(S.open?.[id] || '')}</textarea><button class="btn sec" id="oGo">Save my answer</button><div class="fb" id="oF" aria-live="polite"></div></div>`}
-    ${next ? `<div class="note"><h3>❓ ${esc(CURIOUS[next.id])}</h3><button class="btn sec" id="sNext">Find out ➜ ${Math.round(next.far)} m</button></div>` : ''}
+    ${next ? `<div class="note"><h3>❓ ${esc(CURIOUS[next.id])} ${hearIt(CURIOUS[next.id])}</h3><button class="btn sec" id="sNext">Find out ➜ ${Math.round(next.far)} m</button></div>` : ''}
     <div class="btnrow"><button class="btn" id="sGo" data-close>Continue exploring</button></div></div>`, c => {
     c.querySelector('#sNext')?.addEventListener('click', () => pass.ui.lead(next.id));
     bindSay(c, '.txt p:not(.look)', told ? 'm' : 'f'); c.querySelectorAll('.gl[data-w]').forEach(b => b.onclick = () => showTip(b));
@@ -769,7 +776,7 @@ function goTo(id) {
   player.pos[0] = x; player.pos[2] = z; player.pos[1] = grid.ground(x, z); player.yaw = Math.atan2(st.pos[0] - x, st.pos[1] - z); cam.yaw = player.yaw + Math.PI; cam.ty = null; cam.curDist = 0; crowd.prime(x, z); S.pos = [...player.pos];
 }
 const shop = new Wardrobe({ warm: p => sound.on && voice.warm(p), S: () => S, tune, sound, openModal: as('talk'), head: (...a) => head(...a), esc: t => esc(t), answers: (l, k) => answers(l, k), save: () => save(), canSpeak: () => canSpeak(), say: (t, o) => voice.say(t, o), did: k => pass.did(k), dress: () => { held = null; applyPlayerLook(); } });
-const safari = new Safari({ S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), head: (...a) => head(...a), esc: t => esc(t), addPoints: n => addPoints(n), save: () => save(), easy: () => level() === 'easy', cheer: (...a) => pass.cheer(...a),
+const safari = new Safari({ hearIt: t => hearIt(t), S: () => S, tune, sound, openModal: (h, f) => openModal(h, f), head: (...a) => head(...a), esc: t => esc(t), addPoints: n => addPoints(n), save: () => save(), easy: () => level() === 'easy', cheer: (...a) => pass.cheer(...a),
   world: () => ({ animals, traffic, luas, ducks, crowd, cast: cast.filter(onStage), pos: player.pos, project, room: inside.room ? inside.id : null, ship: LAY.FAMINE.ship, sight: id => { const s = W.stations.find(q => q.id === id); return [[s.look[0], id === 'spire' ? 4 : 2, s.look[1]]]; }, spot: id => { const s = inside.room?.spots.find(q => q.id === id); return s ? [s.at] : []; },
     free: (p, d) => { if (inside.room) return true; const e = cam.pos, n = Math.ceil(d / 0.5); for (let i = 3; i < n - 6; i++) { const t = i / n, x = e[0] + (p[0] - e[0]) * t, z = e[2] + (p[2] - e[2]) * t; if (W.grid.tallAt(x, z) > e[1] + (p[1] - e[1]) * t + 1) return false; } return true; } }) });
 const games = new Games({ warm: p => sound.on && voice.warm(p), S: () => S, tune, sound, openModal: as('listen'), closeModal: () => closeModal(), head: (...a) => head(...a), esc: t => esc(t), addPoints: n => addPoints(n), save: () => save(), hear: () => canSpeak(), canSpeak: () => canRead(), say: (t, o) => voice.say(t, o), easy: () => level() === 'easy', did: (k, w) => pass.did(k, w), hud: $('hud'), project,
@@ -999,8 +1006,8 @@ function openCredits() {
     <p>A learning game about the centre of Dublin, Ireland. The map is based on real coordinates, but distances are about 60% of the real ones so that you don't have to walk so long. The buildings are simplified.</p>
     <p><b>3D models (CC0, free to use):</b> characters and animations by Quaternius (quaternius.com) – Universal Base Characters and Universal Animation Library. Everything else, including the landmarks, textures and the music, was made in code for this game.</p>
     <p><b>Sounds:</b> rain, steps, bells, voices in the street and animals were made with ElevenLabs (elevenlabs.io), an AI tool.</p>
-    <p><b>Voices:</b> the people you talk to have AI voices from ElevenLabs; no real person recorded them for this game. So does the narrator at the sights in Challenge. Boards, signs and words are read by the voice of your device.</p>
-    <p><b>Music:</b> “Molly Malone”, “Garryowen” and “Miss McLeod's Reel” from O'Neill's Music of Ireland (1903) and the traditional carol “Deck the Halls”.</p>
+    <p><b>Voices:</b> the people you talk to, the people in the street and the narrator have AI voices from ElevenLabs; no real person recorded them for this game. Words in the trainer and your own sentences are read by the voice of your device.</p>
+    <p><b>Music:</b> traditional tunes, arranged for this game: “Molly Malone”, the “Londonderry Air”, “Eileen Aroon”, “Fanny Power”, “The Parting Glass”, “The Mourne Shore”, “The Snowy-Breasted Pearl”, “Drowsy Maggie”, “Miss McLeod's Reel”, “Haste to the Wedding”, “Garryowen”, “The Boys of Bluehill”, “The Rakes of Mallow”, “St Patrick's Day” (from O'Neill's Music of Ireland, 1903, and Petrie, 1855) and the carol “Deck the Halls”. Instruments: FluidR3 GM by Frank Wen (MIT licence).</p>
     <p><b>Inside the houses:</b> the rooms are simplified and partly invented. Shops and pubs are shown because one finds them in Dublin; the game has nothing to do with these companies. The pictures, the coloured glass and the pages of the Book of Kells are free drawings, not copies.</p>
     <p>Facts were checked with Trinity College Dublin, Dublin Castle, the Irish government (gov.ie), Visit Dublin, Discover Ireland and Wikipedia (December 2026).</p>
     <div class="btnrow"><button class="btn" data-close>Close</button></div></div>`);
@@ -1052,7 +1059,7 @@ function startQuiz() {
   const show = () => {
     const q = LIST[i];
     openModal(`${head('❓', `Question ${i + 1} of ${LIST.length}`, `Score: ${score}`)}<div class="body"><div class="prog"><i style="width:${i / LIST.length * 100}%"></i></div>
-      <div class="q"><h3 style="font-size:21px">${esc(q.q)}</h3><div class="ans">${answers(q.a, q.q + S.tries, hidden(q, level()))}</div><div class="fb" aria-live="polite"></div></div>
+      <div class="q"><h3 style="font-size:21px">${esc(q.q)} ${hearIt(q.q)}</h3><div class="ans">${answers(q.a, q.q + S.tries, hidden(q, level()))}</div><div class="fb" aria-live="polite"></div></div>
       <div class="btnrow"><button class="btn hide" id="next">${i + 1 < LIST.length ? 'Next question ➜' : 'See my result'}</button></div></div>`, c => {
       let answered = false;
       c.querySelectorAll('.ans button').forEach(b => b.onclick = () => { if (answered) return; answered = true; const k = +b.dataset.i;
@@ -1115,7 +1122,7 @@ const rescue = new Rescue({ S: () => S, save, tune, openModal, closeModal, head,
   info: () => `${inside.id} ${player.pos.map(v => Math.round(v)).join('/')}, ${S.gfx || 'auto'}, ${cv.width} × ${cv.height}, ${Math.round(speed)} pictures per second, ${Math.round(elapsed / 60)} min`,
   graphics: kind => { if (kind) { setGraphics(kind); resize(); setCrowdQuality(); save(); } return S.gfx || 'auto'; },
   back: at => dark(() => { inside.trips.journey.home = !!at.home; enter(at.id); if (grid.canStand(at.pos[0], at.pos[2])) place(at.pos[0], inside.open ? grid.ground(at.pos[0], at.pos[2]) : 0, at.pos[2], at.yaw); rescue.t = 0; }) });
-window.__dbg = { photo, CURIOUS, get r() { return r; }, get thread() { return thread; }, quizList, get rescue() { return rescue; },  get late() { return late; }, frameActs: () => { updateMarkers(); updateAction(); updateTarget(); }, get quay() { return quay; }, peopleBlock, get bikes() { return bikes; }, purse, eats, getOnBike, getOffBike, get pilgrim() { return pilgrim; }, get boat() { return boat; }, get truce() { return truce; }, get paper() { return paper; }, get pony() { return pony; }, get ducks() { return ducks; }, sail, mapItems, hunt, learn, weather, get festival() { return festival; }, friends, get animals() { return animals; }, caseFile, stage, letters, games, pass, shop, safari, HUNT, takePhoto, world: () => safari.ui.world(), grid: () => grid, get clovers() { return clovers; }, doEmote, get boogie() { return [boogie, emote]; }, inside, enter, leave, ROOMS, get mode() { return mode; }, get map() { return cityMap; }, lore, LORE, words, chats, CHATS, talkers, get LEARN() { return words.all; }, get level() { return level(); }, get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, get life() { return life; }, get routes() { return routes; }, ride, takeDip, get dip() { return dip; }, sound, get ducks() { return ducks; }, get luas() { return luas; }, openLuas, voice, openTalk, cast, jump, tryJump, get mode() { return mode; } };
+window.__dbg = { voice, sound, photo, CURIOUS, get r() { return r; }, get thread() { return thread; }, quizList, get rescue() { return rescue; },  get late() { return late; }, frameActs: () => { updateMarkers(); updateAction(); updateTarget(); }, get quay() { return quay; }, peopleBlock, get bikes() { return bikes; }, purse, eats, getOnBike, getOffBike, get pilgrim() { return pilgrim; }, get boat() { return boat; }, get truce() { return truce; }, get paper() { return paper; }, get pony() { return pony; }, get ducks() { return ducks; }, sail, mapItems, hunt, learn, weather, get festival() { return festival; }, friends, get animals() { return animals; }, caseFile, stage, letters, games, pass, shop, safari, HUNT, takePhoto, world: () => safari.ui.world(), grid: () => grid, get clovers() { return clovers; }, doEmote, get boogie() { return [boogie, emote]; }, inside, enter, leave, ROOMS, get mode() { return mode; }, get map() { return cityMap; }, lore, LORE, words, chats, CHATS, talkers, get LEARN() { return words.all; }, get level() { return level(); }, get player() { return player; }, get S() { return S; }, get W() { return W; }, openSight, openTourist, openMap, openNotebook, openFinal, startQuiz, openPostcard, tourists: () => tourists, quality, cam, get multi() { return multi; }, get crowd() { return crowd; }, get match() { return match; }, get swim() { return swim; }, get traffic() { return traffic; }, get life() { return life; }, get routes() { return routes; }, ride, takeDip, get dip() { return dip; }, sound, get ducks() { return ducks; }, get luas() { return luas; }, openLuas, voice, openTalk, cast, jump, tryJump, get mode() { return mode; } };
 boot(hot => { // the city is built when somebody opens it; after an update of the page the game goes on where it was
   let begun = false; sound.rest(true);
   shell.link({

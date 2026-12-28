@@ -350,8 +350,8 @@ export class Crowd {
   }
 
   // ------------------------------------------------------------------ speech bubbles
-  say(ch, list) { this.sayText(ch, list[Math.floor(this.R() * list.length)], 2.4); ch.greetT = 40; }
-  sayText(ch, text, t) { const b = this.bubbles.find(q => q.ch === ch); if (b) { b.text = text; b.t = t; } else this.bubbles.push({ ch, text, t }); }
+  say(ch, list) { const r = this.R(), l = ch.far < 7 && this.voice?.fits(list, ch.m?.sex), of = l?.length ? l : list; this.sayText(ch, of[Math.floor(r * of.length)], 2.4); ch.greetT = 40; }
+  sayText(ch, text, t) { this.voice?.street(text, { body: ch.m?.sex || 'm', at: [ch.pos[0], ch.pos[2]], far: ch.far }); const b = this.bubbles.find(q => q.ch === ch); if (b) { b.text = text; b.t = t; } else this.bubbles.push({ ch, text, t }); }
 
   // ------------------------------------------------------------------ per frame
   // move walkers that start far away close to the player (before the first frame)

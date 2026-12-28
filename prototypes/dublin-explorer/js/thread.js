@@ -62,7 +62,7 @@ export class Thread {
 
   /** A long way back to the hostel before a day trip: Sophie can come with a taxi. */
   lift(name) {
-    const { openModal, head, esc, closeModal, ride } = this.ui, km = (this.ui.home() / 1000).toFixed(1); openModal(`${head('🚕', 'A message from Sophie', `Day trip to ${name}`)}<div class="body"><div class="tour"><div class="av">👩</div><div class="bubble"><span>“Our trip to ${esc(name)} is ready! The hostel is ${km} kilometres away from you. I'm in a taxi just round the corner. Shall I pick you up?”</span></div></div><div class="btnrow"><button class="btn" id="lYes">🚕 Yes, please!</button><button class="btn sec" id="lNo">I'd rather go on my own</button></div></div>`, c => { c.querySelector('#lYes').onclick = () => { closeModal(); ride(); }; c.querySelector('#lNo').onclick = () => { closeModal(); this.ui.lead('home:0'); }; });
+    const { openModal, head, esc, closeModal, ride } = this.ui; openModal(`${head('🚕', 'A message from Sophie', `Day trip to ${name}`)}<div class="body"><div class="tour"><div class="av">👩</div><div class="bubble"><span>“Our trip to ${esc(name)} is ready! But the hostel is a long way from you. I'm in a taxi just round the corner. Shall I pick you up?”</span></div></div><div class="btnrow"><button class="btn" id="lYes">🚕 Yes, please!</button><button class="btn sec" id="lNo">I'd rather go on my own</button></div></div>`, c => { c.querySelector('#lYes').onclick = () => { closeModal(); ride(); }; c.querySelector('#lNo').onclick = () => { closeModal(); this.ui.lead('home:0'); }; });
   }
 
   // ---------------------------------------------------------------- the chapters
