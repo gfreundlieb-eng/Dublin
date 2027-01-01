@@ -71,7 +71,9 @@ export class Nook {
     if (!st.candle && this.dist(p, this.sill[0], this.sill[1] + 1) < 2.1) return 'candle'; if (st.mail && st.mail.day !== this.day && this.dist(p, this.slot.x, this.slot.z) < 1.9) return 'mail';
     return this.dist(p, this.post.x, this.post.z) < 1.9 ? 'post' : null;
   }
-  label(k) { return { sock: '🧦 Pick up the sock', robin: '🐦 Give the robin some crumbs', candle: '🕯️ Light the candle', mail: '💌 Open your letter', post: '📮 Write a postcard home' }[k]; }
+  /** Somebody has an idea for a very special card (js/photo.js). */
+  get jack() { return this.ui.photo?.().paths.find(p => p.id === 'card'); }
+  label(k) { if (k === 'post' && this.jack) return this.jack.ask1; return { sock: '🧦 Pick up the sock', robin: '🐦 Give the robin some crumbs', candle: '🕯️ Light the candle', mail: '💌 Open your letter', post: '📮 Write a postcard home' }[k]; }
   act(k) { return { sock: () => this.pick(), robin: () => this.feed(), candle: () => this.light(), mail: () => this.answer(), post: () => this.card() }[k]?.(); }
   marks() {
     const st = this.st, l = [[this.post, 'np', '📮', 'Post box', 2.3, !!st.cards?.length]], s = this.spots[this.which]; if (!st.candle) l.push([{ x: this.sill[0], y: this.sill[2], z: this.sill[1] }, 'nc', '🕯️', 'A candle', 1.3, false]);
@@ -123,6 +125,7 @@ export class Nook {
 
   // ---------------------------------------------------------------- the post box
   card() {
+    const jack = this.jack; if (jack) return this.ui.photo().follow(jack);
     const { openModal, head, toast } = this.ui, st = this.st, l = st.cards = st.cards || []; if (l.length && l[l.length - 1][0] === this.day) return openModal(`${head('📮', 'The post box', 'Next collection: this evening')}<div class="body">${front(l[l.length - 1][2])}<p>You have already sent a postcard today. ${st.mail ? 'Maybe there will be an answer tomorrow. Look at the letter box of the hostel!' : 'Come back tomorrow!'}</p><p class="small">Post boxes in Ireland used to be red. In 1922 the new Irish state painted them green.</p><div class="btnrow"><button class="btn" data-close>OK</button></div></div>`);
     let who = 'gran', pic = l.length % PICS.length; const draw = () => openModal(`${head('📮', 'A postcard home', 'Choose a card')}<div class="body"><h3>Who is it for?</h3><div class="chips">${Object.entries(WHO).map(([k, w]) => `<button class="chip" data-w="${k}" aria-pressed="${k === who}">${w.icon} ${w.name}</button>`).join('')}</div><h3>Which picture?</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">${PICS.map(([, t], i) => `<button data-p="${i}" aria-label="${t}" aria-pressed="${i === pic}" style="border:4px solid ${i === pic ? '#1f8a4c' : 'transparent'};border-radius:14px;padding:2px;background:none;cursor:pointer">${front(i)}</button>`).join('')}</div><div class="btnrow"><button class="btn" id="nGo">✍️ Write it</button><button class="btn sec" data-close>Later</button></div></div>`, c => {
       c.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { who = b.dataset.w; draw(); }); c.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { pic = +b.dataset.p; draw(); }); c.querySelector('#nGo').onclick = () => this.write(who, pic); }); draw();

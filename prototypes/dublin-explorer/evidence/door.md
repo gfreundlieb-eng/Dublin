@@ -911,3 +911,9 @@ Checked: t154 (new scenes, 24 ok), t155 (every new recording is found with the r
 Asked: Go on with the plan, and record everything that is spoken
 Changed: The ending can now be played. After the last card the player can stay for one dance: Rose and Jack dance at the Spire, and everybody the player has helped stands around them and says one line. Rose asks, the player answers and dances too, and Frank takes a second photo. It hangs beside the old one in the notebook. Saved games that are already finished get a hint to it, and Jack starts it again at any time. The photo stays out of the save code. 16 sentences recorded with 13 voices. Invented: Rose, Jack, the guests, all sentences.
 Checked: the whole scene played through in the browser (15 checks), all new recordings found with the right voice, older checks of 110 to 114 again, distance to the cars measured, pictures looked at; recordings compared with the text by speech recognition only, not heard by a person
+
+## Iteration 116: The day trips follow Jack
+
+Asked: Work through the rest of the plan without waiting for tests in between.
+Changed: Jack's traces can be found on the day trips themselves: Christy shows his father's book in Howth, flowers and a card lie on a bench at the Upper Lake, and a guest book stands at O'Brien's Tower. Whoever goes home without them still hears it from Sophie. New trace: a card to the harbour in Howth from the green post box. Invented: the book, the card, the guest book. Sources: none needed.
+Checked: t161 in four parts, t162 pictures, t150, t152, t153, t154, t156, t148b without a failure; t139c is out of date (written for five pieces).

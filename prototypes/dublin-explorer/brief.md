@@ -160,6 +160,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Rose und Jack sind vertont (iteration 113)
 - [x] Jack ist immer eine Tür voraus; zwei neue Spuren; alle neuen Sätze vertont (iteration 114)
 - [x] Finale am Spire: ein Tanz mit allen, denen man geholfen hat, und ein zweites Foto; alles vertont (iteration 115)
+- [x] Ausflüge: Jacks Spuren selbst finden; Karte an den Hafen (iteration 116)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

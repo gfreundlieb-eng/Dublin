@@ -72,3 +72,7 @@ Gäste, Musik, Tanz (joinDance), Bodhrán (games.js drum). Ablauf: Saoirse ist n
 tanzt oder trommelt mit; Applaus. Verbindung: Sie spielt das Lied von Rose und Jack aus dem grünen Notenbuch. Der alte Mann, der sie
 danach lobt (steht schon in Teil 3), ist Jack mit Mütze: Er geht, bevor man ihn sprechen kann. Teil 3 an "du warst dabei" anpassen.
 Allgemein: Was das Spiel ankündigt, muss man erleben können. Alle anderen Versprechen in Dialogen darauf prüfen.
+
+## Stand nach Runde 116
+Ausflüge sind Jacks Reise zum Selberfinden: Christy mit dem Buch (Howth), Blumen auf der Bank (Upper Lake), Gästebuch am Turm
+(Moher). Wer ohne Fund heimfährt, hört es wie bisher von Sophie. Neue Spur: Karte an den Hafen (Briefkasten am Liffey).
