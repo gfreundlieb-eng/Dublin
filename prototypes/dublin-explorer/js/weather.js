@@ -16,6 +16,7 @@ export const SCENES = {
 };
 /** In how many windows there is light: when the scene begins, and later. One after the other they are switched on, or off. */
 const HOME = { rain: [0.27, 0.5], dusk: [0.4, 0.6], night: [0.66, 0.42], mist: [0.2, 0.08], day: [0, 0], storm: [0.42, 0.62] };
+const DRY = ['The evening stays dry, and the sky is clear.', 'to stay dry = trocken bleiben'];
 const ROUND = ['rain', 'dusk', 'night', 'mist', 'day', 'storm'];
 
 const KEYS = [...new Set(Object.values(SCENES).flatMap(s => Object.keys(s.over)))], mix = (a, b, k) => a + (b - a) * k;
@@ -30,7 +31,7 @@ export class Weather {
   /** A value of scene k, or that of config.js. */
   own(k, name) { return SCENES[k].over[name] ?? this.ui.base(name); }
   /** What a scene puts in place of config.js now; undefined = nothing. */
-  value(name) { if (!this.old) return SCENES[this.now].over[name]; return name in this.old.over ? mix(this.old.over[name], this.own(this.now, name), this.far) : undefined; }
+  value(name) { if (!this.old) return SCENES[this.now].over[name]; if (name === 'rain') return mix(this.old.over.rain, this.own(this.now, 'rain'), Math.min(1, this.k / this.ui.tune.rain_turn)); return name in this.old.over ? mix(this.old.over[name], this.own(this.now, name), this.far) : undefined; }
   lamp(k) { return lightOf(SCENES[k].light, this.own(k, 'mist_mood')); }
   /** Sun, sky, fog and ground for the city. */
   get env() { const to = this.lamp(this.now); return this.old ? mixLight(this.old.env, to, this.far, this.light) : to; }
@@ -41,7 +42,8 @@ export class Weather {
   /** Slowly to a scene, in so many seconds; tell = say it. */
   to(k, tell = false, seconds = this.ui.tune.sky_quick) {
     if (k === this.now) return; const env = this.env, old = { over: Object.fromEntries(KEYS.map(n => [n, this.value(n) ?? this.ui.base(n)])), env: mixLight(env, env, 0), photo: { ...this.photo, sun: [...this.photo.sun] }, home: this.home };
-    this.set(k); if (seconds > 0) { this.old = old; this.k = 0; this.seconds = seconds; } const [en, de] = SCENES[k].tell; if (tell) this.ui.toast(`${SCENES[k].icon} ${tell === true ? '' : tell + ' '}${en}${this.ui.easy() ? ` (${de})` : ''}`);
+    this.set(k); if (seconds > 0) { this.old = old; this.k = 0; this.seconds = seconds; } this.news = null; if (!tell) return;
+    const wet = old.over.rain > 0, [en, de] = k === 'dusk' && !wet ? DRY : SCENES[k].tell, T = this.ui.tune; this.news = { at: !this.old ? 0 : wet !== this.own(k, 'rain') > 0 ? T.rain_turn : k === 'day' ? 0.5 : 0, text: `${SCENES[k].icon} ${tell === true ? '' : tell + ' '}${en}${this.ui.easy() ? ` (${de})` : ''}` }; // said when one can see it, not when it begins
   }
   /** What it should be now: a festival first, then the player's choice, then the round. */
   want() { return this.force || (this.mode === 'auto' ? this.ui.plan().scene : this.mode); }
@@ -51,7 +53,7 @@ export class Weather {
   start(soon = false) { this.slot = this.ui.plan().key; const k = this.want(); if (k !== this.now) soon ? this.to(k) : this.set(k); else if (!soon) this.old = null; }
   /** quiet = nobody reads or rides, so a change may begin. */
   update(dt, quiet) {
-    this.lit += dt; if (this.old && (this.k += dt / this.seconds) >= 1) { this.old = null; this.k = 1; } if (!quiet) return; const p = this.ui.plan(), auto = !this.force && this.mode === 'auto';
+    this.lit += dt; if (this.old && (this.k += dt / this.seconds) >= 1) { this.old = null; this.k = 1; } if (!quiet) return; if (this.news && this.k >= this.news.at) { this.ui.toast(this.news.text); this.news = null; } const p = this.ui.plan(), auto = !this.force && this.mode === 'auto';
     if (auto) { if (p.key === this.slot) return; this.slot = p.key; if (p.scene === this.now) return void (p.say && this.ui.toast(`🕰️ ${p.say}`)); return this.to(p.scene, p.say || true, this.ui.tune.sky_change); } this.slot = null; // between two parts of the day a scene may be changed from outside, as for the shooting star
     const k = this.want(); if (k !== this.now) this.to(k); }
   /** The next choice of the button in the menu. */

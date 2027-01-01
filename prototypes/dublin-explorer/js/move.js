@@ -37,7 +37,7 @@ function inertia(ch, S, dt, gait) {
 
 /** Loosen the pose of a Character after its clip. walk, stand = how much (0 = just the clips, 1 = normal). */
 export function loosen(ch, dt, walk, stand) {
-  const clip = ch.cur.clip, m = ch.m, W = ch.world, run = clip === 'jog', goes = clip === 'walk' || clip === 'walkFormal', stands = clip === 'idle' || clip === 'talk';
+  const clip = ch.cur.clip, m = ch.m, W = ch.world, run = clip === 'jog', goes = clip === 'walk' || clip === 'walkFormal', stands = clip === 'idle' || clip === 'talk' || clip === 'wave';
   const n = ((ch.uid ?? 0) * 0.618) % 1, S = ch.loose ||= { w: goes ? 1 : 0, i: stands ? 1 : 0, r: 0, t: n * 20, n, wait: 1 + 6 * n, s: n < 0.5 ? -0.7 : 0.7, from: 0, to: n < 0.5 ? -0.7 : 0.7, u: 1, v: 0, lean: 0, dl: 0, bank: 0, db: 0, spin: 0 };
   const q = Math.min(1, dt * 6 || 0); S.t += dt; S.w = near(S.w, goes ? 1 : 0, q); S.i = near(S.i, stands ? 1 : 0, q); S.r = near(S.r, run ? 1 : 0, q); inertia(ch, S, dt, goes || run || stands);
   if (ch.ride || clip === 'sit' || clip === 'sitTalk') return; const fixed = ch.extras.some(e => e[2]) ? 0.3 : 1; // things held in front of the body do not swing with it
@@ -60,4 +60,21 @@ export function loosen(ch, dt, walk, stand) {
     const f = legs[e][2] * 16, t = m.bone('ball_' + e) * 16, [F, T] = keep[e]; for (let j = 0; j < 12; j++) { W[f + j] = F[j]; W[t + j] = T[j]; } for (let j = 12; j < 15; j++) W[t + j] = W[f + j] + T[j] - F[j];
     const fly = Math.max(0, F[13] - 0.1), down = Math.min(0.5 * fly, Math.max(0, T[13] - 0.045)) * Math.min(1, w); ch.reach(legs[e], [F[12], F[13] - down, F[14]], [(e === 'r' ? -1 : 1) * 0.12, 0, 1]); }
   for (const b of tree(m, 'pelvis')) ch.skin(b);
+}
+
+/** Waving: one arm goes up beside the head, the palm to the front, and the forearm swings from the elbow while the hand follows a little later. ch.hi = how far the arm is up. */
+export function hail(ch, dt) {
+  const on = ch.cur.clip === 'wave', m = ch.m, W = ch.world; if (on && !(ch.hi > 0)) { ch.hi = 0; ch.hiT = 0; ch.hiTwist = null; ch.hiArm = ch.look.prop && ch.carries(ch.look.prop) || ch.grip ? 'l' : 'r'; }
+  ch.hi = Math.max(0, Math.min(1, ch.hi + (on ? dt / 0.38 : -dt / 0.45))); ch.hiT += dt; if (!(ch.hi > 0)) return;
+  const e = ch.hiArm, d = e === 'r' ? -1 : 1, u = ch.hi * ch.hi * (3 - 2 * ch.hi), [ua, la, h] = m.arms[e], at = b => [W[b * 16 + 12], W[b * 16 + 13], W[b * 16 + 14]], dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+  turn(ch, 'spine_02', 0, 0, d * 2.5 * D * u); turn(ch, 'clavicle_' + e, 0, 0, d * 9 * D * u); turn(ch, 'Head', 0, 0, -d * 3 * D * u); for (const b of tree(m, 'spine_02')) ch.skin(b);
+  const A = at(ua), E0 = at(la), H0 = at(h), l1 = dist(A, E0), l2 = dist(E0, H0), p = ch.hiT * TAU / 0.66, s = 0.22 + 0.33 * Math.sin(p) * u, bend = 0.2 + 0.5 * Math.sin(p - 0.55) * u; // angles to the side, from straight up
+  const ed = [d * 0.66, -0.64, 0.4], E = A.map((v, j) => v + ed[j] * l1), H = [E[0] + d * Math.sin(s) * l2 * 0.985, E[1] + Math.cos(s) * l2 * 0.985, E[2] + 0.17 * l2], lift = Math.sin(Math.PI * u) * 0.12;
+  ch.reach(m.arms[e], H.map((v, j) => near(H0[j], v, u) + (j === 2 ? lift : j === 0 ? d * lift * 0.5 : 0)), [near(d * 0.5, ed[0], u), near(0, ed[1], u), near(-1, ed[2], u)]);
+  const spin = (b, x, a) => { const i = b * 16, q = [W[i + 12], W[i + 13], W[i + 14]], k = Math.sin(a / 2), M = W.subarray(i, i + 16); m4.fromRT(ROT, [x[0] * k, x[1] * k, x[2] * k, Math.cos(a / 2)], [0, 0, 0]); M[12] = M[13] = M[14] = 0; m4.mul(OUT, ROT, M); M.set(OUT); M[12] = q[0]; M[13] = q[1]; M[14] = q[2]; };
+  const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2], cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], unit = v => { const l = Math.hypot(...v) || 1; return v.map(k => k / l); }, row = k => unit([W[h * 16 + k], W[h * 16 + k + 1], W[h * 16 + k + 2]]);
+  const x = unit(at(h).map((v, j) => v - at(la)[j])), flat = v => unit(v.map((k, j) => k - dot(v, x) * x[j])), from = flat(row(0)), want = flat([0, 0, d]); let a = Math.atan2(dot(cross(from, want), x), dot(from, want)); // the back of the hand is turned to the back
+  if (ch.hiTwist != null) a += Math.round((ch.hiTwist - a) / TAU) * TAU; ch.hiTwist = a; spin(la, x, a * u * 0.55); spin(h, x, a * u);
+  const y = row(4), to = unit([d * Math.sin(bend), Math.cos(bend), 0.06]), n = cross(y, to), l = Math.hypot(...n); if (l > 1e-4) spin(h, n.map(k => k / l), Math.atan2(l, dot(y, to)) * u);
+  ch.skin(la); ch.skin(h);
 }

@@ -84,6 +84,7 @@ window.CONFIG = {
   trip_clock: { value: 0.5, min: 0, max: 1, step: 0.1 }, // on a day trip the clock runs so much more slowly
   sky_change: { value: 85, min: 5, max: 400, step: 5 }, // in so many seconds the light turns from one part of the day to the next
   sky_quick: { value: 7, min: 0, max: 60, step: 1 }, // the same when some hours go by at once, or a festival begins
+  rain_turn: { value: 0.25, min: 0.05, max: 1, step: 0.05 }, // in this part of the change the rain stops or begins; then people talk about it
   energy_minutes: { value: 16, min: 3, max: 120, step: 1 }, // after so many minutes of walking a rested player is exhausted
   energy_rest: { value: 0.5, min: 0, max: 1, step: 0.1 }, // who stands still gets tired so much more slowly
   energy_bike: { value: 1.5, min: 0.5, max: 4, step: 0.1 }, // a cyclist gets tired and hungry so many times faster than a walker

@@ -1013,3 +1013,9 @@ Checked: All 256 files of the official version compared with the build by checks
 Asked: Nuala stands in the crowd that listens to somebody, which looks odd. Could she stand on her own, perhaps right beside Molly Malone?
 Changed: js/story.js, js/game.js: Nuala moved from the middle of the busker's listeners to the free side of the statue and looks towards those who arrive; a person of the mission can be given a direction (yaw).
 Checked: Free ground all around her, the nearest standing person is 11 m away over 30 seconds, one can talk to her; pictures from the way there and close up. t116 without fails.
+
+## Iteration 133: A real wave, and the rain stops when people say so
+
+Asked: The wave looks very odd. And after Garda Byrne it said that the sky was clearing up and the rain had stopped, but it had not.
+Changed: js/move.js (hail), js/character.js: the clip called wave only reached for something at the height of the hips. Now an arm goes up beside the head, palm to the front, the forearm swings and the hand follows; with something in the right hand people wave with the left. Statues and the children at the ducks keep the old clip under the name offer. js/weather.js, config.js (rain_turn): the change of the weather takes 85 seconds and was announced when it began; now the rain stops or begins in the first quarter and is talked about at that moment; no word of rain that stops if it was dry before.
+Checked: Eight pictures of one wave; a man without and one with an umbrella. After Garda Byrne dry after 21.3 s, said at 21.3 s with no rain left; five other changes of the weather said at the right moment. t116 without fails.

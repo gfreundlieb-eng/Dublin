@@ -57,7 +57,7 @@ export function buildLandmarks(b, g, W, R) {
     b.block(...P(0, depth / 2 + pd / 2), pw, pd, 12.6, 14.4, yaw, L.portland, STONE); // entablature
     b.prism(...P(0, depth / 2 + pd / 2), pw, pd, 14.4, 17.6, yaw, L.portland, STONE, L.slate, C('#9aa0a6'));
     signQuad(b, P, -9, 9, depth / 2 + pd + 0.05, 12.9, 14.1, 4, yaw);
-    for (const [lx, y] of [[0, 17.6], [-11, 14.4], [11, 14.4]]) { const p = P(lx, depth / 2 + pd - 1); W.statues.push({ pos: [p[0], y, p[1]], yaw, kind: 'f', clip: lx === 0 ? 'wave' : 'idle', t: 0.6, scale: 1.25, mat: 'stone' }); }
+    for (const [lx, y] of [[0, 17.6], [-11, 14.4], [11, 14.4]]) { const p = P(lx, depth / 2 + pd - 1); W.statues.push({ pos: [p[0], y, p[1]], yaw, kind: 'f', clip: lx === 0 ? 'offer' : 'idle', t: 0.6, scale: 1.25, mat: 'stone' }); }
     flag(b, ...P(-16, 0).flatMap((v, i) => i === 0 ? [v, 17.6] : [v]), yaw, 7);
     occupy(rectPts(cx, cz, w, depth, yaw), 18);
     for (const lx of [-10, -6, -2, 2, 6, 10]) { const p = P(lx, depth / 2 + pd - 0.8); occCircle(p[0], p[1], 0.9, 13); }

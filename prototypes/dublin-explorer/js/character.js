@@ -7,7 +7,7 @@ import { buildOutfits, slim, traits, HOLD, PAINT } from './outfits.js';
 import { skullOf, fitHair } from './hats.js';
 import { buildFigures, swing, BONES, FIGPAINT, NEWHAIR } from './figures.js';
 import { GPAINT } from './mrg.js';
-import { loosen } from './move.js';
+import { loosen, hail } from './move.js';
 import { CASTPAINT, GIRTH, manner } from './cast.js';
 
 export const REG = ['HEAD', 'TORSO', 'UARM_P', 'UARM_D', 'LARM', 'HAND', 'HIPS', 'THIGH_P', 'THIGH_D', 'CALF', 'FOOT'];
@@ -54,6 +54,7 @@ export class CharModel {
       const q16 = view(c.q, Int16Array); const q = new Float32Array(q16.length); for (let i = 0; i < q.length; i++) q[i] = q16[i] / 32767;
       this.clips[k] = { n: c.n, q, t: view(c.t, Float32Array), dur: c.n / meta.fps };
     }
+    this.clips.offer = this.clips.wave; this.clips.wave = this.clips.idle; // the clip of that name reaches for something; waving is made in move.js
     this.build = meta.bones.map(n => BUILD[n] || 1); this.narrow = meta.bones.map(n => n.startsWith('upperarm') ? (kind === 'm' ? 0.78 : 0.94) : 1); this.legs = { r: ['thigh_r', 'calf_r', 'foot_r'].map(this.bone), l: ['thigh_l', 'calf_l', 'foot_l'].map(this.bone) };
     { const M = this.ibm.subarray(meta.bones.indexOf('pelvis') * 16, meta.bones.indexOf('pelvis') * 16 + 16); this.tall = -(M[4] * M[12] + M[5] * M[13] + M[6] * M[14]) - 0.012; } // height of the hips when standing straight
     this.fps = meta.fps; this.pelvis = meta.bones.indexOf('pelvis');
@@ -69,9 +70,9 @@ const hex = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) /
 
 // ordinary people instead of heroes: how much each bone's part of the body shrinks or grows
 const BUILD = { Head: 1.09, neck_01: 0.86, hand_l: 0.88, hand_r: 0.88 };
-const UPRIGHT = { idle: 1, talk: 1, walk: 0.8, walkFormal: 0.8 }; // how far bent knees are stretched
-const CHIN = { idle: 0.16, talk: 0.1, walk: 0.08 }; // how far the head is lifted, in radians
-const CALM = { idle: 1, talk: 0.45 }; // how far the wide, tense poses are brought to a relaxed one
+const UPRIGHT = { idle: 1, talk: 1, wave: 1, walk: 0.8, walkFormal: 0.8 }; // how far bent knees are stretched
+const CHIN = { idle: 0.16, wave: 0.12, talk: 0.1, walk: 0.08 }; // how far the head is lifted, in radians
+const CALM = { idle: 1, wave: 1, talk: 0.45 }; // how far the wide, tense poses are brought to a relaxed one
 const ONE = [1, 1], TURN = m4.create(), TURNED = m4.create();
 export class Character {
   static ink = 1; static eyes = 0; static sway = 1; static breeze = null; static loose = [1, 1]; // set by game.js from config.js
@@ -162,7 +163,7 @@ export class Character {
     if (this.ride) this.cycle(); if (this.grip) { this.reach(m.arms.r, this.grip.r, [-0.5, -1, -0.3]); if (this.grip.l) this.reach(m.arms.l, this.grip.l, [0.5, -1, -0.3]); } // holds something of its own (quays.js)
     const H = HOLD[this.look.prop]; if (H && this.carries(this.look.prop)) { const s = H.strum ? Math.sin(this.cur.t * 9) * 0.045 : 0, w = H.sway ? Math.sin(this.cur.t * 5) * (this.sway || 0) : 0; for (const a of ['r', 'l']) if (H[a]) this.reach(m.arms[a], a === 'r' ? [H[a][0] + w, H[a][1] + s, H[a][2]] : H[a], a === 'r' && H.poleR || H.pole); }
     if (this.swing > 0) { const t = this.swing, a = t < 0.4 ? t / 0.4 : 1, c = t < 0.4 ? 0 : Math.min(1, (t - 0.4) / 0.35), p = [-0.42 * a + 0.8 * c, 1.0 + 0.45 * a - 0.55 * Math.sin(c * 2.4), 0.3 - 0.2 * a + 0.35 * Math.sin(c * 3.1)]; this.reach(m.arms.r, p, [-0.5, -0.5, -0.5]); this.reach(m.arms.l, [p[0] + 0.12, p[1] - 0.06, p[2] + 0.04], [0.5, -0.5, -0.5]); } // striking the ball
-    if (this.footing) this.stand(dt); if (!this.look.fine && !this.ride && !(this.inRun > 0) && CHIN[this.cur.clip]) this.chin(CHIN[this.cur.clip]); if (this.look.manner && !this.ride) manner(this, dt); this.look2(dt); swing(this, dt, this.swings && !this.ride, Character.sway); this.wink(dt);
+    if (this.hi > 0 || this.cur.clip === 'wave') hail(this, dt); if (this.footing) this.stand(dt); if (!this.look.fine && !this.ride && !(this.inRun > 0) && CHIN[this.cur.clip]) this.chin(CHIN[this.cur.clip]); if (this.look.manner && !this.ride) manner(this, dt); this.look2(dt); swing(this, dt, this.swings && !this.ride, Character.sway); this.wink(dt);
     m4.yRot(this.model, this.yaw, this.pos[0], this.pos[1], this.pos[2], this.scale);
     if (this.tilt && (Math.abs(this.tilt[0]) > 0.004 || Math.abs(this.tilt[1]) > 0.004)) { const [p, r] = this.tilt; m4.fromRT(TURN, [Math.sin(p / 2), 0, Math.sin(r / 2), Math.sqrt(Math.max(0, 1 - Math.sin(p / 2) ** 2 - Math.sin(r / 2) ** 2))], [0, 0, 0]); m4.mul(TURNED, this.model, TURN); this.model.set(TURNED); }
   }

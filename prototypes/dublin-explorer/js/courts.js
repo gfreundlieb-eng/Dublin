@@ -55,7 +55,7 @@ export function buildCourts(b, g, W, { at, w, yaw }) {
     for (const k of [-4.6, 0, 4.6]) { quad(u + k - 0.75, u + k + 0.75, 1.5, 4.3, -2.97, PANE, L.pub, WHITE); block(u + k, -2.92, 2.1, 0.25, 4.45, 4.75, PALE); block(u + k, -2.92, 1.9, 0.25, 1.2, 1.5, PALE); quad(u + k - 0.6, u + k + 0.6, 6.4, 8.4, -2.97, PANE, L.pub, WHITE); block(u + k, -2.94, 1.5, 0.2, 6.15, 6.4, PALE); }
     block(u, -13.5, E + 0.6, 21.6, 5.3, 5.6, PALE); block(u, -13.5, E + 0.7, 21.7, 9.4, 9.9, PALE); block(u, -13.5, E + 0.1, 21.1, 10.4, 11.1, STONE); }
   // figures on the roof: Moses in the middle, Justice and Mercy beside him, Wisdom and Authority at the corners
-  for (const [u, v, y, kind, clip, scale] of [[0, -1, 15.35, 'm', 'idle', 1.5], [-9, -1, 12.2, 'f', 'wave', 1.3], [9, -1, 12.2, 'f', 'idle', 1.3], [-14, -6, 13.9, 'f', 'idle', 1.3], [14, -6, 13.9, 'm', 'idle', 1.3]]) { const p = P(u, v); b.at(...p); block(u, v, 0.9, 0.9, y - 0.5, y, STONE); W.statues.push({ pos: [p[0], y, p[1]], yaw, kind, clip, t: 0.5, scale, mat: 'stone' }); }
+  for (const [u, v, y, kind, clip, scale] of [[0, -1, 15.35, 'm', 'idle', 1.5], [-9, -1, 12.2, 'f', 'offer', 1.3], [9, -1, 12.2, 'f', 'idle', 1.3], [-14, -6, 13.9, 'f', 'idle', 1.3], [14, -6, 13.9, 'm', 'idle', 1.3]]) { const p = P(u, v); b.at(...p); block(u, v, 0.9, 0.9, y - 0.5, y, STONE); W.statues.push({ pos: [p[0], y, p[1]], yaw, kind, clip, t: 0.5, scale, mat: 'stone' }); }
   for (const u of [-H + 7.5, H - 7.5]) b.lights.push([...Q(u, 3, -1), 0.4]);
   W.courts = { P, yaw, H };
 }
