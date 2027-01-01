@@ -91,7 +91,7 @@
   sha256: 20a8255119da60007244923560d6b7b526fd0a190af31a4d79f24d72d7559f3e
   origin: ai # three painted route pictures, same source as start.webp
 - path: assets/voices.json
-  sha256: f44499af4e32f0f6dfbd32b291aa2e8b41592058a09d79e240a9a79cf1013f2a
+  sha256: 82449da46b4bf0b890a80a6e63fa5630cc235fec655f812423170ce39c2b7167
   origin: ai # index of the recorded voices, made by script
 - path: assets/voices_byrne.bin.json
   sha256: 5cf499b63ca1a8f088428cf4f8f566e29fd381a905dc25a662ac9395d15bac35
