@@ -25,6 +25,7 @@ Achtung: Die heutige Geschichte (js/photo.js) widerspricht dem: Rose in Galway, 
 ihren Namen. Neu ordnen. Alte Spielstände müssen weitergehen. Neue Sätze erst als Text, Aufnahmen später (wenig Credits).
 
 ## Danach: Verbindungen
+**Gebaut in Iteration 112:** Bewley's, O'Donoghue's, Noras siebter Brief und GPO als freiwillige Spuren (TRACES in js/photo.js); jede bringt den nächsten Ausflug näher und kommt im Finale wieder vor. Sätze ohne Aufnahme: voices-todo.md.
 - GPO, Ha'penny Bridge, Trinity, Stephen's Green: Orte aus dem Notizbuch. Pubs: dort haben sie getanzt, ein Musiker erinnert sich.
 - Trommel und Geige: ihr Lied lernen. Bewley's: Roses alte Schicht. Croke Park: Jack hat gespielt, Trainer hat das Mannschaftsfoto.
 - Nora: ein nie angekommener Brief von Jack. Famine Memorial: Auswanderung. Touristen: haben Jack gesehen.

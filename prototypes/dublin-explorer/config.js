@@ -153,6 +153,7 @@ window.CONFIG = {
   trips_step: { value: 4, min: 0, max: 8, step: 1 }, // so many more for the second trip, and again for the third
   tip_gap: { value: 25, min: 5, max: 120, step: 5 }, // at least so long between two tips for beginners, seconds
   lift_from: { value: 500, min: 100, max: 3000, step: 50 }, // so many metres from the hostel Sophie offers a taxi before a day trip
+  points_trace: { value: 15, min: 0, max: 100, step: 5 }, // for each trace of Rose and Jack in the city
   points_piece: { value: 20, min: 0, max: 100, step: 5 }, // for each piece of the story of the old photo
   points_bye: { value: 50, min: 0, max: 200, step: 5 }, // for the last evening with Sophie
   ride_speed: { value: 17, min: 4, max: 30, step: 1 }, // how fast the train home drives, metres per second

@@ -45,9 +45,27 @@ export const PIECES = [
     extra: sheet('Jack Nolan, Boston', 'this morning', '“On 8 March 1966 I stood on the south side of the Pillar, from eight until ten. There were hundreds of people. Rose didn\'t come. Now I have even lost our photo. I fly home tomorrow. Tonight at eight I will go to that place one last time.”'), ask: 'Rose was there from eight until ten, too! Why didn\'t they see each other?', a: ['They were waiting on different sides, and there were too many people.', 'They were waiting on different days, and there were too many people.', 'They waited on the same side, but it was too dark.'], no: 'Jack stood on the SOUTH side. And Rose saw hundreds of people, but not him.', key: 'Jack was there! He stood on the other side, and the crowd was between them. Tonight at eight he will be there again.' },
   { id: 'end', after: ['moher'], open: 'Tonight at eight! Can we bring them together in time?', how: "Rose is at the Spire. Run to O'Connell Street!", bar: 'To the Spire, quickly!', who: 'rose', icon: '🕗', title: 'Rose', sub: "O'Connell Street, eight o'clock", face: '👵', say: "I got your message, and I ran! Well, I walked fast. But there are so many people. It's just like then. Is it true? Was he really there?", ask: 'Tell her!', a: ['Yes! He was waiting for you on the other side all the time.', 'Yes! He is waited for you on the other side all the time.', 'Yes! He was wait for you on the other side all the time.'], no: 'It went on for two hours: he WAS WAITING.', key: 'Rose and Jack have found each other, about sixty years late.' },
 ];
+/** The traces: places of the city that remember the two. Nobody has to follow them, but each one brings the next day trip closer,
+ *  needs something from the one before, and comes back on the last evening. at = the room and who is asked there; door = the way. */
+export const TRACES = [
+  { id: 'cafe', after: t => t.has('rose'), at: ['bewleys', 'order'], ask1: "☕ Ask about Rose Kelly", icon: '☕', bar: "Bewley's: who remembers Rose?", name: "Bewley's Café", place: "Bewley's Café", write: "Bewley's. I work here until six. Every Thursday J. sits at table seven.", title: 'The old order book', sub: "Bewley's Café", face: '👩', who: 'louise',
+    say: 'Rose Kelly? My grandmother worked here with her! We still have their old order book. Look, this is from 1965. It says the same thing every Thursday!', extra: sheet('Table 7', 'Thursdays, 1965', '“J. N.: a pot of tea and two cherry buns. He eats one. He leaves the other one on the plate for Rose, every week!<br>At six o\'clock they go dancing at O\'Donoghue\'s, of course.”'),
+    ask: 'Where could somebody still remember Jack?', a: ['In the pub where they used to dance.', 'In the pub where they used to danced.', 'In the pub where they use to dancing.'], no: 'Was man früher immer getan hat: USED TO + the simple form, “dance”.', then: '“O\'Donoghue\'s is still there, near St Stephen\'s Green. Say hello to Rose from us!”', key: 'Rose worked at Bewley\'s. Every Thursday Jack left a cherry bun on the plate for her. At six they went dancing at O\'Donoghue\'s.' },
+  { id: 'dance', after: t => t.trace('cafe'), at: ['odon', 'order'], ask1: '🧢 Ask about Jack', icon: '💃', bar: "O'Donoghue's: who remembers Jack?", name: "O'Donoghue's", title: 'Dancing on Thursdays', sub: "O'Donoghue's pub", face: '👨', body: 'm',
+    say: "An old man with a cap? He was here on Thursday. He told me that he used to dance here with a girl called Rose. But is that your Jack? Tell me: what did he always leave on the plate for her?", ask: 'You have read it somewhere. What do you say?', a: ['A cherry bun.', 'A red rose.', 'A love letter.'], no: 'It was in the old order book at Bewley\'s. You can look at your 📒 notes.', then: '“Then it\'s really him! He once wrote a song for her, in a green book. But he gave the book to a street musician many years ago. He would love to hear that song again.”', key: 'Jack was at O\'Donoghue\'s on Thursday. He once wrote a song for Rose in a green book, and gave the book to a street musician.' },
+  { id: 'letter', after: t => t.has('rose') && t.n > 2, nora: 1, icon: '💌', bar: 'Nora has found a very old letter', name: '✉️ Nora', title: 'About sixty years late', sub: 'Nora, the postwoman', face: '👩‍🦰',
+    say: "Wait a minute! Look what was behind an old cupboard at the post office. It's about sixty years late! There is no house number on it, and nobody knows who it is for.", extra: sheet('To Miss R. K.', 'at the café with the flowers in the windows, Dublin', 'From J. N., America, May 1966'),
+    ask: 'Who is it for? What do you tell Nora?', a: ['It must be for Rose Kelly! I know her.', "It mustn't be for Rose Kelly! I know her.", "It can't be for Rose Kelly! I know her."], no: 'Es muss für sie sein = it MUST be. “Mustn\'t” = darf nicht, “can\'t be” = kann nicht sein.', then: '“Really? Then please bring it to her! That\'s why I love this job. Behind every letter there is somebody who is waiting. I\'ve got six more in my bag, by the way …”', key: 'Nora has found a letter from J. N. to Rose, from May 1966. It never arrived. Rose has to read it!' },
+  { id: 'post', after: t => t.trace('letter') && t.S.told.letter, at: ['gpo', 'stamp'], ask1: '💌 Ask about Jack Nolan', icon: '📮', bar: 'The GPO: ask for Jack Nolan', name: 'The GPO', title: 'Every Christmas', sub: 'The General Post Office', face: '👩',
+    say: "Jack Nolan from America? Of course I know him! He rings us every Christmas and asks: “Is there a letter from Rose Kelly?” And last week he stood right here. I had to say no again.", ask: 'You have got an idea. What do you say?', a: ['If Rose writes to him, could you give him the letter?', 'If Rose will write to him, could you give him the letter?', 'If Rose would write to him, could you give him the letter?'], no: 'No WILL and no WOULD after IF: if Rose WRITES.', then: '“Of course! I\'ll keep it right here beside me. And when he comes, I can say yes for the first time.”', key: 'Jack asks for a letter from Rose at the GPO every year. If she writes one now, he will get it there.' },
+];
 const LAST = PIECES.length, ALL = PIECES.map(p => p.id), WAS = ['found', 'pillar', 'bridge', 'rose', 'howth', 'glen', 'moher', 'end'];
 /** What Rose says by the fire when she hears about a piece. */
 const REACT = {
+  cafe: 'The cherry buns! One day I forgot to say thank you. The next Thursday there was a note on the plate: “This bun is not free. It costs one dance.” … And so it all began.',
+  dance: 'He can\'t dance, you know. He stood on my feet all evening. But he wrote a song for me? He never told me that the book was gone …',
+  letter: 'For me? After all these years? … “Dear Rose, America is big and loud. That evening at the Pillar …” Oh no, the ink has run. I can\'t read it! “… Please write to me. I will ask at the post office in O\'Connell Street, every year.” Every year! Please go to the GPO, love, and ask for him!',
+  post: 'Every Christmas? … Give me a pen, love. No, don\'t look! Well, all right. It\'s only four words: “Ask me in person.” Nora can take it to the post office tonight.',
   wall: 'Oh no, you have seen that? That was Jack, with his knife! A guard caught us, and Jack had to bring him fresh fish for a month. … So it is still there. It is older than most of the pubs look!',
   song: 'He sang it to me on the bridge, in the rain. He sang it terribly! I laughed so much that I cried. … I thought nobody else in the world knew that song.',
   pillar: 'Nobody was hurt, thank God. But our meeting place was gone. There were hundreds of people that evening, and I was only looking for one.',
@@ -75,7 +93,7 @@ export class OldPhoto {
     if (s.n >= 5) for (const id of ['pillar', 'bridge', 'bench', 'rose']) s.got[id] = 1; if (s.n) s.rain = 1; Object.assign(s.told, s.got); s.n = Object.keys(s.got).length; return s;
   }
   /** What one has found out since the morning; clear = the day is over. */
-  news(clear) { const l = PIECES.filter(p => this.S.today?.includes(p.id)).map(p => p.key); if (clear) delete this.S.today; return l; }
+  news(clear) { const l = [...PIECES, ...TRACES].filter(p => this.S.today?.includes(p.id)).map(p => p.key); if (clear) delete this.S.today; return l; }
   /** How long Rose is still here. Nobody is ever too late: then she stays a little longer. */
   left() {
     if (!this.has('rose') || this.has('end')) return ''; const s = this.S, k = this.ui.tune.rose_days - (this.ui.day() - (s.day ??= this.ui.day())); return k > 1 ? `Rose is leaving in ${k} days.` : k === 1 ? 'Rose is leaving tomorrow!' : 'Rose wanted to leave, but she has changed her ticket: “I can\'t go now. Not before I know where he is!”';
@@ -86,6 +104,23 @@ export class OldPhoto {
   get all() { return LAST; }
   /** The pieces one can look for now: one, or the places of the notebook that are left. */
   get now() { return PIECES.filter(p => !this.has(p.id) && p.after.every(id => this.has(id))); }
+  /** Has this trace been followed? */
+  trace(id) { return !!this.S.tr?.[id]; }
+  get traced() { return TRACES.filter(p => this.trace(p.id)).length; }
+  /** The traces one can follow now. */
+  get paths() { return this.has('end') ? [] : TRACES.filter(p => !this.trace(p.id) && p.after(this)); }
+  /** Somebody in a room knows something: the trace that waits at this spot. */
+  at(room, spot) { return this.paths.find(p => p.at?.[0] === room && p.at[1] === spot); }
+  /** Nora has something to show before she talks about her other letters. */
+  nora() { const p = this.paths.find(p => p.nora); if (p) this.follow(p); return !!p; }
+  follow(p) { const { quiz, sound } = this.ui; sound.play('found', 0.5); quiz({ icon: p.icon, title: p.title, sub: p.sub, face: p.face, body: p.body, mute: 1, key: 'trace-' + p.id, say: p.say, show: p.extra, ask: p.ask, a: p.a, no: p.no }, () => this.followed(p)); }
+  followed(p) {
+    const { tune, addPoints, save, sound, stage, openModal, head, esc } = this.ui; if (this.trace(p.id)) return this.ui.closeModal(); (this.S.tr ||= {})[p.id] = 1; (this.S.today ||= []).push(p.id); addPoints(tune.points_trace); if (/^trace:|nora/.test(this.ui.S().target || '')) this.ui.S().target = null; save(); stage(); sound.play('right', 0.6);
+    const green = p.id === 'dance', w = this.ways(this.paths2());
+    openModal(`${head(p.icon, 'A new trace', `Rose and Jack · +${tune.points_trace} points`)}<div class="body"><div class="tour"><div class="av">${p.face}</div><div class="bubble"><span>${esc(p.then)}</span></div></div><div class="facts"><b>✓ What we know now</b><p style="margin:0">${esc(p.key)}</p></div><div class="note"><h3>${green ? '❓ Who has got the green book now?' : '🧣 Rose would love to hear this'}</h3><p style="margin:0">${green ? this.S.song ? 'You know it already: Saoirse! She played the song from her old green book.' : 'Do you know a street musician? A girl with a fiddle plays on Temple Bar Square.' : p.nora ? 'She is sitting by the fire in the lounge of the hostel. Bring her the letter!' : 'Tell her when you are back at the hostel. She is sitting by the fire.'}</p></div><div class="btnrow">${w}<button class="btn ${w ? 'sec' : ''}" data-close>Go on</button></div></div>`, c => this.bindWays(c, this.paths2()));
+  }
+  /** What a trace leads to at once: the letter to Rose, the order book to the pub. */
+  paths2() { const l = this.options(); return l.filter(o => o.key === 'photoread' || o.key === 'photodance').slice(0, 1); }
   /** The piece a person has got, if it is time. */
   piece(who) { return this.now.find(p => p.who === who); }
   ready(p) { const n = this.ui.numbers(); return p.trip ? n.went(p.trip) : !p.ready || !!p.ready(n); }
@@ -93,17 +128,17 @@ export class OldPhoto {
   /** The question that keeps the story going, and where to look; null before the photo is found and when all is answered. */
   question() {
     const l = this.now, p = l[0]; if (!p || !this.n) return null; if (p.lead) return { q: 'Where is Jack now?', how: `${l.length > 1 ? 'Follow the places' : 'Follow the last place'} in Rose's notebook: ${l.map(q => q.place).join(', ')}.` };
-    const t = p.trip && this.trip(p); return { q: p.open, how: p.how + (t && !t.open ? ` The trip starts when you have read ${t.left} more green board${t.left > 1 ? 's' : ''}.` : '') };
+    const t = p.trip && this.trip(p); return { q: p.open, how: p.how + (t && !t.open ? ` Every green board and every trace of the two brings the trip closer: ${t.left} more!${this.paths.length ? ` A good place to ask: ${this.paths.map(q => q.name.replace('✉️ ', '')).join(', ')}.` : ''}` : '') };
   }
   /** Where a piece is waiting, if one can go there now. */
   to(p) { return p.fire ? 'home:0' : p.who ? 'chat:photo-' + p.who : p.go || (p.trip && !this.ready(p) && this.trip(p)?.open ? 'home:0' : null); }
   goal(l = this.now) { return this.n && l[0] ? this.to(l[0]) : null; }
   /** Every place of the story one could go to now, for the bar at the top; or a page that one has closed too early. */
   options() {
-    if (!this.n && !this.now[0]?.auto) return []; return this.now.map(p => {
+    if (!this.n && !this.now[0]?.auto) return []; const extra = this.paths.map(p => { const go = p.nora ? 'chat:nora' : 'trace:' + p.id; return { key: 'photo' + p.id, icon: p.icon, text: p.bar, go, far: this.ui.far(go) }; }).sort((a, b) => a.far - b.far); if (this.trace('letter') && !this.S.told.letter && this.fire) extra.unshift({ key: 'photoread', icon: '💌', text: 'Bring Rose the letter', go: 'home:0', far: this.ui.far('home:0') }); return this.now.map(p => {
       if (p.auto && this.ready(p)) return this.S.seen[p.id] ? { key: 'photo' + p.id, icon: '📸', text: 'Look at the old photo again', act: () => this.show(p) } : null; const go = this.n && this.to(p); if (!go) return null;
       const far = this.ui.far(go), o = { key: 'photo' + p.id, icon: p.fire ? '🧣' : '📸', text: p.bar, far }; if (go === 'home:0' && far > this.ui.tune.lift_from) o.act = () => this.ui.lift(p); else o.go = go; return o;
-    }).filter(Boolean).sort((a, b) => (a.far || 0) - (b.far || 0));
+    }).filter(Boolean).sort((a, b) => (a.far || 0) - (b.far || 0)).concat(extra);
   }
   /** Twice a second, when nothing else is going on. True = a page has been opened. */
   tick(at) {
@@ -134,9 +169,10 @@ export class OldPhoto {
     quiz({ icon: p.icon, title: p.title, sub: p.sub, face: p.face, mute: 1, key: 'photo-' + p.id, say: p.say, show: (p.body instanceof Function ? p.body() + '<div style="height:12px"></div>' : '') + (p.extra || ''), ask: q.ask, a: q.a, no: q.no }, () => this.got(p));
   }
   /** The places that are open now, as buttons. */
-  ways(l = this.options().filter(o => !/again/.test(o.text))) { return l.map((o, i) => `<button class="btn ${i ? 'sec' : ''}" data-way="${i}">${o.icon} ${this.ui.esc(o.text)}${o.far === undefined ? '' : ` · ${Math.round(o.far)} m`}</button>`).join(''); }
-  bindWays(c) { const l = this.options().filter(o => !/again/.test(o.text)); c.querySelectorAll('[data-way]').forEach(b => b.onclick = () => { const o = l[+b.dataset.way]; this.ui.closeModal(); if (o) o.act ? o.act() : this.ui.lead(o.go); }); }
-  places() { return page(PIECES.filter(p => p.lead).map(p => [p, this.has(p.id)])); }
+  ways(l = this.near()) { return l.map((o, i) => `<button class="btn ${i ? 'sec' : ''}" data-way="${i}">${o.icon} ${this.ui.esc(o.text)}${o.far === undefined ? '' : ` · ${Math.round(o.far)} m`}</button>`).join(''); }
+  near() { return this.options().filter(o => !/again/.test(o.text)).slice(0, 3); }
+  bindWays(c, l = this.near()) { c.querySelectorAll('[data-way]').forEach(b => b.onclick = () => { const o = l[+b.dataset.way]; this.ui.closeModal(); if (o) o.act ? o.act() : this.ui.lead(o.go); }); }
+  places() { return page([...PIECES.filter(p => p.lead).map(p => [p, this.has(p.id)]), [TRACES[0], this.trace('cafe')]]); }
   got(p) {
     const { tune, addPoints, save, sound, stage, openModal, head, esc } = this.ui; if (this.has(p.id)) return this.ui.closeModal(); this.S.got[p.id] = 1; this.S.n++; (this.S.today ||= []).push(p.id); if (p.id === 'rose') this.S.day = this.ui.day(); if (p.id === 'moher') this.ui.evening(); addPoints(tune.points_piece); const S = this.ui.S(); if (/photo/.test(S.target || '')) S.target = null; if (p.fire) this.S.told[p.id] = 1; stage(); save(); sound.play('right', 0.6);
     if (this.n >= LAST) return this.end(); const q = this.question(), w = this.ways(), lead = this.now[0]?.lead;
@@ -145,11 +181,11 @@ export class OldPhoto {
   end() {
     const { openModal, head, sound, thread, closeModal, S } = this.ui, bye = !!S().bye; sound.play('cheer', 0.6);
     const say = (f, t) => `<div class="tour"><div class="av">${f}</div><div class="bubble"><span>${t}</span></div></div>`;
-    openModal(`${head('🕗', 'At the Pillar', 'About sixty years late')}<div class="body">${say('👵', '“All the time? On the other side?” She walks round the Spire. An old man with a cap turns round.')}${say('👴', '“Rose Kelly! You are late.”')}${say('👵', '“So are you, Jack Nolan. The answer was yes.”')}<div style="height:6px"></div>${FRONT}<div class="stamp" style="margin-top:14px">📸 The old photo · all ${LAST} pieces</div><p><b>If Sophie had not lost her backpack, they would never have met again.</b></p><p class="small">Rose and Jack are invented. But the Pillar, the night of 8 March 1966, the crowds after it and the photographer on the bridge are real.</p><div class="btnrow"><button class="btn" id="phEnd">${bye ? 'Leave them alone' : '🌙 Tell Sophie in the lounge'}</button></div></div>`, c => { c.querySelector('#phEnd').onclick = () => { closeModal(); if (!bye) thread(); }; });
+    openModal(`${head('🕗', 'At the Pillar', 'About sixty years late')}<div class="body">${say('👵', '“All the time? On the other side?” She walks round the Spire. An old man with a cap turns round.')}${say('👴', '“Rose Kelly! You are late.”')}${this.trace('post') ? say('👴', '“And look! Today the lady at the post office said yes for the first time. Only four words: Ask me in person.” He takes her hand. “So, Rose. I\'m asking.”') : ''}${say('👵', this.trace('post') ? '“The answer was yes. It was always yes, Jack Nolan!”' : '“So are you, Jack Nolan. The answer was yes.”')}${this.trace('cafe') ? say('👴', 'He takes a small paper bag out of his coat. “One cherry bun. It costs one dance.”') : ''}${this.S.song ? '<p>🎻 Somewhere behind you a fiddle begins to play. It is Saoirse, and it is their song.</p>' : ''}<div style="height:6px"></div>${FRONT}<div class="stamp" style="margin-top:14px">📸 The old photo · all ${LAST} pieces</div><p><b>If Sophie had not lost her backpack, they would never have met again.</b></p><p class="small">Rose and Jack are invented. But the Pillar, the night of 8 March 1966, the crowds after it and the photographer on the bridge are real.</p><div class="btnrow"><button class="btn" id="phEnd">${bye ? 'Leave them alone' : '🌙 Tell Sophie in the lounge'}</button></div></div>`, c => { c.querySelector('#phEnd').onclick = () => { closeModal(); if (!bye) thread(); }; });
   }
   /** The page in the notebook: everything one knows, and what is still open. */
   note() {
-    if (!this.n) return ''; const { esc } = this.ui, q = this.question(); return `<div class="note"><h3>📸 Rose and Jack (${this.n}/${LAST})</h3><ul>${PIECES.filter(p => this.has(p.id)).map(p => `<li>${esc(p.key)}</li>`).join('')}</ul>${this.now[0]?.lead ? this.places() : ''}${q ? `<p><b>❓ ${esc(q.q)}</b><br>${esc(q.how)}</p>` : ''}${this.goal() ? '<p><button class="gl" data-photo="1">Show me the way</button></p>' : ''}</div>`;
+    if (!this.n) return ''; const { esc } = this.ui, q = this.question(); return `<div class="note"><h3>📸 Rose and Jack (${this.n}/${LAST})</h3><ul>${PIECES.filter(p => this.has(p.id)).map(p => `<li>${esc(p.key)}</li>`).join('')}</ul>${this.traced ? `<p><b>Traces in the city (${this.traced}/${TRACES.length})</b></p><ul>${TRACES.filter(p => this.trace(p.id)).map(p => `<li>${esc(p.key)}</li>`).join('')}</ul>` : ''}${this.now[0]?.lead ? this.places() : ''}${q ? `<p><b>❓ ${esc(q.q)}</b><br>${esc(q.how)}</p>` : ''}${this.goal() ? '<p><button class="gl" data-photo="1">Show me the way</button></p>' : ''}</div>`;
   }
   bind(c) { c.querySelector('[data-photo]')?.addEventListener('click', () => { const o = this.options()[0]; this.ui.closeModal(); if (o) o.act ? o.act() : this.ui.lead(o.go); }); }
 
@@ -161,7 +197,7 @@ export class OldPhoto {
     else if (!this.fire && m.rose) { m.people = m.people.filter(c => c !== m.rose); m.rose = null; }
   }
   /** What Rose has not heard yet. */
-  get fresh() { return [...PIECES.filter(p => this.has(p.id)), ...(this.S.song ? [TUNE] : []), ...(this.S.wall ? [WALL] : [])].filter(p => REACT[p.id] && !this.S.told[p.id]); }
+  get fresh() { return [...PIECES.filter(p => this.has(p.id)), ...TRACES.filter(p => this.trace(p.id)), ...(this.S.song ? [TUNE] : []), ...(this.S.wall ? [WALL] : [])].filter(p => REACT[p.id] && !this.S.told[p.id]); }
   spots() { const o = []; if (this.fire) o.push({ id: 'lRose', pos: FIRE.talk, at: [FIRE.chair[0], 1.62, FIRE.chair[1]], icon: '🧣', done: this.has('rose') && !this.fresh.length }); if (this.n) o.push({ id: 'lBoard', pos: FIRE.board, at: [6, 2.75, FIRE.u], icon: '📌', done: 1 }); return o; }
   what(id) { return { lRose: this.has('rose') ? this.fresh.length ? '🧣 Tell Rose the news' : '🧣 Talk to Rose' : '🧣 Show Rose the photo', lBoard: '📌 Look at the pinboard' }[id] || ''; }
   act(id) { id === 'lBoard' ? this.board() : this.has('rose') ? this.talk() : this.show(PIECES.find(p => p.id === 'rose')); }
@@ -172,7 +208,7 @@ export class OldPhoto {
   }
   /** Everything that has been found, pinned over the fire. */
   board() {
-    const { openModal, head, esc } = this.ui, q = this.question(), l = PIECES.filter(p => this.has(p.id));
+    const { openModal, head, esc } = this.ui, q = this.question(), l = [...PIECES.filter(p => this.has(p.id)), ...TRACES.filter(p => this.trace(p.id))];
     openModal(`${head('📌', 'The pinboard', `Rose and Jack · ${this.n} of ${LAST} pieces`)}<div class="body">${FRONT}<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin:16px 0">${l.map((p, i) => `<div style="background:${['#fff7c9', '#e4f0fb', '#fbe3e0', '#e6f4e2'][i % 4]};color:#2f2a22;border-radius:3px;box-shadow:0 2px 7px #0003;padding:14px 12px 10px;transform:rotate(${(i % 3 - 1) * 0.9}deg);font-size:15px"><b>${p.icon} ${esc(p.lead ? p.place : p.title)}</b><p style="margin:6px 0 0">${esc(p.key)}</p></div>`).join('')}</div>${this.now[0]?.lead ? this.places() : ''}${q ? `<div class="note"><h3>❓ ${esc(q.q)}</h3><p style="margin:0">${esc(q.how)}</p></div>` : ''}<div class="btnrow"><button class="btn" data-close>Close</button></div></div>`);
   }
   /** What hangs on the board in the room: the photo, a sheet for every piece and the red thread between them. */
