@@ -45,10 +45,10 @@ export class Thread {
   options() {
     const { ui } = this, k = this.at, n = ui.numbers(), out = [], near = (a, b) => a.far - b.far;
     const [sight, ...others] = ui.sights().filter(s => !s.done).sort(near), ask = ui.tourists().filter(t => t.ready).sort(near)[0], S = sight && { key: 's' + sight.id, icon: '📖', text: sight.name, go: sight.id, far: sight.far }, T = ask && { key: 't' + ask.id, icon: '❓', text: `${ask.name} needs your help`, go: 'tour:' + ask.id, far: ask.far };
-    const walk = [S, T].filter(Boolean).sort(near), old = k && ui.photo().option(); if (old) out.push(old); // the open question of the story comes first
+    const walk = [S, T].filter(Boolean).sort(near), old = k ? ui.photo().options() : []; out.push(...old); // the open question of the story comes first
     if (k === 0) { const m = ui.mission(); if (m) out.push({ key: 'm' + m.step, icon: '🎒', text: m.who, go: 'mission', far: m.far }); }
     if (k === 2) out.push(n.S.quiz ? { key: 'post', icon: '✉️', text: 'Write your postcard', act: () => ui.final() } : { key: 'quiz', icon: '⭐', text: 'Start the Dublin quiz', act: () => ui.final() });
-    if (k === 3) { const l = ui.trips().filter(t => !t.went), t = l.find(t => t.open); if (t) { const far = ui.home(); out.push({ key: 'trip' + t.id, icon: '🎒', text: `Day trip to ${t.name}${far > ui.tune.lift_from ? '' : ': go to the hostel'}`, ...(far > ui.tune.lift_from ? { act: () => this.lift(t.name) } : { go: 'home:0' }), far }); } else if (S && l[0]) S.text += ` (${l[0].left} more for ${l[0].name})`; }
+    if (k === 3) { const l = ui.trips().filter(t => !t.went), t = l.find(t => t.open); if (t && !old.some(o => o.icon === '📸' && /look for Jack|find Jack/.test(o.text))) { const far = ui.home(); out.push({ key: 'trip' + t.id, icon: '🎒', text: `Day trip to ${t.name}${far > ui.tune.lift_from ? '' : ': go to the hostel'}`, ...(far > ui.tune.lift_from ? { act: () => this.lift(t.name) } : { go: 'home:0' }), far }); } else if (S && !t && l[0]) S.text += ` (${l[0].left} more for ${l[0].name})`; }
     if (k === 4) out.push({ key: 'bye', icon: '🌙', text: 'Sophie is waiting in the lounge', go: 'home:0', far: ui.home() });
     out.push(...walk, ...(k ? others.slice(0, 2).map(s => ({ key: 's' + s.id, icon: '📖', text: s.name, go: s.id, far: s.far })) : [])); if (k > 4 || !walk.length) for (const e of ui.ends()) if (e.have < e.all && e.go && !out.some(o => o.go === e.go)) out.push({ key: 'e' + e.name, icon: e.icon, text: e.name, go: e.go });
     return out;
@@ -61,15 +61,15 @@ export class Thread {
   take(o = this.now) { if (!o) return; this.skipped.delete(o.key); if (o.act) return o.act(); this.ui.lead(o.go); this.now = null; }
 
   /** A long way back to the hostel before a day trip: Sophie can come with a taxi. */
-  lift(name) {
-    const { openModal, head, esc, closeModal, ride } = this.ui; openModal(`${head('🚕', 'A message from Sophie', `Day trip to ${name}`)}<div class="body"><div class="tour"><div class="av">👩</div><div class="bubble"><span>“Our trip to ${esc(name)} is ready! But the hostel is a long way from you. I'm in a taxi just round the corner. Shall I pick you up?”</span></div></div><div class="btnrow"><button class="btn" id="lYes">🚕 Yes, please!</button><button class="btn sec" id="lNo">I'd rather go on my own</button></div></div>`, c => { c.querySelector('#lYes').onclick = () => { closeModal(); ride(); }; c.querySelector('#lNo').onclick = () => { closeModal(); this.ui.lead('home:0'); }; });
+  lift(name, rose = false) {
+    const { openModal, head, esc, closeModal, ride } = this.ui; openModal(`${head('🚕', 'A message from Sophie', rose ? 'Rose is waiting' : `Day trip to ${name}`)}<div class="body"><div class="tour"><div class="av">👩</div><div class="bubble"><span>“${rose ? 'Rose is sitting by the fire in our lounge. She has to see this photo! But the hostel' : `Our trip to ${esc(name)} is ready! But the hostel`} is a long way from you. I'm in a taxi just round the corner. Shall I pick you up?”</span></div></div><div class="btnrow"><button class="btn" id="lYes">🚕 Yes, please!</button><button class="btn sec" id="lNo">I'd rather go on my own</button></div></div>`, c => { c.querySelector('#lYes').onclick = () => { closeModal(); ride(!rose); }; c.querySelector('#lNo').onclick = () => { closeModal(); this.ui.lead('home:0'); }; });
   }
 
   // ---------------------------------------------------------------- the chapters
   tick(dt) {
     this.gap -= dt; this.t -= dt; if (this.t > 0) return; this.t = 0.5; const S = this.S, k = this.at;
     if (S.ch === undefined) S.ch = S.points > 0 ? k : 0; if (!S.tips) S.tips = S.points > 100 ? Object.fromEntries(Object.keys(TIPS).map(t => [t, 1])) : {};
-    if (k && !this.off && this.ui.calm() && this.ui.photo().tick(this.ui.at())) return; // first the new piece, then the new chapter
+    if (!this.off && this.ui.calm() && (k ? this.ui.photo().tick(this.ui.at()) : this.ui.photo().early(this.ui.at()))) return; // first the new piece, then the new chapter
     if (S.ch !== k && this.ui.calm()) { const on = k > S.ch; S.ch = k; this.skipped.clear(); this.ui.save(); if (on && k < CHAPTERS.length && !this.off) return this.card(k); }
     this.look();
   }
