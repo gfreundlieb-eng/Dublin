@@ -43,7 +43,7 @@ export class Score {
   }
   /** Once per picture. loud = how loud other music is nearby, talks = somebody is speaking. */
   update(dt, w, loud, talks) {
-    const T = this.sound.tune, m = mood(w); if (this.failed || !this.sound.ctx) return; this.quiet = !this.sound.music || !m || loud > 0.18 ? (this.quiet || 0) + dt : 0;
+    const T = this.sound.tune, m = this.sound.still ? null : mood(w); if (this.failed || !this.sound.ctx) return; this.quiet = !this.sound.music || !m || loud > 0.18 ? (this.quiet || 0) + dt : 0;
     if (this.on && (this.on.m !== m && this.quiet < 0.1 || this.quiet > T.theme_wait)) { this.stop(); this.wait = 1.5; }
     if (this.on?.g) this.on.g.gain.setTargetAtTime(this.quiet ? 0 : T.theme_volume * (m === 'night' ? 0.75 : m === 'title' ? 1.3 : 1) * (talks ? T.theme_duck : w.reading && m !== 'title' ? 0.6 : 1), this.sound.ctx.currentTime, talks || this.quiet ? 0.25 : 0.9);
     if (!this.on && !this.quiet) { this.wait -= dt; if (this.wait <= 0) this.start(m); }

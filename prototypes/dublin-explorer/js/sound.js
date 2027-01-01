@@ -46,6 +46,8 @@ export class Sound {
   tread(kind, vol, rate) { const n = this.pack ? 4 : 2; this.foot = (this.foot + 1 + Math.floor(this.R() * (n - 1))) % n; if (!this.play(kind + this.foot, vol, { rate })) this.play(kind + this.foot % 2, vol, { rate }); }
   /** Quiet while the start page is open. */
   rest(on) { this.resting = on; if (on) this.ctx?.suspend(); else this.wake(); }
+  /** The pocket alarm: two shrill notes in turn. */
+  alarm(seconds = 2.4) { const c = this.ctx; if (!c || !this.on) return; const o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.type = 'square'; for (let i = 0; i < seconds / 0.12; i++) o.frequency.setValueAtTime(i % 2 ? 2350 : 2950, t + i * 0.12); g.gain.setValueAtTime(0.05, t); g.gain.setValueAtTime(0.05, t + seconds - 0.05); g.gain.linearRampToValueAtTime(0, t + seconds); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + seconds); }
   set(what, v) { this[what] = v; try { localStorage.setItem(KEY, JSON.stringify({ on: this.on, music: this.music })); } catch (e) { } if (this.on) this.wake(); }
   /** Calculate the sounds a little at a time. */
   work(ms) {

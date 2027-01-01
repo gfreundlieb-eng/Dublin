@@ -112,6 +112,60 @@ class Gig {
       openModal(`${head('🎵', 'The song', `You were there! · +${tune.points_friend} points`)}<div class="body"><div class="tour"><div class="av">${f.face}</div><div class="bubble"><span>“${esc(old ? 'For about sixty years, they say. But for most of that time they did not see each other. And now look at them!' : 'I don\'t know! He just went out into the night. But look, here in my old green book: the song has no title. There is only this.')}”</span></div></div><div style="max-width:340px;margin:12px auto;background:#efe6cf;border-radius:3px;box-shadow:0 3px 12px #0005;padding:16px 18px;color:#2c3a6a;font-family:Fraunces,Georgia,serif;font-size:18px;line-height:1.5;transform:rotate(-1deg)">${SONG.map(l => esc(l.replace(/[“”]/g, ''))).join('<br>')}<br><br><b>J. N., Howth, 1965. For R.</b></div>${who ? `<div class="note"><h3>💭 ${esc(who)}</h3>${P.has('rose') ? '<p style="margin:0">Rose has to hear about this!</p>' : ''}</div>` : ''}<p class="small">The Admiral is Nelson: he stood on top of the Pillar. The words are made up for this game, the tune is an old one: “The Parting Glass”.</p><div class="btnrow"><button class="btn" id="gEnd">🎶 Stay for another song</button></div></div>`, c => { const done = () => this.over(); c.querySelector('#gEnd').onclick = () => { closeModal(); done(); }; }); if (first) cheer('🎻', 'You were there!', 'The first concert of Saoirse'); });
   }
 }
+/** The narrow lane behind the Auld Dubliner, from the square to the east: [from x, to x, from z, to z]. */
+const ALLEY = [-127, -83, 131.9, 134.1];
+const STRANGER = { body: 'm', top: 'coat', topCol: '#3c3e42', bottomCol: '#26272b', shoeCol: '#1b1b1d', hair: 'parted', hairCol: '#57524b', skin: '#e9c4aa', hat: 'none', beard: false, patCol: '#ffffff', prop: null };
+/** What one could answer him. ok = short, loud and clear. Nobody has to be polite here. */
+const REPLY = [
+  ['No! Leave me alone!', 1], ["I don't know you. Stay away from me!", 1],
+  ["I'm sorry, I'm not sure …", 0, 'You don\'t have to be polite, and you don\'t have to explain anything. Say it short, loud and clear!'],
+  ['OK, show me the way.', 0, 'Stop! You don\'t know this man. Your stomach says no, and it is right. You may always say no.'],
+];
+/** Optional and easy to miss: a stranger in the dark. He never touches anybody, he never follows, and nobody can lose. S.lane = 1 when it is over. */
+export class Lane {
+  constructor(ui) { this.ui = ui; this.step = 0; this.man = null; }
+  get done() { return !!this.ui.S().lane; }
+  inside(p) { return p[0] > ALLEY[0] && p[0] < ALLEY[1] && p[2] > ALLEY[2] && p[2] < ALLEY[3]; }
+  figures() { return this.man ? [this.man] : []; }
+  /** The picture gets darker and the music stops. */
+  dim(on) { if (this.dark === on) return; this.dark = on; this.ui.sound.still = on; let v = this.veil; if (!v) { v = this.veil = document.createElement('div'); v.style.cssText = 'position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 1.6s;background:radial-gradient(ellipse at 50% 55%,transparent 25%,rgba(4,4,12,.85) 95%);z-index:1'; document.body.prepend(v); document.getElementById('view').after(v); } v.style.opacity = on ? 1 : 0; }
+  reset() { this.step = 0; this.man = null; this.dim(false); }
+  /** ok = it is night, and nothing else is going on. */
+  update(dt, player, ok) {
+    const p = player.pos, { toast } = this.ui; if (this.man) { const c = this.man; c.far = Math.hypot(c.pos[0] - p[0], c.pos[2] - p[2]); c.update(dt); }
+    if (this.done && !this.step || this.step > 3) return; if (!ok) { if (!this.step) return; if (this.ui.reading()) return; return this.reset(); }
+    const here = this.inside(p);
+    if (!this.step) { if (here) { this.step = 1; this.from = p[0] > -105 ? 1 : -1; this.dim(true); toast('🌙 It is getting dark and quiet here. You can hardly hear the music any more …', 4200); } return; }
+    if (this.step < 3 && !here) { this.reset(); return void toast('💡 Back in the light. It is always right to listen to your feelings.', 4200); }
+    if (this.step === 1 && (this.from < 0 ? p[0] > -117 : p[0] < -94)) { this.step = 2; const c = this.man = this.ui.make(STRANGER); c.pos = [p[0] - this.from * 9, this.ui.ground(p[0] - this.from * 9, 133), 133]; c.yaw = this.from * Math.PI / 2; c.play('walk', 0.1); this.ui.sound.play('step1', 0.5); return; }
+    if (this.step === 2) { const c = this.man, x = p[0] - c.pos[0], z = p[2] - c.pos[2], d = Math.hypot(x, z); c.yaw = Math.atan2(x, z); if (d > 2.6) { const s = Math.min(d - 2.5, dt * 1.3); c.pos[0] += x / d * s; c.pos[2] += z / d * s; } else { c.play('talk', 0.2); this.step = 3; this.ask(); } return; }
+    if (this.step === 3 && this.free && !here) { this.step = 4; this.dim(false); this.safe(); }
+  }
+  ask() {
+    const { openModal, head, answers, sound, closeModal, toast } = this.ui; this.free = false;
+    openModal(`${head('🌑', 'A stranger', 'in the dark lane')}<div class="body"><div class="tour"><div class="av">👤</div><div class="bubble"><span>“Hey there! Are you on your own? Come with me. I know a shortcut.”</span></div></div><p>You have never seen this man before. You don't feel good.</p><div class="q"><h3>What do you say?</h3><div class="ans">${answers(REPLY.map(r => r[0]), 'lane')}</div><div class="fb" aria-live="polite"></div></div><div class="btnrow"><button class="btn hide" id="laneGo">🏃 Get out of here!</button></div></div>`, c => {
+      const fb = c.querySelector('.fb'), go = c.querySelector('#laneGo'); let over = false; c.querySelectorAll('.ans button').forEach(b => b.onclick = () => { if (over) return; const r = REPLY[+b.dataset.i]; if (!r[1]) { sound.play('wrong', 0.4); b.classList.add('no'); fb.textContent = '✋ ' + r[2]; return; } over = true; sound.play('right', 0.6); b.classList.add('ok'); fb.textContent = '✓ Loud and clear! The man takes a step back. Now don\'t stay and talk: go where there are lights and people.'; go.classList.remove('hide'); go.focus(); });
+      go.onclick = () => closeModal(); });
+    this.leaving = () => { this.free = true; this.man?.play('idle', 0.3); toast('🏃 Back to the lights!', 3600); };
+  }
+  /** Called whenever no page is open. */
+  calm() { if (this.step === 3 && !this.free) this.leaving?.(); else if (this.step === 4) { this.step = 0; this.man = null; } }
+  safe() {
+    this.man = null; const { openModal, head } = this.ui, F = { s: ['👩‍🦰', 'Saoirse', 'Oh no, you are as white as a sheet! Come here. You are not alone. Let\'s ring the guards together.'], b: ['👨‍💼', 'the barman of the Auld Dubliner', 'Come in and sit down, you are safe here. Take the phone. I\'ll stay with you.'], m: ['📱', 'your own phone', ''] };
+    openModal(`${head('💡', 'You are safe', 'Your heart is still beating fast')}<div class="body"><p>Lights, music, people. The man has not followed you.</p><p><b>Don't keep this to yourself. Who do you tell?</b></p><div class="btnrow" style="flex-direction:column;align-items:stretch"><button class="btn" data-w="s">👩‍🦰 Saoirse. She is a friend</button><button class="btn" data-w="b">🍀 The barman of the pub</button><button class="btn" data-w="m">📱 I ring for help myself</button></div><p class="small">All three are good ideas.</p></div>`, c => c.querySelectorAll('[data-w]').forEach(b => b.onclick = () => this.ring(F[b.dataset.w])));
+  }
+  ring([face, who, say]) {
+    const { quiz } = this.ui, base = { mute: 1, icon: '📞', body: 'f', other: 'Later' };
+    quiz({ ...base, title: 'Help!', sub: `with ${who}`, face, say: say || 'You take out your phone. Your fingers are cold.', ask: 'Which number do you ring in Ireland?', a: ['112 or 999', '911', '110'], no: '911 is for America, and 110 is the German police. In Ireland it is 112 or 999.', key: 'lane112' }, () =>
+      quiz({ ...base, title: '112', sub: 'on the phone', face: '📞', say: 'Emergency. Which service do you require?', ask: 'Say what you need, what happened and where you are.', a: ['The guards, please. A man wanted me to go with him. I\'m in Temple Bar.', 'The guards, please. A man wanted that I go with him. I\'m in Temple Bar.', 'The guards, please. A man wanted me go with him. I\'m in Temple Bar.'], no: 'Er wollte, DASS ich mitkomme = he WANTED ME TO go with him.', key: 'laneCall' }, () => this.guard()));
+  }
+  guard() {
+    const { openModal, head, sound, S, save, addPoints, tune, cheer, closeModal, photo } = this.ui, first = !S().lane; S().lane = 1; (S().own = S().own || {}).alarm = 1; this.step = 0; if (first) { addPoints(tune.points_lane); photo().S.wall = 1; } save(); sound.play('found', 0.6);
+    const say = t => `<div class="tour"><div class="av">👮‍♀️</div><div class="bubble"><span>“${t}”</span></div></div>`;
+    openModal(`${head('👮‍♀️', 'Garda Roche', `She was there after four minutes · +${tune.points_lane} points`)}<div class="body">${say("You did everything right. You said no, you went to the lights, and you told somebody. And remember: it wasn't your fault.")}${say('We have talked to the man. Next time take the street with the lights, or go with a friend. And this is for you: a pocket alarm. Pull the pin, and the whole street can hear you!')}<div class="stamp">🚨 Your pocket alarm</div><p class="small">You can try it out: tap 😀. Pepper spray is forbidden in Ireland, but an alarm is not.</p><div class="facts"><b>💬 Useful sentences</b><ul><li>Leave me alone!<br><span class="de">Lass mich in Ruhe!</span></li><li>I don't know you. Stay away from me!<br><span class="de">Ich kenne Sie nicht. Bleiben Sie weg von mir!</span></li><li>Could you help me, please? Somebody is following me.<br><span class="de">Können Sie mir bitte helfen? Jemand verfolgt mich.</span></li></ul></div><div class="note"><h3>🔦 One more thing …</h3><p style="margin:0">The torch of the guard shines on the back wall of the pub, where the lane begins. Somebody has scratched letters into the stone, a long time ago: <b>R. K. + J. N. 1965</b></p></div><div class="btnrow"><button class="btn" id="laneEnd">Thank you for your help!</button></div></div>`, c => { c.querySelector('#laneEnd').onclick = () => closeModal(); }); if (first) cheer('🚨', 'Street smart', 'You know what to do');
+  }
+}
+
 /** The next day, for those who were there: what she says first. The rest is as before. */
 const THERE = { mute: 1, say: 'There you are! Thank you for coming last night. I still can\'t believe that I did it!', task: 'Tell her how you liked the concert.', de: 'Sag ihr, wie dir das Konzert gefallen hat.', opts: [{ t: "You were brilliant! I'm so proud of you.", re: 'Stop it, my face is as red as my hair!' }, { t: 'It was the best evening of my trip.', re: 'Really? That means a lot to me.' }, { t: 'You have been great last night.', no: '“Last night” is over, so use the simple past: You WERE great last night.' }] };
 

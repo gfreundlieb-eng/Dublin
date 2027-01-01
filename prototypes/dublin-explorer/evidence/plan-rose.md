@@ -42,6 +42,7 @@ ihren Namen. Neu ordnen. Alte Spielstände müssen weitergehen. Neue Sätze erst
    Pub freundlicher Hinweis. "The red pub" und die Wegbeschreibungen bleiben. "I'm lost" gibt einen Tipp.
 
 ## Idee vom 2026-12-28: die dunkle Gasse (Easter Egg, freiwillig)
+**Gebaut in Iteration 111.** Der Taschenalarm kommt erst danach als Belohnung (Entscheidung des Nutzers).
 Lange Gasse hinter dem Auld Dubliner am Platz in Temple Bar, wo Saoirse spielt. Wer allein hineingeht: Licht und Musik werden
 schwächer, ein aufdringlicher Fremder ("Are you on your own? Come with me, I know a shortcut."). Altersgerecht: nur Unbehagen,
 keine Berührung, keine Gewalt, kein Scheitern. Der Spieler wählt: laut "No! Leave me alone!", umdrehen und ins Helle laufen,

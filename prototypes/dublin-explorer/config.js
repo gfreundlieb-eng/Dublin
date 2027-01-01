@@ -81,6 +81,7 @@ window.CONFIG = {
   energy_snack: { value: 15, min: 0, max: 100, step: 5 }, // what a snack or a hot drink gives back, in per cent
   energy_low: { value: 20, min: 0, max: 60, step: 5 }, // below this one is too tired to sprint
   energy_slow: { value: 0.7, min: 0.3, max: 1, step: 0.05 }, // how fast an exhausted player still runs; 1 = no difference
+  points_lane: { value: 30, min: 0, max: 200, step: 5 }, // for getting out of the dark lane and telling somebody
   song_line: { value: 4.4, min: 1, max: 12, step: 0.2 }, // how long one line of Saoirse's song stays, in seconds
   rose_days: { value: 5, min: 1, max: 30, step: 1 }, // so many days Rose stays; afterwards she stays a little longer
   pocket_money: { value: 25, min: 10, max: 60, step: 1 }, // euros for each day of the trip

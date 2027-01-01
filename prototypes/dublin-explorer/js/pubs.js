@@ -132,6 +132,11 @@ const BUILD = {
     const du = front(k, 'odon', w, { col: C('#1c1b1a', 0.35), dark: C('#121110', 0.35), nu: 2, ny: 2, cap: GOLD, sw: 3.2 }); for (const u of [-e + 0.5, e - 0.5]) basket(u, 3.0, 0.75); lantern(du, 3.0, 0.7); return du; },
 };
 
+/** Lines of the scratched letters, in a field of 1 x 1.6. */
+const CUT = { R: [[0, 0, 0, 1.6], [0, 1.6, 0.8, 1.5], [0.8, 1.5, 0.75, 0.9], [0.75, 0.9, 0, 0.8], [0.2, 0.8, 0.9, 0]], K: [[0, 0, 0, 1.6], [0.85, 1.6, 0, 0.7], [0.25, 0.9, 0.9, 0]], J: [[0.8, 1.6, 0.8, 0.3], [0.8, 0.3, 0.4, 0], [0.4, 0, 0, 0.35]], N: [[0, 0, 0, 1.6], [0, 1.6, 0.8, 0], [0.8, 0, 0.8, 1.6]], '+': [[0.4, 0.4, 0.4, 1.2], [0, 0.8, 0.8, 0.8]],
+  1: [[0.4, 0, 0.4, 1.6], [0.4, 1.6, 0.1, 1.2]], 9: [[0.8, 0, 0.8, 1.6], [0.8, 1.6, 0.1, 1.5], [0.1, 1.5, 0.1, 0.9], [0.1, 0.9, 0.8, 0.8]], 6: [[0.7, 1.6, 0.1, 0.9], [0.1, 0.9, 0.1, 0], [0.1, 0, 0.8, 0.1], [0.8, 0.1, 0.8, 0.8], [0.8, 0.8, 0.1, 0.75]], 5: [[0.8, 1.6, 0.1, 1.6], [0.1, 1.6, 0.1, 0.9], [0.1, 0.9, 0.8, 0.8], [0.8, 0.8, 0.7, 0], [0.7, 0, 0, 0.1]] };
+/** What Jack has left on the back wall in the lane. */
+function scratch(k, u0, y0, lines) { const s = 0.28; lines.forEach((l, r) => [...l].forEach((c, i) => { for (const [a, e, f, h] of CUT[c]) { const u = u0 + (i - l.length / 2) * s * 1.35, y = y0 - r * s * 2.1, z = 0.04; k.bar([u + a * s, y + e * s, z], [u + f * s, y + h * s, z], 0.022, C("#fff6e0")); } })); }
 /** Builds all pubs. plots = the ground of the houses that were left out for them, streets with their real pavement widths. */
 export function buildPubs(b, g, W, plots, doors) {
   W.pubs = [];
@@ -142,6 +147,7 @@ export function buildPubs(b, g, W, plots, doors) {
     const k = kit(b, x, z, yaw), P = k.P, side = s => { const q = P(s * w / 2, 0, -d / 2); return { k: kit(b, q[0], q[2], yaw + s * Math.PI / 2), w: d }; };
     if (!p.on) g.occupy([P(-w / 2, 0, 0), P(w / 2, 0, 0), P(w / 2, 0, -d), P(-w / 2, 0, -d)].map(q => [q[0], q[2]]), 11, true);
     b.at(...[P(0, 0, 0)].map(q => [q[0], q[2]])[0]); const s = p.id === 'auld' ? q => { const m = side(p.side); return m; } : side, du = BUILD[p.id](k, w, d, yaw, s, g), front = P(du, 0, 0.2), n = [Math.sin(yaw), Math.cos(yaw)];
+    if (p.id === 'auld') { const c = P(0, 0, -d), B = kit(b, c[0], c[2], yaw + Math.PI); scratch(B, -2.5, 1.85, ['RK+JN', '1965']); }
     for (const o of doors) if (o.swap === p.id) { o.p = p.id === 'brazen' ? [P(0, 0, -0.5)[0], P(0, 0, -0.5)[2]] : [front[0], front[2]]; o.n = n; o.kind = 'pub'; }
     const sp = P(du + (p.id === 'brazen' ? 2.6 : 1.4), 0, 1.6), spot = g.nearestWalkable(sp[0], sp[2], 4); W.pubs.push({ id: p.id, pos: [spot[0], g.ground(...spot), spot[1]], at: [x, z], yaw, w, d, top: P(0, 5.4, 0.6) });
   }

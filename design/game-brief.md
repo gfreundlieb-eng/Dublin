@@ -155,6 +155,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Runde 108: Mission hat Vorrang, keine falsche Tasse, Sachen weglegen, Briefe an echte Personen, Spielstand-Code. (iteration 108)
 - [x] Runde 109: Neuer Anfang mit Rose, Kaminecke mit Pinnwand, Notizbuch mit drei Spuren. (iteration 109)
 - [x] Runde 110: Tagesablauf mit Uhr, Energie und Schlafen; Saoirses Konzert zum Miterleben. (iteration 110)
+- [x] Runde 111: dunkle Gasse hinter dem Pub, Taschenalarm als Belohnung, R. K. + J. N. an der Wand. (iteration 111)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

@@ -48,6 +48,7 @@ export const PIECES = [
 const LAST = PIECES.length, ALL = PIECES.map(p => p.id), WAS = ['found', 'pillar', 'bridge', 'rose', 'howth', 'glen', 'moher', 'end'];
 /** What Rose says by the fire when she hears about a piece. */
 const REACT = {
+  wall: 'Oh no, you have seen that? That was Jack, with his knife! A guard caught us, and Jack had to bring him fresh fish for a month. … So it is still there. It is older than most of the pubs look!',
   song: 'He sang it to me on the bridge, in the rain. He sang it terribly! I laughed so much that I cried. … I thought nobody else in the world knew that song.',
   pillar: 'Nobody was hurt, thank God. But our meeting place was gone. There were hundreds of people that evening, and I was only looking for one.',
   bridge: 'He is looking for the photo? … So he kept it. All these years, he kept it.',
@@ -57,6 +58,7 @@ const REACT = {
 };
 /** Not a piece, but she wants to hear about it: the evening in the pub (js/friends.js). */
 const TUNE = { id: 'song', key: 'Saoirse played an old song in a pub. J. N. from Howth wrote it in 1965 for R., and an old man with a cap had tears in his eyes.' };
+const WALL = { id: 'wall', key: 'On an old wall in Temple Bar somebody has scratched: R. K. + J. N. 1965.' };
 /** What one can read of the notebook before everything is found. */
 const page = l => `<div style="background:#f3ead2;border-left:10px solid #7a2f2f;border-radius:4px;padding:14px 16px;margin:12px 0;color:#2c3a6a;font-family:Fraunces,Georgia,serif;line-height:1.5"><b>Rose Kelly, 1965</b><br><span style="font-size:14px">Our places</span>${l.map(([p, got]) => `<p style="margin:8px 0 0${got ? ';opacity:.55' : ''}">${got ? '✓' : '○'} ${p.write}</p>`).join('')}</div>`;
 
@@ -159,7 +161,7 @@ export class OldPhoto {
     else if (!this.fire && m.rose) { m.people = m.people.filter(c => c !== m.rose); m.rose = null; }
   }
   /** What Rose has not heard yet. */
-  get fresh() { return [...PIECES.filter(p => this.has(p.id)), ...(this.S.song ? [TUNE] : [])].filter(p => REACT[p.id] && !this.S.told[p.id]); }
+  get fresh() { return [...PIECES.filter(p => this.has(p.id)), ...(this.S.song ? [TUNE] : []), ...(this.S.wall ? [WALL] : [])].filter(p => REACT[p.id] && !this.S.told[p.id]); }
   spots() { const o = []; if (this.fire) o.push({ id: 'lRose', pos: FIRE.talk, at: [FIRE.chair[0], 1.62, FIRE.chair[1]], icon: '🧣', done: this.has('rose') && !this.fresh.length }); if (this.n) o.push({ id: 'lBoard', pos: FIRE.board, at: [6, 2.75, FIRE.u], icon: '📌', done: 1 }); return o; }
   what(id) { return { lRose: this.has('rose') ? this.fresh.length ? '🧣 Tell Rose the news' : '🧣 Talk to Rose' : '🧣 Show Rose the photo', lBoard: '📌 Look at the pinboard' }[id] || ''; }
   act(id) { id === 'lBoard' ? this.board() : this.has('rose') ? this.talk() : this.show(PIECES.find(p => p.id === 'rose')); }
