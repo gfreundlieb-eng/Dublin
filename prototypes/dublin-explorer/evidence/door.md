@@ -899,3 +899,9 @@ Checked: New test t152 passes (order, arrows, wrong answers, letter to Rose befo
 Asked: Record the new sentences now
 Changed: All sentences of Rose and Jack and the first one of Sophie about the photo are recorded with the same voices as before; recordings that nobody uses any more are gone. At the second concert Jack comforts Rose. Invented: the sentences. Sources: none needed
 Checked: Every cut compared with speech recognition; in the game every line uses the right voice and never the one of the tablet; the earlier tests of the traces and the concert pass
+
+## Iteration 114: Jack is always one door ahead
+
+Asked: Go on with the plan and record all missing sentences.
+Changed: Two more traces: Coach Mick in Croke Park (Jack's medal) and the tourist Emily at the Famine Memorial, who met Jack. Jack is seen three times in the city (bookshop, Bewley's, Auld Dubliner) and has always just left by another door. The medal and the plane ticket return in the last scene. 45 sentences recorded with 17 voices, so every spoken line of the iterations 108 to 114 has a recording; Saoirse's song text stays text over the music. The letters can be read aloud again. Invented: Coach Mick, Emily's meeting with Jack, the medal. Sources: none new.
+Checked: t154 (new scenes, 24 ok), t155 (every new recording is found with the right voice and can be decoded, 2 ok), t150 to t153 and eleven older tests without a failure. Cuts checked by speech recognition and word times. Not checked: how the recordings sound to a person, a real tablet.

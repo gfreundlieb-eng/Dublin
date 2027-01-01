@@ -93,7 +93,7 @@ class Gig {
     const g = this.on; if (!g) return; if (g.inside.room !== g.m) { this.over(); return this.ui.stage(); } dt = Math.min(dt, 0.1); g.t += dt; const beat = this.ui.tune.song_line, k = Math.floor((g.t - 3) / beat), d = Math.hypot(player.pos[0] - g.man.pos[0], player.pos[2] - g.man.pos[2]);
     if (g.t > 2.4 && !g.inside.tune && g.k < SONG.length) g.inside.tune = 'parting';
     if (k !== g.k && k >= 0 && k <= SONG.length) {
-      g.k = k; if (k < SONG.length) this.say(g.girl, SONG[k], beat); if (k === 1) this.ui.toast('🎻 Listen to the words of the song! If you like, dance: 😀', 4200); if (k === 3) this.say(g.man, g.old ? 'That is our song, Rose.' : '…!', 3.4); if (k === 4 && g.rose) this.say(g.rose, '…', 3); if (k === 5 && g.rose) this.say(g.man, 'Shh. I know, love.', 3.4);
+      g.k = k; if (k < SONG.length) this.say(g.girl, SONG[k], beat); if (k === 1) this.ui.toast('🎻 Listen to the words of the song! If you like, dance: 😀', 4200); if (k === 3) this.say(g.man, g.old ? 'That is our song, Rose.' : '…!', 3.4); if (k === 5 && g.rose) this.say(g.rose, 'Shh. I know, love.', 3.4);
       if (k === SONG.length) { g.end = g.t; g.inside.applause(); this.say(g.man, g.old ? 'Bravo!' : 'That song … Where did you get that song?', 4.5); g.man.look2at = g.girl; }
     }
     if (!g.old && !g.end && d < 1.5 && !g.shy) { g.shy = 1; this.say(g.man, 'Shh. Please. This song …', 3.6); }
