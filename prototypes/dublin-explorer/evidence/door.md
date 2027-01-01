@@ -923,3 +923,9 @@ Checked: t161 in four parts, t162 pictures, t150, t152, t153, t154, t156, t148b 
 Asked: Go on until everything of the plan is done; new sentences may be recorded.
 Changed: The quiz is asked by Rose at the fire, the postcard is about her, and a letter from Rose and Jack comes after the end. Riding a bike, the tram or the pony brings one sign of Jack each. Golden shamrocks that were found hang as lights over the party, and a bought present can be given to the two. Zuzia's song and Saoirse's music in the pub can now be seen and heard. New trace in The Brazen Head: two red lemonades. 26 new recordings. Invented: Rose, Jack, all they say. Sources: none new.
 Checked: Flow tests for quiz, rides, party, pub, trips and card: all ok, no page errors. Every new recording is found with the right voice and can be decoded; speech recognition hears the right start and end of each.
+
+## Iteration 118: Saddle under the coat, lamps that do not blind
+
+Asked: The saddle pokes through the jacket; some things are overexposed (two photos)
+Changed: Smaller saddle, long coats are pulled up while riding, the rear light sits on the mudguard; the light of many lamps on one wall levels off (lamp_most), so pale stone keeps its joints, a little also inside houses
+Checked: Pictures before and after: five kinds of jacket, pedal positions, side and back; three stops of the Luas in night, rain, dusk and storm; hostel, GPO, Howth, day; bike and way tests

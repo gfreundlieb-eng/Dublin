@@ -30,7 +30,7 @@ export const envFor = (day, on, mood = 0) => { if (light) return light; if (!on 
 /** For every shader that draws to the screen. */
 export const EVENING = `
 uniform vec4 uEve; // evening on (0/1), wet ground, PS2 look, time in seconds
-uniform vec4 uLamp[${LAMPS}]; uniform float uWarmth[${LAMPS}]; uniform vec3 uBounce; uniform float uLampGlow; // place and strength of the nearest lights
+uniform vec4 uLamp[${LAMPS}]; uniform float uWarmth[${LAMPS}]; uniform vec3 uBounce; uniform float uLampGlow, uLampMost; // place and strength of the nearest lights; uLampMost: how bright a lit wall may get
 uniform float uHome; // in how many of the windows somebody has switched on the light
 const vec3 WARM = vec3(1.0, 0.56, 0.2), EMBER = vec3(1.0, 0.4, 0.09), CLEAR = vec3(0.98, 0.78, 0.56); // the colour of a bulb, of glowing coal, of a new street lamp
 vec3 tint(float k){ return k < 0.0 ? mix(WARM, EMBER, -k) : mix(WARM, CLEAR, k); } // colour temperature: -1 to 1
@@ -43,6 +43,8 @@ vec3 lampLight(vec3 p, vec3 n, float near){
   for (int i = 0; i < ${LAMPS}; i++) { vec3 d = uLamp[i].xyz - p; float q = dot(d, d); if (q >= 324.0) continue; float f = 1.0 - q / 324.0; f = uLamp[i].w * f * f / (1.0 + q * 0.09); s += tint(uWarmth[i]) * f * (max(0.0, dot(n, d) * inversesqrt(q + 0.01) * 0.75 + 0.25) * near + uBounce * (0.2 - 0.2 * n.y)); } // the second part: what the ground under the lamp throws back
   return (s * 1.9 + vec3(0.92, 0.97, 1.0) * flood) * uLampGlow;
 }
+// like an eye: up to a point everything is as bright as it is; beyond it the brightness levels off, or pale stone under many lamps turns plain white
+vec3 calm(vec3 c){ if (uLampGlow <= 0.0) return c; float m = max(c.r, max(c.g, c.b)), k = uLampMost * 0.6, r = uLampMost - k; return m > k ? c * (k + r * (1.0 - exp((k - m) / r))) / m : c; }
 // the long golden reflection of each light on something wet
 vec3 lampStreaks(vec3 p, vec3 n, vec3 v, float a2){
   float s = 0.0; if (uLampGlow <= 0.0) return vec3(0.0);
@@ -107,7 +109,7 @@ precision highp float; in float vA; in vec3 vLit; uniform vec3 uCol; out vec4 o;
 export class Evening {
   constructor(r) {
     this.r = r; const gl = r.gl; this.rain = r.prog(RAIN_VS, RAIN_FS); this.slots = [null, null]; this.waterOn = 0; this.waterY = -2.4; this.clip = 0.16;
-    this.lamps = new Float32Array(LAMPS * 4); this.warmth = new Float32Array(LAMPS); this.bounce = [0, 0, 0]; this.set = [0, 0, 0, 0]; this.home = 0.4; this.glow = 0; this.mood = 0; this.mirrorOn = false; this.drawing = false; this.vp = m4.create(); this.inv = m4.create(); this.target(0, 1, 1);
+    this.lamps = new Float32Array(LAMPS * 4); this.warmth = new Float32Array(LAMPS); this.bounce = [0, 0, 0]; this.set = [0, 0, 0, 0]; this.home = 0.4; this.glow = 0; this.most = 9; this.mood = 0; this.mirrorOn = false; this.drawing = false; this.vp = m4.create(); this.inv = m4.create(); this.target(0, 1, 1);
   }
   /** The picture of a mirror: slot 0 = the wet ground, 1 = the water. */
   target(slot, w, h) {
@@ -125,7 +127,7 @@ export class Evening {
     near.slice(0, LAMPS).forEach(([d, l], i) => { this.lamps.set([l[0], l[1], l[2], l[3] * Math.min(1, Math.max(0, (edge - d) / (edge * 0.25)))], i * 4); this.warmth[i] = l[4] ?? (l[1] > 4.5 && Math.abs(Math.sin(l[0] * 12.9 + l[2] * 7.7) * 43.7) % 1 < 0.4 ? 0.8 : 0); }); // two of five street lamps are new ones
   }
   uniforms(u) {
-    const gl = this.r.gl; gl.uniform4f(u.uEve, ...this.set.slice(0, 3), this.r.time); gl.uniform4fv(u.uLamp, this.lamps); gl.uniform1f(u.uLampGlow, this.glow); if (u.uWarmth) gl.uniform1fv(u.uWarmth, this.warmth); if (u.uBounce) gl.uniform3fv(u.uBounce, this.bounce); if (u.uHome) gl.uniform1f(u.uHome, this.home);
+    const gl = this.r.gl; gl.uniform4f(u.uEve, ...this.set.slice(0, 3), this.r.time); gl.uniform4fv(u.uLamp, this.lamps); gl.uniform1f(u.uLampGlow, this.glow); if (u.uLampMost) gl.uniform1f(u.uLampMost, this.most); if (u.uWarmth) gl.uniform1fv(u.uWarmth, this.warmth); if (u.uBounce) gl.uniform3fv(u.uBounce, this.bounce); if (u.uHome) gl.uniform1f(u.uHome, this.home);
     if (u.uMirror && !u.uFoam) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, this.drawing ? this.r.ao.tex[2] : this.slots[0].tex); gl.uniform1i(u.uMirror, 6); gl.uniform1f(u.uMirrorSet, this.mirrorOn && !this.drawing ? 1 + this.mood : 0); gl.uniformMatrix4fv(u.uMirrorVP, false, this.slots[0].vp || this.vp); }
     if (u.uClipY) gl.uniform1f(u.uClipY, this.drawing ? this.clip : -1000); // the ground itself (up to 15 cm high) must not hide what it mirrors
   }

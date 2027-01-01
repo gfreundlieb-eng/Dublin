@@ -67,6 +67,7 @@ window.CONFIG = {
   rain: { value: 1, min: 0, max: 3, step: 0.1 }, // how much rain falls in the evening
   wet_ground: { value: 1, min: 0, max: 1.5, step: 0.1 }, // how much streets and pavements mirror in the evening
   lamp_glow: { value: 1, min: 0, max: 2, step: 0.1 }, // brightness of street lamps and shop windows on their surroundings
+  lamp_most: { value: 1, min: 0.3, max: 9, step: 0.05 }, // evening: how bright the lamps can make a pale wall or the ground (a little more inside houses); 9 = no limit
   ps2_look: { value: 0, min: 0, max: 1.5, step: 0.1 }, // the old retro look: faceted people and film grain in the evening, 0 = smooth
   bike_speed: { value: 10.5, min: 4, max: 18, step: 0.5 }, // rented bike: metres per second
   pony_speed: { value: 7, min: 2, max: 14, step: 0.5 }, // on the pony: metres per second

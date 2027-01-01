@@ -82,8 +82,9 @@ vec3 light(vec3 base, vec3 n, vec3 wp, float sh, float spec){
   float ndl = max(dot(n, uSun), 0.0);
   float open = openness(); vec3 amb = mix(uGround, uSky * skyCast(n), n.y * 0.5 + 0.5) * open;
   amb += uBounce * (0.5 - 0.5 * n.y) * (0.35 + 0.65 * sh) * max(uSun.y, 0.0) * uSunCol * open; // the lit ground throws its colour back
-  vec3 col = base * (amb + uSunCol * ndl * sh * touch * mix(1.0, open, 0.45));
-  if (spec > 0.0 && uPbr > 0.5) return aired(paint(col, base, n, wp, sh, spec) + base * lampLight(wp, n, mix(1.0, touch, 0.7)) * mix(1.0, open, 0.6), wp);
+  vec3 day = amb + uSunCol * ndl * sh * touch * mix(1.0, open, 0.45), col = base * day;
+  vec3 lamps = base * (calm(day + lampLight(wp, n, mix(1.0, touch, 0.7)) * mix(1.0, open, 0.6)) - day); // the light is limited, not the colour: so the joints in a wall stay
+  if (spec > 0.0 && uPbr > 0.5) return aired(paint(col, base, n, wp, sh, spec) + lamps, wp);
   if (spec > 0.0) {
     vec3 v = normalize(uCam - wp); vec3 h = normalize(v + uSun);
     col += uSunCol * pow(max(dot(n, h), 0.0), 48.0) * spec * sh;
@@ -91,7 +92,7 @@ vec3 light(vec3 base, vec3 n, vec3 wp, float sh, float spec){
     vec3 env = mix(uGround * 1.2, uSkySet.x > 0.0 ? mix(uSky * 1.25, photoSky(r, 3.0), 0.7) : uSky * 1.25, smoothstep(-0.2, 0.6, r.y));
     col = mix(col, env * 0.9 + col * 0.25, spec * 0.55);
   }
-  col += base * lampLight(wp, n, mix(1.0, touch, 0.7)) * mix(1.0, open, 0.6);
+  col += lamps;
   return aired(col, wp);
 }`;
 
