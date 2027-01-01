@@ -971,3 +971,9 @@ Checked: sharper() with seven made-up devices: settles in all of them. t204: 16 
 Asked: 15 pictures per second on the tablet at beautiful, program 10 to 20 ms, picture 898 x 602: the points cost the time, not the commands.
 Changed: js/rescue.js gauge: draws the same moment again and again, each time without one part, and lists the milliseconds. Button in the menu only with speed_test 1 (config.js), which is set in the test version alone.
 Checked: t205: runs through all 29 lines without errors, and the game goes on afterwards. Real numbers have to come from the tablet.
+
+## Iteration 126: Nothing around the picture slows it down
+
+Asked: Speed test on the tablet: one picture at 1496 x 1003 takes 38 ms, but while playing it is 66 ms at 898 x 602. So something outside the drawing costs time.
+Changed: index.html: the buttons on top no longer blur what is behind them (a blur the browser had to do anew for every picture), they are a little less see-through instead. js/game.js: signs and speech bubbles are only moved, not laid out anew. js/rescue.js gauge: also measures as in the game, with and without glass buttons, buttons, drawing; the whole picture is timed anew before every line.
+Checked: t202 side by side with iteration 121: looks the same. t206: signs in four places at most one pixel off. t116 without fails. t205 runs through. The gain on the tablet is not measured yet.

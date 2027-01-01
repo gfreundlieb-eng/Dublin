@@ -170,6 +170,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Schöne Grafik mit halb so vielen Befehlen an den Grafikchip, gleiches Bild (iteration 123)
 - [x] Bild wird nach einem Ruckler von selbst wieder scharf (iteration 124)
 - [x] Messung im Menü der Testversion: was kostet auf diesem Gerät wie viel Zeit (iteration 125)
+- [x] Knöpfe ohne Unschärfe, Schilder werden nur noch verschoben; Messung zeigt auch, was der Browser kostet (iteration 126)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

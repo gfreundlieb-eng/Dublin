@@ -165,13 +165,13 @@ async function main(hot) {
 }
 const frameYield = () => new Promise(res => requestAnimationFrame(() => setTimeout(res, 0)));
 /** Only in the test version: what does each part of the picture cost on this device? */
-let testing = false;
+let testing = false, frames = 0, still = false; // pictures since the last look; still = do not draw
 function speedTest() {
-  if (testing) return; testing = true;
+  if (testing) return; testing = true; const own = [['program: moving', parts[0]], ['program: drawing', parts[1]], ['program: all', busy]], rate = speed;
   openModal(`${head('⏱️', 'Speed test')}<div class="body"><p id="gSay">Please wait …</p></div>`, async c => {
     const say = t => { const e = c.querySelector('#gSay'); if (e) e.textContent = `Please wait: ${t}`; }, was = quality.scale, size = () => { quality.scale = was * 0.707; resize(); return () => { quality.scale = was; resize(); }; };
-    let l = []; try { l = await gauge({ r, render, say, size }); } catch (e) { l = [[String(e.message || e).slice(0, 120), NaN]]; } testing = false; wait = 1; fpsAcc = fpsN = fpsCheck = 0; const box = c.querySelector('.body'); if (!box) return;
-    box.innerHTML = `<p class="small">${esc(S.gfx || 'auto')} · ${cv.width} × ${cv.height} · ${esc(weather.label)} · ${inside.room ? esc(inside.id) : 'city'} ${player.pos.map(v => Math.round(v)).join('/')}<br>Milliseconds that each part costs:</p><div style="columns:2;font-size:15px;line-height:1.45">${l.map(([n, t]) => `<div>${esc(n)}: <b>${Number.isFinite(t) ? t.toFixed(1) : '–'}</b></div>`).join('')}</div>`;
+    let l = []; try { l = await gauge({ r, render, say, size, live: async ms => { frames = 0; const t = performance.now(); await new Promise(f => setTimeout(f, ms)); return (performance.now() - t) / Math.max(1, frames); }, idle: on => { still = on; }, hud: $('hud'), modal: $('modal') }); } catch (e) { l = [[String(e.message || e).slice(0, 120), NaN]]; } testing = false; wait = 1; fpsAcc = fpsN = fpsCheck = 0; const box = c.querySelector('.body'); if (!box) return;
+    box.innerHTML = `<p class="small">${esc(S.gfx || 'auto')} · ${cv.width} × ${cv.height} · ${esc(weather.label)} · ${inside.room ? esc(inside.id) : 'city'} ${player.pos.map(v => Math.round(v)).join('/')} · ${Math.round(rate)} per second<br>Milliseconds that each part costs:</p><div style="columns:2;font-size:15px;line-height:1.45">${[...l, ...own].map(([n, t]) => `<div>${esc(n)}: <b>${Number.isFinite(t) ? t.toFixed(1) : '–'}</b></div>`).join('')}</div>`;
   });
 }
 function resize() {
@@ -342,7 +342,7 @@ function addPoints(n) { S.points += n; updateStats(); save(); }
 
 // ---------------------------------------------------------------- loop
 let stepOut = null, nearDoor = null, held = null, boogie = 0;
-let last = performance.now(), fpsAcc = 0, fpsN = 0, fpsCheck = 0, nearAct = null, capture = false, emote = 'dance', elapsed = 0, speed = 0, busy = 0; // busy = milliseconds the program itself needs for a picture, without the graphics chip
+let last = performance.now(), fpsAcc = 0, fpsN = 0, fpsCheck = 0, nearAct = null, capture = false, emote = 'dance', elapsed = 0, speed = 0, busy = 0, parts = [0, 0]; // parts of it: moving everything, giving the orders to draw; busy = milliseconds the program itself needs for a picture, without the graphics chip
 function frame(now) {
   requestAnimationFrame(frame); if (rescue.lost) return; if (shell.open) { last = now; return; }
   const real = Math.min(1, (now - last) / 1000), dt = Math.min(0.05, real); last = now; elapsed += dt; r.time = elapsed; const began = performance.now();
@@ -364,15 +364,15 @@ function frame(now) {
     if (late.on) late.update(dt, !$('modal').classList.contains('hide'));
     inside.lounge.tick(dt); if (!inside.room && quay && !late.on) inside.night.outside($('modal').classList.contains('hide') ? dt : 0, player); r.meteor = inside.room ? null : inside.night.meteor; r.trail = inside.night.trail; updateCamera(dt); r.bits.update(dt, { chimneys: tune.chimney_smoke, amount: quality.shadows ? tune.particles : inside.lounge.burst > 0 ? 0.001 : 0, room: inside.open ? null : inside.room, grid, cam: cam.pos, look: cam.yaw, player, people: inside.open ? [player, ...inside.room.people] : [player, ...tourists, ...cast.filter(onStage), ...talkers, ...crowd.drawList], cold: inside.open || tune.evening > 0, rain: tune.evening > 0 ? tune.rain * (inside.open ? tune.sea_drizzle : 1) : 0, wet: tune.evening > 0 && tune.wet_ground > 0 && !(inside.open && !room0(player.pos)), speed: Math.hypot(move.x, move.z), air: jump.air, smoke: (inside.open ? inside.room : W).smoke, steam: (inside.open ? inside.room : W).steam, glows: inside.open ? inside.room.glows : quay?.nook.glows, park: inside.open ? () => false : inPark, soil, env: r.env });
     r.lastDt = dt; sound.update(dt, { party: photo.party.tune || friends.song, room: inside.room, tune: inside.home.hush ? null : inside.tune, mode, player, crowd, traffic, luas, match, swim, ducks, festival, W, yaw: cam.yaw, dip: !!dip, air: jump.air, fast: player.cur.clip === 'jog' ? player.runAt / player.speedMul * 14 / 30 : 0, reading: !$('modal').classList.contains('hide'), talks: !!voice.run });
-    render();
+    const t1 = performance.now(); if (!still) render(); const t2 = performance.now(); parts[0] += (t1 - began - parts[0]) * 0.05; parts[1] += (t2 - t1 - parts[1]) * 0.05;
     if (capture) { const f = capture; capture = false; if (typeof f === 'function') f(groupPhoto()); else finishPhoto(); }
     if (mode === 'game') { rescue.settle(!$('modal').classList.contains('hide')); rescue.tick(real); }
     if (mode === 'game') { updateMarkers(); updateAction(); updateTarget(); }
     // adaptive quality
     busy += (performance.now() - began - busy) * 0.05;
-    fpsAcc += real; fpsN++; fpsCheck += real;
+    frames++; fpsAcc += real; fpsN++; fpsCheck += real;
     if (fpsCheck > 4) { const fps = speed = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; fpsCheck = 0;
-      adapt(fps); }
+      if (!testing) adapt(fps); }
     if (mode === 'game' && !dip && !luas.rider && !inside.room && (Math.round(elapsed * 2) % 10 === 0)) { S.pos = [...player.pos]; S.yaw = player.yaw; }
   }
 }
@@ -688,8 +688,9 @@ function updateMarkers() {
   const seen = new Set();
   for (const w of want) { const pt = project(w.x, w.y, w.z); if (!pt) continue; seen.add(w.key);
     let el = markEls.get(w.key); if (!el) { el = document.createElement('div'); box.appendChild(el); markEls.set(w.key, el); }
-    const html = w.cls === 'bub' || w.cls === 'mp' ? esc(w.text) : `<b><em>${w.icon}</em></b>${esc(w.label)}`; if (el._h !== html) { el.innerHTML = html; el._h = html; } el.className = w.cls;
-    el.style.left = pt[0] + 'px'; el.style.top = pt[1] + 'px'; el.style.opacity = w.d > 150 ? 0.6 : 1; el.style.zIndex = Math.round(1000 - w.d); }
+    const html = w.cls === 'bub' || w.cls === 'mp' ? esc(w.text) : `<b><em>${w.icon}</em></b>${esc(w.label)}`; if (el._h !== html) { el.innerHTML = html; el._h = html; } if (el._c !== w.cls) el.className = el._c = w.cls;
+    const to = `translate(${Math.round(pt[0] * 2) / 2}px,${Math.round(pt[1] * 2) / 2}px) translate(-50%,-100%)`, far = w.d > 150 ? 0.6 : 1, z = Math.round(1000 - w.d); // only moved, so that the browser need not lay out and paint the signs anew for every picture
+    if (el._t !== to) el.style.transform = el._t = to; if (el._o !== far) el.style.opacity = el._o = far; if (el._z !== z) el.style.zIndex = el._z = z; }
   for (const [k, el] of markEls) if (!seen.has(k)) { el.remove(); markEls.delete(k); }
 }
 const HURL = [138, -388]; // where one asks for free shots, at the edge of the pitch
