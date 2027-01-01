@@ -212,7 +212,7 @@ export class OldPhoto {
   /** Has this trace been followed? */
   trace(id) { return !!this.S.tr?.[id]; }
   /** How many there are: the card to Howth only if it was written in time. */
-  get count() { return TRACES.length - (this.has('howth') && !this.trace('card') ? 1 : 0); }
+  get allTraces() { return TRACES.length - (this.has('howth') && !this.trace('card') ? 1 : 0); }
   get traced() { return TRACES.filter(p => this.trace(p.id)).length; }
   /** The traces one can follow now. */
   get paths() { return this.has('end') ? [] : TRACES.filter(p => !this.trace(p.id) && p.after(this)); }
@@ -321,7 +321,7 @@ export class OldPhoto {
   }
   /** The page in the notebook: everything one knows, and what is still open. */
   note() {
-    if (!this.n) return ''; const { esc } = this.ui, q = this.question(); return `<div class="note"><h3>📸 Rose and Jack (${this.n}/${LAST})</h3><ul>${PIECES.filter(p => this.has(p.id)).map(p => `<li>${esc(p.key)}</li>`).join('')}</ul>${this.traced ? `<p><b>Traces in the city (${this.traced}/${this.count})</b></p><ul>${TRACES.filter(p => this.trace(p.id)).map(p => `<li>${esc(p.key)}</li>`).join('')}</ul>` : ''}${this.met.length ? `<p><b>🧢 Always one door ahead</b></p><ul>${this.met.map(d => `<li>${esc(d.clue)}</li>`).join('')}</ul>` : ''}${this.now[0]?.lead ? this.places() : ''}${this.S.pic ? pair(this.S.pic) : ''}${q ? `<p><b>❓ ${esc(q.q)}</b><br>${esc(q.how)}</p>` : ''}${this.goal() ? '<p><button class="gl" data-photo="1">Show me the way</button></p>' : ''}</div>`;
+    if (!this.n) return ''; const { esc } = this.ui, q = this.question(); return `<div class="note"><h3>📸 Rose and Jack (${this.n}/${LAST})</h3><ul>${PIECES.filter(p => this.has(p.id)).map(p => `<li>${esc(p.key)}</li>`).join('')}</ul>${this.traced ? `<p><b>Traces in the city (${this.traced}/${this.allTraces})</b></p><ul>${TRACES.filter(p => this.trace(p.id)).map(p => `<li>${esc(p.key)}</li>`).join('')}</ul>` : ''}${this.met.length ? `<p><b>🧢 Always one door ahead</b></p><ul>${this.met.map(d => `<li>${esc(d.clue)}</li>`).join('')}</ul>` : ''}${this.now[0]?.lead ? this.places() : ''}${this.S.pic ? pair(this.S.pic) : ''}${q ? `<p><b>❓ ${esc(q.q)}</b><br>${esc(q.how)}</p>` : ''}${this.goal() ? '<p><button class="gl" data-photo="1">Show me the way</button></p>' : ''}</div>`;
   }
   bind(c) { c.querySelector('[data-photo]')?.addEventListener('click', () => { const o = this.options()[0]; this.ui.closeModal(); if (o) o.act ? o.act() : this.ui.lead(o.go); }); }
 
