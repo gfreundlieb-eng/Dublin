@@ -176,6 +176,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Spiegelung, Blätter und Eckenschatten rechnen weniger, gleiches Bild (iteration 129)
 - [x] Weniger Ruckler beim Laufen: Passanten werden gleichmäßiger berechnet (iteration 130)
 - [x] Echte Stimmen auch bei wackliger Verbindung, keine Computerstimme mehr als Ersatz (iteration 131)
+- [x] Nuala steht frei neben Molly Malone (iteration 132)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

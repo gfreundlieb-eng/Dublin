@@ -1007,3 +1007,9 @@ Checked: Walks through the city with the program's time for each picture, before
 Asked: Played the official version: Maureen and the flower seller spoke with a robot voice and some people in the street said nothing. Was everything taken over?
 Changed: js/voice.js: the list of the recordings was asked for only once; if that failed, everybody had the voice of the tablet and passers-by were silent until the page was loaded again. It is now asked for until it is there, a recording is tried four times, and somebody who has been recorded never speaks with the voice of the tablet (load, warm, say). js/game.js: the voices of the first people and of the street are fetched as soon as the game begins; while a voice is on its way the button says Loading, and Try again if it does not come. voice_wait 4 to 2.5 s, now the time until that note.
 Checked: All 256 files of the official version compared with the build by checksum: none differs. Sophie, Maureen and Nuala with the list failing once: nine of nine lines by the device before, none after; recordings failing twice and six seconds late: all spoken by the recordings; recordings never coming: silent, Try again. All 32 lines of the mission and the letters have recordings. t116 without fails. Whether this is what happened on the user's tablet cannot be seen from here.
+
+## Iteration 132: Nuala stands beside Molly Malone
+
+Asked: Nuala stands in the crowd that listens to somebody, which looks odd. Could she stand on her own, perhaps right beside Molly Malone?
+Changed: js/story.js, js/game.js: Nuala moved from the middle of the busker's listeners to the free side of the statue and looks towards those who arrive; a person of the mission can be given a direction (yaw).
+Checked: Free ground all around her, the nearest standing person is 11 m away over 30 seconds, one can talk to her; pictures from the way there and close up. t116 without fails.
