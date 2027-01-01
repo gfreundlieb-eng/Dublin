@@ -178,6 +178,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Echte Stimmen auch bei wackliger Verbindung, keine Computerstimme mehr als Ersatz (iteration 131)
 - [x] Nuala steht frei neben Molly Malone (iteration 132)
 - [x] Richtiges Winken; Wettermeldung erst, wenn es wirklich trocken ist (iteration 133)
+- [x] Sitzende Statuen stecken nicht mehr in ihren Bänken (iteration 134)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

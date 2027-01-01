@@ -1019,3 +1019,9 @@ Checked: Free ground all around her, the nearest standing person is 11 m away ov
 Asked: The wave looks very odd. And after Garda Byrne it said that the sky was clearing up and the rain had stopped, but it had not.
 Changed: js/move.js (hail), js/character.js: the clip called wave only reached for something at the height of the hips. Now an arm goes up beside the head, palm to the front, the forearm swings and the hand follows; with something in the right hand people wave with the left. Statues and the children at the ducks keep the old clip under the name offer. js/weather.js, config.js (rain_turn): the change of the weather takes 85 seconds and was announced when it began; now the rain stops or begins in the first quarter and is talked about at that moment; no word of rain that stops if it was dry before.
 Checked: Eight pictures of one wave; a man without and one with an umbrella. After Garda Byrne dry after 21.3 s, said at 21.3 s with no rain left; five other changes of the weather said at the right moment. t116 without fails.
+
+## Iteration 134: Statues sit on their benches
+
+Asked: At the Hags with the Bags the sitting figures vanish in the bench. Fix it and bring everything to the current version.
+Changed: js/places.js: the two women sit 31 cm further forward, so that knees and legs are in front of the bench. All other sitting statues were looked at too: js/trail.js (the poet's legs went through the seat), js/landmarks.js (the four figures at the O'Connell Monument were nearly buried in the step; now larger, on its edge, looking outwards), js/sites.js (a knee went through the block), js/greenside.js (a figure sat on nothing; now on a stone).
+Checked: Close-ups of every sitting statue from the front and, where nothing stands in the way, from the side. t116 without fails.

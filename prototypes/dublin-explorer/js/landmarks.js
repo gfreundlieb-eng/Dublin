@@ -83,7 +83,7 @@ export function buildLandmarks(b, g, W, R) {
     b.cyl(x, z, 5.4, 6.2, 2.5, 2.0, 16, L.granite, GRAN, 4, 0.3);
     b.cyl(x, z, 6.2, 8.6, 1.5, 1.4, 16, L.granite, GRAN, 3, 0.8);
     W.statues.push({ pos: [x, 8.6, z], yaw, kind: 'm', clip: 'talk', t: 1.2, scale: 1.45, mat: 'bronze' });
-    for (const a of [0.785, 2.356, 3.927, 5.498]) W.statues.push({ pos: [x + Math.cos(a + yaw) * 2.6, 1.3, z + Math.sin(a + yaw) * 2.6], yaw: yaw - a + 0.785, kind: 'f', clip: 'sit', t: 0.4, scale: 0.95, mat: 'bronze', seated: true });
+    for (const a of [0.785, 2.356, 3.927, 5.498]) W.statues.push({ pos: [x + Math.cos(a + yaw) * 3.02, 1.33, z + Math.sin(a + yaw) * 3.02], yaw: Math.PI / 2 - a - yaw, kind: 'f', clip: 'sit', t: 0.4, scale: 1.4, mat: 'bronze', seated: true });
     occCircle(x, z, 3.6, 10);
     out.monument = [x, z];
   }
