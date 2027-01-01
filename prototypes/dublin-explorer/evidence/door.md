@@ -965,3 +965,9 @@ Checked: t199: commands per picture 4301 -> 1992 (rain), 4424 -> 948 (day). t201
 Asked: Speed on the phone at beautiful: 29 to 45 pictures per second, picture only 283 x 532.
 Changed: With graphics chosen by hand every change of sharpness is now a trial (js/game.js sharper): softer only stays if it makes the game faster, sharper comes back from 28 pictures per second on and stays if it is smooth. Before, a stutter blurred the picture until 50 per second were reached.
 Checked: sharper() with seven made-up devices: settles in all of them. t204: 16 s at 12 per second, then 38: before 283 points wide for good, now back to 590 (left before, right now). t116 no errors. Not measured on a real phone.
+
+## Iteration 125: A speed test for the tablet
+
+Asked: 15 pictures per second on the tablet at beautiful, program 10 to 20 ms, picture 898 x 602: the points cost the time, not the commands.
+Changed: js/rescue.js gauge: draws the same moment again and again, each time without one part, and lists the milliseconds. Button in the menu only with speed_test 1 (config.js), which is set in the test version alone.
+Checked: t205: runs through all 29 lines without errors, and the game goes on afterwards. Real numbers have to come from the tablet.

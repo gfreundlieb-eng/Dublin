@@ -52,3 +52,26 @@ export class Rescue {
   /** The window was closed without a choice: Dublin. */
   settle(open) { if (this.t > 1e8 && !open) this.t = 0; }
 }
+
+/**
+ * Where does the time go on this very device? Draws the same moment again and again, each time without one part, and returns
+ * lines of [what, milliseconds]: the whole picture first, then how much each part costs. Only with speed_test (the test version).
+ * v = { r: Renderer, render(), size(k): k = 1 or smaller, say(text) }
+ */
+export async function gauge(v) {
+  const { r, render } = v, gl = r.gl, b = new Uint8Array(4), P = Object.getPrototypeOf(gl), rest = () => new Promise(f => setTimeout(f, 30));
+  const one = () => { render(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); };
+  const time = async () => { await rest(); one(); one(); const s = []; for (let i = 0; i < 3; i++) { const t = performance.now(); one(); one(); s.push((performance.now() - t) / 2); } return s.sort((a, b) => a - b)[1]; }; // in pairs: the mirror is drawn in every second picture
+  const without = (o, f, by = () => {}) => { const own = Object.hasOwn(o, f), was = o[f]; o[f] = by; return () => { if (own) o[f] = was; else delete o[f]; }; };
+  let at = ''; const marks = [[r, 'beginShadow', () => 'shadow'], [r, 'beginOcclusion', () => 'depth'], [r, 'beginMain', () => r.evening.drawing ? 'mirror' : 'main']].map(([o, f, n]) => { const was = o[f]; return without(o, f, function (...a) { at = n(); return was.apply(this, a); }); });
+  const skip = no => { const un = without(gl, 'drawElements', function (...a) { const p = gl.getParameter.prog; if (!no(at, p === r.progs.sk.p || p === r.progs.dsk.p)) P.drawElements.apply(gl, a); }), use = gl.useProgram, u2 = without(gl, 'useProgram', p => { gl.getParameter.prog = p; use(p); }); return () => { un(); u2(); }; };
+  const cut = (name, ret) => s => { const i = s.indexOf(name), j = s.indexOf('{', i); return i < 0 ? s : s.slice(0, j + 1) + 'if (true) ' + ret + s.slice(j + 1); }, src = pr => gl.getAttachedShaders(pr.p).map(s => gl.getShaderSource(s)).sort((a, b) => b.includes('gl_Position') - a.includes('gl_Position'));
+  const shader = (fn, which = ['st', 'cut']) => () => { const was = {}; for (const k of which) { was[k] = r.progs[k]; const [vs, fs] = src(was[k]); r.progs[k] = r.prog(vs, fn(fs)); } return () => { for (const k of which) { gl.deleteProgram(r.progs[k].p); r.progs[k] = was[k]; } }; };
+  const all = { 'half the points': () => v.size(0.707),
+    'shadow map': () => skip(a => a === 'shadow'), 'depth for corners': () => skip(a => a === 'depth'), 'corner shade': () => without(r.ao, 'end'), 'light shafts': () => without(r.shafts, 'run'), 'mirror street': () => without(r.evening, 'mirror'), 'people': () => skip((a, p) => a === 'main' && p), 'houses': () => skip((a, p) => a === 'main' && !p), 'leaves, rails': () => without(r, 'drawCut'), 'sky': () => without(r, 'drawSky'), 'rain': () => without(r.evening, 'drawRain'), 'finish': () => without(r.finish, 'draw'),
+    'S texture only': shader(s => s.replace('vec3 base;', 'vec3 base; if (true) { o = tx; return; }')), 'S one colour': shader(s => s.replace('void main(){', 'void main(){ if (true) { o = vec4(0.5); return; }')), 'P one colour': shader(s => s.replace('void main(){', 'void main(){ if (true) { o = vec4(0.5); return; }'), ['sk']),
+    'S soft shadow': shader(cut('float shadowAt(', 'return 1.0;')), 'S lamps': shader(cut('vec3 lampLight(', 'return vec3(0.0);')), 'S halos': shader(cut('vec3 lampHalos(', 'return vec3(0.0);')), 'S streaks': shader(cut('vec3 lampStreaks(', 'return vec3(0.0);')), 'S wet ground': shader(cut('vec3 wetGround(', 'return c;')), 'S sheen': shader(cut('vec4 mirror(', 'return vec4(0.0);')), 'S paint': shader(cut('vec3 paint(', 'return col;')), 'S wear': shader(cut('vec3 wear(', 'return c;')), 'S windows': shader(cut('float recess(', 'return 1.0;')), 'S film': shader(cut('vec3 film(', 'return c;')), 'S haze': shader(cut('vec3 haze(', 'return c;')), 'S corners': shader(cut('float openness(', 'return 1.0;')), 'S bumps': shader(cut('vec3 bump(', 'return n;')) };
+  const out = [], names = Object.keys(all); let full = await time();
+  try { out.push(['whole picture', full]); for (let i = 0; i < names.length; i++) { v.say(`${i + 1} / ${names.length}`); await rest(); let back = null, t = NaN; try { back = all[names[i]](); t = await time(); } catch (e) { } back?.(); if (i % 5 === 4) full = await time(); out.push([names[i], full - t]); } } finally { marks.reverse().forEach(f => f()); }
+  return out;
+}

@@ -42,7 +42,7 @@ import { SMALL, SMALL_IDS, SmallPlaces } from './small.js';
 import { Pilgrim, NEED } from './pilgrim.js';
 import { dress as aid, bindAids, split, mark } from './reading.js';
 import { BREDA } from './visits.js';
-import { Rescue } from './rescue.js';
+import { Rescue, gauge } from './rescue.js';
 import { Inside } from './inside.js';
 import { ROOMS } from './roomlore.js';
 import { MISSION, DUBLIN } from './story.js';
@@ -164,6 +164,16 @@ async function main(hot) {
   requestAnimationFrame(frame);
 }
 const frameYield = () => new Promise(res => requestAnimationFrame(() => setTimeout(res, 0)));
+/** Only in the test version: what does each part of the picture cost on this device? */
+let testing = false;
+function speedTest() {
+  if (testing) return; testing = true;
+  openModal(`${head('⏱️', 'Speed test')}<div class="body"><p id="gSay">Please wait …</p></div>`, async c => {
+    const say = t => { const e = c.querySelector('#gSay'); if (e) e.textContent = `Please wait: ${t}`; }, was = quality.scale, size = () => { quality.scale = was * 0.707; resize(); return () => { quality.scale = was; resize(); }; };
+    let l = []; try { l = await gauge({ r, render, say, size }); } catch (e) { l = [[String(e.message || e).slice(0, 120), NaN]]; } testing = false; wait = 1; fpsAcc = fpsN = fpsCheck = 0; const box = c.querySelector('.body'); if (!box) return;
+    box.innerHTML = `<p class="small">${esc(S.gfx || 'auto')} · ${cv.width} × ${cv.height} · ${esc(weather.label)} · ${inside.room ? esc(inside.id) : 'city'} ${player.pos.map(v => Math.round(v)).join('/')}<br>Milliseconds that each part costs:</p><div style="columns:2;font-size:15px;line-height:1.45">${l.map(([n, t]) => `<div>${esc(n)}: <b>${Number.isFinite(t) ? t.toFixed(1) : '–'}</b></div>`).join('')}</div>`;
+  });
+}
 function resize() {
   const s = Math.min(quality.scale, window.devicePixelRatio || 1, 2); const w = Math.round(innerWidth * s), h = Math.round(innerHeight * s); if (cv.width !== w) cv.width = w; if (cv.height !== h) cv.height = h; // the same size again would only cost memory
 }
@@ -1013,10 +1023,12 @@ function openMenu(sec) {
     <button class="btn sec" id="mHelp">❓ How to play</button>
     <button class="btn sec" id="mStart">🏠 Start page, routes without 3D and stamp map</button>
     <button class="btn sec" id="mCredits">ℹ️ About this game</button>
+    ${tune.speed_test ? '<button class="btn sec" id="mGauge">⏱️ Speed test (half a minute)</button>' : ''}
     <button class="btn sec" data-close>Back to the game</button></div><p class="small" id="mSpeed">Speed: ${speed ? `${Math.round(speed)} pictures per second · program ${Math.round(busy)} ms · picture ${cv.width} × ${cv.height}` : 'play for a few seconds, then look again'}</p></div>`, c => {
     c.querySelector('#mRoute').onclick = () => { if (dip) { closeModal(); toast('Get out of the water first!'); } else routes.list(); };
     c.querySelector('#mHunt').onclick = () => hunt.open(); c.querySelector('#mLearn').onclick = () => learn.open(); c.querySelector('#mSky').onclick = () => { weather.step(); openMenu('set'); }; c.querySelector('#mFest').onclick = () => { festival.step(); openMenu('more'); };
     c.querySelector('#mSaf').onclick = () => safari.open();
+    c.querySelector('#mGauge')?.addEventListener('click', speedTest);
     c.querySelector('#mPass').onclick = () => pass.open(); c.querySelector('#mTrip').onclick = () => thread.open();
     c.querySelector('#mHelp').onclick = () => openHelp(); c.querySelector('#mSave').onclick = () => rescue.code();
     c.querySelector('#mLook').onclick = () => { closeModal(); leave(); $('hud').classList.add('hide'); openCreator(); };
