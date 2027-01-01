@@ -893,3 +893,9 @@ Checked: New test t151 passes: nothing by day, quiet at night, turning round, po
 Asked: Connect Bewley's, the GPO, Nora's letters and the pubs with the story, and find out which new sentences need recordings.
 Changed: Four optional traces. At Bewley's the waitress has the order book of 1965. The barman at O'Donoghue's asks for something one has read there and speaks of a green book, which is Saoirse's. Nora has found a letter of 1966 without a proper address; Rose reads it by the fire and sends one to the GPO, where Jack has been asking for a letter every year. Each trace brings the next day trip one step closer, like a green board, is pinned on the board, and comes back on the last evening: her four words, a cherry bun, the fiddle. Nora's six letters now have a reason. Characters in the quiz cards are never read by the voice of the tablet any more. New list evidence/voices-todo.md: 67 pieces without a recording. Invented: Rose, Jack, the order book, the letter and all the talks.
 Checked: New test t152 passes (order, arrows, wrong answers, letter to Rose before the GPO, closer to the trip, last evening). 13 older test parts pass. Looked at on laptop pictures. Not yet played by a person.
+
+## Iteration 113: Rose and Jack can be heard
+
+Asked: Record the new sentences now
+Changed: All sentences of Rose and Jack and the first one of Sophie about the photo are recorded with the same voices as before; recordings that nobody uses any more are gone. At the second concert Jack comforts Rose. Invented: the sentences. Sources: none needed
+Checked: Every cut compared with speech recognition; in the game every line uses the right voice and never the one of the tablet; the earlier tests of the traces and the concert pass

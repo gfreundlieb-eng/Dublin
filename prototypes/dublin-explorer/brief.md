@@ -157,6 +157,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Runde 110: Tagesablauf mit Uhr, Energie und Schlafen; Saoirses Konzert zum Miterleben. (iteration 110)
 - [x] Runde 111: dunkle Gasse hinter dem Pub, Taschenalarm als Belohnung, R. K. + J. N. an der Wand. (iteration 111)
 - [x] Runde 112: vier Spuren von Rose und Jack (Bewley's, O'Donoghue's, Nora, GPO); Liste der Sätze ohne Aufnahme. (iteration 112)
+- [x] Rose und Jack sind vertont (iteration 113)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep
