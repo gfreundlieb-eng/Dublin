@@ -102,17 +102,21 @@ const STATIC_VS = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNrm; layout(location=2) in vec2 aUV; layout(location=3) in float aLayer; layout(location=4) in vec4 aCol;
 uniform mat4 uVP, uModel, uLightVP; uniform vec3 uWind;
 out vec3 vW; out vec3 vN; out vec2 vUV; flat out float vL; out vec4 vC; out vec4 vSh; flat out float vTop;
-void main(){ vTop = aPos.y; vec4 w = uModel * vec4(aPos, 1.0); if (aLayer == ${TUFT}.0) { float k = (1.0 - aUV.y) * (0.55 + 0.45 * sin(uWind.z * 2.3 - w.x * 0.35 - w.z * 0.2) + 0.12 * sin(uWind.z * 11.0 + w.x * 3.0)); w.xz += uWind.xy * k * 0.34; w.y -= length(uWind.xy) * k * k * 0.12; } vW = w.xyz; vN = mat3(uModel) * aNrm; vUV = aUV; vL = aLayer; vC = aCol; vSh = uLightVP * w; gl_Position = uVP * w; }`;
-// Four programs from one text, each with only what it needs: walls (layers 1 to 11: windows that lie behind the wall), the ground and
-// everything else, leaves and railings, and mirrors, where all of it is drawn at once. Walls and ground never throw a point away, so
+void main(){ vTop = aPos.y; vec4 w = uModel * vec4(aPos, 1.0); if (aLayer == ${TUFT}.0) { float k = (1.0 - aUV.y) * (0.55 + 0.45 * sin(uWind.z * 2.3 - w.x * 0.35 - w.z * 0.2) + 0.12 * sin(uWind.z * 11.0 + w.x * 3.0)); w.xz += uWind.xy * k * 0.34; w.y -= length(uWind.xy) * k * k * 0.12; } vW = w.xyz; vN = mat3(uModel) * aNrm; vUV = aUV; vL = aLayer; vC = aCol; vSh = uLightVP * w; gl_Position = uVP * w; }`.replace('out vec3 vW;', 'invariant gl_Position; out vec3 vW;'); // the same to the last bit in every program, so that leaves can be drawn twice (drawCut)
+// For mirrors: what lies under the mirroring ground (uClipY) is cut off. The graphics chip does that itself where it can (chip), so that no
+// point has to be thrown away in the program; otherwise the old way, point by point.
+const underVS = (vs, chip) => chip ? vs.replace('#version 300 es', '#version 300 es\n#extension GL_ANGLE_clip_cull_distance : require\nout highp float gl_ClipDistance[1]; uniform float uClipY;').replace(/}$/, ' gl_ClipDistance[0] = vW.y - uClipY; }') : vs;
+const underFS = (fs, chip) => chip ? fs : fs.replace('void main(){', 'uniform float uClipY;\nvoid main(){ if (vW.y < uClipY) discard;').replace(/(uniform float uClipY;[^]*?)uniform float uClipY;/, '$1');
+// Some programs from one text, each with only what it needs: walls (layers 1 to 11: windows that lie behind the wall), the ground and
+// everything else, leaves and railings, and for mirrors the solid things and the leaves. Solid things never throw a point away, so
 // the graphics chip can skip all that lies behind something else before it works out colours.
 const WALL = l => l >= 1 && l <= 11;
-const staticFS = (kind, cut = kind === 'leaf' || kind === 'mirror', wall = kind === 'wall', mirror = kind === 'mirror') => `#version 300 es
-#define CUT ${mirror ? `(vL >= ${CUT_LAYER}.0 && vL < ${HEATH}.0)` : cut}
+const staticFS = (kind, cut = kind === 'leaf' || kind === 'mirrorleaf', wall = kind === 'wall', mirror = kind.startsWith('mirror')) => `#version 300 es
+#define CUT ${cut}
 precision highp float; precision highp sampler2DArray;
-in vec3 vW; in vec3 vN; in vec2 vUV; flat in float vL; in vec4 vC; in vec4 vSh; flat in float vTop; uniform float uClipY;
+in vec3 vW; in vec3 vN; in vec2 vUV; flat in float vL; in vec4 vC; in vec4 vSh; flat in float vTop;
 uniform sampler2DArray uTex; uniform vec4 uTint; uniform sampler2DArray uNrm; uniform float uRelief, uGloss; uniform vec3 uSkyTop, uSkyHor; uniform float uReliefIx[${CUT_LAYER}]; uniform float uParallax;
-${mirror ? COMMON.replace('if (uShadowSoft.z > 0.5)', 'if (false)') : COMMON}
+${mirror || cut ? COMMON.replace('if (uShadowSoft.z > 0.5)', 'if (false)') : COMMON}
 // a room behind the glass: bright under its ceiling lamps, darker below, with shapes of furniture and guests
 float roomLight(vec2 uv){ vec2 f = fract(uv); float y = 1.0 - f.y, x = uv.x * 9.0, h = 0.12 + 0.24 * dice(vec3(floor(x), 1.0, 4.0)); float who = smoothstep(h + 0.03, h - 0.03, y) * smoothstep(0.5, 0.38, abs(fract(x) - 0.5));
   return (0.62 + 0.55 * smoothstep(0.1, 0.75, y)) * (1.0 - 0.5 * who) * (0.86 + 0.28 * dice(vec3(floor(uv.x * 2.0), floor(uv.y), 2.0))); }
@@ -147,7 +151,7 @@ vec4 mirror(vec3 n, float rough, float sh){
 out vec4 o;
 void main(){
   vec3 px = dFdx(vW), py = dFdy(vW); vec2 ux = dFdx(vUV), uy = dFdy(vUV);
-  ${mirror ? 'if (vW.y < uClipY) discard;' : ''} vec2 st = vUV; int l = int(vL + 0.5); vec3 side = vec3(0.0); float open = 1.0, deep = 0.0;
+  vec2 st = vUV; int l = int(vL + 0.5); vec3 side = vec3(0.0); float open = 1.0, deep = 0.0;
   if (${wall} && uRecess > 0.0 && l > 1 && l < 11 && !(l == 5 && vC.g > 0.99)) { // windows and doors lie behind the wall
     vec3 m = normalize(vN), a = cross(py, m), b = cross(m, px); float det = dot(px, a);
     if (abs(det) > 1e-12) open = recess(l, st, abs(ux) + abs(uy), m, (a * ux.x + b * uy.x) / det, (a * ux.y + b * uy.y) / det, normalize(vW - uCam), uSun, length(vW - uCam), side, deep); }
@@ -158,7 +162,7 @@ void main(){
       st = q; gap = textureGrad(uNrm, vec3(q, ix), ux, uy).a * some; } }
   vec4 tx = texture(uTex, vec3(vUV, vL)); if (gap > 0.0 || st != vUV && l == 12) tx = textureGrad(uTex, vec3(st, vL), ux, uy); if (deep > 0.0) tx = textureGrad(uTex, vec3(st, vL), ux, uy); bool inner = dot(side, side) > 0.0;
   vec3 base;
-  float edge = 1.0; if (CUT) { edge = clamp((tx.a - 0.5) / max(fwidth(tx.a), 0.02) + 0.5, 0.0, 1.0); ${mirror ? 'if (tx.a < 0.5) discard;' : cut ? 'if (edge < 0.04) discard;' : ''} // leaves and railings end softly (alpha to coverage)
+  float edge = 1.0; if (CUT) { edge = clamp((tx.a - 0.5) / max(fwidth(tx.a), 0.02) + 0.5, 0.0, 1.0); ${mirror && cut ? 'if (tx.a < 0.5) discard;' : cut ? 'if (edge < 0.04) discard;' : ''} // leaves and railings end softly (alpha to coverage)
     base = tx.rgb * vC.rgb; }
   else base = mix(tx.rgb, tx.rgb * vC.rgb, clamp((1.0 - tx.a) * 2.0, 0.0, 1.0));
   if (inner) base = ${REVEAL};
@@ -169,12 +173,12 @@ void main(){
     base = mix(base, mix(vec3(dot(base, vec3(0.3, 0.59, 0.11))), base, 0.86) * 0.92, uEve.x);
     if (vL == 1.0 && tx.b > 0.6 && tx.b > tx.r * 1.8) lit = step(dice(vec3(floor(vW.xz * 0.22), floor(vW.y * 0.3))), 0.45);
     if (vL == 0.0 && distance(vC.rgb, vec3(1.0, 0.953, 0.769)) < 0.01) lit = 2.0; if (vL == 0.0 && distance(vC.rgb, vec3(1.0, 0.8, 0.502)) < 0.01) lit = 0.8;
-    if (${kind === 'ground' || mirror} && vN.y > 0.9 && (abs(vL - 13.0) < 1.5 || vL == 22.0)) wet = uEve.y * (vL == 22.0 ? 0.3 : 1.0) * (vW.y < 9.0 ? 1.0 : 0.0);
+    if (${kind === 'ground'} && vN.y > 0.9 && (abs(vL - 13.0) < 1.5 || vL == 22.0)) wet = uEve.y * (vL == 22.0 ? 0.3 : 1.0) * (vW.y < 9.0 ? 1.0 : 0.0);
     base *= 1.0 - 0.38 * wet;
   }
   if (uRelief + uGloss + uEve.x > 0.0 && !CUT) { int li = int(vL + 0.5); float ix = li < ${CUT_LAYER} ? uReliefIx[li] : -1.0;
     if (ix >= 0.0 && !inner) { vec4 m = textureGrad(uNrm, vec3(st, ix), ux, uy); rough = m.b;
-      if (uEve.x > 0.0 && l != 12) lit = m.a * step(dice(vec3(floor(vUV), floor(vTop * 10.0))), vL == 5.0 || vL == 7.0 ? 0.92 : uHome) * (0.7 + 0.5 * dice(vec3(floor(vUV) + 9.0, vTop))); ${mirror ? '' : 'n = bump(n, px, py, ux, uy, (m.rg * 255.0 - 128.0) / 127.0);'} } } // mirrors are small and blurred: no bumps, no wear, simple shadows
+      if (uEve.x > 0.0 && l != 12) lit = m.a * step(dice(vec3(floor(vUV), floor(vTop * 10.0))), vL == 5.0 || vL == 7.0 ? 0.92 : uHome) * (0.7 + 0.5 * dice(vec3(floor(vUV) + 9.0, vTop))); ${mirror ? '' : 'n = bump(n, px, py, ux, uy, (m.rg * 255.0 - 128.0) / 127.0);'} } } // mirrors are small and blurred: no bumps, no wear; simple shadows, as on leaves
   if (${!mirror} && !inner && !CUT && lit < 0.05) base = wear(base, normalize(vN), vL, rough, length(vW - uCam));
   float sh = uShadowOn > 0.5 ? shadowAt(vSh, CUT || dot(n, uSun) > 0.0) : 1.0;
   base *= 1.0 - 0.55 * smoothstep(0.25, 0.9, gap); sh *= open; base *= 1.0 - (inner ? 0.35 : 0.22) * smoothstep(0.0, 0.25, deep); // less sky gets in
@@ -207,9 +211,8 @@ void main(){
   vW = w.xyz; vN = mat3(uModel) * (mat3(sk) * aNrm); vUV = aUV; vR = r; vObj = aPos;
   gl_Position = uVP * w;
 }`;
-// Two programs here too: only people in a mirror (cut = true) are cut off at the ground. All others never throw a point away, so the
-// graphics chip works out colours only for what is seen of a person, not for all layers of skin, shirt and coat.
-const skinFS = cut => `#version 300 es
+// People never throw a point away, so the graphics chip works out colours only for what is seen of a person, not for all layers of skin, shirt and coat.
+const SKIN_FS = `#version 300 es
 precision highp float; uniform float uClipY;
 in vec3 vW; in vec3 vN; in vec2 vUV; flat in int vR; in vec3 vObj; uniform mat4 uLightVP;
 uniform sampler2D uTex; uniform int uMode; uniform vec3 uSkin, uHair; uniform vec3 uRegCol[11]; uniform int uPattern; uniform vec3 uPatCol, uShirt, uCloth; uniform float uHighlight; uniform int uCoat; uniform vec4 uMood, uEye; uniform vec2 uMore; uniform float uInk;
@@ -238,7 +241,6 @@ float folds(vec3 p, bool top){ float ax = abs(p.x), wob = sin(p.x * 13.0 + p.z *
     h += knee * 0.0052 * ridge(p.y * 84.0 + (ax - 0.1) * 46.0 * sign(p.z + 0.001) + wob) * (0.65 + 0.35 * step(p.z, 0.0)) + shoe * 0.0046 * ridge(p.y * 118.0 + wob * 1.4) + hip * 0.0036 * ridge((p.y * 0.7 - ax * 1.1) * 78.0 + wob); }
   return h * 1.9; }
 void main(){
-  ${cut ? 'if (vW.y < uClipY) discard;' : ''}
   if (uInk > 0.0) { o = vec4(film(haze(vec3(0.02, 0.012, 0.014), normalize(vW - uCam), 1.0 / gl_FragCoord.w)), 1.0); return; }
   vec4 t = uMode < 3 ? texture(uTex, vUV) : vec4(0.0); vec3 base, bulgeY = vec3(0.0); float spec = 0.0, bulge = 0.0, shine = 0.0;
   if (uMode == 0) { base = t.rgb; spec = 0.25; vec2 q = vec2(vObj.x - sign(vObj.x) * uEye.x, vObj.y - uEye.y); if (uMood.w > 0.0) base = mix(base, vec3(1.6), 0.9 * smoothstep(0.0023, 0.0012, length(q - vec2(0.0024, 0.0032))) + 0.35 * smoothstep(0.0014, 0.0006, length(q + vec2(0.0026, 0.003)))); }
@@ -307,9 +309,13 @@ const DEPTH_STATIC_VS = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=2) in vec2 aUV; layout(location=3) in float aLayer;
 uniform mat4 uLightVP, uModel; out vec2 vUV; flat out float vL;
 void main(){ vUV = aUV; vL = aLayer; gl_Position = uLightVP * (uModel * vec4(aPos, 1.0)); }`;
-const DEPTH_STATIC_FS = `#version 300 es
+const DEPTH_LEAF_FS = `#version 300 es
 precision mediump float; precision mediump sampler2DArray; in vec2 vUV; flat in float vL; uniform sampler2DArray uTex; out vec4 o;
-void main(){ if (vL >= ${CUT_LAYER}.0 && vL < ${HEATH}.0 && texture(uTex, vec3(vUV, vL)).a < 0.5) discard; o = vec4(1.0); }`;
+void main(){ if (texture(uTex, vec3(vUV, vL)).a < 0.5) discard; o = vec4(1.0); }`;
+// how far away leaves and railings are, with the same soft edge as on the screen
+const LEAF_FS = `#version 300 es
+precision highp float; precision highp sampler2DArray; in vec2 vUV; flat in float vL; uniform sampler2DArray uTex; out vec4 o;
+void main(){ float a = texture(uTex, vec3(vUV, vL)).a, edge = clamp((a - 0.5) / max(fwidth(a), 0.02) + 0.5, 0.0, 1.0); if (edge < 0.04) discard; o = vec4(1.0, 1.0, 1.0, edge); }`;
 const DEPTH_SKIN_VS = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=3) in float aReg; layout(location=5) in uvec4 aJ; layout(location=6) in vec4 aW;
 uniform mat4 uBones[26]; uniform mat4 uLightVP, uModel; uniform float uShow[11];
@@ -457,15 +463,16 @@ export class Renderer {
     const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: !!opts.preserve, powerPreference: 'high-performance' });
     if (!gl) throw new Error('WebGL2 not available');
     this.gl = thrifty(gl); this.canvas = canvas;
+    let chip = gl.getExtension('WEBGL_clip_cull_distance'); const under = (vs, fs) => this.prog(underVS(vs, chip), underFS(fs, chip)); if (chip) try { gl.deleteProgram(under(SKIN_VS, DEPTH_FS).p); } catch (e) { chip = null; } this.under = chip ? chip.CLIP_DISTANCE0_WEBGL : 0;
     this.progs = {
-      st: this.prog(STATIC_VS, staticFS('ground')), wall: this.prog(STATIC_VS, staticFS('wall')), leaf: this.prog(STATIC_VS, staticFS('leaf')), mir: this.prog(STATIC_VS, staticFS('mirror')), sk: this.prog(SKIN_VS, skinFS(false)), skm: this.prog(SKIN_VS, skinFS(true)),
-      dst: this.prog(DEPTH_STATIC_VS, DEPTH_STATIC_FS), dsk: this.prog(DEPTH_SKIN_VS, DEPTH_FS),
+      st: this.prog(STATIC_VS, staticFS('ground')), wall: this.prog(STATIC_VS, staticFS('wall')), leaf: this.prog(STATIC_VS, staticFS('leaf')), mir: under(STATIC_VS, staticFS('mirror')), mirleaf: under(STATIC_VS, staticFS('mirrorleaf')), first: this.prog(STATIC_VS, LEAF_FS), sk: this.prog(SKIN_VS, SKIN_FS), skm: under(SKIN_VS, SKIN_FS),
+      dst: this.prog(DEPTH_STATIC_VS, DEPTH_FS), dstleaf: this.prog(DEPTH_STATIC_VS, DEPTH_LEAF_FS), dsk: this.prog(DEPTH_SKIN_VS, DEPTH_FS),
       sky: this.prog(SKY_VS, SKY_FS), water: this.prog(WATER_VS, WATER_FS),
     };
     this.identity = m4.create();
     this.vp = m4.create(); this.invVP = m4.create(); this.lightVP = m4.create();
     this.shadowSize = opts.shadowSize || 2048;
-    this.initShadow(); this.ao = new Occlusion(this); this.aoStrength = 0; this.shafts = new Shafts(this); this.haze = 0; this.film = [0, 1, 0]; this.dirt = [0, 0]; /* js/wear.js: how much, runs of water */ this.evening = new Evening(this); this.bloom = new Glow(this); this.photo = new PhotoSky(this); this.noise = 0; this.deep = 0; this.grade = [0, 0, 0, 1, 1, 1, 1, 1, 0]; this.bits = new Particles(this); this.smear = new MotionBlur(this); this.finish = new Finish(this); this.dots = dots(this); this.later = []; this.walls = []; this.depthVP = this.lightVP; // depthVP: whose view a depth pass draws
+    this.initShadow(); this.ao = new Occlusion(this); this.aoStrength = 0; this.shafts = new Shafts(this); this.haze = 0; this.film = [0, 1, 0]; this.dirt = [0, 0]; /* js/wear.js: how much, runs of water */ this.evening = new Evening(this); this.bloom = new Glow(this); this.photo = new PhotoSky(this); this.noise = 0; this.deep = 0; this.grade = [0, 0, 0, 1, 1, 1, 1, 1, 0]; this.bits = new Particles(this); this.smear = new MotionBlur(this); this.finish = new Finish(this); this.dots = dots(this); this.later = []; this.walls = []; this.leavesFirst = true; this.depthVP = this.lightVP; // depthVP: whose view a depth pass draws
     this.emptyVAO = gl.createVertexArray();
     this.env = { sun: [0.45, 0.78, 0.43], sunCol: [1.02, 0.95, 0.84], sky: [0.56, 0.62, 0.72], ground: [0.36, 0.34, 0.3],
       fogCol: [0.74, 0.78, 0.83], fog: [140, 420], skyTop: [0.33, 0.52, 0.8], skyHor: [0.78, 0.84, 0.9] };
@@ -614,27 +621,31 @@ export class Renderer {
     gl.uniform1f(pr.u.uTime, this.time); this.setAir(pr.u); gl.uniform1f(pr.u.uStars, this.stars || 0); gl.uniform4fv(pr.u.uMeteor, this.meteor || [0, 0, 0, 0]); gl.uniform3fv(pr.u.uTrail, this.trail || [0, 0, 0]); gl.uniform3fv(pr.u.uCam, this.cam);
     gl.bindVertexArray(this.emptyVAO); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true);
   }
-  /** depth = only distances. On the screen the ground part of each mesh is drawn first; drawWalls() adds the walls, drawCut() leaves and railings. cut = which program, '' = the ground. */
+  /** depth = only distances. On the screen the ground part of each mesh is drawn first; drawWalls() adds the walls, drawCut() leaves and railings. In mirrors and depth pictures ground and walls are one. cut = which program, '' = the ground. */
   useStatic(depth, cut = '') {
-    const gl = this.gl, pr = depth ? this.progs.dst : this.evening.drawing ? this.progs.mir : this.progs[cut || 'st']; this.whole = depth || this.evening.drawing; if (!this.whole && !cut) this.later.length = this.walls.length = 0; gl.useProgram(pr.p);
-    if (!depth) { this.setEnv(pr); gl.uniform4f(pr.u.uTint, 1, 1, 1, 1); gl.uniform3fv(pr.u.uWind, this.wind || [0, 0, 0]);
+    const gl = this.gl, pr = this.progs[depth ? 'dst' + cut : this.evening.drawing ? 'mir' + cut : cut || 'st']; this.depth = depth; this.whole = depth || this.evening.drawing; if (!cut) this.later.length = this.walls.length = 0; gl.useProgram(pr.p);
+    if (cut === 'first') { gl.uniformMatrix4fv(pr.u.uVP, false, this.vp); gl.uniform3fv(pr.u.uWind, this.wind || [0, 0, 0]); } else if (!depth) { this.setEnv(pr); gl.uniform4f(pr.u.uTint, 1, 1, 1, 1); gl.uniform3fv(pr.u.uWind, this.wind || [0, 0, 0]);
       gl.uniform1f(pr.u.uRelief, this.relief); gl.uniform1f(pr.u.uRecess, this.recess); gl.uniform1f(pr.u.uParallax, this.cobbles || 0); gl.uniform1f(pr.u.uGloss, this.gloss); gl.uniform2fv(pr.u.uWear, this.dirt); gl.uniform3fv(pr.u.uSkyTop, this.env.skyTop); gl.uniform3fv(pr.u.uSkyHor, this.env.skyHor); gl.uniform1fv(pr.u.uReliefIx, this.reliefIx);
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.nrmArr); gl.uniform1i(pr.u.uNrm, 2);
     } else gl.uniformMatrix4fv(pr.u.uLightVP, false, this.depthVP);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.texArr); gl.uniform1i(pr.u.uTex, 0);
-    gl.uniformMatrix4fv(pr.u.uModel, false, this.identity); if (cut === 'leaf') gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); else gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+    gl.uniformMatrix4fv(pr.u.uModel, false, this.identity); if (!this.whole && (cut === 'leaf' || cut === 'first')) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); else gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     this.cur = pr; return pr;
   }
   drawMesh(m, model) {
-    const few = !model && (this.simple || m.off > this.nearTo), a = few ? 0 : 1, e = few ? 2 : 3, { g, w } = m, G = g[e] - g[a], A = w[e] - w[a], M = (A > 0 || m.solid < m.count) && !this.whole && model ? new Float32Array(model) : model;
-    if (G > 0) this.part(m, model, g[a], G); if (this.whole) { if (A > 0) this.part(m, model, w[a], A); if (m.solid < m.count) this.part(m, model, m.solid, m.count - m.solid); return; }
-    if (A > 0) this.walls.push([m, M, w[a], A]); if (m.solid < m.count) this.later.push([m, M, m.solid, m.count - m.solid]);
+    const few = !model && (this.simple || m.off > this.nearTo), a = few ? 0 : 1, e = few ? 2 : 3, { g, w } = m, G = g[e] - g[a], A = w[e] - w[a], M = (A > 0 && !this.whole || m.solid < m.count) && model ? new Float32Array(model) : model;
+    if (G > 0) this.part(m, model, g[a], G); if (A > 0 && this.whole) this.part(m, model, w[a], A);
+    else if (A > 0) this.walls.push([m, M, w[a], A]); if (m.solid < m.count) this.later.push([m, M, m.solid, m.count - m.solid]);
   }
-  some(all, kind) { if (!all.length) return; this.useStatic(false, kind); for (const q of all) this.part(...q); all.length = 0; }
+  some(all, kind) { if (!all.length) return; this.useStatic(this.depth, kind); for (const q of all) this.part(...q); }
   /** The walls of everything drawn since useStatic(false). */
-  drawWalls() { this.some(this.walls, 'wall'); }
-  /** The same for the leaves and railings. */
-  drawCut() { this.drawWalls(); this.some(this.later, 'leaf'); this.gl.disable(this.gl.SAMPLE_ALPHA_TO_COVERAGE); }
+  drawWalls() { this.some(this.walls, 'wall'); this.walls.length = 0; }
+  /** The same for the leaves and railings. On the screen first only how far away they are (leavesFirst), so that the costly colours are worked out for the leaf in front and not for all those behind it. */
+  drawCut() {
+    const gl = this.gl; this.drawWalls(); if (!this.later.length) return; gl.disable(gl.CULL_FACE);
+    if (!this.whole && this.leavesFirst) { gl.colorMask(false, false, false, false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(0, 2); this.some(this.later, 'first'); gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true); }
+    this.some(this.later, 'leaf'); this.later.length = 0; gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+  }
   part(m, model, from, count) {
     const gl = this.gl, dirt = model && this.cur.u.uWear; if (model) gl.uniformMatrix4fv(this.cur.u.uModel, false, model); if (dirt) gl.uniform2f(dirt, 0, 0); // it would swim over moving things
     gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, count, m.type, from * (m.type === gl.UNSIGNED_INT ? 4 : 2));

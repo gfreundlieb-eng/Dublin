@@ -147,7 +147,7 @@ export class Evening {
     const flip = m4.create(); flip[5] = -1; flip[13] = 2 * y; m4.mul(this.vp, r.vp, flip); m4.invert(this.inv, this.vp);
     const old = { vp: r.vp, invVP: r.invVP, cam: r.cam, shadowOn: r.shadowOn, aoStrength: r.aoStrength, haze: r.haze, film: r.film, dirt: r.dirt, gloss: r.gloss, relief: r.relief, wet: this.set[1] };
     Object.assign(r, { vp: this.vp, invVP: this.inv, cam: [r.cam[0], 2 * y - r.cam[1], r.cam[2]], shadowOn: 0, aoStrength: 0, haze: 0, film: [0, 1, 0], dirt: [0, 0], gloss: 0, relief: 0 }); this.set[1] = 0; this.drawing = true;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, to.fb); gl.frontFace(gl.CW); r.beginMain(to.w, to.h); draw(frustumPlanes(this.vp)); r.drawSky(); gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, to.fb); gl.frontFace(gl.CW); r.beginMain(to.w, to.h); if (r.under) gl.enable(r.under); draw([...frustumPlanes(this.vp), [0, 1, 0, -this.clip]]); r.drawCut(); if (r.under) gl.disable(r.under); r.drawSky(); gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]);
     gl.frontFace(gl.CCW); gl.bindFramebuffer(gl.FRAMEBUFFER, null); this.set[1] = old.wet; delete old.wet; Object.assign(r, old); this.drawing = false;
   }
   drawRain(amount) {

@@ -173,6 +173,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Knöpfe ohne Unschärfe, Schilder werden nur noch verschoben; Messung zeigt auch, was der Browser kostet (iteration 126)
 - [x] Personen brauchen nur noch halb so viele Dreiecke und verdeckte Haut wird nicht mehr gerechnet (iteration 127)
 - [x] Häuser und Boden haben eigene, schlankere Farbprogramme; Lichtstreifen, Lampenschein und Spiegel rechnen weniger (iteration 128)
+- [x] Spiegelung, Blätter und Eckenschatten rechnen weniger, gleiches Bild (iteration 129)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

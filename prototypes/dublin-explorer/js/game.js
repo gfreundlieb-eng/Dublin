@@ -621,25 +621,25 @@ function render() {
     for (const m of solid) if (Math.abs((m.min[0] + m.max[0]) / 2 - p[0]) < 110 && Math.abs((m.min[2] + m.max[2]) / 2 - p[2]) < 110 && boxVisible(lit, m.min, m.max)) r.drawMesh(m);
     if (walls) { inside.pup.draw(r, room); inside.morning.draw(r, room); inside.home.draw(r, room); inside.lounge.draw(r, room); inside.night.draw(r, room); inside.trips.draw(r, room); }
     if (!room) { traffic.draw(r, p, 60); bikes.draw(p, 40, multi.chars); quay.draw(p, 40); luas.draw(r, p, 60); boat.draw(p, 60); } else if (room.docks) bikes.draw(p, 40, room.riders);
-    let n = 0; for (const c of chars) if (c === player || (c.far < 32 && n++ < 14)) c.draw(r, true, c === player || c.far < 8 ? 1 : c.far < 16 ? 2 : 3);
+    r.drawCut(); let n = 0; for (const c of chars) if (c === player || (c.far < 32 && n++ < 14)) c.draw(r, true, c === player || c.far < 8 ? 1 : c.far < 16 ? 2 : 3);
     r.endShadow(); r.simple = false;
   }
   if (r.aoStrength > 0 || r.haze > 0) {
     r.nearTo = tune.detail_far * 0.4; r.beginOcclusion(w, h); r.useStatic(true);
-    for (const m of meshes) if (Math.hypot(Math.max(m.min[0] - cam.pos[0], 0, cam.pos[0] - m.max[0]), Math.max(m.min[2] - cam.pos[2], 0, cam.pos[2] - m.max[2])) < AO_FAR && !(m.hid && !room) && boxVisible(pl, m.min, m.max)) r.drawMesh(m);
+    for (const m of near) if (m.off < AO_FAR && !(m.hid && !room) && boxVisible(pl, m.min, m.max)) r.drawMesh(m);
     if (!room) { traffic.draw(r, cam.pos, AO_FAR); bikes.draw(cam.pos, AO_FAR, multi.chars); quay.draw(cam.pos, AO_FAR); luas.draw(r, cam.pos, AO_FAR); boat.draw(cam.pos, AO_FAR); } else if (room.docks) bikes.draw(cam.pos, AO_FAR, room.riders);
-    for (const c of chars) if (c === player || c.far < AO_FAR && !c.gone) c.draw(r, true, c === player || c.far < 7 ? 1 : c.far < 18 ? 2 : 3);
+    r.drawCut(); for (const c of chars) if (c === player || c.far < AO_FAR && !c.gone) c.draw(r, true, c === player || c.far < 7 ? 1 : c.far < 18 ? 2 : 3);
     r.nearTo = tune.detail_far; if (r.aoStrength > 0) { const l = eve.lamps, d = walls && l[3] > 0 ? [l[0] - p[0], l[1] - p[1] - 0.4, l[2] - p[2]] : r.env.sun, q = Math.hypot(...d); r.ao.end(proj, tune.occlusion_radius, [d[0] / q, d[1] / q, d[2] / q, tune.contact_shadows]); }
     if (r.haze > 0) r.shafts.run(proj, quality.far + 120);
   }
   drawn++; if (eve.mirrorOn && eve.due(0, drawn, cam.pos)) eve.mirror(w, h, seen => { r.simple = true; r.useStatic(false);
     for (const m of near) if (Math.hypot(Math.max(m.min[0] - cam.pos[0], 0, cam.pos[0] - m.max[0]), Math.max(m.min[2] - cam.pos[2], 0, cam.pos[2] - m.max[2])) < 65 && boxVisible(seen, m.min, m.max)) r.drawMesh(m);
     if (open) room.draw(r, cam.pos, null, true); else { traffic.draw(r, cam.pos, 65); bikes.draw(cam.pos, 30, multi.chars); luas.draw(r, cam.pos, 65); boat.draw(cam.pos, 65); }
-    for (const c of chars) if (c === player || c.far < 14) c.draw(r, false, c === player || c.far < 6 ? 1 : 2); });
+    r.drawCut(); for (const c of chars) if (c === player || c.far < 14) c.draw(r, false, c === player || c.far < 6 ? 1 : 2); });
   eve.waterOn = 0; if (rich && !walls && tune.water_mirror > 0) { const y = open ? room.level : waterNear(cam.pos); if (y !== null) { eve.waterOn = tune.water_mirror; eve.waterY = y; const reach = y < 0 ? 170 : 110;
     if (eve.due(1, drawn, cam.pos)) eve.mirror(w, h, seen => { r.simple = true; r.useStatic(false); // the river, the bay and the lake show what stands around them
       for (const m of near) if (Math.hypot(Math.max(m.min[0] - cam.pos[0], 0, cam.pos[0] - m.max[0]), Math.max(m.min[2] - cam.pos[2], 0, cam.pos[2] - m.max[2])) < reach && m.max[1] > y && boxVisible(seen, m.min, m.max)) r.drawMesh(m);
-      if (open) room.draw(r, cam.pos, null, true); else { traffic.draw(r, cam.pos, 60); quay.draw(cam.pos, 40); luas.draw(r, cam.pos, 90); boat.draw(cam.pos, 90); ducks.draw(r); animals.draw(r, cam.pos); festival.draw(r, cam.pos); } for (const c of chars) if (c === player || c.far < 26) c.draw(r, false, c === player || c.far < 6 ? 1 : c.far < 16 ? 2 : 3); }, true); } }
+      if (open) room.draw(r, cam.pos, null, true); else { traffic.draw(r, cam.pos, 60); quay.draw(cam.pos, 40); luas.draw(r, cam.pos, 90); boat.draw(cam.pos, 90); ducks.draw(r); animals.draw(r, cam.pos); festival.draw(r, cam.pos); } r.drawCut(); for (const c of chars) if (c === player || c.far < 26) c.draw(r, false, c === player || c.far < 6 ? 1 : c.far < 16 ? 2 : 3); }, true); } }
   r.simple = false; eve.sort(pl); r.beginMain(w, h); r.useStatic(false);
   const far = quality.far + 70;
   for (const m of near) { if (m.hid && !room) continue; const cx = (m.min[0] + m.max[0]) / 2, cz = (m.min[2] + m.max[2]) / 2; if (Math.hypot(cx - cam.pos[0], cz - cam.pos[2]) > far + 45) continue; if (boxVisible(pl, m.min, m.max)) r.drawMesh(m); }
