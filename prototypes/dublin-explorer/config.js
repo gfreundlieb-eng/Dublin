@@ -77,7 +77,9 @@ window.CONFIG = {
   bike_turn: { value: 2.8, min: 0.8, max: 5, step: 0.1 }, // how fast a bike takes a curve
   bike_push: { value: 1.3, min: 0.3, max: 5, step: 0.1 }, // how fast it gets going
   hour_seconds: { value: 85, min: 10, max: 600, step: 5 }, // how long an hour of the day lasts, in seconds of walking about
-  bed_time: { value: 23, min: 21.5, max: 23.9, step: 0.1 }, // at this hour the day is over: Sophie closes the door and sends a taxi; 23 = eleven o'clock
+  bed_time: { value: 22, min: 21.5, max: 23.9, step: 0.1 }, // at this hour the day is over: Sophie closes the door and sends a taxi; 22 = ten o'clock, as the spoken lines say
+  arrive_time: { value: 15, min: 8, max: 20, step: 0.5 }, // at this hour the clock of the first day starts: one has just arrived at the hostel
+  trip_latest: { value: 18.5, min: 12, max: 21, step: 0.5 }, // the way to a trip never takes longer than until this hour, so that there is time left before the last bus
   trip_clock: { value: 0.5, min: 0, max: 1, step: 0.1 }, // on a day trip the clock runs so much more slowly
   sky_change: { value: 85, min: 5, max: 400, step: 5 }, // in so many seconds the light turns from one part of the day to the next
   sky_quick: { value: 7, min: 0, max: 60, step: 1 }, // the same when some hours go by at once, or a festival begins

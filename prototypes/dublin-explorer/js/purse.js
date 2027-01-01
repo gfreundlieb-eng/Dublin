@@ -39,9 +39,9 @@ const RENT = [
 ];
 
 /** When a part of the day begins, and what one says then. */
-const PARTS = [[0, 'morning', "It's eight o'clock in the morning."], [12, 'midday', "It's twelve o'clock. Time for lunch!"], [15, 'afternoon', "It's three o'clock."], [18, 'evening', "It's six o'clock. Time for dinner!"], [21, 'night', "It's nine o'clock. It's getting late."]];
-/** The scenes (js/weather.js) of a day; the first is the evening one arrives, the others take turns. */
-const SKIES = [['rain', 'rain', 'rain', 'rain', 'night'], ['mist', 'day', 'dusk', 'rain', 'night'], ['day', 'day', 'storm', 'dusk', 'night'], ['mist', 'day', 'day', 'dusk', 'night'], ['day', 'storm', 'dusk', 'rain', 'night']];
+const PARTS = [[0, 'morning', "It's eight o'clock in the morning."], [12, 'midday', "It's twelve o'clock. Time for lunch!"], [15, 'afternoon', "It's three o'clock."], [18, 'evening', "It's six o'clock. Time for dinner!"], [20, 'night', "It's eight o'clock. It's getting late."]];
+/** The scenes (js/weather.js) of a day; the first is the afternoon one arrives, the others take turns. */
+const SKIES = [['rain', 'rain', 'dusk', 'rain', 'night'], ['mist', 'day', 'dusk', 'rain', 'night'], ['day', 'day', 'storm', 'dusk', 'night'], ['mist', 'day', 'day', 'dusk', 'night'], ['day', 'storm', 'dusk', 'rain', 'night']];
 const MOOD = [[70, 'full of energy'], [40, 'fine'], [20, 'hungry'], [1, 'tired and hungry'], [-1, 'exhausted']];
 const TRIPS = new Set(['howth', 'moher', 'glendalough', 'phoenix']);
 /** 14.5 = half past two in the afternoon: 2:30 pm. */
@@ -51,10 +51,10 @@ export class Purse {
   /** ui: the helpers of game.js; ui.home() = is the player at the hostel, ui.food() = places to eat nearby, ui.show(text) = the money in the top bar. */
   constructor(ui) { this.ui = ui; }
   /** Today: n = number of the day, left = cents, log = [[id, cents, kind, say]] of what was paid. */
-  get day() { const S = this.ui.S(), d = S.purse; if (d && Number.isFinite(d.left) && Array.isArray(d.log)) { if (!Number.isFinite(d.h)) d.h = d.n > 1 || d.log.length ? [9, 13, 18][Math.min(2, this.eaten(d).length)] : 20; return d; } return S.purse = { n: 1, left: Math.round(this.ui.tune.pocket_money * 100), log: [], h: 19 }; }
+  get day() { const S = this.ui.S(), d = S.purse; if (d && Number.isFinite(d.left) && Array.isArray(d.log)) { if (!Number.isFinite(d.h)) d.h = d.n > 1 || d.log.length ? [9, 13, 18][Math.min(2, this.eaten(d).length)] : this.ui.tune.arrive_time; return d; } return S.purse = { n: 1, left: Math.round(this.ui.tune.pocket_money * 100), log: [], h: this.ui.tune.arrive_time }; }
   eaten(d) { return d.log.filter(l => l[2] === 'meal'); }
   // ---------------------------------------------------------------- the clock and the energy
-  /** The clock stands still while one looks for the backpack: it is the evening one arrives. */
+  /** The clock stands still while one looks for the backpack: it is the afternoon one arrives. */
   get free() { return this.ui.mission() > 4; }
   get hour() { return this.day.h; }
   get part() { const h = this.hour; return PARTS.findLastIndex(p => h >= p[0]); }
@@ -71,24 +71,24 @@ export class Purse {
   effort(speed, on) { const { tune } = this.ui; return speed < 0.4 ? tune.energy_rest : on === 'pony' ? 1 : on === 'bike' ? speed > tune.bike_speed + 0.5 ? tune.energy_bike_fast : tune.energy_bike : speed > tune.run_speed + 0.3 ? tune.energy_sprint : 1; }
   /** While one walks about. where = 'city', 'trip' or 'room'; speed in metres per second; on = '', 'bike' or 'pony'. */
   tick(dt, where, speed, on) {
-    if (!this.free) return; const { tune, toast } = this.ui, d = this.day; dt = Math.min(dt, 0.1); const h = d.h, late = tune.bed_time; d.h = Math.min(late, h + dt / tune.hour_seconds * (where === 'trip' ? tune.trip_clock : 1)); if (h < late - 1 && d.h >= late - 1) toast("🌙 It's ten o'clock. At eleven Sophie closes the door of the hostel. Time to go back!", 5200);
+    const { tune, toast } = this.ui, d = this.day; if (!this.free) { if (d.n === 1) d.h = tune.arrive_time; return; } dt = Math.min(dt, 0.1); const h = d.h, late = tune.bed_time; d.h = Math.min(late, h + dt / tune.hour_seconds * (where === 'trip' ? tune.trip_clock : 1)); if (h < late - 1 && d.h >= late - 1) toast("🌙 It's nine o'clock. At ten Sophie closes the door of the hostel. Time to go back!", 5200);
     if (d.h >= late) { this.wait = (this.wait ?? 1) - dt; if (this.wait <= 0 && this.ui.settled()) { this.wait = 20; this.over(); return; } } else this.wait = 1;
     if (where !== 'room') { const v = this.vim; this.vim = Math.max(where === 'trip' ? Math.min(v, tune.energy_low + 1) : 0, v - dt / (tune.energy_minutes * 60) * 100 * this.effort(speed, on)); if (v >= 40 && this.vim < 40) toast('🥪 Your stomach is rumbling … You could do with something to eat!', 4200); if (v >= tune.energy_low && this.vim < tune.energy_low) toast('🥱 You are too tired to sprint. Eat something, or go to bed.', 4200); }
     if (this.was !== this.plan().key + this.dark) { this.was = this.plan().key + this.dark; this.ui.stage(); }
     if ((this.keep = (this.keep ?? 9) + dt) > 4) { this.keep = 0; this.ui.save(); this.shown(); }
     if (this.vim <= 0 && where === 'city' && !this.down) { this.down = 1; this.shown(); this.exhausted(); } else if (this.vim > tune.energy_low) this.down = 0;
   }
-  /** Eleven o'clock: the day is over. Sophie rings and sends a taxi, or the last bus goes; in the hostel she asks about the day. */
+  /** Ten o'clock: the day is over. Sophie rings and sends a taxi, or the last bus goes; in the hostel she asks about the day. */
   over() {
     const { openModal, head, closeModal, indoors, from, fetch, say, canSpeak } = this.ui, at = indoors(), trip = from(), go = this.fetched;
     if (at && go) { this.fetched = 0; return this.evening(); }
-    const text = at ? "It's eleven o'clock, and I'm closing the door now. Come and tell me about your day!" : trip && trip !== 'phoenix' && TRIPS.has(trip) ? `It's eleven o'clock. The last ${trip === 'howth' ? 'train' : 'bus'} back to Dublin is leaving now. Hurry up!` : "Hi! It's eleven o'clock, and I'm closing the door now. Stay where you are: I'm sending you a taxi!";
-    openModal(`${head('🌙', 'The day is over', "It's eleven o'clock")}<div class="body"><div class="tour"><div class="av">👩</div><div class="bubble"><span>“${text}”</span></div></div><p class="small">${at ? '' : '📞 Sophie is on the phone. '}Nothing is lost: tomorrow you can go on where you stopped.</p><div class="btnrow"><button class="btn" id="xOver">${at ? '💬 Talk to Sophie and go to bed' : trip && trip !== 'phoenix' && TRIPS.has(trip) ? "🏃 I'm coming!" : "🚕 Thank you! I'll wait here."}</button></div></div>`, c => {
+    const text = at ? "It's ten o'clock, and I'm closing the door now. Come and tell me about your day!" : trip && trip !== 'phoenix' && TRIPS.has(trip) ? `It's ten o'clock. The last ${trip === 'howth' ? 'train' : 'bus'} back to Dublin is leaving now. Hurry up!` : "Hi! It's ten o'clock, and I'm closing the door now. Stay where you are: I'm sending you a taxi!";
+    openModal(`${head('🌙', 'The day is over', "It's ten o'clock")}<div class="body"><div class="tour"><div class="av">👩</div><div class="bubble"><span>“${text}”</span></div></div><p class="small">${at ? '' : '📞 Sophie is on the phone. '}Nothing is lost: tomorrow you can go on where you stopped.</p><div class="btnrow"><button class="btn" id="xOver">${at ? '💬 Talk to Sophie and go to bed' : trip && trip !== 'phoenix' && TRIPS.has(trip) ? "🏃 I'm coming!" : "🚕 Thank you! I'll wait here."}</button></div></div>`, c => {
       if (canSpeak()) say(text, { body: 'f', who: 'zoey' });
       c.querySelector('#xOver').onclick = () => { closeModal(); if (at) return this.evening(); this.fetched = 1; this.wait = 2.5; fetch(); }; });
   }
-  /** So many hours pass at once, but never past bedtime. */
-  spend(hours) { if (!this.free) return; const d = this.day; d.h = Math.max(d.h, Math.min(21, d.h + hours)); this.ui.save(); this.ui.sky(); this.ui.stage(); this.shown(); }
+  /** So many hours pass at once, but never past bedtime, or past most. */
+  spend(hours, most = 21) { if (!this.free) return; const d = this.day; d.h = Math.max(d.h, Math.min(most, d.h + hours)); this.ui.save(); this.ui.sky(); this.ui.stage(); this.shown(); }
   until(h) { this.spend(h - this.hour); }
   /** What the body wants most: a suggestion for the bar at the top, or null. */
   wish() {
@@ -151,7 +151,7 @@ export class Purse {
     const { openModal, head, esc, home, food, lead, closeModal } = this.ui, d = this.day, [lunch, dinner] = this.table(), at = home(), dark = this.dark, v = Math.round(this.vim), first = d.n === 1, rose = this.ui.rose(), row = (ok, icon, t, x = '') => `<li>${ok ? '✓' : '○'} ${icon} <b style="display:inline">${t}</b>${x ? ` – ${x}` : ''}</li>`, full = lunch && dinner;
     const near = full ? [] : food();
     openModal(`${head('🕰️', 'My day', `Day ${d.n} in Dublin · ${clock(d.h)} · ${eur(d.left)} left`)}<div class="body">${this.free ? `<p style="margin:0 0 4px"><b>⚡ You are ${this.mood}.</b></p><div role="img" aria-label="Energy: ${v} per cent" style="height:14px;border-radius:8px;background:#0002;overflow:hidden;margin-bottom:12px"><i style="display:block;height:100%;width:${v}%;background:${v < this.ui.tune.energy_low ? '#c0392b' : v < 40 ? '#e0a020' : '#1f8a4c'}"></i></div>` : ''}${rose ? `<p>🧣 ${rose}</p>` : ''}
-      <div class="note"><h3>Today</h3><ul style="list-style:none;padding-left:4px">${first && !lunch ? '' : row(true, '🥣', 'Breakfast', 'free at the hostel') + row(lunch, '🥪', 'Lunch', lunch ? `${esc(lunch[3])}, ${eur(lunch[1])}` : 'buy something to eat')}${row(dinner, '🍲', 'Dinner', dinner ? `${esc(dinner[3])}, ${eur(dinner[1])}` : 'a second meal, or free soup at the hostel')}${row(false, '🛏️', 'In the evening', 'tell Sophie about your day and go to bed before eleven')}</ul><p class="small" style="margin:6px 0 0">If you like: rent a bike 🚲 (${eur(TICKET.cents)}) or buy a souvenir 🎁.</p></div>
+      <div class="note"><h3>Today</h3><ul style="list-style:none;padding-left:4px">${first && !lunch ? '' : row(true, '🥣', 'Breakfast', 'free at the hostel') + row(lunch, '🥪', 'Lunch', lunch ? `${esc(lunch[3])}, ${eur(lunch[1])}` : 'buy something to eat')}${row(dinner, '🍲', 'Dinner', dinner ? `${esc(dinner[3])}, ${eur(dinner[1])}` : 'a second meal, or free soup at the hostel')}${row(false, '🛏️', 'In the evening', 'tell Sophie about your day and go to bed before ten')}</ul><p class="small" style="margin:6px 0 0">If you like: rent a bike 🚲 (${eur(TICKET.cents)}) or buy a souvenir 🎁.</p></div>
       ${this.ui.S().souvenirs?.length ? `<p class="small">🧺 In your bike basket: ${this.ui.S().souvenirs.length} souvenir${this.ui.S().souvenirs.length > 1 ? 's' : ''}</p>` : ''}
       ${d.log.length ? `<div class="note"><h3>What I paid for</h3><ul>${d.log.map(l => `<li>${esc(l[3])}: ${eur(l[1])}</li>`).join('')}</ul></div>` : ''}
       ${near.length ? `<div class="note"><h3>Where can I eat?</h3><div class="btnrow" style="flex-direction:column;align-items:stretch;margin:0">${near.map(p => `<button class="btn sec" data-go="${p.go}">${esc(p.name)} · ${p.m} m</button>`).join('')}</div></div>` : ''}

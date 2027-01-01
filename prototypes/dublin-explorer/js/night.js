@@ -41,7 +41,7 @@ export class Night {
   /** One talks to him in the evening. */
   porter() {
     const { closeModal } = this.ui, st = this.st; if (this.dark) return this.light(); if (st.con) return this.begin(true);
-    this.ui.purse().quiz({ mute: 1, icon: '🌙', title: 'Con, the night porter', sub: 'He looks at the clock above the door', face: '👨‍🦳', body: 'm', say: "It's nearly eleven. Time for my round. All the lights have to go off!", ask: 'All of them? What do you ask him?', a: ['Could you leave the fairy lights on?', 'Could you let the fairy lights on?', 'Could you stay the fairy lights on?'], no: 'das Licht anlassen = LEAVE the light ON. “Let” means “erlauben”.', key: 'fairy' }, () => { closeModal(); st.con = 1; this.gain(); this.begin(true); });
+    this.ui.purse().quiz({ mute: 1, icon: '🌙', title: 'Con, the night porter', sub: 'He looks at the clock above the door', face: '👨‍🦳', body: 'm', say: "It's getting late. Time for my round. All the lights have to go off!", ask: 'All of them? What do you ask him?', a: ['Could you leave the fairy lights on?', 'Could you let the fairy lights on?', 'Could you stay the fairy lights on?'], no: 'das Licht anlassen = LEAVE the light ON. “Let” means “erlauben”.', key: 'fairy' }, () => { closeModal(); st.con = 1; this.gain(); this.begin(true); });
   }
   /** Is the lounge dark? Until the next day, or until one asks for light. */
   get dark() { return this.st.off === this.day && this.late; }

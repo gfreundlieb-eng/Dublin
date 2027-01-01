@@ -91,7 +91,7 @@
   sha256: 20a8255119da60007244923560d6b7b526fd0a190af31a4d79f24d72d7559f3e
   origin: ai # three painted route pictures, same source as start.webp
 - path: assets/voices.json
-  sha256: 81dc324de3835ca3705931eaf7ba9cf9b0c35ab63d3aedc69739c972228684ca
+  sha256: dde9e7f3d067d532723b2a70f9e8c9729b9a2cc3f218075fb405816a99332613
   origin: ai # index of the recorded voices, made by script
 - path: assets/voices_byrne.bin.json
   sha256: 5cf499b63ca1a8f088428cf4f8f566e29fd381a905dc25a662ac9395d15bac35
@@ -112,7 +112,7 @@
   sha256: a434f766f76f0fcb98710629b9033c92f275a4a92e4eb04956b3ae1b92d2ad3c
   origin: ai # recorded lines of the people in the game, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices_mission.bin.json
-  sha256: 136552d3ee4e4d2b9085e082d6980248ad39d53fbd817df0213c901cc257c724
+  sha256: 2ecbe1e5c063ad077f828f4f7cb96fdeecc18d2647211e9f5ea2a1e9ab20377a
   origin: ai # recorded lines of the people in the game, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices_nolan.bin.json
   sha256: 107ce6c16b61a3da7d0345c3362722877a14635221d5ebeb6cec379ad41bc8b8
@@ -241,10 +241,10 @@
   sha256: 7c2152baaa34f26c8f761ca2b05f7424694541ea5fdb2d21584c24ce7db2d3eb
   origin: ai # 34 sounds (rain, city, voices, steps, bells, animals, vehicles, fire, and since 2026-12-28 birds, quay, brook, wind, room, harbour), tool: ElevenLabs eleven_text_to_sound_v3, made for this game on 2026-12-27 and 2026-12-28 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices_photo.bin.json
-  sha256: a17b610e16752d95e807ce0d64f618f4c396d88ec65944e7d3c017990dded5b1
+  sha256: dc6baf30b4d828920d09fa03a89ea496b599742aee94cff0ac9235a6b5f75884
   origin: ai # the story of the old photo, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-28 and 2027-01-01 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices_hostel.bin.json
-  sha256: 4b2b53d72f4f595ea41c836ddc174cf8a6bf403c7cee550ff114594dcdbbae7f
+  sha256: b1e0ebccd1e369aaa6f711277e2c9bac309fd52d3577d1d022cc3eb96111cd05
   origin: ai # the hostel, the pubs, the buses and the day trips, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-28 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices_street.bin.json
   sha256: d4347bc1e26f372a2aee43e6aa086058e8e19e88dcd18d11b62710fa206684ea
