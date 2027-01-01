@@ -216,7 +216,7 @@ export class Chats {
   /** The next step that fits what was said so far. */
   after(i) { const { c, v } = this.run; do i++; while (c.steps[i]?.if && !c.steps[i].if(v)); return i; }
   step(again = '') {
-    const { S, openModal, head, esc, answers, canSpeak, say, sound } = this.ui, r = this.run, { c, i, v } = r, s = c.steps[i], easy = levelOf(S()) === 'easy', hear = canSpeak(), line = again || fill(s.say, v), veil = hear && !easy;
+    const { S, openModal, head, esc, answers, canSpeak, say, sound } = this.ui, r = this.run, { c, i, v } = r, s = c.steps[i], easy = levelOf(S()) === 'easy', hear = canSpeak() && !s.mute, line = again || fill(s.say, v), veil = hear && !easy;
     const build = s.build && !easy, list = s.opts ? s.opts.map(o => fill(o.t, v)) : s.build ? [s.build, ...s.wrong] : s.sum ? [s.sum(v), ...s.off.map(d => s.sum(v) + d)].map(eur) : [], last = i + 1 === c.steps.length, special = !!s.if && v.nice > 1, before = r.log.slice(-2);
     openModal(`${head(c.icon, c.who, c.where)}<div class="body"><div class="prog"><i style="width:${i / c.steps.length * 100}%"></i></div>${special ? '<div class="stamp">💛 Friendly words open doors!</div>' : ''}<div class="duo"><div>
       ${before.map(([me, t]) => `<div class="was${me ? ' me' : ''}">${esc(t)}</div>`).join('')}

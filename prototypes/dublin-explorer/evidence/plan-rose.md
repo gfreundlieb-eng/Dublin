@@ -1,6 +1,6 @@
 # Plan: Rose und Jack als Herz des Spiels
 
-Stand 2027-01-01: Einzelpunkte (Iteration 108) und Etappe 1 (Iteration 109) sind gebaut, Jack trifft man schon einmal unerkannt. Der Nutzer hat der Idee zugestimmt; Start erst,
+Stand 2027-01-01: Einzelpunkte (Iteration 108) und Etappe 1 (Iteration 109) sind gebaut, ebenso der Tagesablauf und Saoirses Konzert (Iteration 110); Jack trifft man schon einmal unerkannt. Der Nutzer hat der Idee zugestimmt; Start erst,
 wenn er wieder Nutzungslimit hat und es sagt. Zuerst nur private Testversion, öffentliches Spiel erst nach seinem Ja.
 
 ## Warum (Feedback aus dem Test)

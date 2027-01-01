@@ -74,6 +74,15 @@ window.CONFIG = {
   bike_fast: { value: 14, min: 5, max: 22, step: 0.5 }, // the same with RUN
   bike_turn: { value: 2.8, min: 0.8, max: 5, step: 0.1 }, // how fast a bike takes a curve
   bike_push: { value: 1.3, min: 0.3, max: 5, step: 0.1 }, // how fast it gets going
+  hour_seconds: { value: 85, min: 10, max: 600, step: 5 }, // how long an hour of the day lasts, in seconds of walking about
+  energy_minutes: { value: 20, min: 3, max: 120, step: 1 }, // after so many minutes of walking a rested player is exhausted
+  energy_sprint: { value: 1.4, min: 1, max: 4, step: 0.1 }, // a sprinter gets tired so many times faster
+  energy_meal: { value: 50, min: 5, max: 100, step: 5 }, // what a meal gives back, in per cent
+  energy_snack: { value: 15, min: 0, max: 100, step: 5 }, // what a snack or a hot drink gives back, in per cent
+  energy_low: { value: 20, min: 0, max: 60, step: 5 }, // below this one is too tired to sprint
+  energy_slow: { value: 0.7, min: 0.3, max: 1, step: 0.05 }, // how fast an exhausted player still runs; 1 = no difference
+  song_line: { value: 4.4, min: 1, max: 12, step: 0.2 }, // how long one line of Saoirse's song stays, in seconds
+  rose_days: { value: 5, min: 1, max: 30, step: 1 }, // so many days Rose stays; afterwards she stays a little longer
   pocket_money: { value: 25, min: 10, max: 60, step: 1 }, // euros for each day of the trip
   chimney_smoke: { value: 1.6, min: 0, max: 3, step: 0.1 }, // how much smoke rises above the houses
   lights_minutes: { value: 4, min: 0.5, max: 20, step: 0.5 }, // until all who are at home have switched on the light
@@ -211,7 +220,6 @@ window.CONFIG = {
   hunt_minutes: { value: 10, min: 1, max: 30, step: 1 }, // how long a scavenger hunt lasts
   hunt_wait: { value: 10, min: 0, max: 60, step: 1 }, // seconds to wait after a wrong answer in the hunt
   points_fest: { value: 5, min: 0, max: 30, step: 1 }, // for a letter found at a festival; four times as much for the last one
-  sky_minutes: { value: 5, min: 0.2, max: 30, step: 0.2 }, // how long one kind of weather lasts when it changes by itself
   points_letter: { value: 12, min: 0, max: 50, step: 1 }, // for a letter delivered; 3 less for each wrong place
   points_kind: { value: 10, min: 0, max: 50, step: 1 }, // for being friendly in a conversation
   points_photo: { value: 10, min: 0, max: 50, step: 1 }, // a riddle of the photo safari solved

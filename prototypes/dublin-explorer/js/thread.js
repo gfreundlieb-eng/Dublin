@@ -23,7 +23,7 @@ const TIPS = {
   pub: ['🍀', 'A famous pub', 'Read about the house and answer one question.'],
   small: ['🔵', 'A little place', 'A blue plaque tells you a short story. You can find all of them in your 📒 notes.'],
   door: ['🚪', 'You can go inside!', 'Look for the signs in the room, or order something.'],
-  money: ['💶', 'Your pocket money', 'It has to last for lunch and dinner. Tap 💶 at the top.'],
+  money: ['🕰️', 'Your day', 'Time passes and you get hungry. Tap the clock at the top!'],
   words: ['🔤', 'New words', 'You can practise the green words in your 📒 notes.'],
   pass: ['🛂', 'Your passport', 'Tap your points at the top: badges, ranks and tasks of the day.'],
   photo: ['📷', 'A picture for your postcard', 'Take photos of the city with the camera button.'],
@@ -43,7 +43,7 @@ export class Thread {
   // ---------------------------------------------------------------- what comes next
   /** Everything that makes sense now, the best first: { key, icon, text, go = target or act = function, far }. */
   options() {
-    const { ui } = this, k = this.at, n = ui.numbers(), out = [], near = (a, b) => a.far - b.far;
+    const { ui } = this, k = this.at, n = ui.numbers(), body = ui.body?.(), gig = k && ui.gig?.(), out = [body, gig].filter(Boolean), near = (a, b) => a.far - b.far;
     const [sight, ...others] = ui.sights().filter(s => !s.done).sort(near), ask = ui.tourists().filter(t => t.ready).sort(near)[0], S = sight && { key: 's' + sight.id, icon: '📖', text: sight.name, go: sight.id, far: sight.far }, T = ask && { key: 't' + ask.id, icon: '❓', text: `${ask.name} needs your help`, go: 'tour:' + ask.id, far: ask.far };
     const walk = [S, T].filter(Boolean).sort(near), old = k ? ui.photo().options() : []; out.push(...old); // the open question of the story comes first
     if (k === 0) { const m = ui.mission(); if (m) out.push({ key: 'm' + m.step, icon: '🎒', text: m.who, go: 'mission', far: m.far }); }
@@ -78,7 +78,7 @@ export class Thread {
   steps(k) { return `<div class="chs" role="img" aria-label="Chapter ${Math.min(k + 1, CHAPTERS.length)} of ${CHAPTERS.length}">${CHAPTERS.map((c, i) => `<i class="${i < k ? 'got' : i === k ? 'on' : ''}">${i < k ? '✓' : c.icon}</i>`).join('')}</div>`; }
   /** A new chapter begins. */
   card(k = this.at) {
-    const { openModal, head, esc, closeModal, sound } = this.ui, c = CHAPTERS[k]; this.look(); const o = this.now || this.options()[0]; sound.play('found', 0.6); if (k === 2) this.tip('photo', true);
+    const { openModal, head, esc, closeModal, sound } = this.ui, c = CHAPTERS[k]; this.look(); const o = this.now || this.options()[0]; sound.play('found', 0.6); if (k === 4) this.ui.evening(); if (k === 2) this.tip('photo', true);
     openModal(`${head(c.icon, c.title, `Chapter ${k + 1} of ${CHAPTERS.length}`)}<div class="body">${this.steps(k)}<div class="tour"><div class="av">👩</div><div class="bubble"><span>“${esc(c.say)}”</span></div></div><p><b>${esc(this.aim(c))}</b></p>${this.open1()}<div class="btnrow">${o ? `<button class="btn" id="chGo">${o.act ? `${o.icon} ${esc(o.text)}` : 'Show me the way ➜'}</button>` : ''}<button class="btn sec" data-close>I'd like to look around first</button></div><p class="small">💾 Everything is saved. The end of a chapter is a good place for a break.</p></div>`, q => { const b = q.querySelector('#chGo'); if (b) b.onclick = () => { closeModal(); this.take(o); }; });
   }
   /** The story so far, what makes sense now, and what is still open. */

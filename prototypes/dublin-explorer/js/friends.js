@@ -4,6 +4,12 @@
 // Three friends with a story of their own, in three parts each: getting to know them, finding something for them, and a present.
 // The parts are written like the talks of chats.js. S.friends = { id: { n: parts done, item: found } }
 import { FRIENDLOOK } from './cast.js';
+import { JACK, ROSE } from './photo.js';
+import { ways } from './comforts.js';
+
+/** Saoirse's song. The words are made up for the game; a man from Howth wrote it in 1965 (js/photo.js). */
+const SONG = ['“I\'ll wait for you at eight o\'clock,', 'where all the lovers meet.', 'The Admiral is standing there', 'above O\'Connell Street.', 'And if you\'re late, I\'ll wait some more,', 'I\'ll wait the whole night through,', 'for all the ships that leave this town', 'are empty without you.”'];
+const PUB = 'auld';
 export const FRIENDS = [
   { id: 'saoirse', who: 'Saoirse', say: '“SEER-sha”', body: 'f', face: '👩‍🦰', icon: '🎻', about: 'plays the fiddle', places: [[-150, 131], [-150, 131], [-52, 224]], where: ['in the square in Temple Bar', 'in the square in Temple Bar', 'near Molly Malone'],
     look: FRIENDLOOK.saoirse,
@@ -57,13 +63,65 @@ export const FRIENDS = [
         { say: 'If I hadn\'t met you, I would never have found my notebook.', task: 'Did she meet you? Did she find the notebook?', de: 'Hat sie dich getroffen? Hat sie das Heft gefunden?', opts: [{ t: 'Yes, she met me, and she has the notebook.', re: 'Lucky me!' }, { t: "No, she didn't meet me.", no: '“If I hadn\'t met you …” is only an idea. In reality she met you.' }, { t: 'She met me, but the notebook is still lost.', no: 'You brought it back to her! She only imagines the other story.' }] },
         { say: "I'm going home for the holidays, and I have a new guitar there. Would you like to have this one? But you must promise to send me a song!", task: 'Say thank you and promise it.', de: 'Bedanke dich und versprich es.', opts: [{ t: "Wow, thank you! I promise I'll send you a song.", re: "Deal! Let's stay in touch." }, { t: "That's so generous! I'll start to practise today.", re: 'Three chords are enough for most Irish songs!' }, { t: 'Thank you, I will spend you a song.', no: '“Spend” is for money and time. You “send” a song.' }] }] }] },
 ];
+/** The evening in the pub that she has told everybody about: S.friends.saoirse.gig = 1 when one was there. */
+class Gig {
+  constructor(friends) { this.F = friends; this.on = null; }
+  get ui() { return this.F.ui; }
+  /** She has got her book back, and the concert has not been yet. */
+  get due() { const s = this.ui.S().friends?.saoirse; return !!s && s.n === 2 && !s.gig; }
+  /** Tonight she stands in front of the pub. */
+  get place() { return this.due && this.ui.dark() ? this.ui.pub(PUB) : null; }
+  option() { return this.place && { key: 'gig' + this.ui.day(), icon: '🎻', text: 'Saoirse plays tonight: The Auld Dubliner', go: 'friend:saoirse', far: this.ui.far(this.place) }; }
+  talk(f) {
+    if (this.on) return; const { closeModal, lead, until, quiz, enter } = this.ui;
+    if (!this.ui.dark()) return this.F.card(f, 'I\'m playing in the Auld Dubliner tonight, here in Temple Bar! Please come. I need a friendly face!', '<button class="btn" id="gWait">🌆 Walk around Temple Bar until the evening</button><button class="btn sec" data-close>See you tonight!</button>', c => c.querySelector('#gWait').onclick = () => { closeModal(); until(19.5); lead('friend:saoirse'); }, true);
+    quiz({ mute: 1, icon: '🎻', title: 'Saoirse', sub: 'in front of the Auld Dubliner', face: f.face, body: 'f', say: 'You came! Listen, you can hear them through the door. There are fifty people in there! I can\'t do this!', ask: 'Her hands are shaking. What do you say?', a: ['Take a deep breath. You can do it!', 'Make a deep breath. You can do it!', 'Take a deep breathe. You can it!'], no: 'tief durchatmen = TAKE a deep BREATH (the noun has no -e).', key: 'gig1', other: 'I\'ll come back later' }, () => { closeModal(); enter(PUB); });
+  }
+  /** Into the pub with her; called when the room is there. */
+  begin(inside) {
+    const m = inside.room, ui = this.ui, z0 = -m.d / 2, P = m.players, x = P ? P.reduce((s, c) => s + c.pos[0], 0) / P.length : 0, at = (a, b) => m.grid.nearestWalkable(a, b, 3), old = ui.photo().has('end'), L = FRIENDS[0].look, [sx, sz] = at(x, z0 + 2.6), side = Math.sign(x) || 1, [ox, oz] = at(x - side * 3, z0 + 2.3);
+    const face = (a, b) => Math.atan2(sx - a, sz - b), one = (o, a, b, yaw, clip) => { const c = m.who(a, b, yaw, clip, { beard: false, patCol: '#ffffff', ...o }); c.talks = false; return c; };
+    this.on = { inside, m, t: 0, k: -1, murmur: m.murmur, tune: inside.tune, old, people: [] }; const g = this.on; g.girl = one({ body: 'f', ...L, prop: 'fiddle' }, sx, sz, 0, 'idle'); g.man = one({ body: 'm', ...JACK.look }, ox, oz, face(ox, oz), 'idle'); g.people.push(g.girl, g.man);
+    if (old) { const [rx, rz] = at(ox - side * 0.75, oz + 0.2); g.rose = one({ body: 'f', ...ROSE.look }, rx, rz, face(rx, rz), 'idle'); g.people.push(g.rose); }
+    inside.tune = null; inside.hush = true; m.murmur *= 0.3; g.hold = m.groups; m.groups = []; for (const c of m.people) { if (c.lines) { c.kept = c.lines; c.lines = null; } if (!g.people.includes(c) && !m.players?.includes(c) && !m.dancers.includes(c)) c.look2at = g.girl; } g.r = m.ring; m.ring = null; for (const [i, c] of m.dancers.entries()) { const a = (i % 2 ? 1 : -1) * (0.95 + Math.floor(i / 2) * 0.33), q = at(sx + Math.sin(a) * 2.5, sz + Math.cos(a) * 2.5); c.pos[0] = q[0]; c.pos[2] = q[1]; c.yaw = face(c.pos[0], c.pos[2]); c.play('idle', 0.3); } // the dancers stop and listen, to the left and to the right
+    const [px, pz] = at(sx - side * 0.5, z0 + 5.9); ui.place(px, pz, Math.atan2(sx - px, sz - pz)); ui.toast('🤫 The pub goes quiet. Saoirse lifts her fiddle …', 3600);
+  }
+  /** Everything as it was. */
+  over() { const g = this.on; if (!g) return; this.on = null; g.inside.hush = false; const m = g.m; m.murmur = g.murmur; m.groups = g.hold; m.ring = g.r; m.people = m.people.filter(c => !g.people.includes(c)); for (const c of m.people) { if (c.kept) { c.lines = c.kept; delete c.kept; } if (c.look2at === g.girl) c.look2at = null; } for (const c of m.dancers) c.play('dance', 0.3); if (g.inside.room === m) g.inside.tune = g.tune; }
+  say(c, text, t = 4.2) { const I = this.on.inside; I.bubbles = I.bubbles.filter(b => b.ch !== c); I.bubbles.push({ ch: c, text, t }); }
+  update(dt, player) {
+    const g = this.on; if (!g) return; if (g.inside.room !== g.m) { this.over(); return this.ui.stage(); } dt = Math.min(dt, 0.1); g.t += dt; const beat = this.ui.tune.song_line, k = Math.floor((g.t - 3) / beat), d = Math.hypot(player.pos[0] - g.man.pos[0], player.pos[2] - g.man.pos[2]);
+    if (g.t > 2.4 && !g.inside.tune && g.k < SONG.length) g.inside.tune = 'parting';
+    if (k !== g.k && k >= 0 && k <= SONG.length) {
+      g.k = k; if (k < SONG.length) this.say(g.girl, SONG[k], beat); if (k === 1) this.ui.toast('🎻 Listen to the words of the song! If you like, dance: 😀', 4200); if (k === 3) this.say(g.man, g.old ? 'That is our song, Rose.' : '…!', 3.4); if (k === 5 && g.rose) this.say(g.rose, 'Shh. I know, love.', 3.4);
+      if (k === SONG.length) { g.end = g.t; g.inside.applause(); this.say(g.man, g.old ? 'Bravo!' : 'That song … Where did you get that song?', 4.5); g.man.look2at = g.girl; }
+    }
+    if (!g.old && !g.end && d < 1.5 && !g.shy) { g.shy = 1; this.say(g.man, 'Shh. Please. This song …', 3.6); }
+    if (g.end && !g.old && g.t > g.end + 4.4 && !g.gone) this.walk(dt, g); if (g.end && g.t > g.end + (g.old ? 4 : 5.5) && !g.told) { g.told = 1; this.tell(g); }
+  }
+  /** The old man goes to the door, and he is gone. */
+  walk(dt, g) {
+    const c = g.man, m = g.m; if (!g.way) { const all = ways(m.grid, c.pos[0], c.pos[2]); let best = all[0], b = 1e9; for (const w of all) { const q = Math.hypot(w.p[0] - m.exit[0], w.p[1] - m.exit[1]); if (q < b) { b = q; best = w; } } g.way = []; for (let w = best; w; w = w.from) g.way.unshift(w.p); c.play('walk', 0.2); }
+    const q = g.way[0]; if (!q) { g.gone = 1; m.people = m.people.filter(p => p !== c); this.ui.sound.play('door', 0.4, { rate: 0.72 }); return; }
+    const x = q[0] - c.pos[0], z = q[1] - c.pos[2], l = Math.hypot(x, z), s = Math.min(l, dt * 1.5); if (l < 0.06) return void g.way.shift(); c.pos[0] += x / l * s; c.pos[2] += z / l * s; c.yaw = Math.atan2(x, z);
+  }
+  tell(g) {
+    const { quiz, openModal, head, esc, tune, addPoints, save, sound, photo, closeModal, stage, cheer } = this.ui, P = photo(), f = FRIENDS[0], old = g.old;
+    quiz({ mute: 1, icon: '🎻', title: 'Saoirse', sub: 'The whole pub is clapping', face: f.face, body: 'f', key: 'gig2', say: old ? 'I did it! And do you see those two? The old man says he wrote this song for her, a long, long time ago!' : 'I did it! But did you see the old man with the cap? He had tears in his eyes. He said: “I wrote that song. For a girl called Rose.”', ask: old ? 'What does she ask the two?' : 'What do you want to know?', a: old ? ['How long have you known each other?', 'How long do you know each other?', 'Since when do you know each other?'] : ['Where did he go?', 'Where did he went?', 'Where went he?'], no: old ? 'It began long ago and it is still true: how long HAVE you KNOWN …?' : 'Questions in the past: DID + simple form: Where did he GO?' }, () => {
+      const s = this.F.st('saoirse'), first = !s.gig; s.gig = 1; if (first) { addPoints(tune.points_friend); P.S.song = 1; } save(); stage(); sound.play('found', 0.6); const who = old ? '' : P.has('bench') ? 'J. N. … Jack Nolan! It was him!' : P.has('rose') ? 'J. and Rose! It was Jack. He was here!' : P.S.rain ? 'A girl called Rose? Like the woman with the red scarf?' : 'Who is J. N.? And who is Rose?';
+      openModal(`${head('🎵', 'The song', `You were there! · +${tune.points_friend} points`)}<div class="body"><div class="tour"><div class="av">${f.face}</div><div class="bubble"><span>“${esc(old ? 'For about sixty years, they say. But for most of that time they did not see each other. And now look at them!' : 'I don\'t know! He just went out into the night. But look, here in my old green book: the song has no title. There is only this.')}”</span></div></div><div style="max-width:340px;margin:12px auto;background:#efe6cf;border-radius:3px;box-shadow:0 3px 12px #0005;padding:16px 18px;color:#2c3a6a;font-family:Fraunces,Georgia,serif;font-size:18px;line-height:1.5;transform:rotate(-1deg)">${SONG.map(l => esc(l.replace(/[“”]/g, ''))).join('<br>')}<br><br><b>J. N., Howth, 1965. For R.</b></div>${who ? `<div class="note"><h3>💭 ${esc(who)}</h3>${P.has('rose') ? '<p style="margin:0">Rose has to hear about this!</p>' : ''}</div>` : ''}<p class="small">The Admiral is Nelson: he stood on top of the Pillar. The words are made up for this game, the tune is an old one: “The Parting Glass”.</p><div class="btnrow"><button class="btn" id="gEnd">🎶 Stay for another song</button></div></div>`, c => { const done = () => this.over(); c.querySelector('#gEnd').onclick = () => { closeModal(); done(); }; }); if (first) cheer('🎻', 'You were there!', 'The first concert of Saoirse'); });
+  }
+}
+/** The next day, for those who were there: what she says first. The rest is as before. */
+const THERE = { mute: 1, say: 'There you are! Thank you for coming last night. I still can\'t believe that I did it!', task: 'Tell her how you liked the concert.', de: 'Sag ihr, wie dir das Konzert gefallen hat.', opts: [{ t: "You were brilliant! I'm so proud of you.", re: 'Stop it, my face is as red as my hair!' }, { t: 'It was the best evening of my trip.', re: 'Really? That means a lot to me.' }, { t: 'You have been great last night.', no: '“Last night” is over, so use the simple past: You WERE great last night.' }] };
+
 export class Friends {
   /** ui: the helpers of game.js; ui.chats runs the talks. */
-  constructor(ui) { this.ui = ui; }
+  constructor(ui) { this.ui = ui; this.gig = new Gig(this); }
   st(id) { const s = this.ui.S(); s.friends = s.friends || {}; return s.friends[id] || (s.friends[id] = { n: 0 }); }
   hearts(id) { const n = this.ui.S().friends?.[id]?.n || 0; return '❤️'.repeat(n) + '🤍'.repeat(3 - n); }
   full() { return FRIENDS.filter(f => this.ui.S().friends?.[f.id]?.n >= 3).length; }
-  cast() { return FRIENDS.map(f => ({ id: 'friend-' + f.id, who: f.who, icon: f.icon, body: f.body, face: f.face, pos: f.places[0], look: f.look, dress: () => this.dress(f), shown: () => true, place: () => f.places[Math.min(2, this.st(f.id).n)], open: () => this.open(f), isDone: () => this.st(f.id).n >= 3, info: 'A friend with a story' })); }
+  cast() { return FRIENDS.map(f => ({ id: 'friend-' + f.id, who: f.who, icon: f.icon, body: f.body, face: f.face, pos: f.places[0], look: f.look, dress: () => this.dress(f), shown: () => true, place: () => f.id === 'saoirse' && this.gig.place || f.places[Math.min(2, this.st(f.id).n)], open: () => this.open(f), isDone: () => this.st(f.id).n >= 3, info: 'A friend with a story' })); }
   /** What a friend wears and holds: Zuzia has her notebook in her arms again when it has been found, and later her guitar. */
   dress(f) { const s = this.st(f.id), prop = f.id === 'zuzia' ? (s.n < 2 ? null : 'journal') : f.look.prop || null; return { body: f.body, look: { patCol: '#ffffff', ...f.look, prop } }; }
   /** Saoirse plays while nobody is near; whoever speaks with the player moves the mouth. */
@@ -74,13 +132,14 @@ export class Friends {
     const { openModal, head, esc, S, save, stage } = this.ui, s = this.st(f.id);
     if (s.n >= 3) { const t = { saoirse: 'My friend! I play every Friday now. Have you practised?', tadhg: 'Ah, there you two are! Has he been a good boy?', zuzia: 'Hey! I am still waiting for your song!' }[f.id]; if (f.id === 'tadhg' && S().dogHome) { S().dogHome = 0; save(); } return this.card(f, t, '<button class="btn" data-close>See you soon!</button>'); }
     if (s.n === 1 && !s.item) return this.card(f, `Have you found it yet? ${f.item.hint}`, '<button class="btn" id="fW">Show me the way ➜</button><button class="btn sec" data-close>I\'ll find it myself</button>', c => c.querySelector('#fW').onclick = () => this.ui.lead('item:' + f.id));
-    const p = f.parts[s.n]; this.ui.chats.start({ id: 'friend-' + f.id + s.n, icon: f.icon, title: p.title, who: f.who, body: f.body, face: f.face, where: `Part ${s.n + 1} of 3: ${p.title}`, keep: p.keep, steps: p.steps, friend: (first, n) => this.end(f, p, first, n) });
+    if (f.id === 'saoirse' && this.gig.due) return this.gig.talk(f);
+    const p = f.parts[s.n], steps = f.id === 'saoirse' && s.n === 2 && s.gig ? [THERE, ...p.steps.slice(1)] : p.steps; this.ui.chats.start({ id: 'friend-' + f.id + s.n, icon: f.icon, title: p.title, who: f.who, body: f.body, face: f.face, where: `Part ${s.n + 1} of 3: ${p.title}`, keep: p.keep, steps, friend: (first, n) => this.end(f, p, first, n) });
   }
-  card(f, text, buttons, bind) { const { openModal, head, esc, canSpeak, say } = this.ui; openModal(`${head(f.icon, f.who, `Say: ${f.say} · ${this.hearts(f.id)}`)}<div class="body"><div class="tour"><div class="av">${f.face}</div><div class="bubble"><span>“${esc(text)}”</span></div></div><div class="btnrow">${buttons}</div></div>`, c => { if (canSpeak()) say(text, { body: f.body, el: c.querySelector('.bubble span') }); bind?.(c); }); }
+  card(f, text, buttons, bind, mute = false) { const { openModal, head, esc, canSpeak, say } = this.ui; openModal(`${head(f.icon, f.who, `Say: ${f.say} · ${this.hearts(f.id)}`)}<div class="body"><div class="tour"><div class="av">${f.face}</div><div class="bubble"><span>“${esc(text)}”</span></div></div><div class="btnrow">${buttons}</div></div>`, c => { if (canSpeak() && !mute) say(text, { body: f.body, el: c.querySelector('.bubble span') }); bind?.(c); }); }
   end(f, p, first, n) {
     const { openModal, head, esc, addPoints, tune, save, sound, did, cheer, S, stage, lead } = this.ui, s = this.st(f.id), k = s.n; s.n++; if (S().target?.endsWith(':friend-' + f.id) || S().target === 'friend:' + f.id) S().target = null; addPoints(tune.points_friend); did('chat'); const last = s.n === 3, F = f.gift; if (last && F.prop) { S().own = S().own || {}; S().own[F.prop] = 1; S().packed = F.prop; } save(); stage(); sound.play('found', 0.7);
     if (last) cheer('💛', `${f.who} is a real friend now!`, 'You know the whole story');
-    const next = last ? F.text : k === 0 ? `Find ${f.item.name}. ${f.item.hint}` : `${f.who} wants to meet you ${f.where[2]}.`;
+    const next = last ? F.text : k === 0 ? `Find ${f.item.name}. ${f.item.hint}` : f.id === 'saoirse' ? 'Tonight Saoirse plays in the Auld Dubliner in Temple Bar. Be there in the evening!' : `${f.who} wants to meet you ${f.where[2]}.`;
     openModal(`${head(f.icon, last ? 'Friends for life!' : `You and ${f.who}`, `${this.hearts(f.id)} · ${p.title}`)}<div class="body"><div class="stamp">❤️ +${tune.points_friend} points</div><p>${first} of ${n} answers were right at once.</p><p><b>${last ? '🎁' : '➡️'}</b> ${esc(next)}</p><div class="facts"><b>💬 Useful sentences (in your notebook)</b><ul>${p.keep.map(([e, d]) => `<li>${esc(e)}<br><span class="de">${esc(d)}</span></li>`).join('')}</ul></div><div class="btnrow">${last && F.prop ? `<button class="btn" id="fP">🎒 Put it into my backpack</button><button class="btn sec" id="fC">${f.icon} Carry it now</button>` : last ? '<button class="btn" data-close>Lovely!</button>' : '<button class="btn" id="fW">Show me the way ➜</button><button class="btn sec" data-close>Later</button>'}</div></div>`, c => { c.querySelector('#fW')?.addEventListener('click', () => lead(k === 0 ? 'item:' + f.id : 'friend:' + f.id)); c.querySelector('#fP')?.addEventListener('click', () => this.ui.carry(false)); c.querySelector('#fC')?.addEventListener('click', () => this.ui.carry(true)); });
   }
   /** The player has reached what a friend has lost. */

@@ -12,7 +12,9 @@ import { L } from './textures.js';
 import { kit } from './pubs.js';
 import { P } from './layout.js';
 
-const [X, Z] = P.spire, ROSE = { look: { top: 'coat', topCol: '#4a5570', bottomCol: '#3a3a44', hair: 'long', hairCol: '#b3ada2', skin: '#ecc4ae', hat: 'none', wear: { glasses: true }, extra: ['bigscarf'], scarfCol: ['#c0202e', '#8e1320'], prop: null } }, JACK = { look: { top: 'coat', topCol: '#4b4238', bottomCol: '#33323a', hair: 'buzz', hairCol: '#d8d5cd', skin: '#e8b896', hat: 'cap', hatCol: '#5a5346', beard: true, prop: null } };
+const [X, Z] = P.spire;
+/** How the two look, wherever they turn up. */
+export const ROSE = { look: { top: 'coat', topCol: '#4a5570', bottomCol: '#3a3a44', hair: 'long', hairCol: '#b3ada2', skin: '#ecc4ae', hat: 'none', wear: { glasses: true }, extra: ['bigscarf'], scarfCol: ['#c0202e', '#8e1320'], prop: null } }, JACK = { look: { top: 'coat', topCol: '#4b4238', bottomCol: '#33323a', hair: 'buzz', hairCol: '#d8d5cd', skin: '#e8b896', hat: 'cap', hatCol: '#5a5346', beard: true, prop: null } };
 const FRANK = { look: { top: 'jacket', topCol: '#6a4a2c', hair: 'parted', hairCol: '#8b857a', skin: '#f0cdb2', hat: 'none', prop: 'bag', propCol: '#3a3230' } };
 const RAIN = [-763.6, -37.5], BRIDGE = [-9, 24], BENCH = [37, 437.5], STREET = [-43, 314], FIRE = { chair: [4.7, 5.72], yaw: Math.PI - 0.3, talk: [4.5, 4.6], board: [5.05, 3.65], u: 4.4 };
 /** Both sides of the photo. */
@@ -46,12 +48,15 @@ export const PIECES = [
 const LAST = PIECES.length, ALL = PIECES.map(p => p.id), WAS = ['found', 'pillar', 'bridge', 'rose', 'howth', 'glen', 'moher', 'end'];
 /** What Rose says by the fire when she hears about a piece. */
 const REACT = {
+  song: 'He sang it to me on the bridge, in the rain. He sang it terribly! I laughed so much that I cried. … I thought nobody else in the world knew that song.',
   pillar: 'Nobody was hurt, thank God. But our meeting place was gone. There were hundreds of people that evening, and I was only looking for one.',
   bridge: 'He is looking for the photo? … So he kept it. All these years, he kept it.',
   bench: 'Jack always lost things, you know. Once he even lost a boat! … He still sits on our bench, then.',
   howth: 'He didn\'t take the ship? But then … I was angry with him for about sixty years. Sixty years! And he was still here.',
   glen: 'Flowers! We had one sandwich and one umbrella, and it was the best day of my life.',
 };
+/** Not a piece, but she wants to hear about it: the evening in the pub (js/friends.js). */
+const TUNE = { id: 'song', key: 'Saoirse played an old song in a pub. J. N. from Howth wrote it in 1965 for R., and an old man with a cap had tears in his eyes.' };
 /** What one can read of the notebook before everything is found. */
 const page = l => `<div style="background:#f3ead2;border-left:10px solid #7a2f2f;border-radius:4px;padding:14px 16px;margin:12px 0;color:#2c3a6a;font-family:Fraunces,Georgia,serif;line-height:1.5"><b>Rose Kelly, 1965</b><br><span style="font-size:14px">Our places</span>${l.map(([p, got]) => `<p style="margin:8px 0 0${got ? ';opacity:.55' : ''}">${got ? '✓' : '○'} ${p.write}</p>`).join('')}</div>`;
 
@@ -66,6 +71,12 @@ export class OldPhoto {
   get S() {
     const S = this.ui.S(), s = S.photo = S.photo || { n: 0, seen: {}, news: {} }; if (s.got) return s; const k = s.n >= WAS.length ? LAST : s.n; s.got = {}; s.told = {}; for (const id of WAS.slice(0, k)) s.got[id] = 1;
     if (s.n >= 5) for (const id of ['pillar', 'bridge', 'bench', 'rose']) s.got[id] = 1; if (s.n) s.rain = 1; Object.assign(s.told, s.got); s.n = Object.keys(s.got).length; return s;
+  }
+  /** What one has found out since the morning; clear = the day is over. */
+  news(clear) { const l = PIECES.filter(p => this.S.today?.includes(p.id)).map(p => p.key); if (clear) delete this.S.today; return l; }
+  /** How long Rose is still here. Nobody is ever too late: then she stays a little longer. */
+  left() {
+    if (!this.has('rose') || this.has('end')) return ''; const s = this.S, k = this.ui.tune.rose_days - (this.ui.day() - (s.day ??= this.ui.day())); return k > 1 ? `Rose is leaving in ${k} days.` : k === 1 ? 'Rose is leaving tomorrow!' : 'Rose wanted to leave, but she has changed her ticket: “I can\'t go now. Not before I know where he is!”';
   }
   has(id) { return !!this.S.got[id]; }
   get n() { return this.S.n; }
@@ -125,7 +136,7 @@ export class OldPhoto {
   bindWays(c) { const l = this.options().filter(o => !/again/.test(o.text)); c.querySelectorAll('[data-way]').forEach(b => b.onclick = () => { const o = l[+b.dataset.way]; this.ui.closeModal(); if (o) o.act ? o.act() : this.ui.lead(o.go); }); }
   places() { return page(PIECES.filter(p => p.lead).map(p => [p, this.has(p.id)])); }
   got(p) {
-    const { tune, addPoints, save, sound, stage, openModal, head, esc } = this.ui; if (this.has(p.id)) return this.ui.closeModal(); this.S.got[p.id] = 1; this.S.n++; addPoints(tune.points_piece); const S = this.ui.S(); if (/photo/.test(S.target || '')) S.target = null; if (p.fire) this.S.told[p.id] = 1; stage(); save(); sound.play('right', 0.6);
+    const { tune, addPoints, save, sound, stage, openModal, head, esc } = this.ui; if (this.has(p.id)) return this.ui.closeModal(); this.S.got[p.id] = 1; this.S.n++; (this.S.today ||= []).push(p.id); if (p.id === 'rose') this.S.day = this.ui.day(); if (p.id === 'moher') this.ui.evening(); addPoints(tune.points_piece); const S = this.ui.S(); if (/photo/.test(S.target || '')) S.target = null; if (p.fire) this.S.told[p.id] = 1; stage(); save(); sound.play('right', 0.6);
     if (this.n >= LAST) return this.end(); const q = this.question(), w = this.ways(), lead = this.now[0]?.lead;
     openModal(`${head('📸', p.fire ? "Rose's notebook" : 'Rose and Jack', `Piece ${this.n} of ${LAST} · +${tune.points_piece} points`)}<div class="body">${(p.met && this.S.cap ? [p.met] : []).map(t => `<div class="tour"><div class="av">${p.face}</div><div class="bubble"><span>${esc(t)}</span></div></div>`).join('')}${p.then ? `<div class="tour"><div class="av">${p.face}</div><div class="bubble"><span>${esc(p.then)}</span></div></div>` : ''}<div class="facts"><b>✓ What we know now</b><p style="margin:0">${esc(p.key)}</p></div>${lead ? this.places() : ''}<div class="note"><h3>❓ ${esc(q.q)}</h3><p style="margin:0">${esc(q.how)}</p></div>${lead && w ? `<p><b>${this.now.length > 1 ? 'Where do you want to go first?' : 'One place is left.'}</b></p>` : ''}<div class="btnrow"${lead ? ' style="flex-direction:column;align-items:stretch"' : ''}>${w}<button class="btn ${w ? 'sec' : ''}" data-close>${w ? 'Later' : 'Go on ➜'}</button></div></div>`, c => this.bindWays(c));
   }
@@ -148,7 +159,7 @@ export class OldPhoto {
     else if (!this.fire && m.rose) { m.people = m.people.filter(c => c !== m.rose); m.rose = null; }
   }
   /** What Rose has not heard yet. */
-  get fresh() { return PIECES.filter(p => this.has(p.id) && REACT[p.id] && !this.S.told[p.id]); }
+  get fresh() { return [...PIECES.filter(p => this.has(p.id)), ...(this.S.song ? [TUNE] : [])].filter(p => REACT[p.id] && !this.S.told[p.id]); }
   spots() { const o = []; if (this.fire) o.push({ id: 'lRose', pos: FIRE.talk, at: [FIRE.chair[0], 1.62, FIRE.chair[1]], icon: '🧣', done: this.has('rose') && !this.fresh.length }); if (this.n) o.push({ id: 'lBoard', pos: FIRE.board, at: [6, 2.75, FIRE.u], icon: '📌', done: 1 }); return o; }
   what(id) { return { lRose: this.has('rose') ? this.fresh.length ? '🧣 Tell Rose the news' : '🧣 Talk to Rose' : '🧣 Show Rose the photo', lBoard: '📌 Look at the pinboard' }[id] || ''; }
   act(id) { id === 'lBoard' ? this.board() : this.has('rose') ? this.talk() : this.show(PIECES.find(p => p.id === 'rose')); }

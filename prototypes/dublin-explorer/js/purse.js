@@ -3,6 +3,8 @@
 // Date: 2026-12-27
 // Pocket money: some euros for each day of the trip. Breakfast is free at the hostel; lunch, dinner, a bike and souvenirs
 // cost money. In the evening one tells Sophie what one spent it on. Nobody gets stuck: walking and soup at the hostel are free.
+// The clock of the day is here, too: it runs while one walks about, every walk takes energy, food and sleep give it back. When one
+// is exhausted, Sophie comes with a taxi and there is soup. S.purse.h = the hour, S.vim = energy in per cent.
 // Prices are made up for the game, near what one pays in Dublin; the day ticket for a bike costs what dublinbikes asked for it.
 
 const it = (id, icon, name, say, cents, kind = 'snack') => ({ id, icon, name, say, cents, kind });
@@ -36,18 +38,63 @@ const RENT = [
   { say: 'Grand. One more thing: on which side of the road do we ride in Ireland?', a: ['On the left.', 'On the right.', 'In the middle.'], no: 'Look at the cars! Ireland is not like Germany here.' },
 ];
 
+/** When a part of the day begins, and what one says then. */
+const PARTS = [[0, 'morning', "It's eight o'clock in the morning."], [12, 'midday', "It's twelve o'clock. Time for lunch!"], [15, 'afternoon', "It's three o'clock."], [18, 'evening', "It's six o'clock. Time for dinner!"], [21, 'night', "It's nine o'clock. It's getting late."]];
+/** The scenes (js/weather.js) of a day; the first is the evening one arrives, the others take turns. */
+const SKIES = [['rain', 'rain', 'rain', 'rain', 'night'], ['mist', 'day', 'dusk', 'rain', 'night'], ['day', 'day', 'storm', 'dusk', 'night'], ['mist', 'day', 'day', 'dusk', 'night'], ['day', 'storm', 'dusk', 'rain', 'night']];
+const LATE = 22.5, MOOD = [[70, 'full of energy'], [40, 'fine'], [20, 'hungry'], [1, 'tired and hungry'], [-1, 'exhausted']];
+/** 14.5 = half past two in the afternoon: 2:30 pm. */
+export const clock = h => { const m = Math.floor((h % 1) * 6) * 10, k = Math.floor(h); return `${(k + 11) % 12 + 1}:${String(m).padStart(2, '0')} ${k < 12 ? 'am' : 'pm'}`; };
+
 export class Purse {
   /** ui: the helpers of game.js; ui.home() = is the player at the hostel, ui.food() = places to eat nearby, ui.show(text) = the money in the top bar. */
   constructor(ui) { this.ui = ui; }
   /** Today: n = number of the day, left = cents, log = [[id, cents, kind, say]] of what was paid. */
-  get day() { const S = this.ui.S(), d = S.purse; if (d && Number.isFinite(d.left) && Array.isArray(d.log)) return d; return S.purse = { n: 1, left: Math.round(this.ui.tune.pocket_money * 100), log: [] }; }
+  get day() { const S = this.ui.S(), d = S.purse; if (d && Number.isFinite(d.left) && Array.isArray(d.log)) { if (!Number.isFinite(d.h)) d.h = d.n > 1 || d.log.length ? [9, 13, 18][Math.min(2, this.eaten(d).length)] : 20; return d; } return S.purse = { n: 1, left: Math.round(this.ui.tune.pocket_money * 100), log: [], h: 20 }; }
+  eaten(d) { return d.log.filter(l => l[2] === 'meal'); }
+  // ---------------------------------------------------------------- the clock and the energy
+  /** The clock stands still while one looks for the backpack: it is the evening one arrives. */
+  get free() { return this.ui.mission() > 4; }
+  get hour() { return this.day.h; }
+  get part() { const h = this.hour; return PARTS.findLastIndex(p => h >= p[0]); }
+  /** What the sky is like now, and what one says when that part of the day begins. */
+  plan() { const d = this.day, k = this.part, n = (d.n - 1) % SKIES.length, row = SKIES[d.n > 1 && !n ? 1 : n]; if (!this.free) return this.ui.mission() > 3 ? { key: 'm2', scene: 'dusk' } : { key: 'm', scene: 'rain' }; return { key: d.n + '-' + k, scene: row[k], say: PARTS[k][2] }; }
+  /** Evening: Sophie sits in the window, and one may go to bed. */
+  get dark() { return this.meals().length > 1 || this.free && this.hour >= 18; }
+  get vim() { const S = this.ui.S(); return Number.isFinite(S.vim) ? S.vim : S.vim = 80; }
+  set vim(v) { this.ui.S().vim = Math.max(0, Math.min(100, v)); }
+  get mood() { return MOOD.find(m => this.vim >= m[0])[1]; }
+  /** How fast one can run: 2 = sprint, 1 = run, less = exhausted. */
+  get legs() { const { tune } = this.ui; return !this.free || this.vim > tune.energy_low ? 2 : this.vim > 0 ? 1 : tune.energy_slow; }
+  /** While one walks about. where = 'city', 'trip' or 'room'; speed in metres per second. */
+  tick(dt, where, speed, riding) {
+    if (!this.free) return; const { tune, toast } = this.ui, d = this.day; dt = Math.min(dt, 0.1); d.h = Math.min(LATE, d.h + dt / tune.hour_seconds);
+    if (where !== 'room') { const v = this.vim; this.vim = Math.max(where === 'trip' ? Math.min(v, tune.energy_low + 1) : 0, v - dt / (tune.energy_minutes * 60) * 100 * (speed > tune.run_speed + 0.3 && !riding ? tune.energy_sprint : 1)); if (v >= 40 && this.vim < 40) toast('🥪 Your stomach is rumbling … You could do with something to eat!', 4200); if (v >= tune.energy_low && this.vim < tune.energy_low) toast('🥱 You are too tired to sprint. Eat something, or go to bed.', 4200); }
+    if (this.was !== this.plan().key + this.dark) { this.was = this.plan().key + this.dark; this.ui.stage(); }
+    if ((this.keep = (this.keep ?? 9) + dt) > 4) { this.keep = 0; this.ui.save(); this.shown(); }
+    if (this.vim <= 0 && where === 'city' && !this.down) { this.down = 1; this.shown(); this.exhausted(); } else if (this.vim > tune.energy_low) this.down = 0;
+  }
+  /** So many hours pass at once, but never past bedtime. */
+  spend(hours) { if (!this.free) return; const d = this.day; d.h = Math.max(d.h, Math.min(21, d.h + hours)); this.ui.save(); this.ui.sky(); this.ui.stage(); this.shown(); }
+  until(h) { this.spend(h - this.hour); }
+  /** What the body wants most: a suggestion for the bar at the top, or null. */
+  wish() {
+    if (!this.free) return null; const { home, food, tune, far } = this.ui, v = this.vim, late = this.hour >= LATE - 0.1, at = home(); if (late && v < 50 || this.dark && v < tune.energy_low) return { key: 'bed' + this.day.n, icon: '🛏️', text: at ? 'Go to bed' : 'Go to the hostel and sleep', ...(at ? { act: () => this.open() } : { go: 'home:0', far: far() }) };
+    if (v >= tune.energy_low) return null; const f = food()[0]; return f && { key: 'eat' + this.day.n + this.day.log.length, icon: '🥪', text: 'Eat something: ' + f.name, go: f.go, far: f.m };
+  }
+  exhausted() {
+    const { openModal, head, esc, closeModal, lead, food, taxi } = this.ui, f = food()[0]; openModal(`${head('🥱', "I can't go any further!", 'You are exhausted')}<div class="body"><p>You have been on your feet for hours. Your legs are as heavy as stones, and your stomach is empty.</p><div class="btnrow" style="flex-direction:column;align-items:stretch">${f ? `<button class="btn" id="xEat">🥪 Eat something: ${esc(f.name)} · ${f.m} m</button>` : ''}<button class="btn ${f ? 'sec' : ''}" id="xHome">📞 Ring Sophie</button><button class="btn sec" data-close>I'll go on slowly</button></div></div>`, c => {
+      c.querySelector('#xEat')?.addEventListener('click', () => lead(f.go)); c.querySelector('#xHome').onclick = () => this.quiz({ mute: 1, icon: '📞', title: 'Sophie', sub: 'on the phone', face: '👩', body: 'f', say: 'Hi! Where are you? You sound really tired!', ask: 'What do you say?', a: ["I'm exhausted. Could you pick me up, please?", "I'm exhausted. Could you pick up me, please?", "I'm exhausting. Could you fetch me up, please?"], no: 'jemanden abholen = PICK somebody UP: pick ME up. And: exhausted = erschöpft, exhausting = anstrengend.', key: 'pickup' }, () => { closeModal(); taxi(); this.pay(FREE); this.ui.toast('🚕 Sophie came with a taxi. In the kitchen there is hot soup for you!', 5200); }); });
+  }
   /** What there is every morning: legends get more. */
   get gets() { return Math.round(this.ui.tune.pocket_money * 100) + (this.ui.rank() >= 7 ? 1000 : 0); }
   get bike() { return this.day.log.some(l => l[0] === 'bike'); }
-  meals() { return this.day.log.filter(l => l[2] === 'meal'); }
-  shown() { this.ui.show(eur(this.day.left)); }
+  meals() { return this.eaten(this.day); }
+  /** Lunch and dinner of today, as far as one has eaten: what one eats alone after four is the dinner. */
+  table() { const m = this.meals(), one = m.length === 1 && (m[0][4] ?? 12) >= 16; return one ? [null, m[0]] : [m[0] || null, m[1] || null]; }
+  shown() { const h = this.hour; this.ui.show(eur(this.day.left), this.free ? { icon: ['🌅', '☀️', '🌤️', '🌆', '🌙'][this.part], time: clock(h), vim: this.vim, low: this.vim < this.ui.tune.energy_low } : null); }
   days() { return this.ui.S().days || 0; }
-  pay(i) { const d = this.day; if (i.cents > d.left) return false; d.left -= i.cents; d.log.push([i.id, i.cents, i.kind, i.say]); this.ui.paid?.(i); this.ui.save(); this.shown(); this.ui.did('spend'); return true; }
+  pay(i) { const d = this.day; if (i.cents > d.left) return false; d.left -= i.cents; d.log.push([i.id, i.cents, i.kind, i.say, Math.floor(d.h)]); const t = this.ui.tune; if (i.kind === 'meal') this.vim += t.energy_meal; else if (i.kind === 'snack' || i.kind === 'cup') this.vim += t.energy_snack; this.ui.paid?.(i); this.ui.save(); this.shown(); this.ui.did('spend'); return true; }
   /** What one can eat or buy in this house. */
   menu(id, pub, title) {
     this.at = tillOf(id); this.ui.warm('till');
@@ -67,8 +114,8 @@ export class Purse {
     this.quiz({ icon: '💶', title: 'Check your change', sub: i.name, say: `That's ${eur(i.cents)}, please.`, ...this.at, face: this.at?.body === 'm' ? '👨‍💼' : '👩‍💼', ask: `You pay with a ${eur(note).replace('.00', '')} note. How much change do you get?`, hint: easy ? `${eur(note)} − ${eur(i.cents)} = ?` : '', a: [back, ...wrong].map(eur), no: `Work it out: ${eur(note)} minus ${eur(i.cents)}.`, key: 'change' + i.id + d.log.length }, end);
   }
   receipt(i, done) {
-    const { openModal, head, esc, sound, hold } = this.ui, left = this.day.left, m = this.meals().length; sound.play('found', 0.5); if (i.kind !== 'bike' && i.kind !== 'coin') hold(i.kind === 'gift' ? 'bag' : i.kind === 'meal' ? PUB.includes(i) ? null : 'bag' : 'cup'); // in a pub one eats at the table
-    const line = i.kind === 'meal' ? m === 1 ? 'That was your lunch. ✓' : m === 2 ? 'That was your dinner. ✓ Now go back to the hostel and tell Sophie about your day.' : 'You were really hungry!' : i.kind === 'gift' ? 'A nice present to take home.' : i.kind === 'bike' ? 'You can take a bike at every station today.' : 'Enjoy it!';
+    const { openModal, head, esc, sound, hold } = this.ui, left = this.day.left, [lunch, dinner] = this.table(); sound.play('found', 0.5); if (i.kind !== 'bike' && i.kind !== 'coin') hold(i.kind === 'gift' ? 'bag' : i.kind === 'meal' ? PUB.includes(i) ? null : 'bag' : 'cup'); // in a pub one eats at the table
+    const line = i.kind === 'meal' ? this.meals().length > 2 ? 'You were really hungry!' : dinner ? 'That was your dinner. ✓ When you are tired, go back to the hostel and tell Sophie about your day.' : 'That was your lunch. ✓ You feel much better!' : i.kind === 'gift' ? 'A nice present to take home.' : i.kind === 'bike' ? 'You can take a bike at every station today.' : 'Enjoy it!';
     openModal(`${head(i.icon, 'Here you are!', i.name)}<div class="body"><div class="stamp">${i.cents ? `✓ Paid: ${eur(i.cents)}` : '✓ On the house!'}</div><p>${esc(line)}</p><p><b>You have ${eur(left)} left.</b></p><div class="btnrow"><button class="btn" id="pOk">${done ? '🚲 Get on the bike' : 'Thanks! Bye!'}</button></div></div>`, c => { c.querySelector('#pOk').onclick = () => { this.ui.closeModal(); done?.(); }; });
   }
   /** One line of a person and three answers, the first is right. */
@@ -88,26 +135,27 @@ export class Purse {
   }
   /** The card behind the money in the top bar. */
   open() {
-    const { openModal, head, esc, home, food, lead, closeModal } = this.ui, d = this.day, m = this.meals(), at = home(), row = (ok, icon, t, x = '') => `<li>${ok ? '✓' : '○'} ${icon} <b style="display:inline">${t}</b>${x ? ` – ${x}` : ''}</li>`, full = m.length > 1;
+    const { openModal, head, esc, home, food, lead, closeModal } = this.ui, d = this.day, [lunch, dinner] = this.table(), at = home(), dark = this.dark, v = Math.round(this.vim), first = d.n === 1, rose = this.ui.rose(), row = (ok, icon, t, x = '') => `<li>${ok ? '✓' : '○'} ${icon} <b style="display:inline">${t}</b>${x ? ` – ${x}` : ''}</li>`, full = lunch && dinner;
     const near = full ? [] : food();
-    openModal(`${head('💶', 'My pocket money', `Day ${d.n} in Dublin · ${eur(d.left)} left`)}<div class="body">
-      <div class="note"><h3>Today</h3><ul style="list-style:none;padding-left:4px">${row(true, '🥣', 'Breakfast', 'free at the hostel')}${row(m.length > 0, '🥪', 'Lunch', m[0] ? `${esc(m[0][3])}, ${eur(m[0][1])}` : 'buy something to eat')}${row(m.length > 1, '🍲', 'Dinner', m[1] ? `${esc(m[1][3])}, ${eur(m[1][1])}` : 'buy a second meal')}${row(full && false, '💬', 'In the evening', 'find Sophie in the window of the hostel')}</ul><p class="small" style="margin:6px 0 0">If you like: rent a bike 🚲 (${eur(TICKET.cents)}) or buy a souvenir 🎁.</p></div>
+    openModal(`${head('🕰️', 'My day', `Day ${d.n} in Dublin · ${clock(d.h)} · ${eur(d.left)} left`)}<div class="body">${this.free ? `<p style="margin:0 0 4px"><b>⚡ You are ${this.mood}.</b></p><div role="img" aria-label="Energy: ${v} per cent" style="height:14px;border-radius:8px;background:#0002;overflow:hidden;margin-bottom:12px"><i style="display:block;height:100%;width:${v}%;background:${v < this.ui.tune.energy_low ? '#c0392b' : v < 40 ? '#e0a020' : '#1f8a4c'}"></i></div>` : ''}${rose ? `<p>🧣 ${rose}</p>` : ''}
+      <div class="note"><h3>Today</h3><ul style="list-style:none;padding-left:4px">${first && !lunch ? '' : row(true, '🥣', 'Breakfast', 'free at the hostel') + row(lunch, '🥪', 'Lunch', lunch ? `${esc(lunch[3])}, ${eur(lunch[1])}` : 'buy something to eat')}${row(dinner, '🍲', 'Dinner', dinner ? `${esc(dinner[3])}, ${eur(dinner[1])}` : 'a second meal, or free soup at the hostel')}${row(false, '🛏️', 'In the evening', 'tell Sophie about your day and go to bed')}</ul><p class="small" style="margin:6px 0 0">If you like: rent a bike 🚲 (${eur(TICKET.cents)}) or buy a souvenir 🎁.</p></div>
       ${this.ui.S().souvenirs?.length ? `<p class="small">🧺 In your bike basket: ${this.ui.S().souvenirs.length} souvenir${this.ui.S().souvenirs.length > 1 ? 's' : ''}</p>` : ''}
       ${d.log.length ? `<div class="note"><h3>What I paid for</h3><ul>${d.log.map(l => `<li>${esc(l[3])}: ${eur(l[1])}</li>`).join('')}</ul></div>` : ''}
       ${near.length ? `<div class="note"><h3>Where can I eat?</h3><div class="btnrow" style="flex-direction:column;align-items:stretch;margin:0">${near.map(p => `<button class="btn sec" data-go="${p.go}">${esc(p.name)} · ${p.m} m</button>`).join('')}</div></div>` : ''}
-      <div class="btnrow">${full ? at ? '<button class="btn" id="pEve">💬 Tell Sophie about your day</button>' : '<button class="btn" data-go="home:0">🏠 Show me the way to the hostel</button>' : at ? '<button class="btn sec" id="pFree">🥣 Eat soup and toast here (free)</button>' : ''}<button class="btn sec" data-close>Close</button></div></div>`, c => {
-      c.querySelectorAll('[data-go]').forEach(b => b.onclick = () => lead(b.dataset.go)); c.querySelector('#pFree')?.addEventListener('click', () => { this.pay(FREE); this.open(); }); c.querySelector('#pEve')?.addEventListener('click', () => this.evening()); });
+      <div class="btnrow">${dark ? at ? '<button class="btn" id="pEve">🛏️ Talk to Sophie and go to bed</button>' : '<button class="btn" data-go="home:0">🏠 Show me the way to the hostel</button>' : ''}${at && (!full || v < 60) ? '<button class="btn sec" id="pFree">🥣 Eat soup and toast here (free)</button>' : ''}${at && this.free && !dark ? '<button class="btn sec" id="pRest">📖 Read by the fire until six o\'clock</button>' : ''}<button class="btn sec" data-close>Close</button></div></div>`, c => {
+      c.querySelectorAll('[data-go]').forEach(b => b.onclick = () => lead(b.dataset.go)); c.querySelector('#pFree')?.addEventListener('click', () => { this.pay(FREE); this.open(); }); c.querySelector('#pEve')?.addEventListener('click', () => this.evening()); c.querySelector('#pRest')?.addEventListener('click', () => { this.ui.closeModal(); this.vim += 20; this.until(18); this.ui.toast("📖 You read, the fire crackles, and suddenly it's six o'clock.", 4200); }); });
   }
   /** In the evening: talk about the day in the simple past. */
   evening() {
-    const { S, save, tune, addPoints, easy } = this.ui, d = this.day, m = this.meals(), face = '👩', gift = d.log.find(l => l[2] === 'gift'), b = d.log.find(l => l[0] === 'bike'), paid = l => l[1] ? eur(l[1]) : null, X = m[0][3], Y = m[1], spot = Y[0] === 'free' ? 'at the hostel' : 'in a pub', qs = [];
-    qs.push({ say: 'Hi! How was your day? What did you have for lunch?', a: [`I had ${X} for lunch.`, `I haved ${X} for lunch.`, `I have ${X} for lunch yesterday.`], no: 'It is over, so use the simple past: have – had.' });
+    const { S, save, tune, addPoints, easy } = this.ui, d = this.day, face = '👩', [lunch, dinner] = this.table(), gift = d.log.find(l => l[2] === 'gift'), b = d.log.find(l => l[0] === 'bike'), paid = l => l[1] ? eur(l[1]) : null, X = lunch?.[3], Y = dinner, spot = 'at the hostel', qs = [];
+    if (!this.meals().length || !Y && d.h >= 18) qs.push({ mute: 1, say: 'Hi! There you are. You look hungry! Have you eaten anything this evening?', a: ["No, I haven't eaten yet.", "No, I haven't ate yet.", "No, I didn't eaten yet."], no: 'eat – ate – EATEN. “Yet” goes with the present perfect: I haven\'t eaten yet.', done: () => this.pay(FREE) });
+    if (lunch) qs.push({ say: 'Hi! How was your day? What did you have for lunch?', a: [`I had ${X} for lunch.`, `I haved ${X} for lunch.`, `I have ${X} for lunch yesterday.`], no: 'It is over, so use the simple past: have – had.' });
     if (b) qs.push({ say: 'Sounds good! And how did you get around?', a: [`I rented a bike. It cost ${eur(b[1])}.`, `I rent a bike. It costed ${eur(b[1])}.`, `I have rent a bike. It costs ${eur(b[1])}.`], no: 'rent – rented, but cost – cost. It never changes!' });
     if (gift) qs.push({ say: 'Did you buy a present, too?', a: [`Yes, I bought ${gift[3]} for ${eur(gift[1])}.`, `Yes, I buyed ${gift[3]} for ${eur(gift[1])}.`, `Yes, I buy ${gift[3]} for ${eur(gift[1])} today morning.`], no: 'buy – bought. It is an irregular verb.' });
-    qs.push(paid(Y) ? { say: 'And how much did you pay for dinner?', a: [`I paid ${paid(Y)} for ${Y[3]}.`, `I payed ${paid(Y)} for ${Y[3]}.`, `I did paid ${paid(Y)} for ${Y[3]}.`], no: 'pay – paid. Look at the spelling.' } : { say: 'And what did you eat for dinner?', a: [`I ate ${Y[3]} ${spot}. It was free!`, `I eated ${Y[3]} ${spot}. It was free!`, `I eat ${Y[3]} ${spot}. It were free!`], no: 'eat – ate. And: it was.' });
-    const spent = d.log.reduce((n, l) => n + l[1], 0); qs.push({ say: 'How much money did you spend today?', hint: easy() ? d.log.map(l => eur(l[1])).join(' + ') : `Your purse: ${eur(d.left + spent)} in the morning, ${eur(d.left)} now.`, a: [`I spent ${eur(spent)}.`, `I spent ${eur(spent + 200)}.`, `I spent ${eur(Math.max(50, spent - 150))}.`], no: 'Work it out again.' });
-    const end = () => { const s = S(); s.days = (s.days || 0) + 1; s.purse = { n: d.n + 1, left: d.left + this.gets, log: [] }; addPoints(tune.points_evening); save(); this.shown(); this.ui.did('day'); this.night(d); };
-    const step = k => k === qs.length ? easy() ? end() : this.write(end) : this.quiz({ ...qs[k], icon: '💬', title: 'An evening with Sophie', sub: `Question ${k + 1} of ${qs.length}`, face, who: 'zoey', ask: 'What do you say?', key: 'eve' + d.n + k }, () => step(k + 1)); step(0);
+    if (Y) qs.push(paid(Y) ? { say: 'And how much did you pay for dinner?', a: [`I paid ${paid(Y)} for ${Y[3]}.`, `I payed ${paid(Y)} for ${Y[3]}.`, `I did paid ${paid(Y)} for ${Y[3]}.`], no: 'pay – paid. Look at the spelling.' } : { say: 'And what did you eat for dinner?', a: [`I ate ${Y[3]} ${spot}. It was free!`, `I eated ${Y[3]} ${spot}. It was free!`, `I eat ${Y[3]} ${spot}. It were free!`], no: 'eat – ate. And: it was.' });
+    const spent = d.log.reduce((n, l) => n + l[1], 0); if (spent) qs.push({ say: 'How much money did you spend today?', hint: easy() ? d.log.map(l => eur(l[1])).join(' + ') : `Your purse: ${eur(d.left + spent)} in the morning, ${eur(d.left)} now.`, a: [`I spent ${eur(spent)}.`, `I spent ${eur(spent + 200)}.`, `I spent ${eur(Math.max(50, spent - 150))}.`], no: 'Work it out again.' });
+    const end = () => { const s = S(); s.days = (s.days || 0) + 1; s.purse = { n: d.n + 1, left: d.left + this.gets, log: [], h: 8 }; s.vim = 100; this.down = 0; addPoints(tune.points_evening); save(); this.shown(); this.ui.did('day'); this.night(d); };
+    const step = k => k === qs.length ? easy() ? end() : this.write(end) : this.quiz({ ...qs[k], icon: '💬', title: 'An evening with Sophie', sub: `Question ${k + 1} of ${qs.length}`, face, who: 'zoey', ask: 'What do you say?', key: 'eve' + d.n + k }, () => { qs[k].done?.(); step(k + 1); }); step(0);
   }
   /** Challenge: two or three sentences of one's own. */
   write(end) {
@@ -115,9 +163,14 @@ export class Purse {
     openModal(`${head('✍️', 'Your travel diary', 'Write two or three sentences.')}<div class="body"><p><b>What did you spend your money on? Was it worth it?</b></p><p class="small">Use the simple past: I bought …, I paid …, It cost …, I didn't have enough money for …</p><textarea id="pTxt" rows="5" maxlength="600" style="width:100%" aria-label="Your travel diary"></textarea><p class="fb" aria-live="polite"></p><div class="btnrow"><button class="btn" id="pDone">I'm finished ✓</button></div></div>`, c => {
       c.querySelector('#pDone').onclick = () => { const t = c.querySelector('#pTxt').value.trim(); if (t.split(/\s+/).filter(Boolean).length < 8) { c.querySelector('.fb').textContent = 'Write a little more, please: at least eight words.'; return; } const s = S(); s.diary = [...(s.diary || []), [this.day.n, t]].slice(-7); save(); end(); }; });
   }
+  /** A new morning: what day it is, and where the story could go on. */
+  morning() {
+    const { openModal, head, esc, story, rose } = this.ui, n = this.day.n, sky = { mist: '🌫️ Mist is lying over the Liffey.', day: '🌤️ The sun is shining!', rain: '🌧️ It is raining.', storm: '⛈️ It is raining heavily.', dusk: '🌇 The sky is pink.' }[this.plan().scene] || '', s = story(), r = rose();
+    openModal(`${head('🌅', `Good morning! Day ${n}`, "It's eight o'clock")}<div class="body"><p>${sky} There is tea, toast and porridge in the kitchen. You feel full of energy.</p>${r ? `<p>🧣 <b>${r}</b></p>` : ''}${s.q ? `<div class="note"><h3>❓ ${esc(s.q.q)}</h3><p style="margin:0">${esc(s.q.how)}</p></div>` : ''}<p><b>What would you like to do today?</b></p><div class="btnrow" style="flex-direction:column;align-items:stretch">${s.l.map((o, i) => `<button class="btn ${i ? 'sec' : ''}" data-o="${i}">${o.icon} ${esc(o.text)}</button>`).join('')}<button class="btn sec" data-close>I'll just have a look around</button></div></div>`, c => c.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { this.ui.closeModal(); s.take(s.l[+b.dataset.o]); }));
+  }
   night(d) {
-    const { openModal, head, tune } = this.ui, saved = d.left;
-    openModal(`${head('🌙', 'Good night!', `Day ${d.n} is over`)}<div class="body"><div class="stamp">+${tune.points_evening} points</div><p>${saved >= 100 ? `Well planned! You saved <b>${eur(saved)}</b>, and you still have it tomorrow.` : 'Your money lasted for the whole day. Well done!'}</p><p>A new morning: breakfast is ready, and you get <b>${eur(this.gets)}</b> pocket money. Now you have <b>${eur(this.day.left)}</b>.</p><div class="btnrow"><button class="btn" data-close>Good morning, Dublin! ☀️</button>${this.ui.book?.done === false ? '<button class="btn sec" id="pBook">📖 Write in the guest book</button>' : ''}</div></div>`, c => c.querySelector('#pBook')?.addEventListener('click', () => this.ui.book.open()));
+    const { openModal, head, tune } = this.ui, saved = d.left, news = this.ui.news(); this.ui.sleep();
+    openModal(`${head('🌙', 'Good night!', `Day ${d.n} is over`)}<div class="body"><div class="stamp">+${tune.points_evening} points</div><p>${saved >= 100 ? `Well planned! You saved <b>${eur(saved)}</b>, and you still have it tomorrow.` : 'Your money lasted for the whole day. Well done!'}</p>${news.length ? `<div class="note"><h3>📸 Today you found out</h3><ul>${news.map(t => `<li>${this.ui.esc(t)}</li>`).join('')}</ul></div>` : ''}<p>In the morning breakfast is ready, and you get <b>${eur(this.gets)}</b> pocket money. Now you have <b>${eur(this.day.left)}</b>.</p><div class="btnrow"><button class="btn" id="pMorn">Good morning, Dublin! ☀️</button>${this.ui.book?.done === false ? '<button class="btn sec" id="pBook">📖 Write in the guest book</button>' : ''}</div></div>`, c => { c.querySelector('#pMorn').onclick = () => this.morning(); c.querySelector('#pBook')?.addEventListener('click', () => this.ui.book.open()); });
   }
   note() { const { esc, S } = this.ui, l = S().diary || []; return l.length ? `<div class="note"><h3>✍️ My travel diary</h3>${l.map(([n, t]) => `<p class="mine"><b>Day ${n}</b><br>${esc(t)}</p>`).join('')}</div>` : ''; }
 }

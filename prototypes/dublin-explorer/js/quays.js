@@ -66,8 +66,8 @@ export class QuayLife {
   /** The people of the game, as soon as they exist: ch.chat.quay tells who it is. sophie = her figure for the window. */
   meet(chars, sophie) { for (const c of chars) if (c.chat?.quay) this.people[c.chat.quay] = c; const a = this.people.angler, b = this.people.boy; if (a) a.grip = { r: [-0.06, 1.02, 0.3], l: [-0.02, 1.2, 0.58] }; if (b) b.scale = 0.86; this.cosy.meet();
     this.sophie = sophie; const [x, z] = this.at(this.bay, -0.38, 0.46); sophie.pos = [x, this.bay.y + 0.13, z]; sophie.yaw = this.bay.yaw + Math.PI / 2; sophie.play('sit', 0.01); }
-  /** Sophie sits in the window when lunch and dinner have been eaten. */
-  get evening() { return this.ui.meals() > 1; }
+  /** Sophie sits in the window in the evening, or when lunch and dinner have been eaten. */
+  get evening() { return this.ui.evening(); }
   figures() { return this.evening && this.sophie ? [this.sophie] : []; }
   near(p) { const d = Math.hypot(this.bay.x - 1.6 - p[0], this.bay.z - p[2]); return d < 2.9 ? d : 0; }
   /** Speaks with a recorded voice, or with that of the device. */
