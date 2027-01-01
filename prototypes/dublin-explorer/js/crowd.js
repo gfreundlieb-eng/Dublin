@@ -49,7 +49,7 @@ export class Crowd {
   constructor({ W, grid, models, randomLook, R }) {
     this.W = W; this.grid = grid; this.models = models; this.randomLook = randomLook; this.R = R; this.R2 = rng(1759); // its own numbers for clothes
     this.paths = []; this.movers = []; this.statics = []; this.groups = []; this.all = [];
-    this.near = []; this.drawList = []; this.bubbles = []; this.greetCool = 3; this.rebalanceT = 0; this.maxDraw = 40; this.lodDist = 15; this.tiny = 34;
+    this.near = []; this.drawList = []; this.bubbles = []; this.greetCool = 3; this.maxDraw = 40; this.lodDist = 15; this.tiny = 34;
     this.tmp = {};
   }
   person(body, extra, style = 'walk') {
@@ -104,9 +104,9 @@ export class Crowd {
     this.slots = []; for (const p of this.paths) for (let s = 2; s < p.len - 2; s += 8) { const o = p.at(s, {}); if (!this.grid.canStand(o.x, o.z, 0.35)) continue; this.slots.push({ p, s, x: o.x, z: o.z, w: p.density }); }
   }
   pickSlot(px, pz, d0, d1) {
-    let tot = 0; const c = this.ring || (this.ring = []); c.length = 0;
-    for (const q of this.slots) { const d = Math.hypot(q.x - px, q.z - pz); if (d >= d0 && d <= d1) { c.push(q); tot += q.w; } }
-    let r = this.R() * tot; for (const q of c) { r -= q.w; if (r <= 0) return q; } return c[c.length - 1] || null;
+    const c = this.ring ||= [], a = this.ringAt ||= { d0: -1, tot: 0 }; // the places at this distance are looked up once for everybody who asks from about the same spot
+    if (a.d0 !== d0 || a.d1 !== d1 || Math.abs(a.x - px) > 1 || Math.abs(a.z - pz) > 1) { Object.assign(a, { x: px, z: pz, d0, d1, tot: 0 }); c.length = 0; for (const q of this.slots) { const dx = q.x - px, dz = q.z - pz; if (Math.abs(dx) > d1 || Math.abs(dz) > d1) continue; const d = Math.hypot(dx, dz); if (d >= d0 && d <= d1) { c.push(q); a.tot += q.w; } } }
+    let r = this.R() * a.tot; for (const q of c) { r -= q.w; if (r <= 0) return q; } return c[c.length - 1] || null;
   }
   clearLine(x0, z0, x1, z1) { const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.5); for (let k = 0; k <= n; k++) { const t = k / Math.max(1, n); if (!this.grid.walkable(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t)) return false; } return true; }
   pickPath() { // weighted by length x density
@@ -383,9 +383,7 @@ export class Crowd {
       } else { if (c.style === 'jog') c.run(c.vNow, 0.3); else { c.play(c.style || 'walk', 0.3); c.speedMul = c.vNow / CLIP_SPEED[c.style || 'walk']; } }
     }
     // keep the streets near the player busy
-    this.rebalanceT -= dt;
-    if (this.rebalanceT <= 0) { this.rebalanceT = 0.25; let moved = 0;
-      for (const c of this.movers) { if (c.kind !== 'walker' || c.task || moved >= 4 || (c.far < KEEP && this.grid.walkable(c.pos[0], c.pos[2]))) continue; if (this.respawn(c, px, pz)) moved++; } } // also those who got inside a house
+    for (let k = 0, M = this.movers; k < M.length; k++) { const c = M[this.next = ((this.next || 0) + 1) % M.length]; if (c.kind !== 'walker' || c.task || (c.far < KEEP && this.grid.walkable(c.pos[0], c.pos[2]))) continue; this.respawn(c, px, pz); break; } // also those who got inside a house; one in each picture, so that none takes long
     this.updateGroups(dt, player);
     // greetings when the player walks past
     this.greetCool -= dt;
@@ -397,16 +395,18 @@ export class Crowd {
       this.greetCool = 7;
     }
     for (const b of this.bubbles) b.t -= dt; this.bubbles = this.bubbles.filter(b => b.t > 0 && b.ch.far < 30);
-    // animate: every frame near, every second frame further away
+    // animate: every picture near, every second or so further away, half of them in this picture and half in the next. Whom nobody sees moves on, but takes up the pose only now and then
+    const beat = this.beat = (this.beat || 0) + 1, every = Math.max(1, Math.ceil(0.05 / Math.max(dt, 0.004)));
     for (const c of this.all) {
       c.footing = c.far < 14 && c.kind !== 'sitter' ? this.grid : null; this.glance(c, dt, px, pz);
       if (c.far > (c.seen || ANIM_FAR)) continue;
-      if (c.far > 30) { c.animAcc += dt; if (c.animAcc < 0.05) continue; c.update(c.animAcc); c.animAcc = 0; }
-      else c.update(dt);
+      const was = c.sight; c.sight = !frustum || frustum(c); c.animAcc += dt;
+      if (c.sight ? was && c.far > 30 && (beat + c.uid) % every : c.far > 6 && c.animAcc < 0.5 + c.uid % 8 * 0.05) continue;
+      c.update(c.animAcc); c.animAcc = 0;
     }
     // what to draw: nearest people in view
     const list = this.drawList; list.length = 0;
-    for (const c of this.all) { if (c.far > (c.seen || DRAW_FAR)) continue; if (frustum && !frustum(c)) continue; list.push(c); }
+    for (const c of this.all) { if (c.far > (c.seen || DRAW_FAR) || !c.sight) continue; list.push(c); }
     list.sort((a, b) => a.far - b.far); if (list.length > this.maxDraw) list.length = this.maxDraw;
     for (const c of list) c.lod = c.far > this.lodDist ? (c.far > this.tiny ? 3 : c.far > 19 ? 2 : 1) : false;
   }

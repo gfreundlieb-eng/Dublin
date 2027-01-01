@@ -174,6 +174,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Personen brauchen nur noch halb so viele Dreiecke und verdeckte Haut wird nicht mehr gerechnet (iteration 127)
 - [x] Häuser und Boden haben eigene, schlankere Farbprogramme; Lichtstreifen, Lampenschein und Spiegel rechnen weniger (iteration 128)
 - [x] Spiegelung, Blätter und Eckenschatten rechnen weniger, gleiches Bild (iteration 129)
+- [x] Weniger Ruckler beim Laufen: Passanten werden gleichmäßiger berechnet (iteration 130)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep
