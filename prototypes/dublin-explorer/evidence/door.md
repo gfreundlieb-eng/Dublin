@@ -959,3 +959,9 @@ Checked: t197: every card in eleven places of the trips speaks a recorded senten
 Asked: Make beautiful faster on the tablet (18 pictures per second), without making it uglier.
 Changed: Commands that only repeat what already holds are no longer sent to the graphics chip (js/gl.js thrifty). People who stand in a piece of the city that the houses hide are not drawn (js/game.js). The chip is asked less often what is hidden, and once for a whole round (js/hidden.js). Small things on people are left out where only distances are drawn (js/character.js). Colour of the lamps worked out once (js/evening.js); the mirror in the wet ground is a little smaller. The menu shows how long the program itself needs for a picture. One more recorded answer.
 Checked: t199: commands per picture 4301 -> 1992 (rain), 4424 -> 948 (day). t201: the same moment with and without the hidden people, nine places: no point differs beyond the noise. Pictures side by side with iteration 121 in nine places (left old, right new). t116, t125, t137, t141, t163, t186, t191, t197, t198: no errors. Not measured on a real tablet.
+
+## Iteration 124: Sharp again after a stutter
+
+Asked: Speed on the phone at beautiful: 29 to 45 pictures per second, picture only 283 x 532.
+Changed: With graphics chosen by hand every change of sharpness is now a trial (js/game.js sharper): softer only stays if it makes the game faster, sharper comes back from 28 pictures per second on and stays if it is smooth. Before, a stutter blurred the picture until 50 per second were reached.
+Checked: sharper() with seven made-up devices: settles in all of them. t204: 16 s at 12 per second, then 38: before 283 points wide for good, now back to 590 (left before, right now). t116 no errors. Not measured on a real phone.

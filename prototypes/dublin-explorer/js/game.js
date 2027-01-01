@@ -371,18 +371,28 @@ let good = 0, tried = false;
 const GFX = { auto: 'automatic', beautiful: 'beautiful', medium: 'medium', fast: 'fast' };
 function setGraphics(kind) {
   S.gfx = kind; tried = false; good = 0; const most = devicePixelRatio || 1;
-  quality.shadows = kind !== 'fast'; quality.rich = kind === 'medium' ? 1 : 2; quality.scale = Math.min(most, kind === 'fast' ? 1.2 : 1.5); if (kind === 'beautiful' || kind === 'medium') quality.scale = top = Math.min(quality.scale, Math.max(1, Math.sqrt(tune.most_points * 1e6 / (innerWidth * innerHeight)))); cap = quality.scale; ups = 0; wait = 1;
+  quality.shadows = kind !== 'fast'; quality.rich = kind === 'medium' ? 1 : 2; quality.scale = Math.min(most, kind === 'fast' ? 1.2 : 1.5); if (kind === 'beautiful' || kind === 'medium') quality.scale = Math.min(quality.scale, Math.max(1, Math.sqrt(tune.most_points * 1e6 / (innerWidth * innerHeight)))); cap = quality.scale; trial = null; kept = idle = fails = 0; wait = 1;
 }
-let cap = 1.5, ups = 0; // never sharper than at the start, and not up and down for ever: every new size costs memory
-let top = 1.5, wait = 1; // sharpness a hand-picked choice starts with; how many measurements to leave out (loading, new size)
+let cap = 1.5, wait = 1; // never sharper than at the start; how many measurements to leave out (loading, new size)
+let trial = null, kept = 0, idle = 0, fails = 0; // the last change of sharpness, to be judged by the next measurement; kept = so many measurements without a new try, as a softer picture is no faster here; how often that was so; how often sharper was too slow
+/**
+ * The sharpness that suits this speed. Every change is a trial: softer only stays if it really makes the game faster (often it
+ * is not the number of points that costs), sharper only if it stays smooth. So a stutter while loading does not blur the picture for good.
+ */
+function sharper(fps, now, least, most) {
+  const was = trial; trial = null; if (kept > 0) kept--;
+  if (was && now < was.from) { if (fps < was.fps * 1.08) { kept = ++idle < 3 ? 15 : Infinity; return was.from; } }
+  else if (was && now > was.from && (fps < 27 || fps < 40 && fps < was.fps * 0.85)) { fails++; good = 0; return was.from; }
+  good = fps >= 28 ? good + 1 : 0; let to = now;
+  if (fps < 27 && !kept) to = Math.max(least, now * Math.max(0.6, Math.sqrt(fps / 32)));
+  else if (good >= 2 && fails < 3) { to = Math.min(most, now * 1.25); good = 0; }
+  if (Math.abs(to - now) < 0.02) return now; trial = { from: now, fps }; return to;
+}
 /** Too slow: first the costly effects go, then a little sharpness, then the shadows; the picture never gets coarser than the screen's own size. Very fast: full sharpness. */
 function adapt(fps) {
   const most = Math.min(devicePixelRatio || 1, 2);
   if (S.gfx && S.gfx !== 'auto') { // chosen by hand: all effects stay; only the sharpness follows the speed, so that it runs smoothly
-    if (wait > 0) { wait--; return; } const was = quality.scale; good = fps > 50 ? good + 1 : 0;
-    if (fps < 27) { quality.scale = Math.max(Math.min(tune.least_sharp, most), was * Math.max(0.6, Math.sqrt(fps / 32))); if (was - quality.scale < 0.02) return; top = quality.scale; good = 0; }
-    else if (good >= 5 && ups < 3 && was < Math.min(top * 1.12, cap, most) - 0.01) { quality.scale = Math.min(was * 1.12, cap, most); good = 0; ups++; } // plenty of time left: try one step sharper
-    else return; wait = 1; resize(); return;
+    if (wait > 0) { wait--; return; } const s = sharper(fps, quality.scale, Math.min(tune.least_sharp, most), Math.min(cap, most)); if (s === quality.scale) return; quality.scale = s; wait = 1; resize(); return;
   }
   if (fps < 13 && quality.shadows && quality.rich > 1) { quality.rich = 1; quality.scale = Math.min(quality.scale, 1.2); resize(); return; } // much too slow: two steps at once
   good = fps > 55 ? good + 1 : 0;

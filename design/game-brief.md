@@ -168,6 +168,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Der erste Tag beginnt um 15 Uhr, und jeder Tag endet um 22 Uhr. (iteration 121)
 - [x] Alle Leute auf den Ausflügen sprechen von selbst; der Zoo ist rundum eingezäunt (iteration 122)
 - [x] Schöne Grafik mit halb so vielen Befehlen an den Grafikchip, gleiches Bild (iteration 123)
+- [x] Bild wird nach einem Ruckler von selbst wieder scharf (iteration 124)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep
