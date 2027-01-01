@@ -76,3 +76,9 @@ Allgemein: Was das Spiel ankündigt, muss man erleben können. Alle anderen Vers
 ## Stand nach Runde 116
 Ausflüge sind Jacks Reise zum Selberfinden: Christy mit dem Buch (Howth), Blumen auf der Bank (Upper Lake), Gästebuch am Turm
 (Moher). Wer ohne Fund heimfährt, hört es wie bisher von Sophie. Neue Spur: Karte an den Hafen (Briefkasten am Liffey).
+
+## Stand nach Runde 117
+Das Quiz stellt Rose am Kamin, die Postkarte handelt von ihr, nach dem Ende kommt ein Brief von Rose und Jack. Auf Leihrad, Luas und Pony
+hört man je einmal von Jack. Gefundene Kleeblätter hängen als Lichter über dem Fest, ein gekauftes Geschenk kann man den beiden geben.
+Zuzias Lied und Saoirses Spiel im Pub sind jetzt erlebbar. Im Brazen Head: zwei rote Limonaden. Alle neuen Sätze sind aufgenommen.
+Vom Plan ist nichts mehr offen; es fehlt der Test durch Menschen.

@@ -917,3 +917,9 @@ Checked: the whole scene played through in the browser (15 checks), all new reco
 Asked: Work through the rest of the plan without waiting for tests in between.
 Changed: Jack's traces can be found on the day trips themselves: Christy shows his father's book in Howth, flowers and a card lie on a bench at the Upper Lake, and a guest book stands at O'Brien's Tower. Whoever goes home without them still hears it from Sophie. New trace: a card to the harbour in Howth from the green post box. Invented: the book, the card, the guest book. Sources: none needed.
 Checked: t161 in four parts, t162 pictures, t150, t152, t153, t154, t156, t148b without a failure; t139c is out of date (written for five pieces).
+
+## Iteration 117: Everything belongs to Rose and Jack
+
+Asked: Go on until everything of the plan is done; new sentences may be recorded.
+Changed: The quiz is asked by Rose at the fire, the postcard is about her, and a letter from Rose and Jack comes after the end. Riding a bike, the tram or the pony brings one sign of Jack each. Golden shamrocks that were found hang as lights over the party, and a bought present can be given to the two. Zuzia's song and Saoirse's music in the pub can now be seen and heard. New trace in The Brazen Head: two red lemonades. 26 new recordings. Invented: Rose, Jack, all they say. Sources: none new.
+Checked: Flow tests for quiz, rides, party, pub, trips and card: all ok, no page errors. Every new recording is found with the right voice and can be decoded; speech recognition hears the right start and end of each.

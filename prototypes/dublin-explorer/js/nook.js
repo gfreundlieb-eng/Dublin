@@ -26,6 +26,8 @@ const WHO = {
   gran: { icon: '👵', name: 'my grandma', to: 'Grandma', reply: n => `My dear ${n}, thank you so much for your postcard! It is on my fridge now. Everybody who comes into my kitchen has to read it. Don't forget to wear a warm hat! Lots of love, Grandma`, q: 'Where is your postcard now?', a: ['It is on her fridge.', 'It is under her bed.', 'She has given it to a neighbour.'], no: 'Read again: “It is on my fridge now.”' },
   home: { icon: '🏠', name: 'my family', to: 'everyone', reply: n => `Hi ${n}, your card arrived this morning, and we have read it three times. The house is so quiet without you! When you come home, we're going to cook your favourite dinner. Big hugs from all of us`, q: 'What are they going to do?', a: ["They're going to cook your favourite dinner.", "They're going to come to Dublin.", "They're going to read the card for the first time."], no: 'Look for “we\'re going to …”.' },
   pal: { icon: '🧑‍🤝‍🧑', name: 'my best friend', to: 'my friend', reply: n => `Hey ${n}! Your card is so cool! I showed it to the whole class, and now everybody wants to go to Dublin. Can you bring me something small? But not a sheep, please! See you soon!`, q: 'What does your friend want?', a: ['A small souvenir.', 'A real Irish sheep.', 'Another postcard.'], no: 'Look for “Can you bring me …?”' } };
+/** The answer to all the looking. It is there as soon as the two have found each other. */
+WHO.rose = { icon: '👵', who: 'colleen', name: 'Rose and Jack', to: 'Rose and Jack', reply: () => "My dear friend, we have danced every evening this week! Next Friday we're taking the train to Galway, together. My daughter has already put a second cup on the table. You will always find a third one there. Love, Rose and Jack", q: 'What are Rose and Jack going to do next Friday?', a: ["They're going to Galway together.", "They're taking the ship to America.", "They're going to look for their photo."], no: 'Look for “Next Friday …”.' };
 const PICS = [['bridge', "The Ha'penny Bridge"], ['door', 'A red Dublin door'], ['robin', 'A robin in the snow'], ['cat', 'Pangur, the hostel cat']];
 const CANDLE = [
   { say: 'On Christmas Eve we put a candle in the window. It tells every traveller: you are welcome here.', ask: 'What does the candle mean?', a: ['Even a stranger can find a warm place here.', 'The shop in this house is open.', 'Somebody in this house has a birthday.'], no: 'a traveller = jemand auf Reisen, welcome = willkommen' },
@@ -71,6 +73,8 @@ export class Nook {
     if (!st.candle && this.dist(p, this.sill[0], this.sill[1] + 1) < 2.1) return 'candle'; if (st.mail && st.mail.day !== this.day && this.dist(p, this.slot.x, this.slot.z) < 1.9) return 'mail';
     return this.dist(p, this.post.x, this.post.z) < 1.9 ? 'post' : null;
   }
+  /** Rose and Jack write as soon as they have found each other. */
+  wed() { const st = this.st; if (st.wed || st.mail || !this.ui.photo?.().has('end')) return; st.wed = 1; st.mail = { who: 'rose', day: 'wed' }; this.ui.save(); }
   /** Somebody has an idea for a very special card (js/photo.js). */
   get jack() { return this.ui.photo?.().paths.find(p => p.id === 'card'); }
   label(k) { if (k === 'post' && this.jack) return this.jack.ask1; return { sock: '🧦 Pick up the sock', robin: '🐦 Give the robin some crumbs', candle: '🕯️ Light the candle', mail: '💌 Open your letter', post: '📮 Write a postcard home' }[k]; }
@@ -142,7 +146,7 @@ export class Nook {
   }
   answer() {
     const { quiz, esc, easy, save, sound, closeModal, toast, tune, addPoints } = this.ui, st = this.st, w = WHO[st.mail.who] || WHO.gran, t = w.reply(this.c.name); sound.play('found', 0.4);
-    quiz({ icon: '💌', face: w.icon, body: 'f', mute: 1, title: 'A letter for you!', sub: `From ${w.name}`, say: t, ask: w.q, a: w.a, no: w.no, key: 'mail' + (st.replies || 0) }, () => { delete st.mail; st.replies = (st.replies || 0) + 1; addPoints(tune.points_book); save(); closeModal(); toast(`💌 You put the letter under your pillow. +${tune.points_book} points`, 4200); });
+    quiz({ icon: '💌', face: w.icon, body: 'f', ...(w.who ? { who: w.who } : { mute: 1 }), title: 'A letter for you!', sub: `From ${w.name}`, say: t, ask: w.q, a: w.a, no: w.no, key: 'mail' + (st.replies || 0) }, () => { delete st.mail; st.replies = (st.replies || 0) + 1; addPoints(tune.points_book); save(); closeModal(); toast(`💌 You put the letter under your pillow. +${tune.points_book} points`, 4200); });
   }
 
   // ---------------------------------------------------------------- tea
@@ -163,7 +167,7 @@ export class Nook {
     const Q = this.Q, st = this.st, p = player.pos, { toast, warm, save } = this.ui; this.t += dt; this.p = player; this.tuesday.update(dt, p, still);
     if (this.seated) { if (!still) this.sit(false); else { player.play('sit'); Q.people.lady?.play('sit'); } }
     if (this.dist(p, this.sill[0], this.sill[1]) < 18) warm('nook'); if (st.candle) this.glow += dt; if (this.hint > 0 && !still && (this.hint -= dt) <= 0) toast('🧁 You keep some crumbs of your scone. Go outside, stand still and wait …', 5200);
-    if (st.crumbs > 0 || this.bird) this.fly(dt, player, still); if (st.mail && st.mail.day !== this.day && !still && this.told !== st.mail.day && this.dist(p, this.slot.x, this.slot.z) < 60) { this.told = st.mail.day; toast('💌 There is a letter for you in the letter box of the hostel!', 5200); }
+    this.wed(); if (st.crumbs > 0 || this.bird) this.fly(dt, player, still); if (st.mail && st.mail.day !== this.day && !still && this.told !== st.mail.day && this.dist(p, this.slot.x, this.slot.z) < 60) { this.told = st.mail.day; toast('💌 There is a letter for you in the letter box of the hostel!', 5200); }
     if (st.hunt && !still) { const s = this.spots[this.which], d = this.dist(p, s[0], s[1]); if (d < 6 && this.lost && !this.saw) { this.saw = 1; toast('👀 Something colourful is lying there …', 3000); } if (d > 20) this.saw = 0; }
   }
   /** Does this group of windows shine already? The light goes from house to house. */

@@ -35,9 +35,10 @@ export const FACTS = [
 export class Clovers {
   constructor({ r, grid, W, sound }) {
     this.sound = sound; this.total = FACTS.length; this.model = new Float32Array(16); this.model[15] = 1; this.t = 0;
-    const b = new Builder(), gold = C('#e09412', 0.9), dark = C('#8f5f0c', 0.9); b.at(0, 0);
+    const leaf = (gold, dark) => { const b = new Builder(); b.at(0, 0);
     for (let i = 0; i < 3; i++) { const a = i * 2.0944 + Math.PI / 2, x = Math.cos(a), y = Math.sin(a), s = [-y, x]; for (const k of [-1, 1]) egg(b, [x * 0.165 + s[0] * k * 0.05, 0.12 + y * 0.165 + s[1] * k * 0.05, 0], [0.082, 0.082, 0.03], gold, L.white, 9, 6); for (const [d, q] of [[0.11, 0.078], [0.06, 0.05], [0.02, 0.035]]) egg(b, [x * d, 0.12 + y * d, 0], [q, q, 0.028], gold, L.white, 6, 4); }
-    for (let i = 0; i < 5; i++) egg(b, [Math.sin(i * 0.5) * 0.03, 0.06 - i * 0.055, 0], [0.018, 0.04, 0.018], dark, L.white, 5, 4); this.mesh = b.finish(r)[0];
+    for (let i = 0; i < 5; i++) egg(b, [Math.sin(i * 0.5) * 0.03, 0.06 - i * 0.055, 0], [0.018, 0.04, 0.018], dark, L.white, 5, 4); return b.finish(r)[0]; };
+    this.mesh = leaf(C('#e09412', 0.9), C('#8f5f0c', 0.9)); this.lit = leaf(C('#ffb52e', 1), C('#c98a1a', 1)); // the second one shines by itself, for the lights at the Spire (js/photo.js)
     const R = rng(4711), taken = []; this.at = FACTS.map(q => { const st = Array.isArray(q.near) ? q.near : W.stations.find(s => s.id === q.near).pos; let best = null, top = -1e9;
       for (let i = 0; i < 260; i++) { const a = R() * 6.2832, d = 13 + R() * 26, x = st[0] + Math.cos(a) * d, z = st[1] + Math.sin(a) * d; if (!grid.canStand(x, z, 0.4) || taken.some(t => Math.hypot(t[0] - x, t[1] - z) < 25)) continue; let v = grid.ground(x, z) >= 0.08 ? 3 : 0; for (let k = 0; k < 12; k++) for (const s of [1.1, 2.2]) if (!grid.walkable(x + Math.cos(k * 0.5236) * s, z + Math.sin(k * 0.5236) * s)) v++; if (v > top) { top = v; best = [x, z]; } }
       if (!best) best = grid.nearestWalkable(st[0] + 9, st[1] + 9, 20); taken.push(best); return [best[0], grid.ground(...best), best[1]]; });
