@@ -29,32 +29,30 @@ export const mixLight = (a, b, k, out = {}) => { for (const q in DUSK) { const o
 /** For every shader that draws to the screen. */
 export const EVENING = `
 uniform vec4 uEve; // how much evening (0 to 1), wet ground, PS2 look, time in seconds
-uniform vec4 uLamp[${LAMPS}]; uniform float uWarmth[${LAMPS}]; uniform vec3 uBounce; uniform float uLampGlow, uLampMost; // place and strength of the nearest lights; uLampMost: how bright a lit wall may get
+uniform vec4 uLamp[${LAMPS}]; uniform vec3 uLampCol[${LAMPS}]; uniform vec3 uBounce; uniform float uLampGlow, uLampMost; // place and strength of the nearest lights; uLampCol: colour times strength, worked out once (Evening.pick); uLampMost: how bright a lit wall may get
 uniform float uHome; // in how many of the windows somebody has switched on the light
 const vec3 WARM = vec3(1.0, 0.56, 0.2), EMBER = vec3(1.0, 0.4, 0.09), CLEAR = vec3(0.98, 0.78, 0.56); // the colour of a bulb, of glowing coal, of a new street lamp
-vec3 tint(float k){ return k < 0.0 ? mix(WARM, EMBER, -k) : mix(WARM, CLEAR, k); } // colour temperature: -1 to 1
-vec3 gold(vec3 p){ vec3 s = vec3(0.0); float all = 0.0; for (int i = 0; i < ${LAMPS}; i++) { if (uLamp[i].w <= 0.0) break; vec3 d = uLamp[i].xyz - p; float w = uLamp[i].w / (1.0 + dot(d, d)); s += tint(uWarmth[i]) * w; all += w; } return all > 0.0 ? s / all : WARM; }
 float dice(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 vec3 lampLight(vec3 p, vec3 n, float near){
   vec3 s = vec3(0.0); if (uLampGlow <= 0.0) return vec3(0.0);
   // the floodlights of Croke Park: white light on everything inside the stadium
   vec2 e = abs(p.xz - vec2(${CROKE.c[0]}.0, ${CROKE.c[1]}.0)) - vec2(${CROKE.px + CROKE.walk}.0, ${CROKE.pz + CROKE.walk}.0); float flood = (1.0 - smoothstep(4.0, 22.0, max(e.x, e.y))) * (0.45 + 0.55 * max(0.0, n.y)) * 0.36;
-  for (int i = 0; i < ${LAMPS}; i++) { if (uLamp[i].w <= 0.0) break; vec3 d = uLamp[i].xyz - p; float q = dot(d, d); if (q >= 324.0) continue; float f = 1.0 - q / 324.0; f = uLamp[i].w * f * f / (1.0 + q * 0.09); s += tint(uWarmth[i]) * f * (max(0.0, dot(n, d) * inversesqrt(q + 0.01) * 0.75 + 0.25) * near + uBounce * (0.2 - 0.2 * n.y)); } // the second part: what the ground under the lamp throws back
+  for (int i = 0; i < ${LAMPS}; i++) { if (uLamp[i].w <= 0.0) break; vec3 d = uLamp[i].xyz - p; float q = dot(d, d); if (q >= 324.0) continue; float f = 1.0 - q / 324.0; f = f * f / (1.0 + q * 0.09); s += uLampCol[i] * f * (max(0.0, dot(n, d) * inversesqrt(q + 0.01) * 0.75 + 0.25) * near + uBounce * (0.2 - 0.2 * n.y)); } // the second part: what the ground under the lamp throws back
   return (s * 1.9 + vec3(0.92, 0.97, 1.0) * flood) * uLampGlow;
 }
 // like an eye: up to a point everything is as bright as it is; beyond it the brightness levels off, or pale stone under many lamps turns plain white
 vec3 calm(vec3 c){ if (uLampGlow <= 0.0) return c; float m = max(c.r, max(c.g, c.b)), k = uLampMost * 0.6, r = uLampMost - k; return m > k ? c * (k + r * (1.0 - exp((k - m) / r))) / m : c; }
 // the long golden reflection of each light on something wet
 vec3 lampStreaks(vec3 p, vec3 n, vec3 v, float a2){
-  float s = 0.0; if (uLampGlow <= 0.0) return vec3(0.0);
-  for (int i = 0; i < ${LAMPS}; i++) { if (uLamp[i].w <= 0.0) break; vec3 d = uLamp[i].xyz - p; float q = dot(d, d); vec3 l = d * inversesqrt(q + 0.01), h = normalize(l + v); float c = max(dot(n, h), 0.001), t = (1.0 - c * c) / (c * c);
-    s += uLamp[i].w * exp(-t / a2) * max(0.0, 1.0 - q / 3600.0) * step(0.0, l.y); }
-  return gold(p) * (1.25 * s / (s + 0.7)) * uLampGlow;
+  float s = 0.0, all = 0.0; vec3 gold = vec3(0.0); if (uLampGlow <= 0.0) return vec3(0.0); // gold: the colour of the lights, the nearest count most
+  for (int i = 0; i < ${LAMPS}; i++) { if (uLamp[i].w <= 0.0) break; vec3 d = uLamp[i].xyz - p; float q = dot(d, d), near = 1.0 / (1.0 + q); gold += uLampCol[i] * near; all += uLamp[i].w * near; if (q >= 3600.0 || d.y < 0.0) continue; vec3 l = d * inversesqrt(q + 0.01), h = normalize(l + v); float c = max(dot(n, h), 0.001), t = (1.0 - c * c) / (c * c);
+    s += uLamp[i].w * exp(-t / a2) * (1.0 - q / 3600.0); }
+  return (all > 0.0 ? gold / all : WARM) * (1.25 * s / (s + 0.7)) * uLampGlow;
 }
 // the lit mist around each light between the eye and z metres along dir
 vec3 lampHalos(vec3 eye, vec3 dir, float z){
   vec3 s = vec3(0.0); if (uLampGlow <= 0.0) return vec3(0.0);
-  for (int i = 0; i < ${LAMPS}; i++) { if (uLamp[i].w <= 0.0) break; vec3 d = uLamp[i].xyz - eye; float t = clamp(dot(d, dir), 0.0, z); vec3 e = d - dir * t; float q = dot(e, e); s += tint(uWarmth[i]) * uLamp[i].w * 0.035 / (q + 0.09) * max(0.0, 1.0 - q / 9.0) * smoothstep(0.5, 4.0, t); }
+  for (int i = 0; i < ${LAMPS}; i++) { if (uLamp[i].w <= 0.0) break; vec3 d = uLamp[i].xyz - eye; float t = clamp(dot(d, dir), 0.0, z); vec3 e = d - dir * t; float q = dot(e, e); if (q < 9.0) s += uLampCol[i] * 0.035 / (q + 0.09) * (1.0 - q / 9.0) * smoothstep(0.5, 4.0, t); }
   return s * uLampGlow;
 }
 `;
@@ -108,7 +106,7 @@ precision highp float; in float vA; in vec3 vLit; uniform vec3 uCol; out vec4 o;
 export class Evening {
   constructor(r) {
     this.r = r; const gl = r.gl; this.rain = r.prog(RAIN_VS, RAIN_FS); this.slots = [null, null]; this.waterOn = 0; this.waterY = -2.4; this.clip = 0.16;
-    this.lamps = new Float32Array(LAMPS * 4); this.warmth = new Float32Array(LAMPS); this.bounce = [0, 0, 0]; this.set = [0, 0, 0, 0]; this.home = 0.4; this.glow = 0; this.most = 9; this.mood = 0; this.mirrorOn = false; this.drawing = false; this.vp = m4.create(); this.inv = m4.create(); this.target(0, 1, 1);
+    this.lamps = new Float32Array(LAMPS * 4); this.warmth = new Float32Array(LAMPS); this.colour = new Float32Array(LAMPS * 3); this.bounce = [0, 0, 0]; this.set = [0, 0, 0, 0]; this.home = 0.4; this.glow = 0; this.most = 9; this.mood = 0; this.mirrorOn = false; this.drawing = false; this.vp = m4.create(); this.inv = m4.create(); this.target(0, 1, 1);
   }
   /** The picture of a mirror: slot 0 = the wet ground, 1 = the water. */
   target(slot, w, h) {
@@ -124,9 +122,10 @@ export class Evening {
     const near = []; for (const l of all) { const d = Math.hypot(l[0] - x, l[2] - z); if (d < 75) near.push([d, l]); }
     near.sort((a, b) => a[0] - b[0]); const edge = near.length > LAMPS ? near[LAMPS][0] : 75; this.lamps.fill(0);
     near.slice(0, LAMPS).forEach(([d, l], i) => { this.lamps.set([l[0], l[1], l[2], l[3] * Math.min(1, Math.max(0, (edge - d) / (edge * 0.25)))], i * 4); this.warmth[i] = l[4] ?? (l[1] > 4.5 && Math.abs(Math.sin(l[0] * 12.9 + l[2] * 7.7) * 43.7) % 1 < 0.4 ? 0.8 : 0); }); // two of five street lamps are new ones
+    for (let i = 0; i < LAMPS; i++) { const k = this.warmth[i], to = k < 0 ? [1, 0.4, 0.09] : [0.98, 0.78, 0.56], q = Math.abs(k), w = this.lamps[i * 4 + 3]; [1, 0.56, 0.2].forEach((c, j) => { this.colour[i * 3 + j] = (c + (to[j] - c) * q) * w; }); } // colour temperature -1 to 1: glowing coal, a bulb, a new street lamp
   }
   uniforms(u) {
-    const gl = this.r.gl; gl.uniform4f(u.uEve, ...this.set.slice(0, 3), this.r.time); gl.uniform4fv(u.uLamp, this.lamps); gl.uniform1f(u.uLampGlow, this.glow); if (u.uLampMost) gl.uniform1f(u.uLampMost, this.most); if (u.uWarmth) gl.uniform1fv(u.uWarmth, this.warmth); if (u.uBounce) gl.uniform3fv(u.uBounce, this.bounce); if (u.uHome) gl.uniform1f(u.uHome, this.home);
+    const gl = this.r.gl; gl.uniform4f(u.uEve, ...this.set.slice(0, 3), this.r.time); gl.uniform4fv(u.uLamp, this.lamps); gl.uniform1f(u.uLampGlow, this.glow); if (u.uLampMost) gl.uniform1f(u.uLampMost, this.most); if (u.uLampCol) gl.uniform3fv(u.uLampCol, this.colour); if (u.uBounce) gl.uniform3fv(u.uBounce, this.bounce); if (u.uHome) gl.uniform1f(u.uHome, this.home);
     if (u.uMirror && !u.uFoam) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, this.drawing ? this.r.ao.tex[2] : this.slots[0].tex); gl.uniform1i(u.uMirror, 6); gl.uniform1f(u.uMirrorSet, this.mirrorOn && !this.drawing ? 1 + this.mood : 0); gl.uniformMatrix4fv(u.uMirrorVP, false, this.slots[0].vp || this.vp); }
     if (u.uClipY) gl.uniform1f(u.uClipY, this.drawing ? this.clip : -1000); // the ground itself (up to 15 cm high) must not hide what it mirrors
   }
@@ -137,7 +136,7 @@ export class Evening {
   due(slot, n, cam) { const s = this.slots[slot]; if (!s || !s.vp || n - s.n > 2 || Math.hypot(cam[0] - s.cam[0], cam[1] - s.cam[1], cam[2] - s.cam[2]) > 2 || (n & 1) === slot) { this.stamp = n; return true; } return false; }
   /** Draw the street upside down, as the wet ground or (water = true) the river shows it. draw(planes) draws the scene. */
   mirror(w, h, draw, water = false) {
-    const r = this.r, gl = r.gl, y = water ? this.waterY : 0.06, k = water ? 2.8 : 2.5, to = this.target(water ? 1 : 0, Math.max(1, Math.round(w / k)), Math.max(1, Math.round(h / k))); this.clip = water ? y + 0.03 : 0.16; to.vp = new Float32Array(r.vp); to.cam = [...r.cam]; to.n = this.stamp;
+    const r = this.r, gl = r.gl, y = water ? this.waterY : 0.06, k = water ? 2.8 : 2.9, to = this.target(water ? 1 : 0, Math.max(1, Math.round(w / k)), Math.max(1, Math.round(h / k))); this.clip = water ? y + 0.03 : 0.16; to.vp = new Float32Array(r.vp); to.cam = [...r.cam]; to.n = this.stamp;
     const flip = m4.create(); flip[5] = -1; flip[13] = 2 * y; m4.mul(this.vp, r.vp, flip); m4.invert(this.inv, this.vp);
     const old = { vp: r.vp, invVP: r.invVP, cam: r.cam, shadowOn: r.shadowOn, aoStrength: r.aoStrength, haze: r.haze, film: r.film, dirt: r.dirt, gloss: r.gloss, relief: r.relief, wet: this.set[1] };
     Object.assign(r, { vp: this.vp, invVP: this.inv, cam: [r.cam[0], 2 * y - r.cam[1], r.cam[2]], shadowOn: 0, aoStrength: 0, haze: 0, film: [0, 1, 0], dirt: [0, 0], gloss: 0, relief: 0 }); this.set[1] = 0; this.drawing = true;

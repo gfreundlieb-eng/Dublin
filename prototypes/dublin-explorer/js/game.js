@@ -332,10 +332,10 @@ function addPoints(n) { S.points += n; updateStats(); save(); }
 
 // ---------------------------------------------------------------- loop
 let stepOut = null, nearDoor = null, held = null, boogie = 0;
-let last = performance.now(), fpsAcc = 0, fpsN = 0, fpsCheck = 0, nearAct = null, capture = false, emote = 'dance', elapsed = 0, speed = 0;
+let last = performance.now(), fpsAcc = 0, fpsN = 0, fpsCheck = 0, nearAct = null, capture = false, emote = 'dance', elapsed = 0, speed = 0, busy = 0; // busy = milliseconds the program itself needs for a picture, without the graphics chip
 function frame(now) {
   requestAnimationFrame(frame); if (rescue.lost) return; if (shell.open) { last = now; return; }
-  const real = Math.min(1, (now - last) / 1000), dt = Math.min(0.05, real); last = now; elapsed += dt; r.time = elapsed;
+  const real = Math.min(1, (now - last) / 1000), dt = Math.min(0.05, real); last = now; elapsed += dt; r.time = elapsed; const began = performance.now();
   if (mode === 'game' && !late.on) { late.watch(real); routes.tick(real); thread.tick(real); pass.tick(real, $('cheer')); }
   if (mode === 'game' || mode === 'creator') {
     if (mode === 'game' && $('modal').classList.contains('hide')) updatePlayer(dt);
@@ -359,6 +359,7 @@ function frame(now) {
     if (mode === 'game') { rescue.settle(!$('modal').classList.contains('hide')); rescue.tick(real); }
     if (mode === 'game') { updateMarkers(); updateAction(); updateTarget(); }
     // adaptive quality
+    busy += (performance.now() - began - busy) * 0.05;
     fpsAcc += real; fpsN++; fpsCheck += real;
     if (fpsCheck > 4) { const fps = speed = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; fpsCheck = 0;
       adapt(fps); }
@@ -582,7 +583,8 @@ function render() {
   const p = player.pos; const lodD = crowd.lodDist, room = inside.room, open = inside.open, walls = room && !open, meshes = room ? room.meshes : W.meshes, solid = room ? room.solid : W.meshes;
   for (const m of meshes) m.off = Math.hypot(Math.max(m.min[0] - cam.pos[0], 0, cam.pos[0] - m.max[0]), Math.max(m.min[2] - cam.pos[2], 0, cam.pos[2] - m.max[2])); hide.on = !room && tune.hide > 0; if (!room) hide.begin(meshes, pl, cam.pos); r.nearTo = tune.detail_far; r.simple = false; const near = [...meshes].sort((a, b) => a.off - b.off); // the nearest first: what they hide costs almost nothing
   const fixed = room ? room.people.filter(c => c.far <= 75 && inView(c)) : [...tourists, ...cast.filter(onStage), ...talkers, ...quay.figures(), ...lane.figures(), ...photo.party.figures(), ...boat.figures(), ...statues, ...multi.chars, ...(late.on ? late.chase.guards : [])].filter(c => c.far <= 75 && inView(c)); for (const c of fixed) c.lod = c.far > lodD ? (c.far > crowd.tiny ? 3 : c.far > 19 ? 2 : 1) : false;
-  const chars = [...(luas.rider && !luas.rider.boat || late.on && late.chase.car ? [] : [player]), ...fixed, ...(room ? [] : crowd.drawList)]; player.lod = false;
+  const shut = room ? [] : meshes.filter(m => m.hid), behind = c => shut.some(m => c.pos[0] > m.min[0] && c.pos[0] < m.max[0] && c.pos[2] > m.min[2] && c.pos[2] < m.max[2] && c.pos[1] + 2.6 < m.max[1]); // who stands in a piece of the city that the houses hide is hidden, too
+  const chars = [...(luas.rider && !luas.rider.boat || late.on && late.chase.car ? [] : [player]), ...fixed, ...(room ? [] : crowd.drawList)]; player.lod = false; for (const c of chars) c.gone = c !== player && shut.length > 0 && behind(c);
   Character.ink = tune.ink_line; Character.eyes = tune.eye_size; Character.sway = tune.swing; { const g = room?.gust ? room.gust(...player.pos) * tune.wind : 0; Character.breeze = g ? [room.wind[0] * g, room.wind[1] * g, room.t] : null; r.wind = Character.breeze; } Character.loose = [tune.loose_walk, tune.loose_stand];
   r.shadowOn = quality.shadows ? 1 : 0; r.relief = quality.shadows ? tune.relief_strength : 0; r.recess = quality.shadows ? tune.window_depth : 0; r.gloss = quality.shadows ? tune.gloss_strength : 0; r.shadowSoft = quality.shadows ? tune.shadow_softness : 0; const rich = quality.shadows && quality.rich > 1; r.pbr = rich && tune.real_materials > 0; r.folds = quality.shadows ? tune.cloth_folds : 0; r.cobbles = rich ? tune.cobble_depth : 0; r.evening.spark = quality.shadows ? tune.rain_sparkle : 0; r.fogAmount = tune.volume_mist; r.fogFloor = Math.max(0, p[1]); r.aoStrength = rich ? tune.occlusion_strength : 0; r.haze = rich ? tune.light_shafts : 0; r.film = [quality.shadows ? tune.film_look : 0, tune.film_exposure, quality.shadows ? tune.photo_look : 0]; r.dirt = quality.shadows ? (inside.room ? [tune.wear * 0.35, 0] : [tune.wear, 1]) : [0, 0];
   const eve = r.evening, amt = tune.evening, dusk = amt > 0, sky = weather.photo; r.env = window.CONFIG.evening.value > 0 ? weather.env : dayEnv; eve.mood = tune.mist_mood;
@@ -606,7 +608,7 @@ function render() {
     r.nearTo = tune.detail_far * 0.4; r.beginOcclusion(w, h); r.useStatic(true);
     for (const m of meshes) if (Math.hypot(Math.max(m.min[0] - cam.pos[0], 0, cam.pos[0] - m.max[0]), Math.max(m.min[2] - cam.pos[2], 0, cam.pos[2] - m.max[2])) < AO_FAR && !(m.hid && !room) && boxVisible(pl, m.min, m.max)) r.drawMesh(m);
     if (!room) { traffic.draw(r, cam.pos, AO_FAR); bikes.draw(cam.pos, AO_FAR, multi.chars); quay.draw(cam.pos, AO_FAR); luas.draw(r, cam.pos, AO_FAR); boat.draw(cam.pos, AO_FAR); } else if (room.docks) bikes.draw(cam.pos, AO_FAR, room.riders);
-    for (const c of chars) if (c === player || c.far < AO_FAR) c.draw(r, true, c === player || c.far < 7 ? 1 : c.far < 18 ? 2 : 3);
+    for (const c of chars) if (c === player || c.far < AO_FAR && !c.gone) c.draw(r, true, c === player || c.far < 7 ? 1 : c.far < 18 ? 2 : 3);
     r.nearTo = tune.detail_far; if (r.aoStrength > 0) { const l = eve.lamps, d = walls && l[3] > 0 ? [l[0] - p[0], l[1] - p[1] - 0.4, l[2] - p[2]] : r.env.sun, q = Math.hypot(...d); r.ao.end(proj, tune.occlusion_radius, [d[0] / q, d[1] / q, d[2] / q, tune.contact_shadows]); }
     if (r.haze > 0) r.shafts.run(proj, quality.far + 120);
   }
@@ -622,7 +624,7 @@ function render() {
   const far = quality.far + 70;
   for (const m of near) { if (m.hid && !room) continue; const cx = (m.min[0] + m.max[0]) / 2, cz = (m.min[2] + m.max[2]) / 2; if (Math.hypot(cx - cam.pos[0], cz - cam.pos[2]) > far + 45) continue; if (boxVisible(pl, m.min, m.max)) r.drawMesh(m); }
   if (!room) { traffic.draw(r, cam.pos); bikes.draw(cam.pos, 90, multi.chars); quay.draw(cam.pos); luas.draw(r, cam.pos); boat.draw(cam.pos); life.draw(cam.pos); match.draw(r); swim.draw(r); ducks.draw(r); animals.draw(r, cam.pos); festival.draw(r, cam.pos); clovers.draw(r, cam.pos); photo.party.draw(r, clovers.lit); hide.ask(near); } else if (open) { room.draw(r, cam.pos, animals); photo.draw(r, room); if (room.docks) bikes.draw(cam.pos, 90, room.riders); } else { inside.pup.draw(r, room); inside.morning.draw(r, room); inside.home.draw(r, room); inside.lounge.draw(r, room); inside.night.draw(r, room); inside.trips.draw(r, room); } r.drawCut(); if (!walls) r.drawWater(open ? room.water : W.water);
-  for (const c of chars) c.draw(r, false, c.lod);
+  for (const c of chars) if (!c.gone) c.draw(r, false, c.lod);
   if (rich && !walls && tune.grass_blades > 0) { const g = r.wind, l = g && Math.hypot(g[0], g[1]), tall = tune.grass_height, sw = open ? room.sward : citySward; r.blades ||= new Blades(r); r.blades.draw(cam.pos, p, { density: tune.grass_blades, tall, sward: sw, key: open ? room.id : 'city', feet: [player, ...chars.filter(c => c !== player && c.far < 9)].map(c => [...c.pos, 0.55]), wind: l > 0 ? [g[0] / l, g[1] / l, 0.35 + Math.min(1, l) * 0.6] : [0.8, 0.5, 0.3], dt: r.lastDt || 0 }); }
   if (walls && room.hearths?.length) { r.flames ||= new Flames(r); r.flames.draw(room.hearths, r.lastDt || 0, Math.round(tune.fire_steps * (rich ? 1 : 0.5))); }
   if (!room || room.sky) r.drawSky();
@@ -1001,7 +1003,7 @@ function openMenu(sec) {
     <button class="btn sec" id="mHelp">❓ How to play</button>
     <button class="btn sec" id="mStart">🏠 Start page, routes without 3D and stamp map</button>
     <button class="btn sec" id="mCredits">ℹ️ About this game</button>
-    <button class="btn sec" data-close>Back to the game</button></div><p class="small" id="mSpeed">Speed: ${speed ? `${Math.round(speed)} pictures per second` : 'play for a few seconds, then look again'}</p></div>`, c => {
+    <button class="btn sec" data-close>Back to the game</button></div><p class="small" id="mSpeed">Speed: ${speed ? `${Math.round(speed)} pictures per second · program ${Math.round(busy)} ms · picture ${cv.width} × ${cv.height}` : 'play for a few seconds, then look again'}</p></div>`, c => {
     c.querySelector('#mRoute').onclick = () => { if (dip) { closeModal(); toast('Get out of the water first!'); } else routes.list(); };
     c.querySelector('#mHunt').onclick = () => hunt.open(); c.querySelector('#mLearn').onclick = () => learn.open(); c.querySelector('#mSky').onclick = () => { weather.step(); openMenu('set'); }; c.querySelector('#mFest').onclick = () => { festival.step(); openMenu('more'); };
     c.querySelector('#mSaf').onclick = () => safari.open();
@@ -1141,7 +1143,7 @@ const TRIPS = ['phoenix', 'howth', 'glendalough', 'moher', 'bus', 'coach', 'dart
 const rescue = new Rescue({ S: () => S, save, tune, openModal, closeModal, head, esc, name: id => ROOMS[id] && (TRIPS.includes(id) || ROOMS[ROOMS[id].inside]?.trip) ? ROOMS[id].title : '', reload: () => location.reload(), toast: (m, t) => toast(m, t), load: o => { clearTimeout(saveT); try { localStorage.setItem(SAVE_KEY, JSON.stringify(o)); } catch (e) { return toast('This browser does not let the game save.'); } gone = true; location.reload(); },
   flush: () => { clearTimeout(saveT); if (!gone && !late.on) try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } },
   where: () => mode === 'game' && !late.on && inside.room && (TRIPS.includes(inside.id) || inside.away) ? { id: inside.id, pos: inside.trips.comfort.seat ? [...inside.trips.comfort.seat.from] : [...player.pos], yaw: player.yaw, home: !!inside.trips.journey.home } : null,
-  info: () => `${inside.id} ${player.pos.map(v => Math.round(v)).join('/')}, ${S.gfx || 'auto'}, ${cv.width} × ${cv.height}, ${Math.round(speed)} pictures per second, ${Math.round(elapsed / 60)} min`,
+  info: () => `${inside.id} ${player.pos.map(v => Math.round(v)).join('/')}, ${S.gfx || 'auto'}, ${cv.width} × ${cv.height}, ${Math.round(speed)} pictures per second, program ${Math.round(busy)} ms, ${Math.round(elapsed / 60)} min`,
   graphics: kind => { if (kind) { setGraphics(kind); resize(); setCrowdQuality(); save(); } return S.gfx || 'auto'; },
   back: at => dark(() => { inside.trips.journey.home = !!at.home; enter(at.id); if (grid.canStand(at.pos[0], at.pos[2])) place(at.pos[0], inside.open ? grid.ground(at.pos[0], at.pos[2]) : 0, at.pos[2], at.yaw); rescue.t = 0; }) });
 bindFull($('bFull'), t => toast(t, 5000));

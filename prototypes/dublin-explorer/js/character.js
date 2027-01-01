@@ -16,7 +16,7 @@ export const TOPS = { tee: ['TORSO', 'UARM_P'], jacket: ['TORSO', 'UARM_P', 'UAR
 export const BOTTOMS = { trousers: ['HIPS', 'THIGH_P', 'THIGH_D', 'CALF'], shorts: ['HIPS', 'THIGH_P'], wide: ['HIPS', 'THIGH_P', 'THIGH_D', 'CALF'] };
 // how each jacket is painted (number in the shader) and which meshes it adds
 /** What nobody can see on a person a street away. */
-const SMALL = new Set(['brows', 'laces', 'cuffs', 'earrings', 'brass', 'glasses', 'roundglasses', 'collar', 'lapels', 'trims']);
+const SMALL = new Set(['brows', 'laces', 'cuffs', 'earrings', 'brass', 'glasses', 'roundglasses', 'collar', 'lapels', 'trims']), FLAT = new Set(['eyes', 'brows', 'laces', 'brass', 'earrings', 'cuffs']); // FLAT: lies on something that has an outline itself
 const COAT = { jacket: [1, 'tail', 'collar'], hoodie: [2, 'tail', 'hood'], coat: [4, 'coat', 'collar'], hivis: [3, 'tail', 'collar'], robe: [5, 'robe', 'hood'], parka: [6, 'parkatail', 'parkahood'], jumper: [7, 'tail'], pullover: [7, 'tail', 'parkahood'], peacoat: [8, 'parkatail'], openhood: [9, 'tail', 'parkahood'] };
 export const HAIRS = { m: ['parted', 'buzz', 'long', 'buns', 'buzzf', 'none', ...NEWHAIR], f: ['long', 'buns', 'buzzf', 'parted', 'buzz', 'none', ...NEWHAIR] };
 
@@ -241,7 +241,7 @@ export class Character {
     gl.uniformMatrix4fv(pr.u.uBones, false, this.bones); gl.uniformMatrix4fv(pr.u.uModel, false, this.model);
     const one = ONES;
     const own = this.own, fo = m.kind === 'm' ? 0 : -0.041; const draw = (name, mode, tex, show) => {
-      let p = m.prims[name]; if (!p || lod === 3 && SMALL.has(name)) return; if (lod === 3 && p.tiny) p = p.tiny; else if (lod >= 2 && p.far) p = p.far; if (pr.u.uFace) { const on = mode < 3 && !this.look.fine; gl.uniform4f(pr.u.uFace, ...(on ? own.face : NOFACE)); gl.uniform4f(pr.u.uMood, on ? own.mood[0] * (m.kind === 'm' ? 1 : 0.7) : 0, name === 'brows' ? own.mood[1] : 0, fo, on ? 1 : 0); gl.uniform4f(pr.u.uEye, ...m.eyeAt, on ? Character.eyes * (own.eye ?? 1) * (m.kind === 'm' ? 1 : 0.72) : 0); gl.uniform2f(pr.u.uMore, on ? this.shut || 0 : 0, on && this.look.wrinkles ? 2 : on && this.look.freckles ? 1 : 0); }
+      let p = m.prims[name]; if (!p || (lod === 3 || depth && lod) && SMALL.has(name) || this.inking && FLAT.has(name)) return; if (lod === 3 && p.tiny) p = p.tiny; else if (lod >= 2 && p.far) p = p.far; if (pr.u.uFace) { const on = mode < 3 && !this.look.fine; gl.uniform4f(pr.u.uFace, ...(on ? own.face : NOFACE)); gl.uniform4f(pr.u.uMood, on ? own.mood[0] * (m.kind === 'm' ? 1 : 0.7) : 0, name === 'brows' ? own.mood[1] : 0, fo, on ? 1 : 0); gl.uniform4f(pr.u.uEye, ...m.eyeAt, on ? Character.eyes * (own.eye ?? 1) * (m.kind === 'm' ? 1 : 0.72) : 0); gl.uniform2f(pr.u.uMore, on ? this.shut || 0 : 0, on && this.look.wrinkles ? 2 : on && this.look.freckles ? 1 : 0); }
       gl.uniform1fv(pr.u.uShow, show || one);
       if (!depth) { gl.uniform1i(pr.u.uMode, mode); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(pr.u.uTex, 0); }
       gl.bindVertexArray(p.vao); gl.drawElements(gl.TRIANGLES, p.count, p.type, 0);
@@ -251,7 +251,7 @@ export class Character {
       gl.uniform1i(pr.u.uPattern, this.pattern); gl.uniform3fv(pr.u.uPatCol, this.patCol); gl.uniform1f(pr.u.uHighlight, this.highlight); gl.uniform1i(pr.u.uCoat, 0); gl.uniform3fv(pr.u.uShirt, this.shirtCol);
     }
     const lo = lod && m.prims.body_lo ? '_lo' : '';
-    if (!depth && !lo && !this.look.fine && Character.ink > 0 && !(this.far > 9)) { gl.uniform1f(pr.u.uInk, Character.ink); this.parts(r, false, pr, draw, lo, own); gl.uniform1f(pr.u.uInk, 0); }
+    if (!depth && !lo && !this.look.fine && Character.ink > 0 && !(this.far > 9)) { gl.uniform1f(pr.u.uInk, Character.ink); this.inking = true; this.parts(r, false, pr, draw, lo, own); this.inking = false; gl.uniform1f(pr.u.uInk, 0); }
     this.parts(r, depth, pr, draw, lo, own);
   }
   /** All the things a person is made of, one after the other. */

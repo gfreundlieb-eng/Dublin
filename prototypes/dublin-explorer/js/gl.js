@@ -76,7 +76,7 @@ vec3 paint(vec3 col, vec3 base, vec3 n, vec3 wp, float sh, float spec){
   vec3 f = f0 + (max(vec3(1.0 - rough), f0) - f0) * pow(1.0 - nv, 5.0);
   vec3 env = mix(uGround * 1.2, uSkySet.x > 0.0 ? mix(uSky * 1.25, photoSky(r, 1.0 + 4.0 * rough), 0.7) : uSky * 1.25, smoothstep(-0.2, 0.6, r.y)); col = col * (1.0 - f) + env * f * 1.15;
   float s = ggx(n, v, uSun, a, vh); col += uSunCol * min(s, 4.0) * (f0 + (1.0 - f0) * pow(1.0 - vh, 5.0)) * sh * sh;
-  vec3 lamps = vec3(0.0); if (spec > 0.1 && uLampGlow > 0.0) for (int i = 0; i < ${LAMPS}; i++) { vec3 l = uLamp[i].xyz - wp; float d2 = dot(l, l); if (uLamp[i].w <= 0.0 || d2 > 400.0) continue; l *= inversesqrt(d2 + 1e-4); s = ggx(n, v, l, max(a, 0.05), vh); lamps += tint(uWarmth[i]) * uLamp[i].w * uLampGlow * min(s, 8.0) * (f0 + (1.0 - f0) * pow(1.0 - vh, 5.0)) * 9.0 / (2.0 + d2); }
+  vec3 lamps = vec3(0.0); if (spec > 0.1 && uLampGlow > 0.0) for (int i = 0; i < ${LAMPS}; i++) { vec3 l = uLamp[i].xyz - wp; float d2 = dot(l, l); if (uLamp[i].w <= 0.0 || d2 > 400.0) continue; l *= inversesqrt(d2 + 1e-4); s = ggx(n, v, l, max(a, 0.05), vh); lamps += uLampCol[i] * uLampGlow * min(s, 8.0) * (f0 + (1.0 - f0) * pow(1.0 - vh, 5.0)) * 9.0 / (2.0 + d2); }
   return col + lamps / (1.0 + 0.8 * max(lamps.r, lamps.g));
 }
 vec3 light(vec3 base, vec3 n, vec3 wp, float sh, float spec){
@@ -422,11 +422,36 @@ void main(){
 /** Directions in four bytes instead of twelve: ten bits each for x, y and z. */
 function small(n) { const o = new Int32Array(n.length / 3), q = v => Math.round(Math.max(-1, Math.min(1, v)) * 511) & 1023; for (let i = 0, k = 0; k < o.length; i += 3, k++) { const l = Math.max(1, Math.hypot(n[i], n[i + 1], n[i + 2])); o[k] = q(n[i] / l) | q(n[i + 1] / l) << 10 | q(n[i + 2] / l) << 20; } return o; }
 
+/**
+ * Every command to the graphics chip costs time, on a tablet more than the drawing of small things: there it travels to
+ * another program first. This leaves out each command that would only repeat what already holds. Nothing looks different.
+ * Used by every part of the game, as they all draw through this one gl.
+ */
+function thrifty(gl) {
+  const P = Object.getPrototypeOf(gl), same = (a, b) => { for (let i = 0; i < b.length; i++) if (a[i] !== b[i]) return false; return true; };
+  let prog = null, vao = null, unit = gl.TEXTURE0; const held = new Map(), caps = new Map(); let mask = null, depthOf = null;
+  gl.useProgram = p => { if (p !== prog) P.useProgram.call(gl, prog = p); };
+  gl.bindVertexArray = v => { if (v !== vao) P.bindVertexArray.call(gl, vao = v); };
+  gl.deleteVertexArray = v => { if (v === vao) vao = null; P.deleteVertexArray.call(gl, v); };
+  gl.activeTexture = u => { if (u !== unit) P.activeTexture.call(gl, unit = u); };
+  gl.bindTexture = (kind, t) => { const k = unit * 65536 + kind; if (held.get(k) !== t) { held.set(k, t); P.bindTexture.call(gl, kind, t); } };
+  gl.deleteTexture = t => { for (const [k, v] of held) if (v === t) held.set(k, null); P.deleteTexture.call(gl, t); };
+  gl.enable = c => { if (caps.get(c) !== true) { caps.set(c, true); P.enable.call(gl, c); } };
+  gl.disable = c => { if (caps.get(c) !== false) { caps.set(c, false); P.disable.call(gl, c); } };
+  gl.depthMask = on => { if (on !== mask) P.depthMask.call(gl, mask = on); };
+  gl.depthFunc = f => { if (f !== depthOf) P.depthFunc.call(gl, depthOf = f); };
+  // a value stays with its place until another one comes; prog() makes one place for each name, so it can remember it
+  for (const k of ['1i', '1f', '2f', '3f', '4f']) { const f = P['uniform' + k]; gl['uniform' + k] = (at, ...v) => { if (!at) return; if (at.now && same(at.now, v)) return; at.now = v; f.call(gl, at, ...v); }; }
+  for (const k of ['1fv', '2fv', '3fv', '4fv']) { const f = P['uniform' + k]; gl['uniform' + k] = (at, v) => { if (!at) return; if (at.now && at.now.length >= v.length && same(at.now, v)) return; if (at.now?.length === v.length) for (let i = 0; i < v.length; i++) at.now[i] = v[i]; else at.now = Array.from(v); f.call(gl, at, v); }; }
+  const mat = P.uniformMatrix4fv; gl.uniformMatrix4fv = (at, flip, v) => { if (!at) return; if (at.now?.length === v.length && same(at.now, v)) return; if (at.now?.length === v.length) for (let i = 0; i < v.length; i++) at.now[i] = v[i]; else at.now = Array.from(v); mat.call(gl, at, flip, v); };
+  return gl;
+}
+
 export class Renderer {
   constructor(canvas, opts = {}) {
     const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: !!opts.preserve, powerPreference: 'high-performance' });
     if (!gl) throw new Error('WebGL2 not available');
-    this.gl = gl; this.canvas = canvas;
+    this.gl = thrifty(gl); this.canvas = canvas;
     this.progs = {
       st: this.prog(STATIC_VS, staticFS(false)), cut: this.prog(STATIC_VS, staticFS(true)), sk: this.prog(SKIN_VS, SKIN_FS),
       dst: this.prog(DEPTH_STATIC_VS, DEPTH_STATIC_FS), dsk: this.prog(DEPTH_SKIN_VS, DEPTH_FS),

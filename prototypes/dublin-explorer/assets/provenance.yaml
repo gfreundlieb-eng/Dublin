@@ -91,7 +91,7 @@
   sha256: 20a8255119da60007244923560d6b7b526fd0a190af31a4d79f24d72d7559f3e
   origin: ai # three painted route pictures, same source as start.webp
 - path: assets/voices.json
-  sha256: 9f9f98d92860d2953af3e075893e1901cd810a3aa3ffbc4f608ca16d03afd497
+  sha256: 55273341f25846fbe7a92c943d75c0428e9a5974b75ca2f4d0aa3c032c64ac20
   origin: ai # index of the recorded voices, made by script
 - path: assets/voices_byrne.bin.json
   sha256: 5cf499b63ca1a8f088428cf4f8f566e29fd381a905dc25a662ac9395d15bac35
@@ -205,7 +205,7 @@
   sha256: 905ecf875340939249352557a74d47f51662451ee9cae2e9ef526486234463fd
   origin: ai # festival facts, shamrocks and pub stories, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices_mrg.bin.json
-  sha256: 53a94b75a1b8f12f4e3c4318a485555f3795da2ff6c556673eb130a50292cd22
+  sha256: a67ebce325bc4c2106efc31fead6e17ec065432d02a9e7bb8f91d675773a2a3c
   origin: ai # what one guest at the bar says, tool: ElevenLabs eleven_v4 with the voice of the maker of this game, cloned by themselves and used at their wish, made for this game on 2026-12-27, cut and evened out with ffmpeg
 - path: assets/late.bin.json
   sha256: a7cd7b5fecb6f5f7fa869bf0c91f9c70cfe95c31aa4bb632559a7c284f2c8560
