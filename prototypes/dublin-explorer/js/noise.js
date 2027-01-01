@@ -9,7 +9,7 @@ import { rng } from './math.js';
 /** Smooth noise from the random points of dots(). */
 export const POINTS = `
 uniform highp sampler2D uDots; // 256 x 256 random points
-float pn(vec2 p){ vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); return textureLod(uDots, (mod(i, 256.0) + f + 0.5) / 256.0, 0.0).r; } // the graphics chip blends the four points around p by itself`;
+float pn(vec2 p){ vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); return textureLod(uDots, fract((i + f + 0.5) / 256.0), 0.0).r; } // the graphics chip blends the four points around p by itself`;
 /** For every shader that draws to the screen. uNoise = how much (0 = off), time in seconds. Needs dice() of evening.js. */
 export const NOISE = `
 uniform vec2 uNoise;${POINTS}
