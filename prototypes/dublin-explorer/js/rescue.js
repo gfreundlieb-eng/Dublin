@@ -7,6 +7,12 @@
 const RUN = 'dublinExplorer.run';
 const mark = v => { try { v ? localStorage.setItem(RUN, v) : localStorage.removeItem(RUN); } catch (e) { } };
 
+const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }, un64 = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const sum = t => { let h = 7; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return h.toString(36); }, flow = async (u, S, way) => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new S(way))).arrayBuffer());
+/** The saved game as a line of letters to copy, and back again. Pictures stay out of it: they are too big. */
+export async function toCode(S) { const o = { ...S }; delete o.at; if (o.wall) delete o.wall; let u = new TextEncoder().encode(JSON.stringify(o)), k = 'DUB0'; if (typeof CompressionStream === 'function') try { u = await flow(u, CompressionStream, 'deflate-raw'); k = 'DUB1'; } catch (e) { } const t = b64(u); return `${k}.${t}.${sum(t)}`; }
+export async function fromCode(text) { const m = /(DUB[01])\.([\w-]+)\.([a-z0-9]+)/.exec(String(text).replace(/\s+/g, '')); if (!m || sum(m[2]) !== m[3]) return null; try { let u = un64(m[2]); if (m[1] === 'DUB1') u = await flow(u, DecompressionStream, 'deflate-raw'); const o = JSON.parse(new TextDecoder().decode(u)); if (!o || o.v !== 1 || typeof o.look !== 'object' || !o.visited) return null; delete o.wall; delete o.at; return o; } catch (e) { return null; } }
+
 export class Rescue {
   constructor(ui) { this.ui = ui; this.t = 0; this.lost = false; this.fell = false; this.live = false; }
   /** Before the game starts: how did it end the last time? */
@@ -14,6 +20,14 @@ export class Rescue {
     try { this.fell = !!localStorage.getItem(RUN); } catch (e) { } this.live = true; mark(document.hidden ? '' : '1');
     document.addEventListener('visibilitychange', () => { if (!this.lost) mark(document.hidden ? '' : '1'); }); addEventListener('pagehide', () => { if (!this.lost) mark(''); });
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.gone(); });
+  }
+  /** The save code: take the game to another device, or keep it safe. */
+  async code() {
+    const { openModal, head, esc, toast, load } = this.ui, t = await toCode(this.ui.S());
+    openModal(`${head('💾', 'Your save code', 'Keep your game, or take it to another device')}<div class="body"><p>The game saves by itself, but only on this device. Copy this code and keep it in your notes. With it you can go on anywhere.</p><textarea id="svT" readonly rows="3" style="width:100%;box-sizing:border-box;font:14px/1.4 ui-monospace,monospace;word-break:break-all" aria-label="Your save code">${esc(t)}</textarea><div class="btnrow"><button class="btn" id="svC">📋 Copy the code</button></div><h3 style="margin:18px 0 6px">Do you have a code?</h3><textarea id="svI" rows="3" style="width:100%;box-sizing:border-box;font:14px/1.4 ui-monospace,monospace;word-break:break-all" placeholder="Paste it here" aria-label="Paste a save code"></textarea><p class="fb" id="svF" aria-live="polite"></p><div class="btnrow"><button class="btn sec" id="svL">📂 Load this game</button><button class="btn sec" data-close>Back to the game</button></div></div>`, c => {
+      const q = s => c.querySelector(s); q('#svC').onclick = async () => { const a = q('#svT'); try { await navigator.clipboard.writeText(a.value); toast('Code copied! Paste it into your notes.'); } catch (e) { a.focus(); a.select(); toast('Select the code and copy it.'); } };
+      let sure = null; q('#svI').oninput = () => { sure = null; q('#svL').textContent = '📂 Load this game'; }; q('#svL').onclick = async () => { const o = await fromCode(q('#svI').value), f = q('#svF'); if (!o) { f.textContent = '✗ This code is not complete. Copy all of it, from “DUB” to the end.'; return; } if (!sure) { sure = o; f.textContent = `This game has ${Number(o.points) || 0} points. It takes the place of the game you are playing now (${Number(this.ui.S().points) || 0} points).`; q('#svL').textContent = '✓ Yes, load it'; return; } f.textContent = 'Loading … Nothing happens? Close the game and open it again.'; load(sure); };
+    });
   }
   /** Every frame. */
   tick(dt) {

@@ -863,3 +863,9 @@ Checked: With a pretended controller: 37 checks, six of them new for these distu
 Asked: A tester plays on a laptop in the browser and would like full screen.
 Changed: New file js/full.js: a full screen button beside the menu on computers, and one in the settings of the menu on every device whose browser can do it. If the browser says no, a message names F11. Invented: none. Sources: none in the game.
 Checked: Button and menu, on and off, refused, one row of buttons at 1280 and 1000 pixels: no failures; map with a controller and 8 older test parts: no failures. Not checked: inside claude.ai on a real laptop.
+
+## Iteration 108: What the tester found
+
+Asked: Feedback from a play test: the mission gets lost after a present, a cup in the hand after buying a stamp, the fiddle cannot be put away, letters are given to nobody, and will the game still be saved tomorrow?
+Changed: After a small thing on the way the arrow goes back to the mission; presents no longer lead to the next present. Only who orders a drink gets a cup. Gifts go into the backpack and come out with one button. Letters are given to people, in the red pub also inside at the bar; 'I'm lost' helps in three steps. A save code to copy and to load. Invented: the people who wait for the letters. Sources: none.
+Checked: New tests t146, t146b, t147 and the older parts that touch these things; three older checks fail in the same way with iteration 107 (a count of sounds, two recordings that are quiet, one line without a recording). Not checked on a real tablet.

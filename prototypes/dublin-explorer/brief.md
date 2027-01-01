@@ -152,6 +152,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Iteration 105: Steuerung mit Xbox-Controller, zuerst nur in der privaten Testversion (iteration 105)
 - [x] Iteration 106: Controller-Störungen behoben, zuerst nur in der privaten Testversion (iteration 106)
 - [x] Iteration 107: Vollbild-Knopf, zuerst nur in der privaten Testversion (iteration 107)
+- [x] Runde 108: Mission hat Vorrang, keine falsche Tasse, Sachen weglegen, Briefe an echte Personen, Spielstand-Code. (iteration 108)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep
