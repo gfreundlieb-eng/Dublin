@@ -977,3 +977,9 @@ Checked: t205: runs through all 29 lines without errors, and the game goes on af
 Asked: Speed test on the tablet: one picture at 1496 x 1003 takes 38 ms, but while playing it is 66 ms at 898 x 602. So something outside the drawing costs time.
 Changed: index.html: the buttons on top no longer blur what is behind them (a blur the browser had to do anew for every picture), they are a little less see-through instead. js/game.js: signs and speech bubbles are only moved, not laid out anew. js/rescue.js gauge: also measures as in the game, with and without glass buttons, buttons, drawing; the whole picture is timed anew before every line.
 Checked: t202 side by side with iteration 121: looks the same. t206: signs in four places at most one pixel off. t116 without fails. t205 runs through. The gain on the tablet is not measured yet.
+
+## Iteration 127: People with half the triangles
+
+Asked: Speed test on the tablet at 898 x 602: 15 per second, drawing 48 to 58 ms, people 12 ms of it although they fill little of the picture.
+Changed: People were 517,000 triangles in one picture, all houses together 24,000. js/gl.js skinMesh: triangles in order of the part of the body, js/character.js draws only the parts that are not hidden under clothes. js/coarse.js fine: a middle form for hair, hats, bags and heads where one cell is at most two points of the picture, and always in shadows. js/gl.js skinFS: two programs, only people in mirrors can throw points away, so that the chip skips what is hidden; one value less from corner to point. js/rescue.js gauge: two control lines.
+Checked: t200 near Temple Bar in the rain: people 517k to 235k triangles, depth 115k to 66k, shadow 95k to 55k. Without the middle form 0.2 per cent of the points differ. Side by side in the park, in the rain and in the lounge (picture: left before, right after) no difference to be seen. t116 without fails. The gain on the tablet is not measured yet.

@@ -597,7 +597,7 @@ const turning = {}; let drawn = 0, hide = null; // pictures so far; what the hou
 function render() {
   hide ||= new Hidden(r);
   const w = cv.width, h = cv.height;
-  m4.perspective(proj, cam.lens || 0.95 * (1 + 0.13 * (mode === 'game' ? cam.fast || 0 : 0)), w / h, 0.2, quality.far + 120); m4.lookAt(viewM, cam.pos, cam.tgt, [0, 1, 0]);
+  m4.perspective(proj, cam.lens || 0.95 * (1 + 0.13 * (mode === 'game' ? cam.fast || 0 : 0)), w / h, 0.2, quality.far + 120); r.metre = proj[5] * h / 2; m4.lookAt(viewM, cam.pos, cam.tgt, [0, 1, 0]);
   m4.mul(r.vp, proj, viewM); m4.invert(r.invVP, r.vp); r.cam = cam.pos;
   const pl = frustumPlanes(r.vp); planes = pl;
   const p = player.pos; const lodD = crowd.lodDist, room = inside.room, open = inside.open, walls = room && !open, meshes = room ? room.meshes : W.meshes, solid = room ? room.solid : W.meshes;

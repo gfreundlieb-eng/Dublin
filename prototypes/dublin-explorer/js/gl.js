@@ -188,7 +188,7 @@ const SKIN_VS = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNrm; layout(location=2) in vec2 aUV; layout(location=3) in float aReg;
 layout(location=5) in uvec4 aJ; layout(location=6) in vec4 aW;
 uniform mat4 uBones[26]; uniform mat4 uVP, uModel, uLightVP; uniform float uShow[11]; uniform vec4 uFace, uMood, uEye; uniform vec2 uMore; uniform float uInk; uniform vec3 uCam; // uEye: middle of the left eye, how much bigger; uMore: eyes shut, freckles; uInk: the line round a person
-out vec3 vW; out vec3 vN; out vec2 vUV; flat out int vR; out vec4 vSh; out vec3 vObj;
+out vec3 vW; out vec3 vN; out vec2 vUV; flat out int vR; out vec3 vObj;
 void main(){
   int r = int(aReg + 0.5);
   if (uShow[r] < 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
@@ -201,12 +201,14 @@ void main(){
     p.x += sign(p.x) * q.x * uEye.w * z; p.y += q.y * uEye.w * 1.25 * z; float lid = uMore.x * smoothstep(0.03, 0.019, abs(q.x)) * smoothstep(0.019, 0.012, abs(q.y)) * smoothstep(0.03, 0.06, p.z); p.y = mix(p.y, uEye.y - 0.004 + (p.y - uEye.y) * 0.06, lid); }
   vec4 w = uModel * (sk * vec4(p, 1.0));
   if (uInk > 0.0) { vec3 d = w.xyz - uCam; float l = length(d); w.xyz += normalize(mat3(uModel) * (mat3(sk) * aNrm)) * uInk * (0.0008 + 0.00075 * min(l, 7.0)) * (1.0 - smoothstep(9.0, 14.0, l)) + d / l * 0.035; } // a little bigger and a little farther away: only the edge shows
-  vW = w.xyz; vN = mat3(uModel) * (mat3(sk) * aNrm); vUV = aUV; vR = r; vSh = uLightVP * w; vObj = aPos;
+  vW = w.xyz; vN = mat3(uModel) * (mat3(sk) * aNrm); vUV = aUV; vR = r; vObj = aPos;
   gl_Position = uVP * w;
 }`;
-const SKIN_FS = `#version 300 es
+// Two programs here too: only people in a mirror (cut = true) are cut off at the ground. All others never throw a point away, so the
+// graphics chip works out colours only for what is seen of a person, not for all layers of skin, shirt and coat.
+const skinFS = cut => `#version 300 es
 precision highp float; uniform float uClipY;
-in vec3 vW; in vec3 vN; in vec2 vUV; flat in int vR; in vec4 vSh; in vec3 vObj;
+in vec3 vW; in vec3 vN; in vec2 vUV; flat in int vR; in vec3 vObj; uniform mat4 uLightVP;
 uniform sampler2D uTex; uniform int uMode; uniform vec3 uSkin, uHair; uniform vec3 uRegCol[11]; uniform int uPattern; uniform vec3 uPatCol, uShirt, uCloth; uniform float uHighlight; uniform int uCoat; uniform vec4 uMood, uEye; uniform vec2 uMore; uniform float uInk;
 // cloth: 1 knitted, 2 denim, 3 wool, 4 quilted jacket, 5 checked; q = place on the cloth in metres
 float cloth(int k, vec2 q, float near, out float bulge) {
@@ -233,9 +235,9 @@ float folds(vec3 p, bool top){ float ax = abs(p.x), wob = sin(p.x * 13.0 + p.z *
     h += knee * 0.0052 * ridge(p.y * 84.0 + (ax - 0.1) * 46.0 * sign(p.z + 0.001) + wob) * (0.65 + 0.35 * step(p.z, 0.0)) + shoe * 0.0046 * ridge(p.y * 118.0 + wob * 1.4) + hip * 0.0036 * ridge((p.y * 0.7 - ax * 1.1) * 78.0 + wob); }
   return h * 1.9; }
 void main(){
-  vec4 t = texture(uTex, vUV); if (vW.y < uClipY) discard;
+  ${cut ? 'if (vW.y < uClipY) discard;' : ''}
   if (uInk > 0.0) { o = vec4(film(haze(vec3(0.02, 0.012, 0.014), normalize(vW - uCam), 1.0 / gl_FragCoord.w)), 1.0); return; }
-  vec3 base, bulgeY = vec3(0.0); float spec = 0.0, bulge = 0.0, shine = 0.0;
+  vec4 t = uMode < 3 ? texture(uTex, vUV) : vec4(0.0); vec3 base, bulgeY = vec3(0.0); float spec = 0.0, bulge = 0.0, shine = 0.0;
   if (uMode == 0) { base = t.rgb; spec = 0.25; vec2 q = vec2(vObj.x - sign(vObj.x) * uEye.x, vObj.y - uEye.y); if (uMood.w > 0.0) base = mix(base, vec3(1.6), 0.9 * smoothstep(0.0023, 0.0012, length(q - vec2(0.0024, 0.0032))) + 0.35 * smoothstep(0.0014, 0.0006, length(q + vec2(0.0026, 0.003)))); }
   else if (uMode == 1) { float l = dot(t.rgb, vec3(0.299, 0.587, 0.114)); float fy = vObj.y - uMood.z; if (uMood.w > 0.0 && vR == 0 && vObj.z > 0.05) l = mix(l, max(l, 0.62), exp(-pow(vObj.x / 0.024, 2.0)) * smoothstep(1.692, 1.702, fy) * smoothstep(1.75, 1.73, fy)); // no furrow between the brows
     base = uSkin * (l / 0.56) * mix(vec3(1.0), t.rgb / max(l, 0.05), uMood.w > 0.0 ? 0.3 : 0.18); spec = 0.05;
@@ -289,7 +291,7 @@ void main(){
   n = normalize(n + bulgeY);
   if (uFolds > 0.0 && uMode == 3 && vR <= 9) { float close = uFolds * (1.0 - smoothstep(5.0, 11.0, length(uCam - vW))); if (close > 0.0) { float hgt = folds(vObj, vR >= 1 && vR <= 4) * (shine > 0.0 ? 0.35 : 1.0) * close; // the slope of the folds, from how their height changes on the screen
     vec3 sx = dFdx(vW), sy = dFdy(vW), r1 = cross(sy, n), r2 = cross(n, sx); float det = dot(sx, r1); vec3 slope = sign(det) * (dFdx(hgt) * r1 + dFdy(hgt) * r2); float len = length(slope), lim = abs(det) * 0.9; if (len > lim) slope *= lim / len; n = normalize(abs(det) * n - slope); base *= 1.0 + clamp(hgt * 30.0, -0.14, 0.12); } }
-  float sh = uShadowOn > 0.5 ? shadowAt(vSh, true) : 1.0;
+  float sh = uShadowOn > 0.5 ? shadowAt(uLightVP * vec4(vW, 1.0), true) : 1.0;
   vec3 c = light(base, n, vW, 0.35 + 0.65 * sh, spec);
   if (uMode == 1) { float ax = abs(vObj.x), thin = vR == 0 && uMood.w > 0.0 ? max(smoothstep(0.068, 0.082, ax) * smoothstep(0.03, 0.0, vObj.z), 0.5 * smoothstep(0.095, 0.112, vObj.z)) : vR == 0 ? 0.0 : 0.25 * smoothstep(0.7, 0.8, ax); c += skinDeep(base, n, vW, sh, thin) * (1.0 - smoothstep(uFog.x, uFog.y, length(vW - uCam))); }
   if (uEve.x > 0.0) { vec3 v = normalize(uCam - vW); c += uEve.x * (base * vec3(0.34, 0.3, 0.3) * max(0.0, dot(n, v)) + WARM * 0.16 * pow(1.0 - max(0.0, dot(n, v)), 3.0) * step(uClipY, -100.0)); } // people stay readable: a little light from the camera, a warm edge
@@ -453,7 +455,7 @@ export class Renderer {
     if (!gl) throw new Error('WebGL2 not available');
     this.gl = thrifty(gl); this.canvas = canvas;
     this.progs = {
-      st: this.prog(STATIC_VS, staticFS(false)), cut: this.prog(STATIC_VS, staticFS(true)), sk: this.prog(SKIN_VS, SKIN_FS),
+      st: this.prog(STATIC_VS, staticFS(false)), cut: this.prog(STATIC_VS, staticFS(true)), sk: this.prog(SKIN_VS, skinFS(false)), skm: this.prog(SKIN_VS, skinFS(true)),
       dst: this.prog(DEPTH_STATIC_VS, DEPTH_STATIC_FS), dsk: this.prog(DEPTH_SKIN_VS, DEPTH_FS),
       sky: this.prog(SKY_VS, SKY_FS), water: this.prog(WATER_VS, WATER_FS),
     };
@@ -550,11 +552,14 @@ export class Renderer {
     const gl = this.gl; const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
     const buf = (data, loc, size, type, norm, integer) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
       gl.enableVertexAttribArray(loc); if (integer) gl.vertexAttribIPointer(loc, size, type, 0, 0); else gl.vertexAttribPointer(loc, size, type, norm, 0, 0); };
+    // triangles in order of the part of the body, so that what is hidden under clothes is left out (Character.draw)
+    let I = p.I; const at = new Uint32Array(12); for (let t = 0; t < I.length; t += 3) at[p.R[I[t]] + 1] += 3; for (let k = 0; k < 11; k++) at[k + 1] += at[k];
+    const many = at.some(n => n > 0 && n < I.length); if (many) { const to = at.slice(), o = new I.constructor(I.length); for (let t = 0; t < I.length; t += 3) { const k = p.R[I[t]], q = to[k]; o[q] = I[t]; o[q + 1] = I[t + 1]; o[q + 2] = I[t + 2]; to[k] += 3; } I = o; }
     buf(p.P, 0, 3, gl.FLOAT, false); buf(p.N, 1, 3, gl.BYTE, true); buf(p.UV, 2, 2, gl.FLOAT, false); buf(p.R, 3, 1, gl.UNSIGNED_BYTE, false);
     buf(p.J, 5, 4, gl.UNSIGNED_BYTE, false, true); buf(p.W, 6, 4, gl.UNSIGNED_BYTE, true);
-    const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, p.I, gl.STATIC_DRAW);
+    const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW);
     gl.bindVertexArray(null);
-    return { vao, raw: p, count: p.I.length, type: p.I instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT };
+    return { vao, raw: p, at: many ? at : null, count: p.I.length, type: p.I instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT };
   }
   setEnv(pr, extra) {
     const gl = this.gl, u = pr.u, e = this.env;

@@ -43,7 +43,7 @@ export class CharModel {
     const wear = buildOutfits(raw, kind, meta.bones); for (const [name, p] of Object.entries(wear)) this.prims[name] = r.skinMesh(p);
     { const dy = kind === 'm' ? 0 : -0.045, far = skullOf(raw.body, dy); for (const h of HAIRS.m) { const o = raw['hair_' + h]; if (!o) continue; this.prims['hair_' + h] = r.skinMesh(fitHair(o, far, dy, false)); if (h !== 'buns') this.prims['hair_' + h + '_hat'] = r.skinMesh(fitHair(o, far, dy, true)); }
       for (const [name, p] of Object.entries(buildFigures(kind, meta.bones, far, dy, wear.jacket, raw))) this.prims[name] = r.skinMesh(p); } // hair that fits, also under a hat
-    for (const [name, p] of Object.entries(this.prims)) { if (p.count > 900 && !(name + '_lo' in this.prims) && !['cloth', 'eyes', 'brows'].includes(name)) p.far = r.skinMesh(coarse(p.raw, name.endsWith('_lo') ? 0.052 : 0.034)); if (p.count > 900 && !(name + '_lo' in this.prims) && !['cloth', 'eyes', 'brows'].includes(name)) p.tiny = r.skinMesh(coarse(p.raw, name.endsWith('_lo') ? 0.085 : 0.06)); } for (const p of Object.values(this.prims)) { p.raw = null; if (p.far) p.far.raw = null; if (p.tiny) p.tiny.raw = null; }
+    for (const [name, p] of Object.entries(this.prims)) { if (p.count > 900 && !(name + '_lo' in this.prims) && !['cloth', 'eyes', 'brows'].includes(name)) p.far = r.skinMesh(coarse(p.raw, name.endsWith('_lo') ? 0.052 : 0.034)); if (p.count > 900 && !(name + '_lo' in this.prims) && !['cloth', 'eyes', 'brows'].includes(name)) p.tiny = r.skinMesh(coarse(p.raw, name.endsWith('_lo') ? 0.085 : 0.06)); if (p.count > 900 && name !== 'eyes' && name !== 'brows') { p.mid = r.skinMesh(coarse(p.raw, MID, true)); if (p.mid.count > p.count * 0.8) p.mid = null; } } for (const p of Object.values(this.prims)) { p.raw = null; if (p.mid) p.mid.raw = null; if (p.far) p.far.raw = null; if (p.tiny) p.tiny.raw = null; }
     { const E = raw.eyes.P, c = [0, 0, 0]; let n = 0; for (let i = 0; i < E.length; i += 3) if (E[i] > 0) { n++; for (let a = 0; a < 3; a++) c[a] += E[i + a]; } this.eyeAt = c.map(v => v / n); } // middle of the left eye
     this.bone = n => meta.bones.indexOf(n); this.arms = { r: ['upperarm_r', 'lowerarm_r', 'hand_r'].map(this.bone), l: ['upperarm_l', 'lowerarm_l', 'hand_l'].map(this.bone) };
     this.nb = meta.bones.length; this.parents = meta.parents;
@@ -61,6 +61,7 @@ export class CharModel {
 }
 
 const STILL = new Float32Array(BONES * 16); for (let i = 0; i < BONES; i++) for (let k = 0; k < 4; k++) STILL[i * 16 + k * 5] = 1; // things that stand still in front of the body
+const MID = 0.014; // coarse.js, metres: size of the cells of the middle form
 const NOFACE = [0, 0, 0, 0], GLOVE = c => { const o = new Float32Array(33); for (let i = 0; i < 11; i++) o.set(c.subarray(0, 3), i * 3); return o; };
 const HAIRBAND = new Float32Array(33); HAIRBAND.set([0.8, 0.38, 0.12], 3);
 const TMP4 = new Float32Array(4), PEL = [0, 0, 0], ONES = new Float32Array(11).fill(1);
@@ -235,16 +236,17 @@ export class Character {
   }
   /** lod: false = every detail, true or 1 = without fingers and eyes, 2 = coarse (coarse.js), 3 = very coarse and without small things. */
   draw(r, depth, lod = false) {
-    const gl = r.gl, m = this.m, pr = depth ? r.progs.dsk : r.progs.sk;
+    const gl = r.gl, m = this.m, pr = depth ? r.progs.dsk : r.evening?.drawing ? r.progs.skm : r.progs.sk;
     gl.useProgram(pr.p);
     if (depth) gl.uniformMatrix4fv(pr.u.uLightVP, false, r.depthVP); else if (r.peoplePass !== r.pass) { r.setEnv(pr); r.peoplePass = r.pass; }
     gl.uniformMatrix4fv(pr.u.uBones, false, this.bones); gl.uniformMatrix4fv(pr.u.uModel, false, this.model);
-    const one = ONES;
+    const one = ONES, c = r.cam, q = this.pos, few = depth || lod === 1 || (r.metre || 1e9) / Math.hypot(c[0] - q[0], c[1] - q[1] - 1, c[2] - q[2]) * MID < (Character.mid ?? 2); // few: one cell is at most two points of the picture
     const own = this.own, fo = m.kind === 'm' ? 0 : -0.041; const draw = (name, mode, tex, show) => {
-      let p = m.prims[name]; if (!p || (lod === 3 || depth && lod) && SMALL.has(name) || this.inking && FLAT.has(name)) return; if (lod === 3 && p.tiny) p = p.tiny; else if (lod >= 2 && p.far) p = p.far; if (pr.u.uFace) { const on = mode < 3 && !this.look.fine; gl.uniform4f(pr.u.uFace, ...(on ? own.face : NOFACE)); gl.uniform4f(pr.u.uMood, on ? own.mood[0] * (m.kind === 'm' ? 1 : 0.7) : 0, name === 'brows' ? own.mood[1] : 0, fo, on ? 1 : 0); gl.uniform4f(pr.u.uEye, ...m.eyeAt, on ? Character.eyes * (own.eye ?? 1) * (m.kind === 'm' ? 1 : 0.72) : 0); gl.uniform2f(pr.u.uMore, on ? this.shut || 0 : 0, on && this.look.wrinkles ? 2 : on && this.look.freckles ? 1 : 0); }
+      let p = m.prims[name]; if (!p || (lod === 3 || depth && lod) && SMALL.has(name) || this.inking && FLAT.has(name)) return; if (lod === 3 && p.tiny) p = p.tiny; else if (lod >= 2 && p.far) p = p.far; else if (few && p.mid) p = p.mid; if (pr.u.uFace) { const on = mode < 3 && !this.look.fine; gl.uniform4f(pr.u.uFace, ...(on ? own.face : NOFACE)); gl.uniform4f(pr.u.uMood, on ? own.mood[0] * (m.kind === 'm' ? 1 : 0.7) : 0, name === 'brows' ? own.mood[1] : 0, fo, on ? 1 : 0); gl.uniform4f(pr.u.uEye, ...m.eyeAt, on ? Character.eyes * (own.eye ?? 1) * (m.kind === 'm' ? 1 : 0.72) : 0); gl.uniform2f(pr.u.uMore, on ? this.shut || 0 : 0, on && this.look.wrinkles ? 2 : on && this.look.freckles ? 1 : 0); }
       gl.uniform1fv(pr.u.uShow, show || one);
       if (!depth) { gl.uniform1i(pr.u.uMode, mode); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(pr.u.uTex, 0); }
-      gl.bindVertexArray(p.vao); gl.drawElements(gl.TRIANGLES, p.count, p.type, 0);
+      gl.bindVertexArray(p.vao); const w = show || one, b = p.type === gl.UNSIGNED_INT ? 4 : 2; if (!p.at) { gl.drawElements(gl.TRIANGLES, p.count, p.type, 0); return; }
+      for (let k = 0; k < 11; k++) { if (w[k] < 0.5) continue; const from = p.at[k]; while (k < 10 && w[k + 1] >= 0.5) k++; const n = p.at[k + 1] - from; if (n > 0) gl.drawElements(gl.TRIANGLES, n, p.type, from * b); }
     };
     if (!depth) {
       gl.uniform3fv(pr.u.uSkin, this.skinCol); gl.uniform3fv(pr.u.uHair, this.hairCol); gl.uniform3fv(pr.u.uRegCol, this.regCol);
