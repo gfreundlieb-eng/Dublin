@@ -114,7 +114,7 @@ window.CONFIG = {
   sound_volume: { value: 0.8, min: 0, max: 1, step: 0.05 }, // loudness of everything; the player can also switch it off
   voice_volume: { value: 0.95, min: 0, max: 1.5, step: 0.05 }, // loudness of the recorded voices
   voice_slow: { value: 0.74, min: 0.5, max: 1, step: 0.02 }, // speed of the recorded voices after a tap on Slowly
-  voice_wait: { value: 4, min: 1, max: 15, step: 0.5 }, // seconds until the voice of the tablet reads instead, if a recording does not come
+  voice_wait: { value: 2.5, min: 1, max: 15, step: 0.5 }, // seconds until the game says that a voice is still loading
   voice_near: { value: 45, min: 10, max: 150, step: 5 }, // metres to a letter or shamrock at which its recording is fetched
   music_volume: { value: 0.7, min: 0, max: 1, step: 0.05 }, // loudness of the buskers, the bells in Smithfield and the title tune
   theme_volume: { value: 0.42, min: 0, max: 1, step: 0.02 }, // loudness of the theme (Molly Malone) and the airs in the city and on day trips

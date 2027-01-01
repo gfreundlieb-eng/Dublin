@@ -78,7 +78,7 @@ import { Festivals, FESTS } from './festivals.js';
 const as = k => (h, f) => { openModal(h, f); learn.now = k; };
 const weather = new Weather({ S: () => S, save: () => save(), toast: t => toast(t), easy: () => level() === 'easy', plan: () => purse.plan(), lights: () => tune.lights_minutes, get tune() { return tune; }, base: k => window.CONFIG[k].value });
 const tune = new Proxy({}, { get: (_, k) => weather.value(k) ?? window.CONFIG[k].value }); // live values from config.js
-const sound = new Sound(tune), voice = new Voice(sound, tune); voice.load();
+const sound = new Sound(tune), voice = new Voice(sound, tune); voice.load(); voice.slow = on => { const b = document.querySelector('#modal:not(.hide) [data-say="1"]'); if (!b) return; b.dataset.was ||= b.textContent; b.textContent = on ? '⏳ Loading …' : on === false ? '🔊 Try again' : b.dataset.was; };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SAVE_KEY = 'dublinExplorer.v1';
@@ -431,6 +431,7 @@ const outsidePos = () => { const d = inside.door(inside.id); return [d.pos[0], W
 function place(x, y, z, yaw) { getOffBike(); player.pos[0] = x; player.pos[1] = y; player.pos[2] = z; player.yaw = yaw; player.tilt = null; cam.yaw = yaw + Math.PI; cam.pitch = 0.22; cam.ty = null; cam.curDist = 0; move.x = move.z = 0; jump.air = false; jump.landT = 0; boogie = 0; player.play('idle', 0.01); player.speedMul = 1; }
 function dark(fn) { const f = $('fade'); f.classList.add('on'); setTimeout(() => { fn(); setTimeout(() => f.classList.remove('on'), 90); }, 60); }
 function goIn(id, from) { if (late.on && (late.chase.car || late.busy || late.fight) || dip || luas.rider || mode !== 'game' || $('fade').classList.contains('on')) return; getOffBike(); dark(() => enter(id, from)); }
+(function soon() { if (!sound.on || !voice.has || mode !== 'game') return setTimeout(soon, 500); voice.warm('mission')?.then(() => voice.warm('street')); })(); // the first people one meets
 setTimeout(function early() { sound.on && voice.has && mode === 'game' ? voice.warm('mrg') : setTimeout(early, 5000); }, 15000); // before anybody can walk to a pub
 function enter(id, from) { closeModal(); if (inside.room && held === 'cup') put(null); // the cup stays where one drank it
   if (sound.on && ROOMS[id]) { voice.warm(m0(id)); if (isPub(id)) voice.warm('pubs'); if (isPub(id) || id === 'hostel') { voice.warm('mrg'); voice.warm('home'); if (id === 'hostel') { voice.warm('lounge'); voice.warm('night'); } } } const first = !S.rooms?.[id], m = inside.enter(id, from); if (ROOMS[id].shop || id === 'bewleys') sound.play('door', 0.4, { rate: 0.72 }); grid = m.grid; { const at = stepOut && m.doors?.find(q => q.id === stepOut) || m.start, [x, z] = grid.nearestWalkable(at.pos[0], at.pos[1], 4); place(x, m.open ? grid.ground(x, z) : 0, z, at.yaw); } S.pos = outsidePos(); S.yaw = inside.door(id).yaw; pass.did('enter', id); save(); sound.last = null; toast(first ? `${ROOMS[id].icon} ${inside.title()}. Look around!` : `${ROOMS[id].icon} ${inside.title()}`, 2600); if (m.docks) bikes.into(m); if (m.open && !stepOut) inside.trips.arrived(id); stepOut = null; }
