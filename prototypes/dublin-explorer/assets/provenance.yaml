@@ -91,7 +91,7 @@
   sha256: 20a8255119da60007244923560d6b7b526fd0a190af31a4d79f24d72d7559f3e
   origin: ai # three painted route pictures, same source as start.webp
 - path: assets/voices.json
-  sha256: 48649a671519e30f6fd2f15c2038eac1ae6e7a7c82185603a7db56c8c71c32d6
+  sha256: 5f32439a9c3c9b2b0edf3c4dfde11d4b3c06a47366de140c9579b9760bfa1089
   origin: ai # index of the recorded voices, made by script
 - path: assets/voices_byrne.bin.json
   sha256: 5cf499b63ca1a8f088428cf4f8f566e29fd381a905dc25a662ac9395d15bac35
@@ -241,7 +241,7 @@
   sha256: 7c2152baaa34f26c8f761ca2b05f7424694541ea5fdb2d21584c24ce7db2d3eb
   origin: ai # 34 sounds (rain, city, voices, steps, bells, animals, vehicles, fire, and since 2026-12-28 birds, quay, brook, wind, room, harbour), tool: ElevenLabs eleven_text_to_sound_v3, made for this game on 2026-12-27 and 2026-12-28 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices_photo.bin.json
-  sha256: d084dd64a26cbaf5ee34fb83492218b56c3be48aeb17df230e3c7601eb22df8f
+  sha256: 50e8f94f873e4f918996399953fb37b78ec81bba36f9836f59db638c6de93ebb
   origin: ai # the story of the old photo, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-28 and 2027-01-01 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices_hostel.bin.json
   sha256: 35842826537a8490dcccab5c4b991d6621f5ebcd5adc674917d43ed48ebb3fd5

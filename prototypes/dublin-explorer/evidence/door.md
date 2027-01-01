@@ -905,3 +905,9 @@ Checked: Every cut compared with speech recognition; in the game every line uses
 Asked: Go on with the plan and record all missing sentences.
 Changed: Two more traces: Coach Mick in Croke Park (Jack's medal) and the tourist Emily at the Famine Memorial, who met Jack. Jack is seen three times in the city (bookshop, Bewley's, Auld Dubliner) and has always just left by another door. The medal and the plane ticket return in the last scene. 45 sentences recorded with 17 voices, so every spoken line of the iterations 108 to 114 has a recording; Saoirse's song text stays text over the music. The letters can be read aloud again. Invented: Coach Mick, Emily's meeting with Jack, the medal. Sources: none new.
 Checked: t154 (new scenes, 24 ok), t155 (every new recording is found with the right voice and can be decoded, 2 ok), t150 to t153 and eleven older tests without a failure. Cuts checked by speech recognition and word times. Not checked: how the recordings sound to a person, a real tablet.
+
+## Iteration 115: One dance at the Spire
+
+Asked: Go on with the plan, and record everything that is spoken
+Changed: The ending can now be played. After the last card the player can stay for one dance: Rose and Jack dance at the Spire, and everybody the player has helped stands around them and says one line. Rose asks, the player answers and dances too, and Frank takes a second photo. It hangs beside the old one in the notebook. Saved games that are already finished get a hint to it, and Jack starts it again at any time. The photo stays out of the save code. 16 sentences recorded with 13 voices. Invented: Rose, Jack, the guests, all sentences.
+Checked: the whole scene played through in the browser (15 checks), all new recordings found with the right voice, older checks of 110 to 114 again, distance to the cars measured, pictures looked at; recordings compared with the text by speech recognition only, not heard by a person

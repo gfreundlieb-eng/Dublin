@@ -6,7 +6,7 @@
 // her notebook of 1965: three places, in any order. Every piece answers one question and opens the next. Rose and Jack are invented.
 // Real: Nelson's Pillar as a meeting place, blown up at about 1.32 a.m. on 8 March 1966, nobody was hurt; the crowds round the stump
 // in the days after; the street photographer Arthur Fields on O'Connell Bridge. Sources: evidence/door.md, iteration 103.
-// S.photo = { n: number of pieces, got: { id: 1 }, seen: { id: 1 }, news: {}, rain: 1 talked to her, cap: 1 met the old man who is looking for a photo, told: { id: 1 } she knows }.
+// S.photo = { n: number of pieces, got: { id: 1 }, seen: { id: 1 }, news: {}, rain: 1 talked to her, cap: 1 met the old man who is looking for a photo, told: { id: 1 } she knows, dance: 1 the last scene was there, pic: the second photo }.
 import { C } from './builder.js';
 import { L } from './textures.js';
 import { kit } from './pubs.js';
@@ -95,11 +95,81 @@ const WALL = { id: 'wall', key: 'On an old wall in Temple Bar somebody has scrat
 /** What one can read of the notebook before everything is found. */
 const page = l => `<div style="background:#f3ead2;border-left:10px solid #7a2f2f;border-radius:4px;padding:14px 16px;margin:12px 0;color:#2c3a6a;font-family:Fraunces,Georgia,serif;line-height:1.5"><b>Rose Kelly, 1965</b><br><span style="font-size:14px">Our places</span>${l.map(([p, got]) => `<p style="margin:8px 0 0${got ? ';opacity:.55' : ''}">${got ? '✓' : '○'} ${p.write}</p>`).join('')}</div>`;
 
+/** One dance: the last scene at the Spire. Who comes, when (P = OldPhoto, n = numbers of game.js), and what they say. */
+const GUESTS = [
+  { id: 'sophie', say: "If I hadn't lost my backpack, none of us would be here!", body: 'f' },
+  { id: 'saoirse', body: 'f' },
+  { id: 'byrne', say: 'For once, nobody has lost anything. What a quiet evening!', body: 'm' },
+  { id: 'frank', body: 'm' },
+  { id: 'nora', when: P => P.trace('letter') || (P.ui.S().post?.done || 0) > 0, say: 'Now that is what I call a special delivery!', body: 'f' },
+  { id: 'coach', when: P => P.trace('team'), say: "Look at number seven! He's still the fastest man we ever had.", body: 'm' },
+  { id: 'emily', when: P => P.trace('ship'), say: 'So the ship has left without him. Good!', body: 'f' },
+  { id: 'waitress', when: P => P.trace('cafe'), say: 'Table seven is yours every Thursday now. And the cherry buns are free!', body: 'f', look: { top: 'cardigan', topCol: '#7a2430', bottom: 'trousers', bottomCol: '#26262c', hair: 'ponytail', hairCol: '#8a5a30', skin: '#efc9ad', hat: 'none', prop: null } },
+  { id: 'clerk', when: P => P.trace('post'), say: 'Every year I had to say no to him. Now look at that smile!', body: 'f', look: { top: 'jacket', topCol: '#1f5a3a', bottom: 'trousers', bottomCol: '#2b2f3a', hair: 'long', hairCol: '#4a3424', skin: '#e6b998', hat: 'none', prop: null } },
+  { id: 'tadhg', when: P => P.ui.S().friends?.tadhg?.n > 0, say: "I have known the sea for fifty years. But I've never seen two people as happy as these two.", body: 'm' },
+  { id: 'zuzia', when: P => P.ui.S().friends?.zuzia?.n > 0, say: "I'm going to write a song about this. I already have the first line!", body: 'f' },
+];
+const SAY = {
+  jack: 'One cherry bun, one dance. Those are the rules, Rose Kelly!', rose: 'All right, Jack Nolan. But mind my feet this time!', girl: 'Did somebody say dance? I know an old song about a girl called Rose!',
+  look: 'Look around, love. You only wanted to help a girl with a backpack. And now look who is here. They have all come because of you.', join: "Then don't just stand there. Come and dance with us!", photo: "Don't move, everybody! This one is for my wall.",
+};
+const SPOT = [X + 2.2, Z + 7.5], RING = 3.5; // on the island in the middle of the street, away from the cars on both sides
+/** on = the scene is running. ui.cast(id) = a figure of the game to copy the clothes from, ui.make(look) = a new figure. */
+class Party {
+  constructor(P) { this.P = P; this.on = null; }
+  get ui() { return this.P.ui; }
+  figures() { return this.on ? this.on.all : []; }
+  /** Everybody takes their place round the two; the player stands in front of the Spire. */
+  begin() {
+    if (this.on) return; const { ui, P } = this; ui.S().target = null; ui.evening(); ui.dark(() => {
+      const g = { all: [], t: 0, step: 0, wait: 1.2, turn: 0 }, one = (id, look, x, z) => { const c = ui.make(look); c.uid = 13900 + g.all.length; c.pos = [x, ui.ground(x, z), z]; c.id = id; c.yaw = c.pFace = Math.atan2(SPOT[0] - x, SPOT[1] - z); c.far = 9; c.play('idle', 0.01); g.all.push(c); return c; };
+      g.jack = one('jack', { ...JACK.look, body: 'm' }, SPOT[0] - 0.45, SPOT[1]); g.rose = one('rose', { ...ROSE.look, body: 'f' }, SPOT[0] + 0.45, SPOT[1]);
+      const list = GUESTS.filter(w => !w.when || w.when(P)), more = ui.helped().slice(0, Math.max(0, 12 - list.length)), all = [...list, ...more.map(c => ({ id: 'guest', look: { ...c.look, body: c.look.body || c.tour?.look } }))], n = all.length;
+      all.forEach((w, i) => { const k = i % 2 ? (i + 1) / 2 : -i / 2, a = Math.PI + k * Math.min(0.52, 3.9 / n), c = one(w.id, w.look ? { body: w.body, ...w.look } : ui.cast(w.id), SPOT[0] + Math.sin(a) * (RING + (i % 3) * 0.2), SPOT[1] + Math.cos(a) * (RING + (i % 3) * 0.2)); c.say1 = w.say; c.body1 = w.body; if (w.id === 'saoirse') { c.look.prop = 'fiddle'; c.applyLook(); g.girl = c; } if (w.id === 'frank') g.frank = c; });
+      g.talk = g.all.filter(c => c.say1); g.all.forEach((c, i) => c.pNext = 2 + i * 0.7); this.on = g; ui.stage(); ui.sound.still = true; ui.place(SPOT[0], SPOT[1] + 4.4, Math.PI); ui.toast('💃 Everybody you have helped is here.', 4200);
+    });
+  }
+  over() { if (!this.on) return; this.on = null; this.ui.sound.still = false; this.ui.stage(); }
+  /** One after the other: the next one only speaks when the last one has finished. */
+  tell(c, text, body) { const g = this.on; g.bubble = { ch: c, text }; g.wait = Math.max(2.6, text.length * 0.075); g.said = true; this.ui.say(text, { body, only: true }); }
+  bubbles() { const b = this.on?.bubble; return b ? [b] : []; }
+  /** In the bar of the sounds: their song, as long as they dance. */
+  get tune() { const g = this.on; return g && g.music ? { name: 'parting', x: g.girl.pos[0], z: g.girl.pos[2] } : null; }
+  update(dt, player, open) {
+    const g = this.on; if (!g) return; const { ui } = this, p = player.pos; dt = Math.min(dt, 0.1); if (Math.hypot(p[0] - SPOT[0], p[2] - SPOT[1]) > 26) return this.over();
+    g.t += dt; const [X0, Z0] = SPOT; if (g.still) ui.front(); if (g.music && !g.still) g.turn += dt * 0.55;
+    for (const [c, s] of [[g.jack, -1], [g.rose, 1]]) { // arm in arm: hands meet in the middle, small steps round each other
+      if (g.still) { c.pos[0] = X0 + s * 0.36; c.pos[2] = Z0; c.yaw = -s * 0.12; c.grip = null; c.play('idle', 0.3); } else { c.pos[0] = X0 + Math.cos(g.turn) * 0.43 * s; c.pos[2] = Z0 + Math.sin(g.turn) * 0.43 * s; c.yaw = Math.atan2(X0 - c.pos[0], Z0 - c.pos[2]); c.grip = g.music ? { r: [-0.2, 1.2, 0.4], l: [0.2, 1.2, 0.4] } : null; c.play(g.music ? 'walk' : 'idle', 0.3); c.speedMul = g.music ? 0.45 : 1; c.tilt = g.music ? [0, 0.05 * Math.sin(g.t * 2.6)] : null; } c.pos[1] = ui.ground(c.pos[0], c.pos[2]);
+    }
+    for (const c of g.all) {
+      c.far = Math.hypot(c.pos[0] - p[0], c.pos[2] - p[2]); if (c !== g.jack && c !== g.rose) { if (c !== g.girl && !c.look.prop) { c.pNext -= dt; if (c.pNext < 0) { c.pNext = 5 + (c.uid % 4); c.pDeed = g.music && c.uid % 3 ? 'dance' : 'wave'; c.pLeft = c.pDeed === 'dance' ? 3.4 : 1.8; } c.pLeft = (c.pLeft || 0) - dt; } c.play(g.bubble?.ch === c ? 'talk' : c.pLeft > 0 && !g.still ? c.pDeed : 'idle', 0.3); const to = g.still ? Math.atan2(X0 - c.pos[0], Z0 + 6 - c.pos[2]) : c.pFace; c.yaw += Math.atan2(Math.sin(to - c.yaw), Math.cos(to - c.yaw)) * Math.min(1, dt * 4); } c.update(dt);
+    }
+    if (open) return; if (g.asked) { g.asked = false; g.wait = 0.4; } g.wait -= dt; if (g.wait > 0 || g.said && ui.talking() && g.wait > -9) return; g.bubble = null; g.said = false; const k = g.step++;
+    if (k === 0) return this.tell(g.jack, SAY.jack, 'm'); if (k === 1) return this.tell(g.rose, SAY.rose, 'f'); if (k === 2) return this.tell(g.girl, SAY.girl, 'f');
+    if (k === 3) { g.music = true; g.wait = 5; return ui.toast('🎻 Saoirse plays. About sixty years late, they dance.', 4600); }
+    const c = g.talk[k - 4]; if (c) { this.tell(c, c.say1, c.body1); g.wait += 0.8; return; } const m = k - 4 - g.talk.length;
+    if (m === 0) return this.ask(); if (m === 1) return this.tell(g.rose, SAY.join, 'f');
+    if (m === 2) { g.wait = 6.5; ui.dance(); return; } if (m === 3) return this.tell(g.frank, SAY.photo, 'm');
+    if (m === 4) { g.still = true; { const l = g.all.filter(c => c !== g.jack && c !== g.rose), half = (l.length - 1) / 2; l.sort((q, r) => q.pos[0] - r.pos[0]).forEach((c, i) => { c.pos[0] = X0 + 0.35 + (i - half) * 0.56; c.pos[2] = Z0 - 0.95 - (i % 2) * 0.75; c.pos[1] = ui.ground(c.pos[0], c.pos[2]); }); } // closer together for the picture
+      g.wait = 1.4; ui.place(X0 + 1.25, Z0 + 0.35, 0, true); return; }
+    if (m === 5) { g.wait = 1e9; ui.snap(src => this.done(src)); }
+  }
+  ask() { this.on.asked = true; this.ui.quiz({ icon: '💃', title: 'One dance', sub: 'Rose and Jack are smiling at you', face: '👵', mute: 1, key: 'photo-dance', say: SAY.look, ask: 'What do you say to the two?', a: ["I'm so happy for you both!", "I'm so lucky for you both!", 'I feel me so happy for you both!'], no: 'Ich freue mich für euch = I\'m HAPPY for you. “Lucky” means: Glück gehabt.' }, () => this.ui.closeModal()); }
+  /** The new photo beside the old one. */
+  done(src) {
+    const { ui, P } = this, first = !P.S.dance; P.S.dance = 1; if (src) P.S.pic = src; if (first) ui.addPoints(ui.tune.points_piece); ui.save(); ui.sound.play('cheer', 0.6); const bye = !!ui.S().bye, who = this.on ? this.on.all.length + 1 : 0;
+    ui.openModal(`${ui.head('📷', 'The second photo', first ? `+${ui.tune.points_piece} points` : 'Rose and Jack')}<div class="body">${pair(P.S.pic)}<div class="tour"><div class="av">👴</div><div class="bubble"><span>${ui.esc(CLOSE)}</span></div></div>${who ? `<p><b>${who} people are in this picture, and one of them is you.</b></p>` : ''}<p class="small">You can find both photos in your 📒 notes.</p><div class="btnrow"><button class="btn" id="dnGo">${bye ? 'Good night, Rose and Jack' : '🌙 Tell Sophie in the lounge'}</button><button class="btn sec" data-close>Stay a little longer</button></div></div>`, c => c.querySelector('#dnGo').onclick = () => { ui.closeModal(); this.over(); if (!bye) ui.thread(); });
+    if (this.on) { this.on.still = false; this.on.wait = 1e9; }
+  }
+}
+const CLOSE = '“Two photos in sixty years. Now I have to take better care of them!”';
+const pair = pic => `<div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:flex-end;margin-bottom:12px"><div style="flex:1;min-width:150px;max-width:230px;text-align:center">${FRONT}<b>1966</b></div>${/^data:image\/jpeg;base64,[\w+/=]+$/.test(pic || '') ? `<div style="flex:2;min-width:220px;max-width:400px;text-align:center"><img src="${pic}" alt="A new photo: Rose, Jack, you and everybody you have helped in front of the Spire" style="width:100%;display:block;border:10px solid #f7f3e8;border-radius:3px;box-shadow:0 3px 12px #0005"><b>Today</b></div>` : ''}</div>`;
+
 export class OldPhoto {
   constructor() {
-    const me = this, one = (id, who, icon, body, face, look, shown, place) => ({ id: 'photo-' + id, quay: 'photo', pack: 'way', who, icon, body, look, pos: [0, 60], info: 'Rose and Jack', open: () => me.meet(id), isDone: () => id === 'rose' && !me.S.rain && !me.has('found') || id === 'cap' && !me.S.cap ? false : me.piece(id) === undefined, shown, place });
-    this.t = 1; this.garda = one('byrne', 'Garda Byrne', '👮', 'm', '👮', {}, () => me.ui.numbers().mission, () => BENCH);
-    this.list = [one('frank', 'Frank', '📷', 'm', '👨', FRANK.look, () => me.has('rose'), () => BRIDGE), one('rose', 'Rose', '🧣', 'f', '👵', ROSE.look, () => !me.has('found') || me.has('moher'), () => me.has('moher') ? [X - 1, Z - 8] : RAIN), one('jack', 'Jack Nolan', '👴', 'm', '👴', JACK.look, () => me.has('moher'), () => me.has('end') ? [X + 0.2, Z - 8] : [X + 1, Z + 9]), one('coach', 'Coach Mick', '🏑', 'm', '🧑‍🏫', COACH.look, () => !!me.trace('team') || me.paths.some(p => p.id === 'team'), () => PITCH), { ...one('seen', 'An old man', '🧢', 'm', '👴', JACK.look, () => !!me.ahead, () => me.ahead?.from || [0, 60]), mate: 1, still: 1, isDone: () => true }, one('cap', 'An old man', '🧢', 'm', '👴', JACK.look, () => !me.has('found') && me.ui.S().mission === 3, () => STREET), this.garda];
+    const me = this, one = (id, who, icon, body, face, look, shown, place) => ({ id: 'photo-' + id, quay: 'photo', pack: 'way', who, icon, body, look, pos: [0, 60], info: 'Rose and Jack', open: () => me.meet(id), isDone: () => id === 'rose' && !me.S.rain && !me.has('found') || id === 'cap' && !me.S.cap || id === 'jack' && me.has('end') && !me.S.dance ? false : me.piece(id) === undefined, shown, place });
+    this.t = 1; this.party = new Party(this); this.garda = one('byrne', 'Garda Byrne', '👮', 'm', '👮', {}, () => me.ui.numbers().mission, () => BENCH);
+    this.list = [one('frank', 'Frank', '📷', 'm', '👨', FRANK.look, () => me.has('rose'), () => BRIDGE), one('rose', 'Rose', '🧣', 'f', '👵', ROSE.look, () => !me.party.on && (!me.has('found') || me.has('moher')), () => me.has('moher') ? [X - 1, Z - 8] : RAIN), one('jack', 'Jack Nolan', '👴', 'm', '👴', JACK.look, () => !me.party.on && me.has('moher'), () => me.has('end') ? [X + 0.2, Z - 8] : [X + 1, Z + 9]), one('coach', 'Coach Mick', '🏑', 'm', '🧑‍🏫', COACH.look, () => !!me.trace('team') || me.paths.some(p => p.id === 'team'), () => PITCH), { ...one('seen', 'An old man', '🧢', 'm', '👴', JACK.look, () => !!me.ahead, () => me.ahead?.from || [0, 60]), mate: 1, still: 1, isDone: () => true }, one('cap', 'An old man', '🧢', 'm', '👴', JACK.look, () => !me.has('found') && me.ui.S().mission === 3, () => STREET), this.garda];
   }
   cast() { return this.list; }
   /** Saved games from before the new beginning only know a number: what one had found then is still found. */
@@ -165,7 +235,7 @@ export class OldPhoto {
   goal(l = this.now) { return this.n && l[0] ? this.to(l[0]) : null; }
   /** Every place of the story one could go to now, for the bar at the top; or a page that one has closed too early. */
   options() {
-    if (!this.n && !this.now[0]?.auto) return []; const extra = this.paths.map(p => { const go = p.go || 'trace:' + p.id; return { key: 'photo' + p.id, icon: p.icon, text: p.bar, go, far: this.ui.far(go) }; }).sort((a, b) => a.far - b.far); if (this.trace('letter') && !this.S.told.letter && this.fire) extra.unshift({ key: 'photoread', icon: '💌', text: 'Bring Rose the letter', go: 'home:0', far: this.ui.far('home:0') }); return this.now.map(p => {
+    if (!this.n && !this.now[0]?.auto) return []; if (this.has('end')) return this.S.dance ? [] : [{ key: 'photoball', icon: '💃', text: 'One dance at the Spire', go: 'chat:photo-jack', far: this.ui.far('chat:photo-jack') }]; const extra = this.paths.map(p => { const go = p.go || 'trace:' + p.id; return { key: 'photo' + p.id, icon: p.icon, text: p.bar, go, far: this.ui.far(go) }; }).sort((a, b) => a.far - b.far); if (this.trace('letter') && !this.S.told.letter && this.fire) extra.unshift({ key: 'photoread', icon: '💌', text: 'Bring Rose the letter', go: 'home:0', far: this.ui.far('home:0') }); return this.now.map(p => {
       if (p.auto && this.ready(p)) return this.S.seen[p.id] ? { key: 'photo' + p.id, icon: '📸', text: 'Look at the old photo again', act: () => this.show(p) } : null; const go = this.n && this.to(p); if (!go) return null;
       const far = this.ui.far(go), o = { key: 'photo' + p.id, icon: p.fire ? '🧣' : '📸', text: p.bar, far }; if (go === 'home:0' && far > this.ui.tune.lift_from) o.act = () => this.ui.lift(p); else o.go = go; return o;
     }).filter(Boolean).sort((a, b) => (a.far || 0) - (b.far || 0)).concat(extra);
@@ -176,10 +246,13 @@ export class OldPhoto {
     return false;
   }
   meet(id) {
+    if (this.has('end') && (id === 'rose' || id === 'jack')) return this.again();
     const p = this.piece(id), { toast } = this.ui; if (id === 'cap') return this.S.cap ? toast('🧢 He looks at the ground, step by step. He doesn\'t hear you.', 4600) : this.cap(); if (id === 'rose' && !this.has('found')) return this.S.rain ? toast('🧣 “I\'m all right, love. Go and help your friend. I\'ll wait a little longer.”', 5200) : this.rain(); if (p) return this.show(p);
     if (id === 'coach') { const t = this.paths.find(t => t.id === 'team'); return t ? this.follow(t) : toast(this.has('end') ? '🧑‍🏫 Coach Mick shows you the glass case. There is a new photo in it: Rose and Jack, with the medal.' : '🧑‍🏫 Coach Mick waves. “Number seven” is his favourite story now.', 4800); }
-    toast(this.has('end') ? { frank: '📷 “They came past here arm in arm. I took a photo, of course!”', rose: '🧣 “Galway can wait. We have so much to tell each other!”', jack: '👴 “She said yes! It only took about sixty years.”', byrne: '👮 “I saw two old people on the bench today. They gave their whole sandwich to the ducks!”' }[id] : { frank: '📷 “Any news about the two in the photo?”', rose: '🧣 “I have to know if he was there.”', jack: '👴 “Excuse me, I am waiting for somebody. Well, I was.”', byrne: '👮 “All quiet in the park. And don\'t forget: 112 or 999!”' }[id], 5200);
+    toast(this.has('end') ? { frank: '📷 “They came past here arm in arm. I took a photo, of course!”', byrne: '👮 “I saw two old people on the bench today. They gave their whole sandwich to the ducks!”' }[id] : { frank: '📷 “Any news about the two in the photo?”', rose: '🧣 “I have to know if he was there.”', jack: '👴 “Excuse me, I am waiting for somebody. Well, I was.”', byrne: '👮 “All quiet in the park. And don\'t forget: 112 or 999!”' }[id], 5200);
   }
+  /** They are still at the Spire: one more dance, whenever one likes. */
+  again() { const { openModal, head, closeModal } = this.ui; openModal(`${head('💃', 'Rose and Jack', 'At the Spire')}<div class="body"><div class="tour"><div class="av">👵</div><div class="bubble"><span>“Galway can wait. We have so much to tell each other!”</span></div></div>${this.S.pic ? pair(this.S.pic) : ''}<div class="btnrow"><button class="btn" id="dnOn">${this.S.dance ? '💃 One more dance' : '💃 Stay for one dance'}</button><button class="btn sec" data-close>Leave them alone</button></div></div>`, c => c.querySelector('#dnOn').onclick = () => { closeModal(); this.party.begin(); }); }
   /** On the way to the park somebody asks for help. One only learns later who that was. */
   early(at) { if (!at || this.S.cap || this.has('found') || this.ui.S().mission !== 3) return false; const c = this.ui.who('cap'); if (!c || c.away || Math.hypot(at[0] - c.pos[0], at[1] - c.pos[2]) > 7) return false; this.cap(); return true; }
   cap() {
@@ -212,11 +285,11 @@ export class OldPhoto {
   end() {
     const { openModal, head, sound, thread, closeModal, S } = this.ui, bye = !!S().bye; sound.play('cheer', 0.6);
     const say = (f, t) => `<div class="tour"><div class="av">${f}</div><div class="bubble"><span>${t}</span></div></div>`;
-    openModal(`${head('🕗', 'At the Pillar', 'About sixty years late')}<div class="body">${say('👵', '“All the time? On the other side?” She walks round the Spire. An old man with a cap turns round.')}${say('👴', '“Rose Kelly! You are late.”')}${this.trace('post') ? say('👴', '“And look! Today the lady at the post office said yes for the first time. Only four words: Ask me in person.” He takes her hand. “So, Rose. I\'m asking.”') : ''}${say('👵', this.trace('post') ? '“The answer was yes. It was always yes, Jack Nolan!”' : '“So are you, Jack Nolan. The answer was yes.”')}${this.trace('team') ? say('👴', 'You give him the medal. “My medal! I have lost so many things in my life, Rose. But I won\'t lose you again.”') : ''}${this.trace('ship') ? say('👴', 'He takes his plane ticket out of his pocket and tears it up. “The next ship goes without me.”') : ''}${this.trace('cafe') ? say('👴', 'He takes a small paper bag out of his coat. “One cherry bun. It costs one dance.”') : ''}${this.S.song ? '<p>🎻 Somewhere behind you a fiddle begins to play. It is Saoirse, and it is their song.</p>' : ''}<div style="height:6px"></div>${FRONT}<div class="stamp" style="margin-top:14px">📸 The old photo · all ${LAST} pieces</div><p><b>If Sophie had not lost her backpack, they would never have met again.</b></p><p class="small">Rose and Jack are invented. But the Pillar, the night of 8 March 1966, the crowds after it and the photographer on the bridge are real.</p><div class="btnrow"><button class="btn" id="phEnd">${bye ? 'Leave them alone' : '🌙 Tell Sophie in the lounge'}</button></div></div>`, c => { c.querySelector('#phEnd').onclick = () => { closeModal(); if (!bye) thread(); }; });
+    openModal(`${head('🕗', 'At the Pillar', 'About sixty years late')}<div class="body">${say('👵', '“All the time? On the other side?” She walks round the Spire. An old man with a cap turns round.')}${say('👴', '“Rose Kelly! You are late.”')}${this.trace('post') ? say('👴', '“And look! Today the lady at the post office said yes for the first time. Only four words: Ask me in person.” He takes her hand. “So, Rose. I\'m asking.”') : ''}${say('👵', this.trace('post') ? '“The answer was yes. It was always yes, Jack Nolan!”' : '“So are you, Jack Nolan. The answer was yes.”')}${this.trace('team') ? say('👴', 'You give him the medal. “My medal! I have lost so many things in my life, Rose. But I won\'t lose you again.”') : ''}${this.trace('ship') ? say('👴', 'He takes his plane ticket out of his pocket and tears it up. “The next ship goes without me.”') : ''}${this.trace('cafe') ? say('👴', 'He takes a small paper bag out of his coat. “One cherry bun. It costs one dance.”') : ''}${this.S.song ? '<p>🎻 Somewhere behind you a fiddle begins to play. It is Saoirse, and it is their song.</p>' : ''}<div style="height:6px"></div>${FRONT}<div class="stamp" style="margin-top:14px">📸 The old photo · all ${LAST} pieces</div><p><b>If Sophie had not lost her backpack, they would never have met again.</b></p><p class="small">Rose and Jack are invented. But the Pillar, the night of 8 March 1966, the crowds after it and the photographer on the bridge are real.</p><div class="btnrow"><button class="btn" id="phEnd">💃 Stay for one dance</button><button class="btn sec" id="phBye">${bye ? 'Leave them alone' : '🌙 Tell Sophie in the lounge'}</button></div></div>`, c => { c.querySelector('#phEnd').onclick = () => { closeModal(); this.party.begin(); }; c.querySelector('#phBye').onclick = () => { closeModal(); if (!bye) thread(); }; });
   }
   /** The page in the notebook: everything one knows, and what is still open. */
   note() {
-    if (!this.n) return ''; const { esc } = this.ui, q = this.question(); return `<div class="note"><h3>📸 Rose and Jack (${this.n}/${LAST})</h3><ul>${PIECES.filter(p => this.has(p.id)).map(p => `<li>${esc(p.key)}</li>`).join('')}</ul>${this.traced ? `<p><b>Traces in the city (${this.traced}/${TRACES.length})</b></p><ul>${TRACES.filter(p => this.trace(p.id)).map(p => `<li>${esc(p.key)}</li>`).join('')}</ul>` : ''}${this.met.length ? `<p><b>🧢 Always one door ahead</b></p><ul>${this.met.map(d => `<li>${esc(d.clue)}</li>`).join('')}</ul>` : ''}${this.now[0]?.lead ? this.places() : ''}${q ? `<p><b>❓ ${esc(q.q)}</b><br>${esc(q.how)}</p>` : ''}${this.goal() ? '<p><button class="gl" data-photo="1">Show me the way</button></p>' : ''}</div>`;
+    if (!this.n) return ''; const { esc } = this.ui, q = this.question(); return `<div class="note"><h3>📸 Rose and Jack (${this.n}/${LAST})</h3><ul>${PIECES.filter(p => this.has(p.id)).map(p => `<li>${esc(p.key)}</li>`).join('')}</ul>${this.traced ? `<p><b>Traces in the city (${this.traced}/${TRACES.length})</b></p><ul>${TRACES.filter(p => this.trace(p.id)).map(p => `<li>${esc(p.key)}</li>`).join('')}</ul>` : ''}${this.met.length ? `<p><b>🧢 Always one door ahead</b></p><ul>${this.met.map(d => `<li>${esc(d.clue)}</li>`).join('')}</ul>` : ''}${this.now[0]?.lead ? this.places() : ''}${this.S.pic ? pair(this.S.pic) : ''}${q ? `<p><b>❓ ${esc(q.q)}</b><br>${esc(q.how)}</p>` : ''}${this.goal() ? '<p><button class="gl" data-photo="1">Show me the way</button></p>' : ''}</div>`;
   }
   bind(c) { c.querySelector('[data-photo]')?.addEventListener('click', () => { const o = this.options()[0]; this.ui.closeModal(); if (o) o.act ? o.act() : this.ui.lead(o.go); }); }
 

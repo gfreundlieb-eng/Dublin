@@ -26,7 +26,7 @@ ihren Namen. Neu ordnen. Alte Spielstände müssen weitergehen. Neue Sätze erst
 
 ## Danach: Verbindungen
 **Gebaut in Iteration 112:** Bewley's, O'Donoghue's, Noras siebter Brief und GPO als freiwillige Spuren (TRACES in js/photo.js); jede bringt den nächsten Ausflug näher und kommt im Finale wieder vor. Aufgenommen in 113 und 114.
-**Gebaut in Iteration 114:** Croke Park (Coach Mick, Jacks Medaille), Famine Memorial (Touristin Emily hat Jack getroffen), Jack dreimal kurz in der Stadt, immer eine Tür voraus (SEEN in js/photo.js). Offen: Quiz, Postkarte, Rad/Pony/Luas, Kleeblätter/Geschenke, Finale mit allen, denen man geholfen hat.
+**Gebaut in Iteration 114:** Croke Park (Coach Mick, Jacks Medaille), Famine Memorial (Touristin Emily hat Jack getroffen), Jack dreimal kurz in der Stadt, immer eine Tür voraus (SEEN in js/photo.js). **Gebaut in Iteration 115:** das Finale am Spire mit allen, denen man geholfen hat (Party in js/photo.js). Offen: Quiz, Postkarte, Rad/Pony/Luas, Kleeblätter/Geschenke.
 - GPO, Ha'penny Bridge, Trinity, Stephen's Green: Orte aus dem Notizbuch. Pubs: dort haben sie getanzt, ein Musiker erinnert sich.
 - Trommel und Geige: ihr Lied lernen. Bewley's: Roses alte Schicht. Croke Park: Jack hat gespielt, Trainer hat das Mannschaftsfoto.
 - Nora: ein nie angekommener Brief von Jack. Famine Memorial: Auswanderung. Touristen: haben Jack gesehen.

@@ -129,6 +129,7 @@ export class Sound {
     // places
     { const f = w.festival; this.hold('parade', this.score.nice('garryowen'), f?.near ? near(flat(p, f.head[0], f.head[1]), 14, 60) * 1.1 : 0, f?.head ? { x: f.head[0], z: f.head[1] } : {}); }
     w.crowd.groups.filter(g => g.type === 'busker').forEach((g, i) => this.hold('busker' + i, this.score.nice(g.tune), near(g.lead.far, 13, 52) * 0.9, { x: g.lead.pos[0], z: g.lead.pos[2] }));
+    { const t = w.party, n = t && this.score.nice(t.name); if (n) { this.need(n); this.hold('party', n, 0.5, { x: t.x, z: t.z }); } else if (this.loops.party) this.hold('party', this.loops.party.name, 0); } // the last dance (js/photo.js)
     { const t = w.W.trees[1]; if (t) this.hold('deck', 'deck', near(flat(p, t[0], t[1]), 14, 70) * 0.5, { x: t[0], z: t[1] }); }
     { const [a, b] = [PLACE.templeBarPub, ...(w.W.pubs || []).map(q => [q.pos[0], q.pos[2]])].sort((m, n) => flat(p, m[0], m[1]) - flat(p, n[0], n[1]))[0]; this.hold('pub', 'murmur', near(flat(p, a, b), 15, 45) * 0.6, { x: a, z: b, rate: 1.06, cut: 900 }); }
     this.bellT -= dt; if (this.bellT <= 0) { this.bellT = 9 + (this.strokes = ((this.strokes ?? 0) + 1) % 4 ? 0 : 40) - 5.5; this.play('church', 0.8, { at: PLACE.patricks, end: 190, ref: 45 }); }
