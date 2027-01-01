@@ -91,7 +91,7 @@
   sha256: 20a8255119da60007244923560d6b7b526fd0a190af31a4d79f24d72d7559f3e
   origin: ai # three painted route pictures, same source as start.webp
 - path: assets/voices.json
-  sha256: 33f7fc65cd945cddacc17ee1385fddf38dd765056439eeb019bb14e3d45ae3a7
+  sha256: 26e9ba9b489edfb9e41db375fa46d0506d3f7427cc143a8254f3d6216b2922c7
   origin: ai # index of the recorded voices, made by script
 - path: assets/voices_byrne.bin.json
   sha256: 5cf499b63ca1a8f088428cf4f8f566e29fd381a905dc25a662ac9395d15bac35
@@ -214,7 +214,7 @@
   sha256: 6b946c57b8ccd726db6e4ee5f8f6bde99049b2c48b187736252090badb1f3838
   origin: ai # the usual at the bar, knitting, the verses of Molly Malone (traditional song), tool: ElevenLabs eleven_v4 with voices from its library and, for one guest, the maker's own cloned voice at their wish, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices_howth.bin.json
-  sha256: 4855501427d9cfc631ea788179d2a6c3f58c8b27278ec38ffb92f3cf06898111
+  sha256: f5aa47cfcec8ecd91a0abce1a4a58e06b5245abb6d9ab4821097235018efd361
   origin: ai # the day trip to Howth, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices_glendalough.bin.json
   sha256: 84bc9a245ac16d4e90f7f02b0088b19e780c3a73046c57d649ac5c7be0069450
@@ -241,16 +241,16 @@
   sha256: 7c2152baaa34f26c8f761ca2b05f7424694541ea5fdb2d21584c24ce7db2d3eb
   origin: ai # 34 sounds (rain, city, voices, steps, bells, animals, vehicles, fire, and since 2026-12-28 birds, quay, brook, wind, room, harbour), tool: ElevenLabs eleven_text_to_sound_v3, made for this game on 2026-12-27 and 2026-12-28 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices_photo.bin.json
-  sha256: a7d759b65b34ca222f36ea9c189ae82919548d7b9922a1a304d0754fc10ade36
+  sha256: 34242c5ee2c21cfdcc9e2cd8d236f7d51bcb20405fb99051a3043debc3021123
   origin: ai # the story of the old photo, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-28 and 2027-01-01 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices_hostel.bin.json
   sha256: 4b2b53d72f4f595ea41c836ddc174cf8a6bf403c7cee550ff114594dcdbbae7f
   origin: ai # the hostel, the pubs, the buses and the day trips, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-28 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices_street.bin.json
-  sha256: 73f14549db95eaced57767d8d3018842cf577591722695aa76c00d9c1ceba681
+  sha256: d4347bc1e26f372a2aee43e6aa086058e8e19e88dcd18d11b62710fa206684ea
   origin: ai # people in the street and visitors with questions, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-28 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices_tales.bin.json
-  sha256: d2e4125a1d1044f23e9631000ea05620bcd99ef20d629e73fec5929375268dd7
+  sha256: 2526bf447c88dc1a5a651b135f177a9e63b49e2a264fadb43a6d4e02280728f2
   origin: ai # the side stories with ducks, a pony and a hedgehog, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-28 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices_tales2.bin.json
   sha256: 45da50b5b63c8940526dd1e2dff0a6ad066efc87e498d9cd0a20a79880f30e11

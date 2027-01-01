@@ -15,6 +15,8 @@ const R = Object.fromEntries(REG.map((r, i) => [r, i]));
 export const TOPS = { tee: ['TORSO', 'UARM_P'], jacket: ['TORSO', 'UARM_P', 'UARM_D', 'LARM'], hoodie: ['TORSO', 'UARM_P', 'UARM_D', 'LARM'], coat: ['TORSO', 'UARM_P', 'UARM_D', 'LARM'], hivis: ['TORSO', 'UARM_P', 'UARM_D', 'LARM'], robe: ['TORSO', 'UARM_P', 'UARM_D', 'LARM'], jumper: ['TORSO', 'UARM_P', 'UARM_D', 'LARM'], pullover: ['TORSO', 'UARM_P', 'UARM_D', 'LARM'], peacoat: ['TORSO', 'UARM_P', 'UARM_D', 'LARM'], parka: ['TORSO', 'UARM_P', 'UARM_D', 'LARM'], openhood: ['TORSO', 'UARM_P', 'UARM_D', 'LARM'], long: ['TORSO', 'UARM_P', 'UARM_D', 'LARM'] };
 export const BOTTOMS = { trousers: ['HIPS', 'THIGH_P', 'THIGH_D', 'CALF'], shorts: ['HIPS', 'THIGH_P'], wide: ['HIPS', 'THIGH_P', 'THIGH_D', 'CALF'] };
 // how each jacket is painted (number in the shader) and which meshes it adds
+/** What nobody can see on a person a street away. */
+const SMALL = new Set(['brows', 'laces', 'cuffs', 'earrings', 'brass', 'glasses', 'roundglasses', 'collar', 'lapels', 'trims']);
 const COAT = { jacket: [1, 'tail', 'collar'], hoodie: [2, 'tail', 'hood'], coat: [4, 'coat', 'collar'], hivis: [3, 'tail', 'collar'], robe: [5, 'robe', 'hood'], parka: [6, 'parkatail', 'parkahood'], jumper: [7, 'tail'], pullover: [7, 'tail', 'parkahood'], peacoat: [8, 'parkatail'], openhood: [9, 'tail', 'parkahood'] };
 export const HAIRS = { m: ['parted', 'buzz', 'long', 'buns', 'buzzf', 'none', ...NEWHAIR], f: ['long', 'buns', 'buzzf', 'parted', 'buzz', 'none', ...NEWHAIR] };
 
@@ -41,7 +43,7 @@ export class CharModel {
     const wear = buildOutfits(raw, kind, meta.bones); for (const [name, p] of Object.entries(wear)) this.prims[name] = r.skinMesh(p);
     { const dy = kind === 'm' ? 0 : -0.045, far = skullOf(raw.body, dy); for (const h of HAIRS.m) { const o = raw['hair_' + h]; if (!o) continue; this.prims['hair_' + h] = r.skinMesh(fitHair(o, far, dy, false)); if (h !== 'buns') this.prims['hair_' + h + '_hat'] = r.skinMesh(fitHair(o, far, dy, true)); }
       for (const [name, p] of Object.entries(buildFigures(kind, meta.bones, far, dy, wear.jacket, raw))) this.prims[name] = r.skinMesh(p); } // hair that fits, also under a hat
-    for (const [name, p] of Object.entries(this.prims)) { if (p.count > 900 && !(name + '_lo' in this.prims) && !['cloth', 'eyes', 'brows'].includes(name)) p.far = r.skinMesh(coarse(p.raw, name.endsWith('_lo') ? 0.052 : 0.034)); } for (const p of Object.values(this.prims)) { p.raw = null; if (p.far) p.far.raw = null; }
+    for (const [name, p] of Object.entries(this.prims)) { if (p.count > 900 && !(name + '_lo' in this.prims) && !['cloth', 'eyes', 'brows'].includes(name)) p.far = r.skinMesh(coarse(p.raw, name.endsWith('_lo') ? 0.052 : 0.034)); if (p.count > 900 && !(name + '_lo' in this.prims) && !['cloth', 'eyes', 'brows'].includes(name)) p.tiny = r.skinMesh(coarse(p.raw, name.endsWith('_lo') ? 0.085 : 0.06)); } for (const p of Object.values(this.prims)) { p.raw = null; if (p.far) p.far.raw = null; if (p.tiny) p.tiny.raw = null; }
     { const E = raw.eyes.P, c = [0, 0, 0]; let n = 0; for (let i = 0; i < E.length; i += 3) if (E[i] > 0) { n++; for (let a = 0; a < 3; a++) c[a] += E[i + a]; } this.eyeAt = c.map(v => v / n); } // middle of the left eye
     this.bone = n => meta.bones.indexOf(n); this.arms = { r: ['upperarm_r', 'lowerarm_r', 'hand_r'].map(this.bone), l: ['upperarm_l', 'lowerarm_l', 'hand_l'].map(this.bone) };
     this.nb = meta.bones.length; this.parents = meta.parents;
@@ -231,7 +233,7 @@ export class Character {
     turn([a], sub(Bp, A), sub(E, A), [A]); turn([b, c], sub(Cp, Bp), sub(T, E), [E, T]);
     for (const i of ids) this.skin(i); if (ids === m.legs.r || ids === m.legs.l) this.toes(c, ids);
   }
-  /** lod: false = every detail, true or 1 = without fingers and eyes, 2 = coarse (coarse.js). */
+  /** lod: false = every detail, true or 1 = without fingers and eyes, 2 = coarse (coarse.js), 3 = very coarse and without small things. */
   draw(r, depth, lod = false) {
     const gl = r.gl, m = this.m, pr = depth ? r.progs.dsk : r.progs.sk;
     gl.useProgram(pr.p);
@@ -239,7 +241,7 @@ export class Character {
     gl.uniformMatrix4fv(pr.u.uBones, false, this.bones); gl.uniformMatrix4fv(pr.u.uModel, false, this.model);
     const one = ONES;
     const own = this.own, fo = m.kind === 'm' ? 0 : -0.041; const draw = (name, mode, tex, show) => {
-      let p = m.prims[name]; if (!p) return; if (lod === 2 && p.far) p = p.far; if (pr.u.uFace) { const on = mode < 3 && !this.look.fine; gl.uniform4f(pr.u.uFace, ...(on ? own.face : NOFACE)); gl.uniform4f(pr.u.uMood, on ? own.mood[0] * (m.kind === 'm' ? 1 : 0.7) : 0, name === 'brows' ? own.mood[1] : 0, fo, on ? 1 : 0); gl.uniform4f(pr.u.uEye, ...m.eyeAt, on ? Character.eyes * (own.eye ?? 1) * (m.kind === 'm' ? 1 : 0.72) : 0); gl.uniform2f(pr.u.uMore, on ? this.shut || 0 : 0, on && this.look.wrinkles ? 2 : on && this.look.freckles ? 1 : 0); }
+      let p = m.prims[name]; if (!p || lod === 3 && SMALL.has(name)) return; if (lod === 3 && p.tiny) p = p.tiny; else if (lod >= 2 && p.far) p = p.far; if (pr.u.uFace) { const on = mode < 3 && !this.look.fine; gl.uniform4f(pr.u.uFace, ...(on ? own.face : NOFACE)); gl.uniform4f(pr.u.uMood, on ? own.mood[0] * (m.kind === 'm' ? 1 : 0.7) : 0, name === 'brows' ? own.mood[1] : 0, fo, on ? 1 : 0); gl.uniform4f(pr.u.uEye, ...m.eyeAt, on ? Character.eyes * (own.eye ?? 1) * (m.kind === 'm' ? 1 : 0.72) : 0); gl.uniform2f(pr.u.uMore, on ? this.shut || 0 : 0, on && this.look.wrinkles ? 2 : on && this.look.freckles ? 1 : 0); }
       gl.uniform1fv(pr.u.uShow, show || one);
       if (!depth) { gl.uniform1i(pr.u.uMode, mode); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(pr.u.uTex, 0); }
       gl.bindVertexArray(p.vao); gl.drawElements(gl.TRIANGLES, p.count, p.type, 0);
@@ -249,7 +251,7 @@ export class Character {
       gl.uniform1i(pr.u.uPattern, this.pattern); gl.uniform3fv(pr.u.uPatCol, this.patCol); gl.uniform1f(pr.u.uHighlight, this.highlight); gl.uniform1i(pr.u.uCoat, 0); gl.uniform3fv(pr.u.uShirt, this.shirtCol);
     }
     const lo = lod && m.prims.body_lo ? '_lo' : '';
-    if (!depth && !lo && !this.look.fine && Character.ink > 0) { gl.uniform1f(pr.u.uInk, Character.ink); this.parts(r, false, pr, draw, lo, own); gl.uniform1f(pr.u.uInk, 0); }
+    if (!depth && !lo && !this.look.fine && Character.ink > 0 && !(this.far > 9)) { gl.uniform1f(pr.u.uInk, Character.ink); this.parts(r, false, pr, draw, lo, own); gl.uniform1f(pr.u.uInk, 0); }
     this.parts(r, depth, pr, draw, lo, own);
   }
   /** All the things a person is made of, one after the other. */

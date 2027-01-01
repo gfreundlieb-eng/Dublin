@@ -460,7 +460,7 @@ function updateBike(dt, ix, iy, m, run) {
   const stuck = !grid.canStand(p[0], p[2]), front = (x, z) => grid.walkable(x + Math.sin(player.yaw) * nose, z + Math.cos(player.yaw) * nose), tight = v < 2.5 || !front(p[0], p[2]), parts = Math.max(1, Math.ceil(v * dt / 0.2)), d = v * dt / parts, x0 = p[0], z0 = p[2]; let free = true;
   for (let i = 0; i < parts && v > 0; i++) { free = false; for (const a of [0, 0.3, -0.3, 0.6, -0.6, 0.95, -0.95, 1.3, -1.3]) { const x = p[0] + Math.sin(player.yaw + a) * d * Math.cos(a), z = p[2] + Math.cos(player.yaw + a) * d * Math.cos(a); if ((!stuck && !grid.canStand(x, z)) || (!tight && !front(x, z)) || peopleBlock(x, z)) continue; p[0] = x; p[2] = z; if (a) player.yaw += a * 0.12; free = true; break; } if (!free) break; }
   if (!free) v *= 0.3; move.v = v; move.x = Math.sin(player.yaw) * v; move.z = Math.cos(player.yaw) * v; const way = Math.hypot(p[0] - x0, p[2] - z0); jammed(m > 0.12, way, dt); bikes.roll(way, v, sound); if (!steed) S.biked = (S.biked || 0) + way / LAY.SCALE;
-  const k = Math.min(1, dt * 6), lean = Math.max(-0.3, Math.min(0.3, -angDiff(player.yaw, yaw0) / Math.max(dt, 0.008) * v * (steed ? 0.005 : 0.016))); move.roll += (lean - move.roll) * k; player.tilt = [0, move.roll]; player.footing = null; player.play('sit', 0.15); player.speedMul = 1; p[1] += (grid.smooth(p[0], p[2]) - p[1]) * Math.min(1, dt * 14);
+  const k = Math.min(1, dt * 6), lean = Math.max(-0.3, Math.min(0.3, -angDiff(player.yaw, yaw0) / Math.max(dt, 0.008) * v * (steed ? 0.005 : 0.016))); move.roll += (lean - move.roll) * k; const [y, sink] = steed ? [grid.smooth(p[0], p[2]), 0] : bikes.stand(p[0], p[2], player.yaw); move.nose = (move.nose || 0) + (sink - (move.nose || 0)) * Math.min(1, dt * 22); player.tilt = [steed ? 0 : move.nose, move.roll]; player.footing = null; player.play('sit', 0.15); player.speedMul = 1; p[1] += (y - p[1]) * Math.min(1, dt * (steed ? 14 : 22));
 }
 function getOnBike(i = -1) { put(null); emote = null; boogie = 0; jump.air = false; jump.landT = 0; move.x = move.z = move.v = move.roll = 0; player.look = { ...player.look, prop: null }; player.applyLook(); bikes.mount(player, i); if (i >= 0) { photo.spotted('bike'); cam.yaw = player.yaw + Math.PI; cam.curDist = 0; } bikeButtons(); pass.did('bike'); sound.play('bikebell', 0.5); if (!S.onBike) { S.onBike = 1; save(); toast('🚲 Ride like you walk. RUN = faster, 🔔 = ring the bell. Keep left!', 5000); } }
 /** Onto the back of Duchess; on the way home the arrow then points to Jodie. */
@@ -577,7 +577,7 @@ function render() {
   const pl = frustumPlanes(r.vp); planes = pl;
   const p = player.pos; const lodD = crowd.lodDist, room = inside.room, open = inside.open, walls = room && !open, meshes = room ? room.meshes : W.meshes, solid = room ? room.solid : W.meshes;
   for (const m of meshes) m.off = Math.hypot(Math.max(m.min[0] - cam.pos[0], 0, cam.pos[0] - m.max[0]), Math.max(m.min[2] - cam.pos[2], 0, cam.pos[2] - m.max[2])); hide.on = !room && tune.hide > 0; if (!room) hide.begin(meshes, pl, cam.pos); r.nearTo = tune.detail_far; r.simple = false; const near = [...meshes].sort((a, b) => a.off - b.off); // the nearest first: what they hide costs almost nothing
-  const fixed = room ? room.people.filter(c => c.far <= 75 && inView(c)) : [...tourists, ...cast.filter(onStage), ...talkers, ...quay.figures(), ...lane.figures(), ...photo.party.figures(), ...boat.figures(), ...statues, ...multi.chars, ...(late.on ? late.chase.guards : [])].filter(c => c.far <= 75 && inView(c)); for (const c of fixed) c.lod = c.far > lodD ? (c.far > 24 ? 2 : 1) : false;
+  const fixed = room ? room.people.filter(c => c.far <= 75 && inView(c)) : [...tourists, ...cast.filter(onStage), ...talkers, ...quay.figures(), ...lane.figures(), ...photo.party.figures(), ...boat.figures(), ...statues, ...multi.chars, ...(late.on ? late.chase.guards : [])].filter(c => c.far <= 75 && inView(c)); for (const c of fixed) c.lod = c.far > lodD ? (c.far > crowd.tiny ? 3 : c.far > 19 ? 2 : 1) : false;
   const chars = [...(luas.rider && !luas.rider.boat || late.on && late.chase.car ? [] : [player]), ...fixed, ...(room ? [] : crowd.drawList)]; player.lod = false;
   Character.ink = tune.ink_line; Character.eyes = tune.eye_size; Character.sway = tune.swing; { const g = room?.gust ? room.gust(...player.pos) * tune.wind : 0; Character.breeze = g ? [room.wind[0] * g, room.wind[1] * g, room.t] : null; r.wind = Character.breeze; } Character.loose = [tune.loose_walk, tune.loose_stand];
   r.shadowOn = quality.shadows ? 1 : 0; r.relief = quality.shadows ? tune.relief_strength : 0; r.recess = quality.shadows ? tune.window_depth : 0; r.gloss = quality.shadows ? tune.gloss_strength : 0; r.shadowSoft = quality.shadows ? tune.shadow_softness : 0; const rich = quality.shadows && quality.rich > 1; r.pbr = rich && tune.real_materials > 0; r.folds = quality.shadows ? tune.cloth_folds : 0; r.cobbles = rich ? tune.cobble_depth : 0; r.evening.spark = quality.shadows ? tune.rain_sparkle : 0; r.fogAmount = tune.volume_mist; r.fogFloor = Math.max(0, p[1]); r.aoStrength = rich ? tune.occlusion_strength : 0; r.haze = rich ? tune.light_shafts : 0; r.film = [quality.shadows ? tune.film_look : 0, tune.film_exposure, quality.shadows ? tune.photo_look : 0]; r.dirt = quality.shadows ? (inside.room ? [tune.wear * 0.35, 0] : [tune.wear, 1]) : [0, 0];
@@ -595,14 +595,14 @@ function render() {
     for (const m of solid) if (Math.abs((m.min[0] + m.max[0]) / 2 - p[0]) < 110 && Math.abs((m.min[2] + m.max[2]) / 2 - p[2]) < 110 && boxVisible(lit, m.min, m.max)) r.drawMesh(m);
     if (walls) { inside.pup.draw(r, room); inside.morning.draw(r, room); inside.home.draw(r, room); inside.lounge.draw(r, room); inside.night.draw(r, room); inside.trips.draw(r, room); }
     if (!room) { traffic.draw(r, p, 60); bikes.draw(p, 40, multi.chars); quay.draw(p, 40); luas.draw(r, p, 60); boat.draw(p, 60); } else if (room.docks) bikes.draw(p, 40, room.riders);
-    let n = 0; for (const c of chars) if (c === player || (c.far < 32 && n++ < 14)) c.draw(r, true, c === player || c.far < 8 ? 1 : 2);
+    let n = 0; for (const c of chars) if (c === player || (c.far < 32 && n++ < 14)) c.draw(r, true, c === player || c.far < 8 ? 1 : c.far < 16 ? 2 : 3);
     r.endShadow(); r.simple = false;
   }
   if (r.aoStrength > 0 || r.haze > 0) {
     r.nearTo = tune.detail_far * 0.4; r.beginOcclusion(w, h); r.useStatic(true);
     for (const m of meshes) if (Math.hypot(Math.max(m.min[0] - cam.pos[0], 0, cam.pos[0] - m.max[0]), Math.max(m.min[2] - cam.pos[2], 0, cam.pos[2] - m.max[2])) < AO_FAR && !(m.hid && !room) && boxVisible(pl, m.min, m.max)) r.drawMesh(m);
     if (!room) { traffic.draw(r, cam.pos, AO_FAR); bikes.draw(cam.pos, AO_FAR, multi.chars); quay.draw(cam.pos, AO_FAR); luas.draw(r, cam.pos, AO_FAR); boat.draw(cam.pos, AO_FAR); } else if (room.docks) bikes.draw(cam.pos, AO_FAR, room.riders);
-    for (const c of chars) if (c === player || c.far < AO_FAR) c.draw(r, true, c === player || c.far < 5 ? c.lod : c.far < 9 ? 1 : 2);
+    for (const c of chars) if (c === player || c.far < AO_FAR) c.draw(r, true, c === player || c.far < 7 ? 1 : c.far < 18 ? 2 : 3);
     r.nearTo = tune.detail_far; if (r.aoStrength > 0) { const l = eve.lamps, d = walls && l[3] > 0 ? [l[0] - p[0], l[1] - p[1] - 0.4, l[2] - p[2]] : r.env.sun, q = Math.hypot(...d); r.ao.end(proj, tune.occlusion_radius, [d[0] / q, d[1] / q, d[2] / q, tune.contact_shadows]); }
     if (r.haze > 0) r.shafts.run(proj, quality.far + 120);
   }
@@ -613,7 +613,7 @@ function render() {
   eve.waterOn = 0; if (rich && !walls && tune.water_mirror > 0) { const y = open ? room.level : waterNear(cam.pos); if (y !== null) { eve.waterOn = tune.water_mirror; eve.waterY = y; const reach = y < 0 ? 170 : 110;
     if (eve.due(1, drawn, cam.pos)) eve.mirror(w, h, seen => { r.simple = true; r.useStatic(false); // the river, the bay and the lake show what stands around them
       for (const m of near) if (Math.hypot(Math.max(m.min[0] - cam.pos[0], 0, cam.pos[0] - m.max[0]), Math.max(m.min[2] - cam.pos[2], 0, cam.pos[2] - m.max[2])) < reach && m.max[1] > y && boxVisible(seen, m.min, m.max)) r.drawMesh(m);
-      if (open) room.draw(r, cam.pos, null, true); else { traffic.draw(r, cam.pos, 60); quay.draw(cam.pos, 40); luas.draw(r, cam.pos, 90); boat.draw(cam.pos, 90); ducks.draw(r); animals.draw(r, cam.pos); festival.draw(r, cam.pos); } for (const c of chars) if (c === player || c.far < 26) c.draw(r, false, c === player || c.far < 6 ? 1 : 2); }, true); } }
+      if (open) room.draw(r, cam.pos, null, true); else { traffic.draw(r, cam.pos, 60); quay.draw(cam.pos, 40); luas.draw(r, cam.pos, 90); boat.draw(cam.pos, 90); ducks.draw(r); animals.draw(r, cam.pos); festival.draw(r, cam.pos); } for (const c of chars) if (c === player || c.far < 26) c.draw(r, false, c === player || c.far < 6 ? 1 : c.far < 16 ? 2 : 3); }, true); } }
   r.simple = false; r.beginMain(w, h); r.useStatic(false);
   const far = quality.far + 70;
   for (const m of near) { if (m.hid && !room) continue; const cx = (m.min[0] + m.max[0]) / 2, cz = (m.min[2] + m.max[2]) / 2; if (Math.hypot(cx - cam.pos[0], cz - cam.pos[2]) > far + 45) continue; if (boxVisible(pl, m.min, m.max)) r.drawMesh(m); }
@@ -626,7 +626,7 @@ function render() {
   if (walls && room.panes && rich) { r.panes ||= new Panes(r); r.panes.draw(room.panes, w, h, tune.window_drops, Math.abs(room.ride?.v || 0), r.time); } else if (r.panes?.pic) r.panes.drop();
   const calm = rich && !late.on && inside.night.seat && !walls ? 1 : 0; r.calm = (r.calm || 0) + (calm - (r.calm || 0)) * Math.min(1, (r.lastDt || 0.03) * 0.8); // sitting on a bench the city behind gets soft
   const focus = !rich || tune.lens_blur <= 0 ? null : r.focus ? [...r.focus, proj] : r.calm > 0.02 && calm ? [Math.hypot(cam.pos[0] - p[0], cam.pos[1] - p[1] - 1, cam.pos[2] - p[2]), 0.011 * tune.lens_blur * r.calm, 5, proj] : null;
-  r.bits.draw(); const smear = rich && r.smear.aim(proj, tune.motion_blur * (room ? 0.6 : 1), p, r.lastDt || 0);
+  r.crisp = rich && quality.scale < Math.min(1.45, devicePixelRatio || 1) ? tune.sharpen : 0; r.bits.draw(); const smear = rich && r.smear.aim(proj, tune.motion_blur * (room ? 0.6 : 1), p, r.lastDt || 0);
   r.finish.draw(w, h, smear, rich && dusk && (tune.soft_glow > 0 || tune.dark_edges > 0) ? [tune.soft_glow * (walls ? 0.35 : open ? 0.6 : 0.8), tune.dark_edges * 0.6, room ? 0 : tune.mist_mood] : null, focus);
 }
 

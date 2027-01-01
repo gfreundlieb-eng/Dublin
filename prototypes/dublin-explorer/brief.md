@@ -163,6 +163,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Ausflüge: Jacks Spuren selbst finden; Karte an den Hafen (iteration 116)
 - [x] Quiz, Postkarte, Fahrten, Kleeblätter, Geschenke und Versprechen gehören zur Geschichte von Rose und Jack, alles vertont (iteration 117)
 - [x] Sattel verschwindet unter der Jacke, helle Mauern werden nachts nicht mehr weiß (iteration 118)
+- [x] 119: Gras in der Ferne sauber, Räder am Bordstein, Zurufe vertont, schneller bei beautiful (iteration 119)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

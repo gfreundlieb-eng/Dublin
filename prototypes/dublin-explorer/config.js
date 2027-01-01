@@ -26,7 +26,8 @@ window.CONFIG = {
   bus_night: { value: 0.66, min: 0.1, max: 1, step: 0.05 }, // how bright the bus home is after Mossy has turned down the lights; 1 = as before
   keep_place: { value: 3, min: 1, max: 30, step: 1 }, // seconds between two notes of where one is on a day trip, for the case that the tablet stops the game
   voice_packs: { value: 12, min: 6, max: 60, step: 1 }, // recordings of how many people or places are kept ready at the same time
-  least_sharp: { value: 0.85, min: 0.5, max: 1.5, step: 0.05 }, // Graphics chosen by hand: how soft the picture may get to run smoothly, 1 = one point for each of the screen's own
+  least_sharp: { value: 0.72, min: 0.5, max: 1.5, step: 0.05 }, // Graphics chosen by hand: how soft the picture may get to run smoothly, 1 = one point for each of the screen's own
+  sharpen: { value: 0.7, min: 0, max: 2, step: 0.05 }, // how much the edges are sharpened when the picture has fewer points than the screen; only with Graphics: beautiful
   relief_strength: { value: 1, min: 0, max: 2, step: 0.1 }, // depth of cobbles, bricks and stone; only with Graphics: beautiful
   window_depth: { value: 1, min: 0, max: 2, step: 0.1 }, // how far windows and doors lie behind the wall, 0 = flat; only with Graphics: beautiful
   gloss_strength: { value: 1, min: 0, max: 2, step: 0.1 }, // how much glass, paint and worn stone mirror; only with Graphics: beautiful

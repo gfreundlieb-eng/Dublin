@@ -34,13 +34,13 @@ uniform vec4 uLamp[${LAMPS}]; uniform float uWarmth[${LAMPS}]; uniform vec3 uBou
 uniform float uHome; // in how many of the windows somebody has switched on the light
 const vec3 WARM = vec3(1.0, 0.56, 0.2), EMBER = vec3(1.0, 0.4, 0.09), CLEAR = vec3(0.98, 0.78, 0.56); // the colour of a bulb, of glowing coal, of a new street lamp
 vec3 tint(float k){ return k < 0.0 ? mix(WARM, EMBER, -k) : mix(WARM, CLEAR, k); } // colour temperature: -1 to 1
-vec3 gold(vec3 p){ vec3 s = vec3(0.0); float all = 0.0; for (int i = 0; i < ${LAMPS}; i++) { vec3 d = uLamp[i].xyz - p; float w = uLamp[i].w / (1.0 + dot(d, d)); s += tint(uWarmth[i]) * w; all += w; } return all > 0.0 ? s / all : WARM; }
+vec3 gold(vec3 p){ vec3 s = vec3(0.0); float all = 0.0; for (int i = 0; i < ${LAMPS}; i++) { if (uLamp[i].w <= 0.0) break; vec3 d = uLamp[i].xyz - p; float w = uLamp[i].w / (1.0 + dot(d, d)); s += tint(uWarmth[i]) * w; all += w; } return all > 0.0 ? s / all : WARM; }
 float dice(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 vec3 lampLight(vec3 p, vec3 n, float near){
   vec3 s = vec3(0.0); if (uLampGlow <= 0.0) return vec3(0.0);
   // the floodlights of Croke Park: white light on everything inside the stadium
   vec2 e = abs(p.xz - vec2(${CROKE.c[0]}.0, ${CROKE.c[1]}.0)) - vec2(${CROKE.px + CROKE.walk}.0, ${CROKE.pz + CROKE.walk}.0); float flood = (1.0 - smoothstep(4.0, 22.0, max(e.x, e.y))) * (0.45 + 0.55 * max(0.0, n.y)) * 0.36;
-  for (int i = 0; i < ${LAMPS}; i++) { vec3 d = uLamp[i].xyz - p; float q = dot(d, d); if (q >= 324.0) continue; float f = 1.0 - q / 324.0; f = uLamp[i].w * f * f / (1.0 + q * 0.09); s += tint(uWarmth[i]) * f * (max(0.0, dot(n, d) * inversesqrt(q + 0.01) * 0.75 + 0.25) * near + uBounce * (0.2 - 0.2 * n.y)); } // the second part: what the ground under the lamp throws back
+  for (int i = 0; i < ${LAMPS}; i++) { if (uLamp[i].w <= 0.0) break; vec3 d = uLamp[i].xyz - p; float q = dot(d, d); if (q >= 324.0) continue; float f = 1.0 - q / 324.0; f = uLamp[i].w * f * f / (1.0 + q * 0.09); s += tint(uWarmth[i]) * f * (max(0.0, dot(n, d) * inversesqrt(q + 0.01) * 0.75 + 0.25) * near + uBounce * (0.2 - 0.2 * n.y)); } // the second part: what the ground under the lamp throws back
   return (s * 1.9 + vec3(0.92, 0.97, 1.0) * flood) * uLampGlow;
 }
 // like an eye: up to a point everything is as bright as it is; beyond it the brightness levels off, or pale stone under many lamps turns plain white
@@ -48,14 +48,14 @@ vec3 calm(vec3 c){ if (uLampGlow <= 0.0) return c; float m = max(c.r, max(c.g, c
 // the long golden reflection of each light on something wet
 vec3 lampStreaks(vec3 p, vec3 n, vec3 v, float a2){
   float s = 0.0; if (uLampGlow <= 0.0) return vec3(0.0);
-  for (int i = 0; i < ${LAMPS}; i++) { vec3 d = uLamp[i].xyz - p; float q = dot(d, d); vec3 l = d * inversesqrt(q + 0.01), h = normalize(l + v); float c = max(dot(n, h), 0.001), t = (1.0 - c * c) / (c * c);
+  for (int i = 0; i < ${LAMPS}; i++) { if (uLamp[i].w <= 0.0) break; vec3 d = uLamp[i].xyz - p; float q = dot(d, d); vec3 l = d * inversesqrt(q + 0.01), h = normalize(l + v); float c = max(dot(n, h), 0.001), t = (1.0 - c * c) / (c * c);
     s += uLamp[i].w * exp(-t / a2) * max(0.0, 1.0 - q / 3600.0) * step(0.0, l.y); }
   return gold(p) * (1.25 * s / (s + 0.7)) * uLampGlow;
 }
 // the lit mist around each light between the eye and z metres along dir
 vec3 lampHalos(vec3 eye, vec3 dir, float z){
   vec3 s = vec3(0.0); if (uLampGlow <= 0.0) return vec3(0.0);
-  for (int i = 0; i < ${LAMPS}; i++) { vec3 d = uLamp[i].xyz - eye; float t = clamp(dot(d, dir), 0.0, z); vec3 e = d - dir * t; float q = dot(e, e); s += tint(uWarmth[i]) * uLamp[i].w * 0.035 / (q + 0.09) * max(0.0, 1.0 - q / 9.0) * smoothstep(0.5, 4.0, t); }
+  for (int i = 0; i < ${LAMPS}; i++) { if (uLamp[i].w <= 0.0) break; vec3 d = uLamp[i].xyz - eye; float t = clamp(dot(d, dir), 0.0, z); vec3 e = d - dir * t; float q = dot(e, e); s += tint(uWarmth[i]) * uLamp[i].w * 0.035 / (q + 0.09) * max(0.0, 1.0 - q / 9.0) * smoothstep(0.5, 4.0, t); }
   return s * uLampGlow;
 }
 `;

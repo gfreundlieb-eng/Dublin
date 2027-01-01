@@ -30,13 +30,14 @@ float softShadow(vec3 p, bool sunny){
   if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 || p.z > 1.0) return 1.0;
   float turn = 6.2832 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   float far = uShadowSoft.y, sum = 0.0, hits = 0.0;
-  for (int i = 0; i < 12; i++) { float w = float(i) * 2.39996 + turn, q = float(i) / 11.0; vec2 o = vec2(cos(w), sin(w)) * q * sqrt(q) * far; // close together in the middle, so that thin posts are not missed
+  const mat2 NEXT = mat2(-0.737369, 0.675490, -0.675490, -0.737369); vec2 first = vec2(cos(turn), sin(turn)), dir = first; // each step turns by the golden angle
+  for (int i = 0; i < 12; i++) { float q = float(i) / 11.0; vec2 o = dir * q * sqrt(q) * far; dir = NEXT * dir; // close together in the middle, so that thin posts are not missed
     float z = texture(uShadowZ, p.xy + o).r, here = p.z + dot(slope, o) - 0.0012; if (z < here) { sum += here - z; hits += 1.0; } }
   float s = 1.0;
   if (hits > 11.5) s = 0.0;
   else if (hits > 0.5) {
-    float wide = clamp(sum / hits * uShadowSoft.x, uShadowTexel * 0.8, far); s = 0.0;
-    for (int i = 0; i < 16; i++) { float w = float(i) * 2.39996 + turn; vec2 o = vec2(cos(w), sin(w)) * sqrt((float(i) + 0.5) / 16.0) * wide;
+    float wide = clamp(sum / hits * uShadowSoft.x, uShadowTexel * 0.8, far); s = 0.0; dir = first;
+    for (int i = 0; i < 16; i++) { vec2 o = dir * sqrt((float(i) + 0.5) / 16.0) * wide; dir = NEXT * dir;
       s += texture(uShadow, vec3(p.xy + o, p.z + dot(slope, o) - 0.0012)); }
     s /= 16.0;
   }
@@ -79,6 +80,7 @@ vec3 paint(vec3 col, vec3 base, vec3 n, vec3 wp, float sh, float spec){
   return col + lamps / (1.0 + 0.8 * max(lamps.r, lamps.g));
 }
 vec3 light(vec3 base, vec3 n, vec3 wp, float sh, float spec){
+  if (spec < 0.01) spec = 0.0; // what is dull stays dull: a rounding error must not turn single rows of points into something shiny
   float ndl = max(dot(n, uSun), 0.0);
   float open = openness(); vec3 amb = mix(uGround, uSky * skyCast(n), n.y * 0.5 + 0.5) * open;
   amb += uBounce * (0.5 - 0.5 * n.y) * (0.35 + 0.65 * sh) * max(uSun.y, 0.0) * uSunCol * open; // the lit ground throws its colour back

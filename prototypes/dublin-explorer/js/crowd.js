@@ -49,7 +49,7 @@ export class Crowd {
   constructor({ W, grid, models, randomLook, R }) {
     this.W = W; this.grid = grid; this.models = models; this.randomLook = randomLook; this.R = R; this.R2 = rng(1759); // its own numbers for clothes
     this.paths = []; this.movers = []; this.statics = []; this.groups = []; this.all = [];
-    this.near = []; this.drawList = []; this.bubbles = []; this.greetCool = 3; this.rebalanceT = 0; this.maxDraw = 40; this.lodDist = 15;
+    this.near = []; this.drawList = []; this.bubbles = []; this.greetCool = 3; this.rebalanceT = 0; this.maxDraw = 40; this.lodDist = 15; this.tiny = 34;
     this.tmp = {};
   }
   person(body, extra, style = 'walk') {
@@ -408,6 +408,6 @@ export class Crowd {
     const list = this.drawList; list.length = 0;
     for (const c of this.all) { if (c.far > (c.seen || DRAW_FAR)) continue; if (frustum && !frustum(c)) continue; list.push(c); }
     list.sort((a, b) => a.far - b.far); if (list.length > this.maxDraw) list.length = this.maxDraw;
-    for (const c of list) c.lod = c.far > this.lodDist ? (c.far > 24 ? 2 : 1) : false;
+    for (const c of list) c.lod = c.far > this.lodDist ? (c.far > this.tiny ? 3 : c.far > 19 ? 2 : 1) : false;
   }
 }

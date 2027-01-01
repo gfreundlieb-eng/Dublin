@@ -929,3 +929,9 @@ Checked: Flow tests for quiz, rides, party, pub, trips and card: all ok, no page
 Asked: The saddle pokes through the jacket; some things are overexposed (two photos)
 Changed: Smaller saddle, long coats are pulled up while riding, the rear light sits on the mudguard; the light of many lamps on one wall levels off (lamp_most), so pale stone keeps its joints, a little also inside houses
 Checked: Pictures before and after: five kinds of jacket, pedal positions, side and back; three stops of the Luas in night, rain, dusk and storm; hostel, GPO, Howth, day; bike and way tests
+
+## Iteration 119: Clean grass, wheels on the ground, calls in the street
+
+Asked: The grass in the distance looks odd; can beautiful run faster; the wheel of the bike sinks into the pavement; is really everything spoken?
+Changed: Dull surfaces stay dull (single shiny rows of points in the grass are gone). Faster: people far away, in shadows and in the depth pass have fewer triangles, the soft shadow and the lamps calculate less, the picture may have a little fewer points and is sharpened. Both wheels of the bike follow the ground, it tips at a kerb. 44 short calls (stalls, ducks, Croke Park, bell, pony) have recordings, most with a man's and a woman's voice. Invented: none
+Checked: Software renderer, St Stephen's Green at dusk: 1723 to 1359 ms at the lowest sharpness; not measured on a real tablet. 40 kerbs: wheels at most 1 mm in the ground (before 14 cm at the front). New recordings decoded and with the right voice. Flow tests t152, t163, t147, t143c, t61 as in 118
