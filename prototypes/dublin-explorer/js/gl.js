@@ -162,8 +162,8 @@ void main(){
   base *= uTint.rgb;
   vec3 n = inner ? side : normalize(vN); if (!gl_FrontFacing && !CUT) n = -n;
   float rough = -1.0, lit = 0.0, wet = 0.0;
-  if (uEve.x > 0.0) { // evening: colours a little muted, some windows and all lanterns shine, streets are wet
-    base = mix(vec3(dot(base, vec3(0.3, 0.59, 0.11))), base, 0.86) * 0.92;
+  if (uEve.x > 0.0) { // evening (0 to 1, so that the day turns slowly): colours a little muted, some windows and all lanterns shine, streets are wet
+    base = mix(base, mix(vec3(dot(base, vec3(0.3, 0.59, 0.11))), base, 0.86) * 0.92, uEve.x);
     if (vL == 1.0 && tx.b > 0.6 && tx.b > tx.r * 1.8) lit = step(dice(vec3(floor(vW.xz * 0.22), floor(vW.y * 0.3))), 0.45);
     if (vL == 0.0 && distance(vC.rgb, vec3(1.0, 0.953, 0.769)) < 0.01) lit = 2.0; if (vL == 0.0 && distance(vC.rgb, vec3(1.0, 0.8, 0.502)) < 0.01) lit = 0.8;
     if (vN.y > 0.9 && (abs(vL - 13.0) < 1.5 || vL == 22.0)) wet = uEve.y * (vL == 22.0 ? 0.3 : 1.0) * (vW.y < 9.0 ? 1.0 : 0.0);
@@ -177,9 +177,9 @@ void main(){
   base *= 1.0 - 0.55 * smoothstep(0.25, 0.9, gap); sh *= open; base *= 1.0 - (inner ? 0.35 : 0.22) * smoothstep(0.0, 0.25, deep); // less sky gets in
   vec3 c = CUT && vC.a < 0.01 ? base * 1.15 : light(base, n, vW, sh, inner ? 0.0 : 1.0 - vC.a); // coloured glass inside houses shines by itself
   if (CUT && vC.a >= 0.01) c += leafDeep(base, n, vW, sh) * (1.0 - smoothstep(uFog.x, uFog.y, length(vW - uCam)));
-  if (rough >= 0.0 && uGloss > 0.0 && wet <= 0.0) { vec4 g = mirror(n, rough, sh); float clear = 1.0 - smoothstep(uFog.x, uFog.y, length(vW - uCam)); c = c * (1.0 - g.a * clear) + g.rgb * clear; }
+  if (rough >= 0.0 && uGloss > 0.0 && wet < 0.12) { vec4 g = mirror(n, rough, sh); float clear = (1.0 - max(0.0, wet) / 0.12) * (1.0 - smoothstep(uFog.x, uFog.y, length(vW - uCam))); c = c * (1.0 - g.a * clear) + g.rgb * clear; }
   if (uEve.x > 0.0) { float clear = 1.0 - smoothstep(uFog.x, uFog.y * 1.6, length(vW - uCam)); // light carries farther through the mist
-    c = mix(c, vec3(1.0, 0.66, 0.27) * (0.62 + 0.9 * dot(tx.rgb, vec3(0.3, 0.59, 0.11))) * max(lit, 0.6) * (lit > 1.5 || vL == 1.0 ? 1.0 : roomLight(st)), min(lit, 1.0) * clear * 0.94);
+    c = mix(c, vec3(1.0, 0.66, 0.27) * (0.62 + 0.9 * dot(tx.rgb, vec3(0.3, 0.59, 0.11))) * max(lit, 0.6) * (lit > 1.5 || vL == 1.0 ? 1.0 : roomLight(st)), min(lit, 1.0) * clear * 0.94 * uEve.x);
     if (wet > 0.0) c = wetGround(c, n, wet, clear); }
   o = vec4(film(haze(c, normalize(vW - uCam), 1.0 / gl_FragCoord.w) + (uEve.x > 0.0 && uClipY < -100.0 ? lampHalos(uCam, normalize(vW - uCam), length(vW - uCam)) : vec3(0.0))), edge);
 }`;
@@ -244,7 +244,7 @@ void main(){
       if (uMore.y > 1.5) { vec2 q = vec2(ax - uEye.x, vObj.y - uEye.y); float w = smoothstep(0.012, 0.018, q.x) * smoothstep(0.036, 0.026, q.x) * smoothstep(0.5, 0.95, sin(atan(q.y, q.x) * 11.0 + 1.5)) * smoothstep(0.016, 0.01, abs(q.y)); // laughing lines, lines on the forehead, a red nose
         w += 0.8 * smoothstep(0.05, 0.03, ax) * smoothstep(1.728, 1.734, fy) * smoothstep(1.756, 1.75, fy) * smoothstep(0.75, 0.98, sin(fy * 720.0 + ax * 30.0)); base *= mix(vec3(1.0), vec3(0.72, 0.6, 0.56), min(1.0, w) * 0.75); base = mix(base, base * vec3(1.1, 0.78, 0.74), exp(-pow(ax / 0.014, 2.0) - pow((fy - 1.657) / 0.016, 2.0)) * smoothstep(0.09, 0.11, vObj.z)); }
       else if (uMore.y > 0.0) { vec2 g = vObj.xy * 260.0, id = floor(g); float h = fract(sin(dot(id, vec2(41.3, 289.1))) * 43758.5453), h2 = fract(h * 91.7); vec2 e = fract(g) - 0.5 - (vec2(h, h2) - 0.5) * 0.5; float zone = exp(-pow((ax - 0.034) / 0.022, 2.0) - pow((fy - 1.664) / 0.012, 2.0)); base = mix(base, base * vec3(0.72, 0.5, 0.4), step(1.0 - 0.34 * zone, h2) * smoothstep(0.4, 0.1, length(e)) * 0.62); } } }
-  else if (uMode == 2) { float l = dot(t.rgb, vec3(0.299, 0.587, 0.114)); base = uHair * (0.35 + 0.95 * l) * (uEve.x > 0.0 ? 0.72 : 1.0); spec = 0.08; }
+  else if (uMode == 2) { float l = dot(t.rgb, vec3(0.299, 0.587, 0.114)); base = uHair * (0.35 + 0.95 * l) * (1.0 - 0.28 * uEve.x); spec = 0.08; }
   else if (uMode == 5) { // locks of hair: strands along the lock, lighter where they bend towards the light, dark in between
     if (vR > 0) base = uRegCol[vR]; else { float a = vUV.x * 6.2832, s = 0.5 + 0.5 * sin(a * 5.0 + sin(vUV.y * 5.0) * 0.8), f2 = 0.5 + 0.5 * sin(a * 13.0 + 1.7); float v = 0.62 + 0.34 * s + 0.16 * f2; base = (uHair * 1.12 + 0.012) * v; base += uHair * 0.35 * pow(max(0.0, sin(vUV.y * 3.1416)), 4.0) * s; } spec = 0.12; }
   else {
@@ -283,7 +283,7 @@ void main(){
   vec3 n0 = normalize(vN); if (uMode == 1 && uLampGlow > 0.0) { vec3 q = lampLight(vW, n0, 1.0); base *= mix(vec3(1.0), vec3(0.8, 1.22, 1.75), q.r / (q.r + 0.5) * (1.0 - smoothstep(0.2, 0.55, dot(uSkin, vec3(0.3, 0.59, 0.11))))); } // the eye gets used to a warm lamp: brown skin stays brown and does not turn red
   spec += shine; vec3 n = normalize(vN); if (uMode >= 3 ? dot(n, normalize(uCam - vW)) < -0.25 : !gl_FrontFacing) n = -n; // some folded facets of the clothes turn the other way
   if (uMode == 3 && n.y < -0.3) n = normalize(vec3(n.xz + normalize(uCam - vW).xz * 0.5, -0.3).xzy); // the fold under the arm is not a black hole: light comes back from the body
-  if (uEve.x > 0.0 && uMode >= 3) base = mix(vec3(dot(base, vec3(0.3, 0.59, 0.11))), base, 0.76) * 0.88; // clothes are a little quieter in the evening
+  if (uEve.x > 0.0 && uMode >= 3) base = mix(base, mix(vec3(dot(base, vec3(0.3, 0.59, 0.11))), base, 0.76) * 0.88, uEve.x); // clothes are a little quieter in the evening
   if (uEve.x * uEve.z > 0.0) { float k = min(uEve.z, 1.5); // retro look, off by default: flat facets
     vec3 e = cross(dFdx(vW), dFdy(vW)); float el = length(e); if (el > 0.0) { e /= el; if (dot(e, n) < 0.0) e = -e; n = normalize(mix(n, e, min(1.0, (uMode == 3 ? 0.42 : 0.2) * k))); } }
   n = normalize(n + bulgeY);
@@ -292,7 +292,7 @@ void main(){
   float sh = uShadowOn > 0.5 ? shadowAt(vSh, true) : 1.0;
   vec3 c = light(base, n, vW, 0.35 + 0.65 * sh, spec);
   if (uMode == 1) { float ax = abs(vObj.x), thin = vR == 0 && uMood.w > 0.0 ? max(smoothstep(0.068, 0.082, ax) * smoothstep(0.03, 0.0, vObj.z), 0.5 * smoothstep(0.095, 0.112, vObj.z)) : vR == 0 ? 0.0 : 0.25 * smoothstep(0.7, 0.8, ax); c += skinDeep(base, n, vW, sh, thin) * (1.0 - smoothstep(uFog.x, uFog.y, length(vW - uCam))); }
-  if (uEve.x > 0.0) { vec3 v = normalize(uCam - vW); c += base * vec3(0.34, 0.3, 0.3) * max(0.0, dot(n, v)) + WARM * 0.16 * pow(1.0 - max(0.0, dot(n, v)), 3.0) * step(uClipY, -100.0); } // people stay readable: a little light from the camera, a warm edge
+  if (uEve.x > 0.0) { vec3 v = normalize(uCam - vW); c += uEve.x * (base * vec3(0.34, 0.3, 0.3) * max(0.0, dot(n, v)) + WARM * 0.16 * pow(1.0 - max(0.0, dot(n, v)), 3.0) * step(uClipY, -100.0)); } // people stay readable: a little light from the camera, a warm edge
   if (uMode == 1 || uMode == 5 || uMode == 2) c /= 1.0 + 0.55 * max(0.0, dot(c, vec3(0.3, 0.59, 0.11)) - 0.42); // a face in front of a bright window keeps its features
   c += vec3(1.0, 0.85, 0.3) * uHighlight * (0.5 + 0.5 * (1.0 - abs(dot(n, normalize(uCam - vW)))));
   o = vec4(film(haze(c, normalize(vW - uCam), 1.0 / gl_FragCoord.w) + (uEve.x > 0.0 ? lampHalos(uCam, normalize(vW - uCam), length(vW - uCam)) : vec3(0.0))), 1.0);
@@ -333,7 +333,7 @@ ${DUSK_SKY}
 uniform vec3 uCam;
 // the photograph, and drifting clouds of bent noise in front of it: lit from the side of the sun, darker underneath
 vec3 livingSky(vec3 d, vec3 old){
-  float y = max(d.y, 0.0), dusk = uEve.x; vec3 c = photoSky(d, 0.0); if (dusk > 0.0) { float glare = smoothstep(0.55, 0.95, dot(c, vec3(0.333))); c = mix(c, old * mix(vec3(1.0), vec3(1.02, 0.97, 0.9), glare), 0.4 + 0.6 * glare); } // the painted sunset keeps its gold where the photograph would be white
+  float y = max(d.y, 0.0), dusk = uEve.x; vec3 c = photoSky(d, 0.0); if (dusk > 0.0) { float glare = smoothstep(0.55, 0.95, dot(c, vec3(0.333))); c = mix(c, old * mix(vec3(1.0), vec3(1.02, 0.97, 0.9), glare), (0.4 + 0.6 * glare) * dusk); } // the painted sunset keeps its gold where the photograph would be white
    float t = uTime * 0.006;
   if (uNoise.x > 0.0 && y > 0.0) { vec2 uv = d.xz / (y + 0.14) * vec2(1.1, 1.5); float a = bent(uv + t * 1.6, t * 2.0), b = fbm(uv * 1.0 + t * 1.6 + normalize(uSun.xz) * 0.28 + 1.0);
     float thick = smoothstep(mix(0.68, 0.5, dusk), 0.88, a) * smoothstep(0.02, 0.2, y) * min(1.0, uNoise.x) * mix(0.55, 0.8, dusk), lit = clamp(0.5 + (a - b) * 1.6, 0.0, 1.0);
@@ -352,7 +352,7 @@ vec3 nightSky(vec3 d){
 vec3 streak(vec3 d){ vec3 a = uTrail, s = uMeteor.xyz - a; float k = clamp(dot(d - a, s) / max(dot(s, s), 1e-6), 0.0, 1.0); vec3 e = d - normalize(a + s * k); float w = mix(0.0013, 0.0024, k), q = dot(e, e); return uMeteor.w * (vec3(0.9, 0.95, 1.0) * exp(-q / (w * w)) * k * 1.6 + vec3(0.5, 0.65, 1.0) * exp(-q / (w * w * 14.0)) * k * 0.4 + vec3(1.0, 0.96, 0.85) * exp(-dot(d - uMeteor.xyz, d - uMeteor.xyz) / 0.000018) * 1.4); }
 void main(){
   vec3 d = normalize(vDir);
-  if (uEve.x > 0.0) { vec3 e = duskSky(d); if (uSkySet.x > 0.0) e = mix(e, mix(uFogCol, livingSky(d, e), smoothstep(-0.03, 0.12, d.y)), uSkySet.x); if (uStars > 0.0) e = mix(e, mix(uFogCol, nightSky(d), smoothstep(-0.03, 0.1, d.y)), uStars); if (uMeteor.w > 0.0) e += streak(d); o = vec4(film(haze(e + lampHalos(uCam, d, 200.0), d, 1000.0)), 1.0); return; }
+  vec3 late = vec3(0.0); if (uEve.x > 0.0) { vec3 e = duskSky(d); if (uSkySet.x > 0.0) e = mix(e, mix(uFogCol, livingSky(d, e), smoothstep(-0.03, 0.12, d.y)), uSkySet.x); if (uStars > 0.0) e = mix(e, mix(uFogCol, nightSky(d), smoothstep(-0.03, 0.1, d.y)), uStars); if (uMeteor.w > 0.0) e += streak(d); late = e; if (uEve.x >= 1.0) { o = vec4(film(haze(e + lampHalos(uCam, d, 200.0), d, 1000.0)), 1.0); return; } }
   float y = max(d.y, 0.0);
   vec3 c = mix(uSkyHor, uSkyTop, pow(y, 0.55));
   float s = max(dot(d, uSun), 0.0); c += vec3(1.0, 0.9, 0.7) * (pow(s, 300.0) * 2.0 + pow(s, 8.0) * 0.18);
@@ -364,7 +364,7 @@ void main(){
   }
   if (uSkySet.x > 0.0) c = mix(c, livingSky(d, c), uSkySet.x);
   if (uStars > 0.0) c = mix(c, nightSky(d), uStars);
-  c = mix(uFogCol, c, smoothstep(-0.02, 0.18, d.y));
+  c = mix(uFogCol, c, smoothstep(-0.02, 0.18, d.y)); if (uEve.x > 0.0) c = mix(c, late, uEve.x) + lampHalos(uCam, d, 200.0);
   o = vec4(film(haze(c, d, 1000.0)), 1.0);
 }`;
 
@@ -389,7 +389,7 @@ vec3 bay(vec3 c, float d){
   if (uMirrorSet.x < 0.5 && abs(p.x - 420.0) < 90.0 && abs(p.y - 322.0) < 85.0) { float e = 1e3; vec2 a = LAND[0]; for (int i = 1; i < 12; i++) { vec2 q = LAND[i], ab = q - a, ap = p - a; e = min(e, length(ap - ab * clamp(dot(ap, ab) / dot(ab, ab), 0.0, 1.0))); a = q; }
     float w = 2.2 + 1.6 * sin(uTime * 0.9 + vn(p * 0.2) * 6.0); f = max(f, smoothstep(w, w * 0.25, e) * smoothstep(0.25, 0.6, vn(p * 1.9 + vec2(uTime * 0.5, 0.0))) * 0.85); }
   for (int i = 0; i < 12; i++) { vec4 q = uFoam[i]; if (q.w <= 0.0) continue; float e = length(p - q.xy) / q.z + (vn(p * 3.5 + uTime) - 0.5) * 0.5; f = max(f, q.w * (1.0 - smoothstep(0.75, 1.05, e)) * (0.35 + 0.65 * smoothstep(0.3, 0.85, e)) * smoothstep(0.15, 0.55, vn(p * 5.0 - uTime * 0.7))); }
-  return mix(c, (uEve.x > 0.0 ? vec3(0.62, 0.52, 0.58) : vec3(0.85, 0.9, 0.93)), f);
+  return mix(c, mix(vec3(0.85, 0.9, 0.93), vec3(0.62, 0.52, 0.58), uEve.x), f);
 }
 void main(){
   bool open = uMirrorSet.x < 1.5 && (uMirrorSet.x > 0.5 || vW.x > 360.0); // the open sea: the bay, or a day trip
@@ -412,10 +412,10 @@ void main(){
   float sh = uShadowOn > 0.5 ? shadowAt(vSh, true) : 1.0;
   vec3 c = mix(deep * (0.6 + 0.4 * sh), sky, 0.25 + 0.6 * fr + 0.12 * hold);
   vec3 hh = normalize(v + uSun); c += uSunCol * pow(max(dot(n, hh), 0.0), 120.0) * 1.2 * sh;
-  if (uEve.x > 0.0) c = mix(vec3(0.05, 0.05, 0.09), mix(uFogCol * 1.1, uSkyHor, 0.3 + 0.4 * max(0.0, dot(-v.xz, uSun.xz))), 0.12 + 0.6 * fr); if (uEve.x > 0.0) c = mix(c, sky * vec3(0.92, 0.9, 0.98), hold * (0.38 + 0.5 * fr)); if (uEve.x > 0.0) c = c + lampStreaks(vW, normalize(n * vec3(0.55, 1.0, 0.55)), v, 0.01);
+  vec3 noon = c; if (uEve.x > 0.0) c = mix(vec3(0.05, 0.05, 0.09), mix(uFogCol * 1.1, uSkyHor, 0.3 + 0.4 * max(0.0, dot(-v.xz, uSun.xz))), 0.12 + 0.6 * fr); if (uEve.x > 0.0) c = mix(c, sky * vec3(0.92, 0.9, 0.98), hold * (0.38 + 0.5 * fr)); if (uEve.x > 0.0) c = c + lampStreaks(vW, normalize(n * vec3(0.55, 1.0, 0.55)), v, 0.01); c = mix(noon, c, uEve.x);
   float d = length(vW - uCam);
   if (open) c = bay(c, d);
-  if (lake) c = mix(c, uEve.x > 0.0 ? vec3(0.055, 0.12, 0.15) : vec3(0.13, 0.27, 0.27), (0.62 - 0.3 * fr) * (1.0 - 0.55 * hold)); // blue-green, with trees around it
+  if (lake) c = mix(c, mix(vec3(0.13, 0.27, 0.27), vec3(0.055, 0.12, 0.15), uEve.x), (0.62 - 0.3 * fr) * (1.0 - 0.55 * hold)); // blue-green, with trees around it
   o = vec4(film(haze(mix(c, uFogCol, smoothstep(uFog.x, uFog.y, d)), -v, 1.0 / gl_FragCoord.w)), 1.0);
 }`;
 

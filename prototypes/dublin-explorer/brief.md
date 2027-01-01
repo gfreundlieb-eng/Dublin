@@ -164,6 +164,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Quiz, Postkarte, Fahrten, Kleeblätter, Geschenke und Versprechen gehören zur Geschichte von Rose und Jack, alles vertont (iteration 117)
 - [x] Sattel verschwindet unter der Jacke, helle Mauern werden nachts nicht mehr weiß (iteration 118)
 - [x] 119: Gras in der Ferne sauber, Räder am Bordstein, Zurufe vertont, schneller bei beautiful (iteration 119)
+- [x] Der Tag wandert weich von einer Tageszeit zur nächsten, endet um 23 Uhr, und Radfahren macht hungrig. (iteration 120)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

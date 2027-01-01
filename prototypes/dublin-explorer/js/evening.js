@@ -20,16 +20,15 @@ const LIGHTS = {
   morning: { sun: [0.72, 0.4, 0.57], sunCol: [0.5, 0.45, 0.37], sky: [0.6, 0.64, 0.7], ground: [0.42, 0.42, 0.43], fogCol: [0.63, 0.66, 0.7], fog: [5, 150], skyTop: [0.56, 0.63, 0.73], skyHor: [0.9, 0.82, 0.72] },
   storm: { sun: [-0.7, 0.55, 0.45], sunCol: [0.18, 0.19, 0.22], sky: [0.64, 0.69, 0.79], ground: [0.45, 0.46, 0.5], fogCol: [0.22, 0.25, 0.3], fog: [8, 190], skyTop: [0.12, 0.14, 0.18], skyHor: [0.34, 0.36, 0.4] },
 };
-let light = null;
-/** Another light than the usual evening: a name of LIGHTS, or null. */
-export const setLight = k => { light = LIGHTS[k] || null; };
-const mixed = {}; for (const k in DUSK) mixed[k] = [...DUSK[k]];
-/** The light of the day, or of the evening for on = true; mood = how much soft pink mist. */
-export const envFor = (day, on, mood = 0) => { if (light) return light; if (!on || !mood) return on ? DUSK : day; for (const k in MIST) for (let i = 0; i < MIST[k].length; i++) mixed[k][i] = DUSK[k][i] + (MIST[k][i] - DUSK[k][i]) * mood; return mixed; };
+const soft = {}; for (const k in DUSK) soft[k] = [...DUSK[k]];
+/** The light of a scene: a name of LIGHTS, or else the usual evening; mood = how much soft pink mist. */
+export const lightOf = (name, mood = 0) => { if (LIGHTS[name]) return LIGHTS[name]; if (!mood) return DUSK; for (const k in MIST) for (let i = 0; i < MIST[k].length; i++) soft[k][i] = DUSK[k][i] + (MIST[k][i] - DUSK[k][i]) * mood; return soft; };
+/** The light between two: k = 0 is a, 1 is b. The sun keeps its length. */
+export const mixLight = (a, b, k, out = {}) => { for (const q in DUSK) { const o = out[q] ||= [0, 0, 0].slice(0, DUSK[q].length); for (let i = 0; i < o.length; i++) o[i] = a[q][i] + (b[q][i] - a[q][i]) * k; } const s = out.sun, l = Math.hypot(...s) || 1; for (let i = 0; i < 3; i++) s[i] /= l; return out; };
 
 /** For every shader that draws to the screen. */
 export const EVENING = `
-uniform vec4 uEve; // evening on (0/1), wet ground, PS2 look, time in seconds
+uniform vec4 uEve; // how much evening (0 to 1), wet ground, PS2 look, time in seconds
 uniform vec4 uLamp[${LAMPS}]; uniform float uWarmth[${LAMPS}]; uniform vec3 uBounce; uniform float uLampGlow, uLampMost; // place and strength of the nearest lights; uLampMost: how bright a lit wall may get
 uniform float uHome; // in how many of the windows somebody has switched on the light
 const vec3 WARM = vec3(1.0, 0.56, 0.2), EMBER = vec3(1.0, 0.4, 0.09), CLEAR = vec3(0.98, 0.78, 0.56); // the colour of a bulb, of glowing coal, of a new street lamp
@@ -68,7 +67,7 @@ vec3 duskSky(vec3 d){
   vec2 uv = d.xz / (y + 0.16) * vec2(0.9, 1.7) + uEve.w * vec2(0.006, 0.002);
   float cl = nz(uv) * 0.5 + nz(uv * 2.3 + 7.0) * 0.32 + nz(uv * 5.1) * 0.18, thick = smoothstep(0.42, 0.72, cl), rim = thick * (1.0 - smoothstep(0.55, 0.85, cl));
   c = mix(c, mix(uFogCol * vec3(0.667, 0.638, 0.8), low * 0.55, exp(-y * 5.0)), thick * 0.8) + low * rim * 0.5 * exp(-y * 2.0);
-  if (uSkyTop.b < 0.1) { vec2 s = d.xz / (abs(d.y) + 0.35) * 70.0; vec2 k = floor(s), f = fract(s) - 0.5; float a = dice(vec3(k, 5.0)); c += vec3(0.9, 0.93, 1.0) * step(0.975, a) * smoothstep(0.16, 0.0, length(f - (vec2(fract(a * 91.0), fract(a * 57.0)) - 0.5) * 0.5)) * (1.0 - thick) * smoothstep(0.06, 0.3, d.y) * (0.65 + 0.35 * sin(uEve.w * 2.0 + a * 900.0)); } // stars
+  if (uSkyTop.b < 0.13) { vec2 s = d.xz / (abs(d.y) + 0.35) * 70.0; vec2 k = floor(s), f = fract(s) - 0.5; float a = dice(vec3(k, 5.0)); c += vec3(0.9, 0.93, 1.0) * step(0.975, a) * smoothstep(0.16, 0.0, length(f - (vec2(fract(a * 91.0), fract(a * 57.0)) - 0.5) * 0.5)) * (1.0 - thick) * smoothstep(0.06, 0.3, d.y) * (0.65 + 0.35 * sin(uEve.w * 2.0 + a * 900.0)) * (1.0 - smoothstep(0.08, 0.13, uSkyTop.b)); } // stars come out one after the other
   return mix(uFogCol, c, smoothstep(-0.05, 0.03, d.y));
 }`;
 

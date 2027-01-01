@@ -77,7 +77,14 @@ window.CONFIG = {
   bike_turn: { value: 2.8, min: 0.8, max: 5, step: 0.1 }, // how fast a bike takes a curve
   bike_push: { value: 1.3, min: 0.3, max: 5, step: 0.1 }, // how fast it gets going
   hour_seconds: { value: 85, min: 10, max: 600, step: 5 }, // how long an hour of the day lasts, in seconds of walking about
-  energy_minutes: { value: 20, min: 3, max: 120, step: 1 }, // after so many minutes of walking a rested player is exhausted
+  bed_time: { value: 23, min: 21.5, max: 23.9, step: 0.1 }, // at this hour the day is over: Sophie closes the door and sends a taxi; 23 = eleven o'clock
+  trip_clock: { value: 0.5, min: 0, max: 1, step: 0.1 }, // on a day trip the clock runs so much more slowly
+  sky_change: { value: 85, min: 5, max: 400, step: 5 }, // in so many seconds the light turns from one part of the day to the next
+  sky_quick: { value: 7, min: 0, max: 60, step: 1 }, // the same when some hours go by at once, or a festival begins
+  energy_minutes: { value: 16, min: 3, max: 120, step: 1 }, // after so many minutes of walking a rested player is exhausted
+  energy_rest: { value: 0.5, min: 0, max: 1, step: 0.1 }, // who stands still gets tired so much more slowly
+  energy_bike: { value: 1.5, min: 0.5, max: 4, step: 0.1 }, // a cyclist gets tired and hungry so many times faster than a walker
+  energy_bike_fast: { value: 2, min: 0.5, max: 5, step: 0.1 }, // the same when riding fast
   energy_sprint: { value: 1.4, min: 1, max: 4, step: 0.1 }, // a sprinter gets tired so many times faster
   energy_meal: { value: 50, min: 5, max: 100, step: 5 }, // what a meal gives back, in per cent
   energy_snack: { value: 15, min: 0, max: 100, step: 5 }, // what a snack or a hot drink gives back, in per cent
