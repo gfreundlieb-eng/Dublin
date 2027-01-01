@@ -947,3 +947,9 @@ Checked: Six pairs of scenes in steps: 2 % of the change moves the picture by 1 
 Asked: The first day is shorter, because one arrives at the hostel at about three; the evenings end at ten, as pupils should not be out later.
 Changed: The clock of the first day starts at 3 pm, also in old saves before the backpack is found. Sophie warns at nine and closes the door at ten; it gets dark at eight. A trip that starts late reaches its place by half past six if possible, so that there is time before the last bus. Garda Byrne says Good afternoon, and Con the night porter no longer says it is nearly eleven; six lines recorded anew. Invented: the closing time.
 Checked: The clock and the sky at the start and through the first day; the end of the day in the city, in the hostel and at the Cliffs of Moher; all six recordings found with the right voice; earlier tests as before. The picture shows the light halfway between day and evening.
+
+## Iteration 122: Everybody on the trips speaks, and the zoo is fenced all round
+
+Asked: People in the Phoenix Park (jogger, Garda, Mr. G in the pub) should say their sentences themselves at once; the zoo looks unfinished, one can walk round half of it; it need not be walkable.
+Changed: Recorded everything that was silent in the Phoenix Park, the Hole in the Wall, at the Cliffs of Moher and in Doolin (people, signs, Mr. G and his answers, people chatting), and the chats in Howth and Glendalough; the whole sentence is spoken as soon as the card opens (js/inside.js), no new file, packs comfort, moher, howth, glendalough, mrg. The zoo has one fence all the way round: rails at the front, boards at the sides and behind (js/phoenix.js YARD).
+Checked: t197: every card in eleven places of the trips speaks a recorded sentence in the right voice; nobody can walk inside the zoo. t198: Mr. G in seven pubs, first and second visit. t124, t126. Words of the new recordings read back by a speech recogniser. Not heard by a human ear.

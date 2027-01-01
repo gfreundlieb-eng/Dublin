@@ -91,7 +91,7 @@
   sha256: 20a8255119da60007244923560d6b7b526fd0a190af31a4d79f24d72d7559f3e
   origin: ai # three painted route pictures, same source as start.webp
 - path: assets/voices.json
-  sha256: dde9e7f3d067d532723b2a70f9e8c9729b9a2cc3f218075fb405816a99332613
+  sha256: 9f9f98d92860d2953af3e075893e1901cd810a3aa3ffbc4f608ca16d03afd497
   origin: ai # index of the recorded voices, made by script
 - path: assets/voices_byrne.bin.json
   sha256: 5cf499b63ca1a8f088428cf4f8f566e29fd381a905dc25a662ac9395d15bac35
@@ -205,7 +205,7 @@
   sha256: 905ecf875340939249352557a74d47f51662451ee9cae2e9ef526486234463fd
   origin: ai # festival facts, shamrocks and pub stories, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices_mrg.bin.json
-  sha256: ab1b8b1ed2d6d3eebfd77c2777b4f7062e274346b6ccc55a25956c47549bce33
+  sha256: 53a94b75a1b8f12f4e3c4318a485555f3795da2ff6c556673eb130a50292cd22
   origin: ai # what one guest at the bar says, tool: ElevenLabs eleven_v4 with the voice of the maker of this game, cloned by themselves and used at their wish, made for this game on 2026-12-27, cut and evened out with ffmpeg
 - path: assets/late.bin.json
   sha256: a7cd7b5fecb6f5f7fa869bf0c91f9c70cfe95c31aa4bb632559a7c284f2c8560
@@ -214,16 +214,16 @@
   sha256: 6b946c57b8ccd726db6e4ee5f8f6bde99049b2c48b187736252090badb1f3838
   origin: ai # the usual at the bar, knitting, the verses of Molly Malone (traditional song), tool: ElevenLabs eleven_v4 with voices from its library and, for one guest, the maker's own cloned voice at their wish, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices_howth.bin.json
-  sha256: f5aa47cfcec8ecd91a0abce1a4a58e06b5245abb6d9ab4821097235018efd361
+  sha256: 7e61aa5daddf5094f2e36a0eeebf6e22aa01d0e53e4bf4a0de7542c8774e83c3
   origin: ai # the day trip to Howth, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices_glendalough.bin.json
-  sha256: 84bc9a245ac16d4e90f7f02b0088b19e780c3a73046c57d649ac5c7be0069450
+  sha256: d5335c71dc323a4404d710dfc25da26650f741f9918cd43abc19639db23422da
   origin: ai # the day trip to Glendalough, tool: ElevenLabs eleven_v4 with voices from its library and the user's own voice, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices_comfort.bin.json
-  sha256: 5cbb48790a8538c5c6b38ea3f71d19a278acfabe2292ac679f870b11a3154d59
+  sha256: 483ba672ffccc7a3a33fa43a28f7562f525b556296668288d51274830600169d
   origin: ai # the four comforts of the trip to Glendalough, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices_moher.bin.json
-  sha256: 2afe1c6faf91bba6765df2bbd0bed1f416cecce299e0b8158c0ec6958eaffe57
+  sha256: f2dfd7e72a9dcfb216d64b802cbe7cb8be57f3a64365a032289cd6c1c163e4f3
   origin: ai # the day trip to the Cliffs of Moher, tool: ElevenLabs eleven_v4 with voices from its library, made for this game on 2026-12-27 with the user's account, cut and evened out with ffmpeg
 - path: assets/voices_lounge.bin.json
   sha256: e5c2e6661b774ba6c33282a0cc85ff26df5175690cf0215d1ff61fb56e4ec12c
