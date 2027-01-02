@@ -181,6 +181,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Sitzende Statuen stecken nicht mehr in ihren Bänken (iteration 134)
 - [x] Straße ohne Streifen, Minimap, Icons erst in der Nähe (iteration 135)
 - [x] Spiegelungen in Pfützen statt Streifen (iteration 136)
+- [x] Anzeige oben entschlankt (iteration 137)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

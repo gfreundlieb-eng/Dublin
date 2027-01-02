@@ -1037,3 +1037,9 @@ Checked: Signs in the picture at eight places: from 0.9-3.1 on average to 0-1.1.
 Asked: Without the stripes no reflection was left at all. The golden old picture and the one with puddles both look good.
 Changed: js/evening.js: houses, lights and people are mirrored in the puddles only, clearly and not drawn out into stripes; the rest of the street has a sheen. config.js: street_mirror 1, street_gold 0.28 (a touch of the golden lamp light is back), street_shine 1.8.
 Checked: Pictures at four places and on a phone screen; t116 without fails. The street is drawn a second time for the mirror again, as before 135; speed not measured on a tablet.
+
+## Iteration 137: A slim bar at the top
+
+Asked: Slim down the bar at the top: the map button is no longer needed there, as the small map at the bottom opens it.
+Changed: index.html, js/game.js, js/pad.js, js/passport.js: at the top only sights, points, money or clock, camera and menu are left, in one row. Notebook, map and sound are three large buttons at the head of the menu; the number of tourists stands in the passport. On phones the final tasks are in the menu, too, which then has a golden ring. The buttons of a controller for map and notebook work as before.
+Checked: One row without overlaps on four screen sizes, early and late in the game; notebook, map, sound, final tasks and passport open. t116 without fails. The controller was not tried out.

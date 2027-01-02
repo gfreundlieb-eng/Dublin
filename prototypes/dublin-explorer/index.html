@@ -84,17 +84,18 @@ canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
 
 <!-- HUD -->
 <style>
+@media (max-width:379px){#sRank{display:none}#hud .top{gap:6px}}
 #hud{position:fixed;inset:0;pointer-events:none;z-index:10}
 #hud .top{position:absolute;left:12px;right:12px;top:10px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 .pill{pointer-events:auto;background:#0c241ae0;color:#fff;border-radius:16px;padding:8px 14px;display:flex;gap:14px;align-items:center;font-weight:800}
 .pill .n{font-size:20px}.pill small{display:block;font-size:11px;opacity:.75;font-weight:700;line-height:1}
 .tb{display:flex;gap:8px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end}
 .tb button{min-width:54px;height:54px;border-radius:16px;background:#0c241ae0;color:#fff;font-size:22px;padding:0 12px;font-weight:800;display:flex;align-items:center;gap:6px}
-.tb button span{font-size:14px}
+.tb button span{font-size:14px}.pill [hidden],.tb .away{display:none}.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:4px}.quick button{min-height:66px;border-radius:16px;background:#e3f2ea;color:var(--g);font-weight:800;font-size:15px;line-height:1.3}.quick b{display:block;font-size:25px}
 .tb button.gold{background:var(--gold);color:#2a2005}
 .tb button[disabled]{opacity:.55}
 @media (max-width:899px),(pointer:coarse){#bFull{display:none}}
-#post{position:absolute;left:16px;top:84px;width:min(330px,46vw);background:#fffdf6;border-radius:18px;padding:10px 14px;box-shadow:0 4px 16px #0005;pointer-events:auto;font-size:15px;line-height:1.35;border-top:6px dashed #1f6b3a}#post p{margin:4px 0 8px;font-weight:650;max-height:34vh;overflow:auto}#post.small p{display:none}#post .de{font-size:13px;color:#5b6660}#post>div{display:flex;flex-wrap:wrap;gap:6px}#post button{background:#e9e4d7;border-radius:14px;min-height:40px;padding:6px 11px;font-weight:800;font-size:14px}#post .on{background:var(--gold);color:#2a2005}#post .veil{filter:blur(6px);user-select:none}.shooting #post,.ride #post{display:none}@media (max-width:600px){#post{left:12px;right:12px;width:auto;top:132px}}@media (max-height:420px){#post{top:70px;font-size:13px}}
+#post{position:absolute;left:16px;top:84px;width:min(330px,46vw);background:#fffdf6;border-radius:18px;padding:10px 14px;box-shadow:0 4px 16px #0005;pointer-events:auto;font-size:15px;line-height:1.35;border-top:6px dashed #1f6b3a}#post p{margin:4px 0 8px;font-weight:650;max-height:34vh;overflow:auto}#post.small p{display:none}#post .de{font-size:13px;color:#5b6660}#post>div{display:flex;flex-wrap:wrap;gap:6px}#post button{background:#e9e4d7;border-radius:14px;min-height:40px;padding:6px 11px;font-weight:800;font-size:14px}#post .on{background:var(--gold);color:#2a2005}#post .veil{filter:blur(6px);user-select:none}.shooting #post,.ride #post{display:none}@media (max-width:600px){#post{left:12px;right:12px;width:auto;top:124px}}@media (max-height:420px){#post{top:70px;font-size:13px}}
 #target{position:absolute;left:50%;top:76px;transform:translateX(-50%);background:#fff;border-radius:22px;padding:6px 14px 6px 8px;display:flex;align-items:center;gap:8px;font-weight:800;box-shadow:0 4px 14px #0004;pointer-events:auto;font-size:15px;max-width:calc(100vw - 24px)}#tTxt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#target button,#target .arr{flex:none}#marks{isolation:isolate}
 #target .arr{width:32px;height:32px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;font-size:18px}
 #target button{width:30px;height:30px;border-radius:50%;background:#eee;font-size:15px}
@@ -111,7 +112,7 @@ canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
 #jump:active{background:var(--g2);transform:scale(.95)}
 #ridePr{position:absolute;right:120px;bottom:112px;min-height:54px;padding:0 20px;border-radius:27px;background:#fff;color:var(--g);font-weight:900;font-size:17px;pointer-events:auto;box-shadow:0 4px 14px #0005}
 @media (max-width:600px){.tb{gap:6px}.tb button{min-width:46px;height:48px;padding:0 9px}#bMap span,#bNote span,#bQuiz span{display:none}#bPurse span{font-size:13px}}
-@media (max-width:600px){#ridePr,#goIn{right:16px;bottom:264px}#act{right:16px;bottom:186px}#target{top:138px}body #toast{top:194px}#stats{padding:8px 10px;gap:9px;flex:none}#stats small{font-size:10px}#stats .n{font-size:16px}}
+@media (max-width:600px){#ridePr,#goIn{right:16px;bottom:264px}#act{right:16px;bottom:186px}#onl,#bQuiz{display:none}.tb{flex-wrap:nowrap}.tb:has(#bQuiz:not(.hide)) #bMenu{box-shadow:0 0 0 3px var(--gold)}#target{top:72px}body #toast{top:128px}#stats{padding:7px 10px;gap:9px;flex:none;min-height:48px}#stats small{font-size:10px}#stats .n{font-size:16px}}
 .mp{position:absolute;left:0;top:0;will-change:transform;background:#5e35b1e6;color:#fff;padding:3px 10px;border-radius:10px;font-weight:800;font-size:13px;white-space:nowrap;pointer-events:none;box-shadow:0 2px 6px #0005}
 #onl[hidden]{display:none}
 .bub{position:absolute;left:0;top:0;will-change:transform;background:#fff;color:#16261d;padding:6px 12px;border-radius:14px;font-weight:800;font-size:14px;white-space:nowrap;box-shadow:0 3px 10px #0004;pointer-events:none}
@@ -140,14 +141,14 @@ canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div id="hud" class="hide">
   <div id="marks"></div>
   <div class="top">
-    <div class="pill" id="stats" role="button" tabindex="0" aria-label="Open my passport"><span id="sRank" aria-hidden="true">🧳</span><div><small>Sights</small><span class="n" id="sSights">0/9</span></div><div><small>Tourists</small><span class="n" id="sTour">0/9</span></div><div><small>Points</small><span class="n" id="sPts">0</span></div><div id="onl" hidden><small>Online</small><span class="n" id="sOnl">1</span></div></div>
+    <div class="pill" id="stats" role="button" tabindex="0" aria-label="Open my passport"><span id="sRank" aria-hidden="true">🧳</span><div><small>Sights</small><span class="n" id="sSights">0/9</span></div><div hidden><small>Tourists</small><span class="n" id="sTour">0/9</span></div><div><small>Points</small><span class="n" id="sPts">0</span></div><div id="onl" hidden><small>Online</small><span class="n" id="sOnl">1</span></div></div>
     <div class="tb">
       <button id="bPurse" aria-label="My pocket money">💶<span id="sEur">€25.00</span></button>
-      <button id="bMap" aria-label="Map">🗺️<span>Map</span></button>
-      <button id="bNote" aria-label="Notebook">📒<span>Notes</span></button>
+      <button id="bMap" class="away" aria-label="Map">🗺️<span>Map</span></button>
+      <button id="bNote" class="away" aria-label="Notebook">📒<span>Notes</span></button>
       <button id="bPhoto" aria-label="Take a photo">📷</button>
       <button id="bQuiz" class="gold hide" aria-label="Final tasks">⭐<span>Final tasks</span></button>
-      <button id="bSound" aria-label="Sound on or off" aria-pressed="true">🔊</button>
+      <button id="bSound" class="away" aria-label="Sound on or off" aria-pressed="true">🔊</button>
       <button id="bFull" class="hide" aria-label="Full screen">⛶</button>
       <button id="bMenu" aria-label="Menu">☰</button>
     </div>

@@ -1004,7 +1004,7 @@ function openHelp() {
   openModal(`${head('❓', 'How to play')}<div class="body">
     <p>Read the <b>green boards</b> at the sights. Then use what you know: help the <b>tourists</b>, do the <b>quiz</b> and write a <b>postcard</b>. After that Sophie takes you on <b>day trips</b>.</p>
     <p>💡 Not sure what to do? Look at the sign at the top, or tap <b>☰ → What can I do next?</b></p>
-    ${sec('🕹️ Controls', [CONTROLS(), '🗺️ Map: choose a place, and an arrow shows you the way. 📷 Take photos for your postcard. 🔊 Switch the sound on or off.'], true)}
+    ${sec('🕹️ Controls', [CONTROLS(), '🗺️ Map: tap the small round map, choose a place, and an arrow shows you the way. 📷 Take photos for your postcard. ☰ In the menu you find your notebook, the map and the sound.'], true)}
     ${sec('🎮 With a controller', ['Connect an Xbox or PlayStation controller to your tablet or computer by Bluetooth or cable, then press any button.', '<span id="padNow" role="status"></span>', PAD_HELP, 'You still write names and texts on the tablet or keyboard. Touch the screen and the finger buttons come back.'])}
     ${sec('📖 Learning', [`<b>Sights:</b> There are ${ORDER.length} sights with a green info board. Read the text and answer the quick check.`, '<b>Tourists</b> with a white <b>?</b> ask about something that is written on a board.', `<b>Quiz and postcard:</b> They open when you have found ${tune.final_tasks_sights} sights. The quiz only asks about places where you have been.`, '<b>Words:</b> The green words go into your word list. Practise them in your 📒 notes or on the Luas.', `<b>Level:</b> You are playing <b>${LEVELS[level()].icon} ${LEVELS[level()].name}</b> (${LEVELS[level()].about.toLowerCase()}). You can change it in the ☰ menu.`, '<b>Aa:</b> Tap <b>Aa</b> at the top of a card for larger letters or more space.', '<b>Routes:</b> Is there only one lesson? Take a route with five places, a short quiz and a text (☰ menu).'])}
     ${sec('🚲 Getting around', ['<b>Bikes:</b> Rent one at a station with a green sign. You can get off anywhere.', "<b>Luas:</b> The tram goes from O'Connell Street to St Stephen's Green. Look for the purple signs.", '<b>DART:</b> The green train takes you to the sea.', `<b>Day trips:</b> The poster in the lounge of the hostel shows you where you can go. Howth opens when you have found ${inside.trips.needs('howth')} sights.`, '<b>Phoenix Park:</b> Its gate is at the west end of the north quays, across from Heuston Station. You can always go in, and there are bikes inside, too.'])}
@@ -1013,7 +1013,8 @@ function openHelp() {
     <div class="btnrow"><button class="btn" data-close>OK</button></div></div>`);
 }
 function openMenu(sec) {
-  openModal(`${head('☰', 'Menu')}<div class="body"><div class="btnrow" style="flex-direction:column;align-items:stretch">
+  openModal(`${head('☰', 'Menu')}<div class="body"><div class="quick"><button id="mNote"><b>📒</b>Notebook</button><button id="mMap"><b>🗺️</b>Map</button><button id="mSound" aria-pressed="${sound.on}"><b>${sound.on ? '🔊' : '🔇'}</b>Sound ${sound.on ? 'on' : 'off'}</button></div><div class="btnrow" style="flex-direction:column;align-items:stretch">
+    ${$('bQuiz').classList.contains('hide') ? '' : '<button class="btn" id="mQuiz" style="background:var(--gold);color:#143e36">⭐ Final tasks: quiz and postcard</button>'}
     <button class="btn" id="mTrip">💡 What can I do next?</button>
     <button class="btn" id="mPass">🛂 My passport: rank, badges, tasks of the day</button>
     <button class="btn" id="mLearn">📈 What I have learnt</button>
@@ -1036,6 +1037,7 @@ function openMenu(sec) {
     <button class="btn sec" id="mCredits">ℹ️ About this game</button>
     ${tune.speed_test ? '<button class="btn sec" id="mGauge">⏱️ Speed test (half a minute)</button>' : ''}
     <button class="btn sec" data-close>Back to the game</button></div><p class="small" id="mSpeed">Speed: ${speed ? `${Math.round(speed)} pictures per second · program ${Math.round(busy)} ms · picture ${cv.width} × ${cv.height}` : 'play for a few seconds, then look again'}</p></div>`, c => {
+    c.querySelector('#mQuiz')?.addEventListener('click', openFinal); c.querySelector('#mNote').onclick = openNotebook; c.querySelector('#mMap').onclick = openMap; c.querySelector('#mSound').onclick = () => { $('bSound').click(); openMenu(sec); };
     c.querySelector('#mRoute').onclick = () => { if (dip) { closeModal(); toast('Get out of the water first!'); } else routes.list(); };
     c.querySelector('#mHunt').onclick = () => hunt.open(); c.querySelector('#mLearn').onclick = () => learn.open(); c.querySelector('#mSky').onclick = () => { weather.step(); openMenu('set'); }; c.querySelector('#mFest').onclick = () => { festival.step(); openMenu('more'); };
     c.querySelector('#mSaf').onclick = () => safari.open();

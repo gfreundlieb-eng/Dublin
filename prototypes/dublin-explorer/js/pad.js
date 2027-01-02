@@ -80,13 +80,13 @@ export class Pad {
     if (joy.id === null) { joy.x = l[0]; joy.y = l[1]; if (late.on && late.chase?.car) joy.y = Math.max(-1, Math.min(1, joy.y + (down[LT] ? 1 : 0) - (down[RT] ? 1 : 0))); }
     if (hit[L3]) this.lock = !this.lock; if (!l[0] && !l[1]) this.lock = false; this.run = down[RT] || this.lock;
     // the cross goes through the buttons at the edge of the picture; walking on leaves them
-    const w = this.step(dt, [0, 0], down, hit); if (w) { const list = this.list($('hud')); if (!(this.hud > 0) || !this.cur?.isConnected) this.cur = list.find(e => e.id === 'bMap') || list[0]; else this.move(list, w, null); this.hud = 6; }
+    const w = this.step(dt, [0, 0], down, hit); if (w) { const list = this.list($('hud')); if (!(this.hud > 0) || !this.cur?.isConnected) this.cur = list.find(e => e.id === 'bMenu') || list[0]; else this.move(list, w, null); this.hud = 6; }
     if (this.hud > 0 && ((this.hud -= dt) <= 0 || Math.hypot(...l) > 0.4 || hit[B] || !this.cur?.isConnected || !seen(this.cur))) { this.hud = 0; hit[B] = false; } this.show(this.hud > 0 ? this.cur : null);
     const on = !!shown('offBike') && /off/i.test($('offBike').textContent), act = shown('act'), door = shown('goIn'), bike = shown('offBike'), words = shown('ridePr'), extra = shown('lateX');
     const keys = [[act, 'A'], [door, act ? 'B' : 'A'], [bike, on ? act && door ? 'LB' : 'B' : act || door ? 'LB' : 'A'], [words, act || door ? 'LB' : 'A'], [extra, act || door ? 'LB' : 'A']]; this.label(true, keys);
     const go = k => { const e = keys.find(q => q[0] && q[1] === k)?.[0]; if (e) e.click(); return !!e; };
     if (hit[A]) { if (this.hud > 0) { const e = this.cur; this.press(e); if (e.id === 'emo') this.cur = this.list($('emos'))[0] || e; else this.hud = 0; } else go('A'); }
-    if (hit[B]) go('B'); if (hit[LB] && !go('LB')) shown('bPhoto')?.click(); if (hit[X]) ui.jump(); if (hit[Y]) shown('bMap')?.click(); if (hit[VIEW]) shown('bNote')?.click(); if (hit[MENU]) shown('bMenu')?.click();
+    if (hit[B]) go('B'); if (hit[LB] && !go('LB')) shown('bPhoto')?.click(); if (hit[X]) ui.jump(); if (hit[Y] && shown('bMenu')) $('bMap').click(); if (hit[VIEW] && shown('bMenu')) $('bNote').click(); if (hit[MENU]) shown('bMenu')?.click();
     if (hit[RB] && shown('emo')) { $('emo').click(); const e = this.list($('emos'))[0]; if (e) { this.cur = e; this.hud = 6; } } if (hit[R3]) cam.dist = cam.dist < 4 ? 5.6 : cam.dist < 7 ? 9 : 3;
   }
   /** Which button does what is written on the buttons. */

@@ -13,7 +13,7 @@ import { Chase, CARNAMES } from './chase.js';
 import { split, Brawl, sober, wall } from './lategames.js';
 import * as vault from './vault.js';
 
-const CSS = `.late .top .pill,.late #bPurse,.late #bMap,.late #bNote,.late #bQuiz,.late #bMenu,.late #emo,.late #emos,.late #hunt,.late #post,.late #cheer,.late #ridePr{display:none!important}.late .top{justify-content:flex-end}
+const CSS = `.late .top .pill,.late #bPurse,.late #bMap,.late #bNote,.late #bQuiz,.late #bMenu,.late #emo,.late #emos,.late #hunt,.late #post,.late #cheer,.late #ridePr{display:none!important}.late .top{justify-content:flex-end}.late #bSound{display:flex}
 #late{position:absolute;inset:0;pointer-events:none}#late button{pointer-events:auto}#lateP{position:absolute;left:12px;top:10px;background:#0a1712e8;border:1px solid #ffffff47;border-radius:18px;color:#fff;padding:8px 14px;text-align:left;font-weight:900;display:grid;gap:2px;font-size:17px}#lateP .w{letter-spacing:2px;font-size:20px}#lateP .w i{font-style:normal;filter:grayscale(1);opacity:.35}#lateP .w i.on{filter:none;opacity:1}#lateP small{opacity:.8;font-size:12px}
 #lateX{position:absolute;right:120px;bottom:186px;min-height:50px;padding:0 18px;border-radius:25px;background:#b3262e;color:#fff;font-weight:900;font-size:16px;box-shadow:0 4px 14px #0005}#lateH{position:absolute;right:12px;top:70px;min-height:44px;padding:0 14px;border-radius:22px;background:#0a1712e8;color:#fff;font-weight:800;font-size:14px}
 .late.fight #joy,.late.fight #run,.late.fight #jump,.late.fight #act,.late.fight #goIn,.late.fight #target,.late.fight #lateX,.late.drive #goIn{display:none!important}.late.chased #lateP{box-shadow:0 0 0 3px #2f6bd8;animation:lateB .7s infinite}@keyframes lateB{50%{box-shadow:0 0 0 3px #c62828}}
