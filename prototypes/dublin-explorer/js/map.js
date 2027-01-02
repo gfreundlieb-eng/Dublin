@@ -72,3 +72,20 @@ export class CityMap {
   /** 0 = most important. */
   rank(i) { return i === this.sel ? 0 : i.target ? 1 : i.first ? 2 : i.group === 'sights' ? 3 : i.group === 'pubs' || i.group === 'places' ? 4 : 5; }
 }
+
+/** The small round map at the bottom: the player in the middle, the way the camera looks is up. */
+export class MiniMap {
+  /** o: image as in CityMap, reach() = metres from the middle to the rim. */
+  constructor(cv, o) { this.cv = cv; this.o = o; this.s = 0; this.last = ''; new ResizeObserver(() => { const s = cv.clientWidth, d = Math.min(2, devicePixelRatio || 1); if (s && s !== this.s) { this.s = s; cv.width = cv.height = Math.round(s * d); this.d = d; this.last = ''; } }).observe(cv); }
+  /** me { x, z, yaw }, yaw of the camera, items as in CityMap, aim = [x, z] of the destination or null. */
+  draw(me, yaw, items, aim) {
+    const now = [me.x.toFixed(1), me.z.toFixed(1), me.yaw.toFixed(2), yaw.toFixed(2), items.length, items.stamp, aim].join(); if (!this.s || now === this.last) return; this.last = now;
+    const g = this.cv.getContext('2d'), R = this.s / 2, k = R / this.o.reach(), M = this.o.image, c = Math.cos(yaw), s = Math.sin(yaw), at = (x, z) => { const a = (x - me.x) * k, b = (z - me.z) * k; return [a * c - b * s, a * s + b * c]; };
+    g.setTransform(this.d, 0, 0, this.d, R * this.d, R * this.d); g.save(); g.beginPath(); g.arc(0, 0, R, 0, 7); g.clip(); g.fillStyle = '#cdc0a8'; g.fillRect(-R, -R, R * 2, R * 2);
+    g.save(); g.rotate(yaw); g.scale(k, k); g.translate(-me.x, -me.z); g.drawImage(M.c, M.x0, M.z0, M.nx * M.sx, M.nz * M.sx); g.restore();
+    const dot = (x, y, r, col, sign, ink, rim = '#fff') => { g.beginPath(); g.arc(x, y, r + 1.3, 0, 7); g.fillStyle = rim; g.fill(); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = col; g.fill(); if (sign) { g.fillStyle = ink || '#fff'; g.font = `900 ${Math.round(r * 1.5)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sign, x, y + 0.5); } };
+    for (const i of items) { if (i.target || i.group === 'shops') continue; const [x, y] = at(i.x, i.z); if (x * x + y * y > (R + 8) * (R + 8)) continue; if (i.done) dot(x, y, 2.4, i.col); else dot(x, y, i.group === 'sights' ? 6 : 4.8, i.col, i.sign, i.ink); }
+    if (aim) { let [x, y] = at(...aim); const l = Math.hypot(x, y), m = R - 9; if (l > m) { x *= m / l; y *= m / l; } dot(x, y, 6, '#c62828', '!'); } // far away: on the rim, in the right direction
+    g.rotate(yaw - me.yaw + Math.PI); g.beginPath(); g.moveTo(0, -9); g.lineTo(6, 7); g.lineTo(0, 4); g.lineTo(-6, 7); g.closePath(); g.fillStyle = '#c62828'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.8; g.stroke(); g.restore();
+  }
+}

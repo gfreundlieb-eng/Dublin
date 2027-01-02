@@ -29,6 +29,10 @@ window.CONFIG = {
   speed_test: { value: 0, min: 0, max: 1, step: 1 }, // 1 = the menu offers a speed test that shows what each part of the picture costs on this device; only for the test version
   least_sharp: { value: 0.72, min: 0.5, max: 1.5, step: 0.05 }, // Graphics chosen by hand: how soft the picture may get to run smoothly, 1 = one point for each of the screen's own
   sharpen: { value: 0.7, min: 0, max: 2, step: 0.05 }, // how much the edges are sharpened when the picture has fewer points than the screen; only with Graphics: beautiful
+  minimap: { value: 60, min: 0, max: 200, step: 5 }, // the small round map: metres from the player to its rim, 0 = no small map
+  sign_near: { value: 16, min: 5, max: 80, step: 1 }, // metres from which on the signs over places and people come up; their names at 0.6 of it
+  sign_goal: { value: 110, min: 20, max: 250, step: 10 }, // the same for the destination and the mission
+  sign_most: { value: 5, min: 1, max: 30, step: 1 }, // how many signs there are at once in the street, the nearest first
   relief_strength: { value: 1, min: 0, max: 2, step: 0.1 }, // depth of cobbles, bricks and stone; only with Graphics: beautiful
   window_depth: { value: 1, min: 0, max: 2, step: 0.1 }, // how far windows and doors lie behind the wall, 0 = flat; only with Graphics: beautiful
   gloss_strength: { value: 1, min: 0, max: 2, step: 0.1 }, // how much glass, paint and worn stone mirror; only with Graphics: beautiful
@@ -67,6 +71,8 @@ window.CONFIG = {
   colour_grade: { value: 1, min: 0, max: 1.5, step: 0.1 }, // colours of shadows and lights as in a film, each place with its own mood, 0 = off; only with Graphics: beautiful
   evening: { value: 1, min: 0, max: 1, step: 1 }, // 1 = rainy evening, 0 = the sunny day as before
   rain: { value: 1, min: 0, max: 3, step: 0.1 }, // how much rain falls in the evening
+  street_mirror: { value: 0, min: 0, max: 1, step: 0.05 }, // how clearly houses and windows stand in the wet street, 1 = like a looking glass (long stripes under every window), 0 = only a sheen, and the street need not be drawn twice; read once at the start
+  street_shine: { value: 2.2, min: 0, max: 5, step: 0.1 }, // how much the light under a lamp shines on the wet street; read once at the start
   wet_ground: { value: 1, min: 0, max: 1.5, step: 0.1 }, // how much streets and pavements mirror in the evening
   lamp_glow: { value: 1, min: 0, max: 2, step: 0.1 }, // brightness of street lamps and shop windows on their surroundings
   lamp_most: { value: 1, min: 0.3, max: 9, step: 0.05 }, // evening: how bright the lamps can make a pale wall or the ground (a little more inside houses); 9 = no limit

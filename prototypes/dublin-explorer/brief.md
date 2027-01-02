@@ -179,6 +179,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Nuala steht frei neben Molly Malone (iteration 132)
 - [x] Richtiges Winken; Wettermeldung erst, wenn es wirklich trocken ist (iteration 133)
 - [x] Sitzende Statuen stecken nicht mehr in ihren Bänken (iteration 134)
+- [x] Straße ohne Streifen, Minimap, Icons erst in der Nähe (iteration 135)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

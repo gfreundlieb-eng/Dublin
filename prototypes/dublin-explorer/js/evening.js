@@ -43,7 +43,7 @@ vec3 lampLight(vec3 p, vec3 n, float near){
 }
 // like an eye: up to a point everything is as bright as it is; beyond it the brightness levels off, or pale stone under many lamps turns plain white
 vec3 calm(vec3 c){ if (uLampGlow <= 0.0) return c; float m = max(c.r, max(c.g, c.b)), k = uLampMost * 0.6, r = uLampMost - k; return m > k ? c * (k + r * (1.0 - exp((k - m) / r))) / m : c; }
-// the long golden reflection of each light on something wet
+// the long golden reflection of each light on the river
 vec3 lampStreaks(vec3 p, vec3 n, vec3 v, float a2){
   float s = 0.0, all = 0.0, nv = dot(n, v); vec3 gold = vec3(0.0); if (uLampGlow <= 0.0) return vec3(0.0); // gold: the colour of the lights, the nearest count most
   for (int i = 0; i < ${LAMPS}; i++) { if (uLamp[i].w <= 0.0) break; vec3 d = uLamp[i].xyz - p; float q = dot(d, d), near = 1.0 / (1.0 + q); gold += uLampCol[i] * near; all += uLamp[i].w * near; if (q >= 3600.0 || d.y < 0.0) continue; float k = inversesqrt(q + 0.01), nh = dot(n, d) * k + nv; if (nh <= 0.0) continue;
@@ -82,13 +82,15 @@ vec3 wetGround(vec3 c, vec3 n, float wet, float clear){
   float deep = uNoise.x > 0.0 ? puddle(vW.xz) * min(1.0, uNoise.x) * smoothstep(0.8, 0.97, n.y + 0.15) : 0.0; up = normalize(mix(up, vec3(0.0, 1.0, 0.0), deep * 0.85)); // and quite flat in a puddle
   up = normalize(up + vec3(e.x, 0.0, e.y) / max(len, 0.02) * ring * 0.35);
   float f = 0.06 + 0.94 * pow(1.0 - max(dot(up, v), 0.0), 4.0), pool = uNoise.x > 0.0 ? 0.62 + 0.45 * deep : smoothstep(0.35, 0.7, dice2(vW.xz * 0.35)) * 0.5 + 0.5; c *= 1.0 - 0.3 * deep;
+  float gold = max(0.0, c.r - 1.12 * c.b) * (0.7 + 0.6 * pool); // where a lamp already lights the ground, the wet makes it shine: soft round pools of light
   vec3 seen = uFogCol * 1.25; float more = max(0.0, uMirrorSet - 1.0);
   if (uMirrorSet > 0.5) { vec4 m = uMirrorVP * vec4(vW, 1.0); vec2 at = m.xy / m.w * 0.5 + 0.5; float j = dice(vec3(gl_FragCoord.xy, 1.0)) - 0.5; seen = vec3(0.0);
     for (int i = 0; i < 4; i++) seen += texture(uMirror, at + up.xz * 0.07 * vec2(1.0, 1.4 + 0.5 * more) + vec2(0.0, (float(i) - 1.5 + j) * 0.016 * (1.0 + 0.9 * more))).rgb * 0.25;
     seen = mix(uFogCol * 1.25, seen, 1.0 - smoothstep(0.35, 0.9, abs(vW.y - 0.06))); } // on a bridge the mirror lies too low
   float cover = clamp(wet * pool * (0.22 + 0.3 * deep + 1.0 * f) * (1.0 + 0.45 * more), 0.0, 0.9);
-  c = mix(c, seen, cover * clear);
-  return c + lampStreaks(vW, normalize(mix(n, vec3(0.0, 1.0, 0.0), 0.45)), v, 0.03) * wet * pool * clear * 0.7;
+  const float CALM = ${Number(window.CONFIG.street_mirror.value).toFixed(3)}; c = mix(c, mix(uFogCol * 1.25, seen, CALM), cover * clear * (0.72 + 0.28 * CALM)); // a wet sheen instead of a looking glass
+  c += vec3(1.0, 0.62, 0.28) * gold * ${Number(window.CONFIG.street_shine.value).toFixed(3)} * wet * clear;
+  return c; // no lampStreaks here: on streets the long golden stripes looked wrong; the river keeps them
 }`;
 
 const RAIN_VS = `#version 300 es

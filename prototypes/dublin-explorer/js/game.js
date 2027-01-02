@@ -46,7 +46,7 @@ import { Rescue, gauge } from './rescue.js';
 import { Inside } from './inside.js';
 import { ROOMS } from './roomlore.js';
 import { MISSION, DUBLIN } from './story.js';
-import { CityMap, GROUPS } from './map.js';
+import { CityMap, MiniMap, GROUPS } from './map.js';
 import { Words } from './words.js';
 import { Passport, RANKS } from './passport.js';
 import { Clovers, FACTS } from './clovers.js';
@@ -367,7 +367,7 @@ function frame(now) {
     const t1 = performance.now(); if (!still) render(); const t2 = performance.now(); parts[0] += (t1 - began - parts[0]) * 0.05; parts[1] += (t2 - t1 - parts[1]) * 0.05;
     if (capture) { const f = capture; capture = false; if (typeof f === 'function') f(groupPhoto()); else finishPhoto(); }
     if (mode === 'game') { rescue.settle(!$('modal').classList.contains('hide')); rescue.tick(real); }
-    if (mode === 'game') { updateMarkers(); updateAction(); updateTarget(); }
+    if (mode === 'game') { updateMarkers(); updateAction(); aim = null; updateTarget(); updateMini(now); }
     // adaptive quality
     busy += (performance.now() - began - busy) * 0.05;
     frames++; fpsAcc += real; fpsN++; fpsCheck += real;
@@ -609,7 +609,7 @@ function render() {
   Character.ink = tune.ink_line; Character.eyes = tune.eye_size; Character.sway = tune.swing; { const g = room?.gust ? room.gust(...player.pos) * tune.wind : 0; Character.breeze = g ? [room.wind[0] * g, room.wind[1] * g, room.t] : null; r.wind = Character.breeze; } Character.loose = [tune.loose_walk, tune.loose_stand];
   r.shadowOn = quality.shadows ? 1 : 0; r.relief = quality.shadows ? tune.relief_strength : 0; r.recess = quality.shadows ? tune.window_depth : 0; r.gloss = quality.shadows ? tune.gloss_strength : 0; r.shadowSoft = quality.shadows ? tune.shadow_softness : 0; const rich = quality.shadows && quality.rich > 1; r.pbr = rich && tune.real_materials > 0; r.folds = quality.shadows ? tune.cloth_folds : 0; r.cobbles = rich ? tune.cobble_depth : 0; r.evening.spark = quality.shadows ? tune.rain_sparkle : 0; r.fogAmount = tune.volume_mist; r.fogFloor = Math.max(0, p[1]); r.aoStrength = rich ? tune.occlusion_strength : 0; r.haze = rich ? tune.light_shafts : 0; r.film = [quality.shadows ? tune.film_look : 0, tune.film_exposure, quality.shadows ? tune.photo_look : 0]; r.dirt = quality.shadows ? (inside.room ? [tune.wear * 0.35, 0] : [tune.wear, 1]) : [0, 0];
   const eve = r.evening, amt = tune.evening, dusk = amt > 0, sky = weather.photo; r.env = window.CONFIG.evening.value > 0 ? weather.env : dayEnv; eve.mood = tune.mist_mood;
-  eve.bounce = [walls ? [0.42, 0.4, 0.36] : open || inPark(cam.pos[0], cam.pos[2]) ? [0.42, 0.52, 0.24] : [0.5, 0.47, 0.46]][0].map(v => v * tune.bounce_light); eve.home = weather.home; eve.set = dusk ? [amt, tune.wet_ground, tune.ps2_look, 0] : [0, 0, 0, 0]; eve.glow = dusk ? tune.lamp_glow : 0; eve.most = tune.lamp_most * (walls ? 1.3 : 1 / Math.max(0.1, amt)); eve.mirrorOn = dusk && rich && tune.wet_ground > 0;
+  eve.bounce = [walls ? [0.42, 0.4, 0.36] : open || inPark(cam.pos[0], cam.pos[2]) ? [0.42, 0.52, 0.24] : [0.5, 0.47, 0.46]][0].map(v => v * tune.bounce_light); eve.home = weather.home; eve.set = dusk ? [amt, tune.wet_ground, tune.ps2_look, 0] : [0, 0, 0, 0]; eve.glow = dusk ? tune.lamp_glow : 0; eve.most = tune.lamp_most * (walls ? 1.3 : 1 / Math.max(0.1, amt)); eve.mirrorOn = dusk && rich && tune.wet_ground > 0 && tune.street_mirror > 0;
   Character.rain = dusk && tune.rain > 0 && !room; if (open) eve.mirrorOn &&= !room.lake && (room.wet ? room.wet(cam.pos[0], cam.pos[2]) : cam.pos[2] < 30 && cam.pos[0] < 32); // the harbour is wet, the cliffs are not
   r.openSea = open ? room.lake ? 2 : 1 : 0; if (open) { r.env = amt >= 1 ? room.env : dusk ? mixLight(room.day, room.env, amt, turning) : room.day; sky.sun = (sky.dusk ? room.env : room.day).sun; r.env.fog[1] = quality.far > 300 ? 640 : quality.far + 60; if (r.foam && room.foam) r.foam.set(room.foam); r.haze *= 0.35; if (dusk) { r.film[1] *= 1 + 0.25 * amt; eve.pick(room.lights, cam.pos[0] - Math.sin(cam.yaw) * 9, cam.pos[2] - Math.cos(cam.yaw) * 9); } } else
   if (room) { r.env = room.env; eve.home = 0.4; eve.set = [1, 0, tune.ps2_look, 0]; eve.glow = room.glow * tune.room_light; eve.mirrorOn = false; r.film[1] *= 1.2; r.haze = 0; eve.pick(room.lights, p[0] - Math.sin(cam.yaw) * 3, p[2] - Math.cos(cam.yaw) * 3); } else
@@ -662,6 +662,15 @@ const markEls = new Map();
 function project(x, y, z) { const v = r.vp; const cw = v[3] * x + v[7] * y + v[11] * z + v[15]; if (cw <= 0.1) return null;
   const nx = (v[0] * x + v[4] * y + v[8] * z + v[12]) / cw, ny = (v[1] * x + v[5] * y + v[9] * z + v[13]) / cw; if (Math.abs(nx) > 1.15 || Math.abs(ny) > 1.2) return null;
   return [(nx * 0.5 + 0.5) * innerWidth, (1 - (ny * 0.5 + 0.5)) * innerHeight]; }
+/** Signs in the street only come up close by; further away a place stands on the small map. The destination and the mission show from afar. */
+function signNear(w) { if (w.cls.includes('go') || lastAim && Math.hypot(w.x - lastAim[0], w.z - lastAim[1]) < 4) return w.d < tune.sign_goal; const on = markEls.has(w.key); if (w.d > tune.sign_near * 0.6) w.label = ''; return w.d < tune.sign_near * (on ? 1.15 : 1); }
+let aim = null, lastAim = null, mini = null, miniAt = 0, miniList = [], miniNew = 0; // aim: where the arrow points to
+function updateMini(now) {
+  lastAim = aim; const el = $('mini'), off = !!inside.room || late.on || !tune.minimap; if (el._off !== off) el.classList.toggle('hide', el._off = off); if (off || now - miniAt < 60) return; miniAt = now;
+  if (!mini) { mini = new MiniMap(el.firstElementChild, { image: mapImg, reach: () => tune.minimap }); el.onclick = openMap; }
+  if (now > miniNew) { miniNew = now + 2000; miniList = mapItems(); miniList.stamp = now; }
+  mini.draw({ x: player.pos[0], z: player.pos[2], yaw: player.yaw }, cam.yaw, miniList, aim);
+}
 function updateMarkers() {
   const box = $('marks'); const want = [];
   if (late.on) { want.push(...late.marks()); for (const b of inside.room ? [] : crowd.bubbles) want.push({ key: 'b' + b.ch.uid, x: b.ch.pos[0], y: b.ch.pos[1] + 2.05 * (b.ch.scale || 1), z: b.ch.pos[2], cls: 'bub', text: b.text, d: b.ch.far }); }
@@ -686,8 +695,8 @@ function updateMarkers() {
   if (match.near) want.push({ key: 'score', x: W.score[0], y: W.score[1], z: W.score[2], cls: 'mp', text: match.text, d: 60 });
   for (const b of photo.party.on ? photo.party.bubbles() : crowd.bubbles) want.push({ key: 'b' + b.ch.uid, x: b.ch.pos[0], y: b.ch.pos[1] + 2.05 * (b.ch.scale || 1), z: b.ch.pos[2], cls: 'bub', text: b.text, d: b.ch.far });
   }
-  const seen = new Set();
-  for (const w of want) { const pt = project(w.x, w.y, w.z); if (!pt) continue; seen.add(w.key);
+  const seen = new Set(), city = !inside.room && !late.on; let free = tune.sign_most; if (city) want.sort((a, b) => a.d - b.d);
+  for (const w of want) { if (city && w.icon && !signNear(w) || city && w.icon && !w.cls.includes('go') && free-- <= 0) continue; const pt = project(w.x, w.y, w.z); if (!pt) continue; seen.add(w.key);
     let el = markEls.get(w.key); if (!el) { el = document.createElement('div'); box.appendChild(el); markEls.set(w.key, el); }
     const html = w.cls === 'bub' || w.cls === 'mp' ? esc(w.text) : `<b><em>${w.icon}</em></b>${esc(w.label)}`; if (el._h !== html) { el.innerHTML = html; el._h = html; } if (el._c !== w.cls) el.className = el._c = w.cls;
     const to = `translate(${Math.round(pt[0] * 2) / 2}px,${Math.round(pt[1] * 2) / 2}px) translate(-50%,-100%)`, far = w.d > 150 ? 0.6 : 1, z = Math.round(1000 - w.d); // only moved, so that the browser need not lay out and paint the signs anew for every picture
@@ -739,7 +748,7 @@ function updateTarget() {
   const goal = S.target === 'mission' ? missionGoal() : S.target.includes(':') ? chatGoal(S.target) : W.stations.find(s => s.id === S.target); if (!goal) { el.classList.add('hide'); if (/^(tour|clover):/.test(S.target)) S.target = null; return; }
   const bay = x => x > LAY.OLD_EAST, train = bay(goal.pos[0]) !== bay(player.pos[0]), st = train ? W.dart.find(s => bay(s.pos[0]) === bay(player.pos[0])) : goal; // the way to the other side is by DART
   el.classList.remove('hide');
-  const dx = st.pos[0] - player.pos[0], dz = st.pos[1] - player.pos[2]; const d = Math.hypot(dx, dz);
+  aim = st.pos; const dx = st.pos[0] - player.pos[0], dz = st.pos[1] - player.pos[2]; const d = Math.hypot(dx, dz);
   const ang = Math.atan2(dx, dz) - (cam.yaw + Math.PI); $('tArr').style.transform = `rotate(${(-ang * 180 / Math.PI).toFixed(0)}deg)`;
   const txt = `${routes.count(S.target)}${train ? `🚆 DART to ${goalName(goal)}` : goalName(st)} · ${Math.round(d / LAY.SCALE)} m`; if ($('tTxt').textContent !== txt) $('tTxt').textContent = txt;
   if (!train && d < 6 && /^(home|shop|bike|park):/.test(S.target)) { S.target = null; save(); toast(`You have arrived: ${goalName(goal)}`); return; }
