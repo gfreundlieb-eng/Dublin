@@ -1031,3 +1031,9 @@ Checked: Close-ups of every sitting statue from the front and, where nothing sta
 Asked: The stripes from top to bottom on the wet street look wrong, take them out. Too many icons fly around: let them come up only close by. A small map at the bottom as in GTA, with the icons small in it.
 Changed: js/evening.js, js/game.js, config.js (street_mirror 0, street_shine 2.2): the wet street no longer mirrors houses, windows and lamps; it has a soft sheen and warm pools of light under the lamps; the street is no longer drawn a second time for the mirror. The river still mirrors. js/map.js (MiniMap), index.html: a round map above the joystick, beside it on a phone held sideways; it turns with the camera, shows signs within 60 m and the destination on its rim; a tap opens the big map. js/game.js (signNear; sign_near 16, sign_goal 110, sign_most 5): signs come up within 16 m, names within 10 m, five at most.
 Checked: Signs in the picture at eight places: from 0.9-3.1 on average to 0-1.1. Buttons do not cover the small map in three screen shapes. Tap opens the big map. t116 without fails. The gain in speed has not been measured on a tablet.
+
+## Iteration 136: Houses and lights stand in the puddles
+
+Asked: Without the stripes no reflection was left at all. The golden old picture and the one with puddles both look good.
+Changed: js/evening.js: houses, lights and people are mirrored in the puddles only, clearly and not drawn out into stripes; the rest of the street has a sheen. config.js: street_mirror 1, street_gold 0.28 (a touch of the golden lamp light is back), street_shine 1.8.
+Checked: Pictures at four places and on a phone screen; t116 without fails. The street is drawn a second time for the mirror again, as before 135; speed not measured on a tablet.

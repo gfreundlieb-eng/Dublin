@@ -71,8 +71,9 @@ window.CONFIG = {
   colour_grade: { value: 1, min: 0, max: 1.5, step: 0.1 }, // colours of shadows and lights as in a film, each place with its own mood, 0 = off; only with Graphics: beautiful
   evening: { value: 1, min: 0, max: 1, step: 1 }, // 1 = rainy evening, 0 = the sunny day as before
   rain: { value: 1, min: 0, max: 3, step: 0.1 }, // how much rain falls in the evening
-  street_mirror: { value: 0, min: 0, max: 1, step: 0.05 }, // how clearly houses and windows stand in the wet street, 1 = like a looking glass (long stripes under every window), 0 = only a sheen, and the street need not be drawn twice; read once at the start
-  street_shine: { value: 2.2, min: 0, max: 5, step: 0.1 }, // how much the light under a lamp shines on the wet street; read once at the start
+  street_mirror: { value: 1, min: 0, max: 1.5, step: 0.05 }, // how clearly houses, lights and people stand in the puddles, 0 = no mirror, and the street need not be drawn twice; read once at the start
+  street_gold: { value: 0.28, min: 0, max: 1.5, step: 0.05 }, // the golden shine of the lamps on the wet street; read once at the start
+  street_shine: { value: 1.8, min: 0, max: 5, step: 0.1 }, // how much the light under a lamp shines on the wet street; read once at the start
   wet_ground: { value: 1, min: 0, max: 1.5, step: 0.1 }, // how much streets and pavements mirror in the evening
   lamp_glow: { value: 1, min: 0, max: 2, step: 0.1 }, // brightness of street lamps and shop windows on their surroundings
   lamp_most: { value: 1, min: 0.3, max: 9, step: 0.05 }, // evening: how bright the lamps can make a pale wall or the ground (a little more inside houses); 9 = no limit

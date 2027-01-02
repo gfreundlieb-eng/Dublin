@@ -180,6 +180,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Richtiges Winken; Wettermeldung erst, wenn es wirklich trocken ist (iteration 133)
 - [x] Sitzende Statuen stecken nicht mehr in ihren Bänken (iteration 134)
 - [x] Straße ohne Streifen, Minimap, Icons erst in der Nähe (iteration 135)
+- [x] Spiegelungen in Pfützen statt Streifen (iteration 136)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep
