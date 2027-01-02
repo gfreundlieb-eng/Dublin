@@ -182,6 +182,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Straße ohne Streifen, Minimap, Icons erst in der Nähe (iteration 135)
 - [x] Spiegelungen in Pfützen statt Streifen (iteration 136)
 - [x] Anzeige oben entschlankt (iteration 137)
+- [x] Pflaster endet am Straßenrand (iteration 138)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

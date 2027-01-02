@@ -192,6 +192,14 @@ export function buildWorld(r) {
   }
   // carriageways
   const buried = s => s.id === 'college'; // the first line of College Street ran under Trinity: it only keeps its place in the list, the new line is in LANES
+  /** Cobbles end at the kerb of the road they lead into: cuts off what would lie on its asphalt. end, from = the last point of the street and the one before it. */
+  const atKerb = (poly, end, from, s) => {
+    for (const t of streets) { if (t === s || t.surf !== 'asphalt' || buried(t)) continue;
+      for (let i = 0; i + 1 < t.pts.length; i++) { const A = t.pts[i], B = t.pts[i + 1], l = Math.hypot(B[0] - A[0], B[1] - A[1]); if (!pointInPoly(end[0], end[1], rect(A, B, t.cw / 2 + 0.5))) continue;
+        let n = [(B[1] - A[1]) / l, (A[0] - B[0]) / l]; const far = p => (p[0] - A[0]) * n[0] + (p[1] - A[1]) * n[1] - t.cw / 2; if ((from[0] - A[0]) * n[0] + (from[1] - A[1]) * n[1] < 0) n = [-n[0], -n[1]];
+        const out = []; poly.forEach((p, k) => { const q = poly[(k + 1) % poly.length], a = far(p), b = far(q); if (a >= 0) out.push(p); if (a >= 0 !== b >= 0) out.push([p[0] + (q[0] - p[0]) * a / (a - b), p[1] + (q[1] - p[1]) * a / (a - b)]); }); return out; } }
+    return poly;
+  };
   streets.forEach((s, si) => {
     if (buried(s)) return; const pts = s.pts; const y = (s.surf === 'cobble' ? 0.03 : s.surf === 'paving' ? 0.12 : 0) + si * 0.0015;
     const lay = SURF[s.surf], sc = SURF_SCALE[s.surf];
@@ -199,7 +207,8 @@ export function buildWorld(r) {
     for (let i = 0; i + 1 < pts.length; i++) {
       const mx = (pts[i][0] + pts[i + 1][0]) / 2, mz = (pts[i][1] + pts[i + 1][1]) / 2; b.at(mx, mz);
       const q = [Rp[i], Rp[i + 1], Lp[i + 1], Lp[i]];
-      b.poly(q, y, lay, s.surf === 'asphalt' ? C('#ffffff') : WHITE, sc);
+      let Z = q; if (s.surf === 'cobble') for (const end of [i === 0 && 0, i + 2 === pts.length && i + 1]) if (end !== false) Z = atKerb(Z, pts[end], pts[end === i ? i + 1 : i], s);
+      if (Z.length > 2) b.poly(Z, y, lay, s.surf === 'asphalt' ? C('#ffffff') : WHITE, sc);
     }
     // centre line markings on bigger roads
     if (s.surf === 'asphalt' && s.cw >= 9 && !s.median) {

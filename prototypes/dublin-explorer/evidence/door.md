@@ -1043,3 +1043,9 @@ Checked: Pictures at four places and on a phone screen; t116 without fails. The 
 Asked: Slim down the bar at the top: the map button is no longer needed there, as the small map at the bottom opens it.
 Changed: index.html, js/game.js, js/pad.js, js/passport.js: at the top only sights, points, money or clock, camera and menu are left, in one row. Notebook, map and sound are three large buttons at the head of the menu; the number of tourists stands in the passport. On phones the final tasks are in the menu, too, which then has a golden ring. The buttons of a controller for map and notebook work as before.
 Checked: One row without overlaps on four screen sizes, early and late in the game; notebook, map, sound, final tasks and passport open. t116 without fails. The controller was not tried out.
+
+## Iteration 138: Cobbles end at the kerb
+
+Asked: The cobbles near the hostel should not reach out onto the road.
+Changed: js/world.js (atKerb): a cobbled street ends at the edge of the asphalt road it leads into; centre line and crossing marks on the quay are whole again. It holds for every cobbled street that ends in a road.
+Checked: Pictures before and after at the corner by the quay, and from above at three more streets; t116 without fails.
