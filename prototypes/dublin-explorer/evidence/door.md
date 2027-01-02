@@ -1049,3 +1049,9 @@ Checked: One row without overlaps on four screen sizes, early and late in the ga
 Asked: The cobbles near the hostel should not reach out onto the road.
 Changed: js/world.js (atKerb): a cobbled street ends at the edge of the asphalt road it leads into; centre line and crossing marks on the quay are whole again. It holds for every cobbled street that ends in a road.
 Checked: Pictures before and after at the corner by the quay, and from above at three more streets; t116 without fails.
+
+## Iteration 139: The pavement runs on past the cobbles
+
+Asked: Now the pavement has a gap where the cobbles end.
+Changed: js/world.js: where a cobbled street meets a road, the pavement of the road runs on across it with its kerb; the cobbles start behind it. The heights for walking follow.
+Checked: Pictures at the corner by the quay from both sides, and from above at Fleet Street, Parliament Street and Merchant's Arch; t116 without fails.

@@ -192,11 +192,14 @@ export function buildWorld(r) {
   }
   // carriageways
   const buried = s => s.id === 'college'; // the first line of College Street ran under Trinity: it only keeps its place in the list, the new line is in LANES
-  /** Cobbles end at the kerb of the road they lead into: cuts off what would lie on its asphalt. end, from = the last point of the street and the one before it. */
+  const mouths = []; // where a cobbled street meets a road: the pavement of the road runs on across it
+  /** Cobbles end behind the pavement of the road they lead into: cuts off what would lie on its pavement and asphalt. end, from = the last point of the street and the one before it. */
   const atKerb = (poly, end, from, s) => {
     for (const t of streets) { if (t === s || t.surf !== 'asphalt' || buried(t)) continue;
       for (let i = 0; i + 1 < t.pts.length; i++) { const A = t.pts[i], B = t.pts[i + 1], l = Math.hypot(B[0] - A[0], B[1] - A[1]); if (!pointInPoly(end[0], end[1], rect(A, B, t.cw / 2 + 0.5))) continue;
-        let n = [(B[1] - A[1]) / l, (A[0] - B[0]) / l]; const far = p => (p[0] - A[0]) * n[0] + (p[1] - A[1]) * n[1] - t.cw / 2; if ((from[0] - A[0]) * n[0] + (from[1] - A[1]) * n[1] < 0) n = [-n[0], -n[1]];
+        let n = [(B[1] - A[1]) / l, (A[0] - B[0]) / l], pw = t.pwL; if ((from[0] - A[0]) * n[0] + (from[1] - A[1]) * n[1] < 0) { n = [-n[0], -n[1]]; pw = t.pwR; }
+        const off = p => (p[0] - A[0]) * n[0] + (p[1] - A[1]) * n[1] - t.cw / 2, far = p => off(p) - pw; mouths.push({ s, t, poly });
+        g.fillPoly(poly, (k, x, z) => { const o = off([x, z]); if (o < pw && o > -t.cw && g.walk[k]) g.h[k] = o < 0 ? 0 : 12; });
         const out = []; poly.forEach((p, k) => { const q = poly[(k + 1) % poly.length], a = far(p), b = far(q); if (a >= 0) out.push(p); if (a >= 0 !== b >= 0) out.push([p[0] + (q[0] - p[0]) * a / (a - b), p[1] + (q[1] - p[1]) * a / (a - b)]); }); return out; } }
     return poly;
   };
@@ -223,7 +226,7 @@ export function buildWorld(r) {
   W.look = crossings(b, streets.map(s => buried(s) ? { ...s, ...LAY.COLLEGE } : s), (x, z) => !W.bridges.some(q => pointInPoly(x, z, q.poly)));
   // pavements in 2 m pieces, skipping pieces that fall on other carriageways / plazas / river
   const onOther = (x, z, s) => {
-    for (const c of carriage) if (c.s !== s && !buried(c.s) && pointInPoly(x, z, c.poly)) return true;
+    for (const c of carriage) if (c.s !== s && !buried(c.s) && pointInPoly(x, z, c.poly) && !mouths.some(m => m.s === c.s && m.t === s)) return true;
     for (const p of LAY.PLAZAS) if (pointInPoly(x, z, p.pts)) return true;
     for (const bz of W.bridges) if (pointInPoly(x, z, bz.poly)) return true;
     return false;
@@ -244,6 +247,7 @@ export function buildWorld(r) {
           const quad = side > 0 ? [I0, I1, O1, O0] : [O0, O1, I1, I0];
           b.poly(quad, 0.12, L.paving, WHITE, 3);
           if (s.surf !== 'paving') { if (side > 0) curbAlong(b, I0, I1, 0, 0.12); else curbAlong(b, I1, I0, 0, 0.12); }
+          if (mouths.some(m => m.t === s && (pointInPoly(...O0, m.poly) || pointInPoly(...O1, m.poly)))) { if (side > 0) curbAlong(b, O1, O0, 0, 0.12); else curbAlong(b, O0, O1, 0, 0.12); } // its back edge, towards the cobbles
         }
       }
     }
