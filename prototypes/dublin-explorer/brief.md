@@ -184,6 +184,7 @@ Man kann nicht verlieren. Eine falsche Antwort kostet nur Punkte, und man darf e
 - [x] Anzeige oben entschlankt (iteration 137)
 - [x] Pflaster endet am Straßenrand (iteration 138)
 - [x] Bürgersteig läuft vor dem Pflaster durch (iteration 139)
+- [x] Mrs Kinsellas Haus und die Bäckerei sitzen richtig in der Häuserreihe (iteration 140)
 - [x] Andere Spieler live sehen (nur als Artifact mit Live-Raum)
 
 ## Keep

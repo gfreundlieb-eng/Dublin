@@ -46,7 +46,7 @@ export class Nook {
     const z = 77, wall = d => { let x = -656; while (Math.abs(x + 656) < 14 && !(g.tallAt(x, z) > 3)) x += d * 0.0625; return x; }; this.line = { x0: wall(-1), x1: wall(1), y: 5.75, z };
     let nz = 90; const nx = this.line.x0 - 1.6; while (nz > 74 && !(g.tallAt(nx, nz) > 3)) nz -= 0.0625; this.nuala = { x: nx, z: nz, yaw: 0.35, y: g.ground(nx, nz + 1.2) }; this.basket = { x: nx + 0.95, z: nz + 0.62, y: this.nuala.y, yaw: 0.3 };
     const px = -590; let pz = 94; while (pz > 74 && !(g.tallAt(px, pz) > 3)) pz -= 0.0625; this.post = { x: px, z: pz + 0.75, yaw: 0, y: g.ground(px, pz + 1.9) };
-    const T = at(c.box, 3.15, 1.0); this.tuesday = new Tuesday(this); this.table = { x: T[0], z: T[1], y: c.box.y, yaw: 0 }; const low = WINDOWS.filter(w => w.n[1] > 0.6 && w.p[1] < 1.6 && Math.abs(w.p[2] - c.box.z) < 1), W0 = low.sort((a, b) => Math.abs(a.p[0] - T[0]) - Math.abs(b.p[0] - T[0]))[0]?.p || [T[0], 1, c.box.z + 0.1]; this.sill = [W0[0], W0[2], W0[1]];
+    const T = at(c.box, 3.15, 1.0); this.tuesday = new Tuesday(this); this.table = { x: T[0], z: T[1], y: c.box.y, yaw: c.box.yaw }; { const s = at(c.box, 3.3, 0.14); this.sill = [s[0], s[1], c.box.y + 0.81]; this.step = at(c.box, 3.3, 1.14); } // the candle stands at the window behind the table
     this.slot = (([x, z]) => ({ x, z, y: Q.bay.y, yaw: Q.bay.yaw }))(at(Q.bay, 1.95, 0.02));
     for (const [o, w, d] of [[this.post, 0.3, 0.3], [this.basket, 0.28, 0.22], [this.table, 0.95, 0.4]]) block(g, o.x, o.z, o.yaw, w, d);
     this.spots = [[...at(c.box, 1.1, 0.5), c.box.y], [...at(c.shop, -2.05, 0.4), c.shop.y], [...at(c.shelf, 0.72, 0.42), c.shelf.y]];
@@ -70,7 +70,7 @@ export class Nook {
   near(p) {
     if (!this.Q.ui) return null; const s = this.spots[this.which], st = this.st;
     if (this.lost && this.dist(p, s[0], s[1]) < 1.9) return 'sock'; if (this.bird?.state === 'here' && st.crumbs > 0) return 'robin';
-    if (!st.candle && this.dist(p, this.sill[0], this.sill[1] + 1) < 2.1) return 'candle'; if (st.mail && st.mail.day !== this.day && this.dist(p, this.slot.x, this.slot.z) < 1.9) return 'mail';
+    if (!st.candle && this.dist(p, ...this.step) < 2.1) return 'candle'; if (st.mail && st.mail.day !== this.day && this.dist(p, this.slot.x, this.slot.z) < 1.9) return 'mail';
     return this.dist(p, this.post.x, this.post.z) < 1.9 ? 'post' : null;
   }
   /** Rose and Jack write as soon as they have found each other. */
@@ -159,7 +159,7 @@ export class Nook {
   /** Both sit down at the table, or get up again. */
   sit(on) {
     const p = this.p, a = this.Q.people.lady, T = this.table; if (!p || on === !!this.seated) return;
-    if (on) { this.seated = { p: [...p.pos], yaw: p.yaw, a: a && [...a.pos], ay: a?.yaw }; const S = (o, s) => { o.pos[0] = T.x + s * (0.72 - 0.28); o.pos[2] = T.z; o.pos[1] = T.y + 0.03; o.yaw = -s * Math.PI / 2; o.play('sit', 0.15); }; S(p, 1); if (a) S(a, -1); }
+    if (on) { const Q = this.Q; this.seated = { p: [...p.pos], yaw: p.yaw, a: a && [...a.pos], ay: a?.yaw }; const S = (o, s) => { [o.pos[0], o.pos[2]] = Q.at(T, s * (0.72 - 0.28), 0); o.pos[1] = T.y + 0.03; o.yaw = T.yaw - s * Math.PI / 2; o.play('sit', 0.15); }; S(p, 1); if (a) S(a, -1); }
     else { const s = this.seated; this.seated = null; p.pos.splice(0, 3, ...s.p); p.yaw = s.yaw; p.play('idle', 0.2); if (a) { a.pos = s.a; a.yaw = s.ay; a.play('idle', 0.2); } }
   }
 

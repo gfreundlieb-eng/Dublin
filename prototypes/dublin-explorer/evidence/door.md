@@ -1055,3 +1055,9 @@ Checked: Pictures before and after at the corner by the quay, and from above at 
 Asked: Now the pavement has a gap where the cobbles end.
 Changed: js/world.js: where a cobbled street meets a road, the pavement of the road runs on across it with its kerb; the cobbles start behind it. The heights for walking follow.
 Checked: Pictures at the corner by the quay from both sides, and from above at Fleet Street, Parliament Street and Merchant's Arch; t116 without fails.
+
+## Iteration 140: Mrs Kinsella's house is a real house
+
+Asked: Mrs Kinsella's wall stands loose on the pavement in front of another house.
+Changed: js/world.js, js/cosy.js, js/nook.js, js/visits.js: every house notes where its front is; Mrs Kinsella has the whole ground floor of one house, turned as its wall is, with four windows and a calm green wall, and the candle stands at the window behind her table. The bakery sits in one pane of its shop front, turned the same way. Table, chairs and the people on them follow.
+Checked: Pictures of both from several sides; t116, t119, t120 and t161 (candle, tea, knitting) without fails.

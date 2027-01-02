@@ -432,7 +432,7 @@ export function buildWorld(r) {
     }
   }
   measureGround(b, g); layRails(b, g); W.closed = solidify(b, g); W.shops = SHOP_DOORS;
-  W.meshes = b.finish(r); W.lights = b.lights; W.tris = b.tris; W.houses = houses.length; W.lm = lm;
+  W.meshes = b.finish(r); W.lights = b.lights; W.tris = b.tris; W.houses = houses.length; W.fronts = HOUSE_FRONTS; W.lm = lm;
   W.getGround = (x, z) => g.ground(x, z);
   return W;
 }
@@ -461,6 +461,7 @@ function gable(b, cx, cz, w, d, y, rise, yaw, layer, col) {
 const RENDERS = ['#e3c16f', '#c75b39', '#6d9dc5', '#8fbf9f', '#d98fa0', '#f2e3c6', '#b5a3d1', '#e07a5f', '#81b29a', '#f4a261'];
 const SHOPS = ['#1b4332', '#7f1d1d', '#1e3a5f', '#3f3f46', '#78350f', '#14532d', '#831843', '#0f172a'];
 export const SHOP_DOORS = []; // where people go in and out
+export const HOUSE_FRONTS = []; // the street side of every house: middle x, z, yaw, width w, height gh of the ground floor, its picture and how often that repeats
 export const WINDOWS = []; // window sills of the brick houses: p = middle of the sill, n = [x, z] out of the wall
 const CHIMNEYS = []; // the tops of those that smoke
 // A,B on the facade line (left to right seen from street), inward = into the block
@@ -490,6 +491,7 @@ function makeHouse(b, style, A, B, inward, depth, R, street) {
   const gc = gLayer === L.door ? doorCol : gLayer === L.portland ? C('#e2dacb') : gcol;
   b.box(cx, cz, w, depth, 0, gh, yaw, { front: { layer: gLayer, col: gc, ur: gur, vr: gLayer === L.portland ? gh / 3 : 1 }, back: { ...o, vr: gh / 3 }, left: { ...o, vr: gh / 3 }, right: { ...o, vr: gh / 3 } });
   if (style !== 'stone') for (let f = 0; f < floors; f++) for (let i = 0; i < bays; i++) { const u = ((i + 0.5) / bays - 0.5) * w, k = 0.075; WINDOWS.push({ p: [(A[0] + B[0]) / 2 + u * Math.cos(yaw) - inward[0] * k, gh + (f + (style === 'render' ? 0.188 : 0.166)) * fh, (A[1] + B[1]) / 2 - u * Math.sin(yaw) - inward[1] * k], n: [-inward[0], -inward[1]] }); }
+  HOUSE_FRONTS.push({ x: (A[0] + B[0]) / 2, z: (A[1] + B[1]) / 2, yaw, w, gh, ground: gLayer, gur });
   dressFront(b, [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], yaw, w, { layer: upLayer, gh, fh, bays, floors, ground: gLayer, gur, col: gc });
   // in the evening the lit shop or pub shines onto the street
   if (gLayer === L.shop || gLayer === L.pub) { const pub = gLayer === L.pub, k = Math.floor(gur / 2), u = (k + (pub ? 0.508 : 0.824)) / gur, p = [(A[0] + B[0]) / 2 - inward[1] * (u - 0.5) * w, (A[1] + B[1]) / 2 + inward[0] * (u - 0.5) * w]; SHOP_DOORS.push({ p, n: [-inward[0], -inward[1]], kind: pub ? 'pub' : 'shop' });

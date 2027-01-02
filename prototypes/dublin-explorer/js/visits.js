@@ -38,7 +38,7 @@ export class Tuesday {
     if (far < 26 && !this.told && !still) { this.told = true; N.ui.toast("🫖 Two people are sitting under Mrs Kinsella's window today. Click, click, click …", 5200); }
     if (far < 12 && !still && (this.sayT -= dt) <= 0) { this.sayT = 7; const [w, line] = CHAT[this.n++ % CHAT.length]; N.Q.crowd.sayText(w === 'Breda' ? b : a, line, 4); }
   }
-  place(a, b, t) { this.back = [[...a.pos], a.yaw]; for (const [c, s] of [[a, -1], [b, 1]]) { c.pos = [t.x + s * 0.44, t.y + 0.03, t.z]; c.yaw = -s * Math.PI / 2; c.play('sit', 0.01); } }
+  place(a, b, t) { this.back = [[...a.pos], a.yaw]; for (const [c, s] of [[a, -1], [b, 1]]) { const q = this.N.Q.at(t, s * 0.44, 0); c.pos = [q[0], t.y + 0.03, q[1]]; c.yaw = t.yaw - s * Math.PI / 2; c.play('sit', 0.01); } }
   leave(a, b) { a.pos = this.back[0]; a.yaw = this.back[1]; a.seated = false; a.tilt = null; a.play('idle', 0.01); b.pos = [9e3, 0, 9e3]; }
   /** Somebody comes to the table: a question the first time, tea and a good word later. */
   open(flowers) {
